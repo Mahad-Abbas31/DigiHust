@@ -182,6 +182,19 @@
       ]
     },
     {
+      "source": "/api/public-experts",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, s-maxage=300, stale-while-revalidate=600"
+        },
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        }
+      ]
+    },
+    {
       "source": "/sitemap.xml",
       "headers": [
         {

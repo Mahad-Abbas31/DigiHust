@@ -4,6 +4,7 @@ import path from 'path';
 import { checkEmailAddress } from './server/emailVerifier.js';
 import { sendWhatsAppNotification, buildSafeLead } from './server/whatsappNotifier.js';
 import { sendNotificationEmail, buildSafeEmailRequest } from './server/emailNotifier.js';
+import { getPublicExpertsSummary } from './server/publicExperts.js';
 import { requireUser } from './api/_lib/auth.js';
 import { handleAdminCreateMember } from './api/admin-create-member.js';
 
@@ -40,7 +41,35 @@ function serverApiPlugin() {
       }
 
       server.middlewares.use(async (req, res, next) => {
-        if (req.url && req.url.startsWith('/api/verify-email')) {
+        const reqPath = req.url ? req.url.split('?')[0] : '';
+        if (reqPath === '/api/public-experts') {
+          res.setHeader('Content-Type', 'application/json');
+          setLocalCors(req, res);
+          res.setHeader('Access-Control-Allow-Methods', 'GET,OPTIONS');
+
+          if (req.method === 'OPTIONS') {
+            res.statusCode = 204;
+            res.end();
+            return;
+          }
+          if (req.method !== 'GET') {
+            res.statusCode = 405;
+            res.end(JSON.stringify({ error: 'Method not allowed' }));
+            return;
+          }
+          if (rejectForeignOrigin(req, res)) return;
+
+          try {
+            const summary = await getPublicExpertsSummary();
+            res.setHeader('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+            res.statusCode = 200;
+            res.end(JSON.stringify(summary));
+          } catch {
+            res.setHeader('Cache-Control', 'no-store');
+            res.statusCode = 500;
+            res.end(JSON.stringify({ error: 'unavailable' }));
+          }
+        } else if (req.url && req.url.startsWith('/api/verify-email')) {
           try {
             const url = new URL(req.url, 'http://localhost:3000');
             res.setHeader('Content-Type', 'application/json');

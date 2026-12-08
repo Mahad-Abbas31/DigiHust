@@ -3,32 +3,95 @@ import { Link } from 'react-router-dom';
 import { motion, useInView, type Variants } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import { INITIAL_USERS } from '../../services/mockData';
 import logo96 from '../../assets/logo-96.webp';
 import logo192 from '../../assets/logo-192.webp';
-import { Avatar } from '../common/Avatar';
 import { StarRating } from '../common/StarRating';
 import './AboutSection.css';
 
-// 1. Image placeholder configuration at top of file for easy swapping
+// Dedicated About image (independent of Hero media)
 export const ABOUT_IMAGE = {
-  src: '/images/hero/dark/branding-dark.webp',
+  src: '/images/about/projects.webp',
   alt: 'DigiHust managed digital business services',
 };
 
-// 2. Data-driven filter of verified non-intern team members
-const ALLOWED_ROLE_PATTERN = /\b(specialist|freelancer|expert|management|manager|lead|head|director|founder|ceo|cto|coo|chief|principal)\b/i;
-const EXCLUDED_ROLE_PATTERN = /\b(intern|trainee|apprentice)\b/i;
+export interface PublicExpertAvatar {
+  firstName: string;
+  photoUrl: string;
+}
 
-export const ALLOWED_MEMBERS = INITIAL_USERS.filter((user) => {
-  const combined = `${user.role || ''} ${user.roleTier || ''} ${user.title || ''}`;
-  if (EXCLUDED_ROLE_PATTERN.test(combined)) return false;
-  return ALLOWED_ROLE_PATTERN.test(combined);
-});
+export interface PublicExpertsSummary {
+  expertCount: number;
+  totals: {
+    total: number;
+    managers: number;
+    groupLeaders: number;
+    freelancers: number;
+    interns: number;
+  };
+  avatars: PublicExpertAvatar[];
+}
 
-// Big number = count of ALLOWED members from data-driven filter
-// TODO: When full team directory is populated in mockData, TEAM_COUNT will automatically reflect the total verified specialists
-export const TEAM_COUNT = ALLOWED_MEMBERS.length;
+// Session-scoped cache so scrolling does not re-fetch /api/public-experts
+let cachedExpertsSummary: PublicExpertsSummary | null = null;
+let cachedExpertsError = false;
+let inFlightExpertsPromise: Promise<PublicExpertsSummary | null> | null = null;
+
+async function fetchPublicExpertsSummary(): Promise<PublicExpertsSummary | null> {
+  if (cachedExpertsSummary) return cachedExpertsSummary;
+  if (cachedExpertsError) return null;
+  if (inFlightExpertsPromise) return inFlightExpertsPromise;
+
+  inFlightExpertsPromise = (async () => {
+    try {
+      const res = await fetch('/api/public-experts', {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      });
+      if (!res.ok) {
+        cachedExpertsError = true;
+        return null;
+      }
+      const data = await res.json();
+      if (
+        !data ||
+        typeof data.expertCount !== 'number' ||
+        !data.totals ||
+        !Array.isArray(data.avatars)
+      ) {
+        cachedExpertsError = true;
+        return null;
+      }
+      const normalized: PublicExpertsSummary = {
+        expertCount: data.expertCount,
+        totals: {
+          total: Number(data.totals.total) || 0,
+          managers: Number(data.totals.managers) || 0,
+          groupLeaders: Number(data.totals.groupLeaders) || 0,
+          freelancers: Number(data.totals.freelancers) || 0,
+          interns: Number(data.totals.interns) || 0,
+        },
+        avatars: data.avatars
+          .filter(
+            (a: any) =>
+              a &&
+              typeof a.firstName === 'string' &&
+              typeof a.photoUrl === 'string' &&
+              a.photoUrl.trim() !== ''
+          )
+          .slice(0, 4),
+      };
+      cachedExpertsSummary = normalized;
+      return normalized;
+    } catch {
+      cachedExpertsError = true;
+      return null;
+    } finally {
+      inFlightExpertsPromise = null;
+    }
+  })();
+
+  return inFlightExpertsPromise;
+}
 
 function useCountUp(target: number, decimals: number, duration: number, inView: boolean, isDe: boolean) {
   const [displayValue, setDisplayValue] = useState<string>(() => {
@@ -77,14 +140,63 @@ export const AboutSection: React.FC = () => {
   const { t, language } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
   const isInView = useInView(sectionRef, { once: true, margin: '-60px' });
+  const isNearViewport = useInView(sectionRef, { once: true, margin: '200px 0px' });
   const isDe = language === 'de';
 
-  // Count-up stats: 20 (Card 1), ALLOWED team count (Card 2), 4.8 (Card 3)
+  const [heroImgFailed, setHeroImgFailed] = useState(false);
+  const [expertsSummary, setExpertsSummary] = useState<PublicExpertsSummary | null>(
+    () => cachedExpertsSummary
+  );
+  const [expertsStatus, setExpertsStatus] = useState<'loading' | 'success' | 'error'>(() => {
+    if (cachedExpertsSummary) return 'success';
+    if (cachedExpertsError) return 'error';
+    return 'loading';
+  });
+  const [brokenAvatarUrls, setBrokenAvatarUrls] = useState<Record<string, true>>({});
+
+  useEffect(() => {
+    if (!isNearViewport) return;
+    if (cachedExpertsSummary) {
+      setExpertsSummary(cachedExpertsSummary);
+      setExpertsStatus('success');
+      return;
+    }
+    if (cachedExpertsError) {
+      setExpertsStatus('error');
+      return;
+    }
+
+    let cancelled = false;
+    fetchPublicExpertsSummary().then((res) => {
+      if (cancelled) return;
+      if (res) {
+        setExpertsSummary(res);
+        setExpertsStatus('success');
+      } else {
+        setExpertsSummary(null);
+        setExpertsStatus('error');
+      }
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isNearViewport]);
+
+  // Count-up stats: 20 (Card 1), backend expert count (Card 2), 4.8 (Card 3)
   const countCard1 = useCountUp(20, 0, 1200, isInView, isDe);
-  const countCard2 = useCountUp(TEAM_COUNT, 0, 1200, isInView, isDe);
+  const countCard2 = useCountUp(
+    expertsSummary ? expertsSummary.expertCount : 0,
+    0,
+    1200,
+    isInView && expertsStatus === 'success',
+    isDe
+  );
   const countCard3 = useCountUp(4.8, 1, 1200, isInView, isDe);
 
-  const displayAvatars = ALLOWED_MEMBERS.slice(0, 5);
+  const displayAvatars = (expertsSummary?.avatars || []).filter(
+    (avatar) => !brokenAvatarUrls[avatar.photoUrl]
+  );
 
   const containerVariants: Variants = {
     hidden: { opacity: 0, y: 16 },
@@ -158,15 +270,18 @@ export const AboutSection: React.FC = () => {
             variants={cardVariants}
             aria-label={t('about_card1_caption') || 'Projects delivered across web, AI, growth and security'}
           >
-            <img
-              src={ABOUT_IMAGE.src}
-              alt={ABOUT_IMAGE.alt}
-              width={560}
-              height={700}
-              className="dh-about-hero-img"
-              loading="lazy"
-              decoding="async"
-            />
+            {!heroImgFailed && (
+              <img
+                src={ABOUT_IMAGE.src}
+                alt={ABOUT_IMAGE.alt}
+                width={1254}
+                height={1254}
+                className="dh-about-hero-img"
+                loading="lazy"
+                decoding="async"
+                onError={() => setHeroImgFailed(true)}
+              />
+            )}
             <div className="dh-about-hero-overlay" aria-hidden="true" />
 
             {/* Top-Left Brand Logo & Wordmark */}
@@ -212,25 +327,54 @@ export const AboutSection: React.FC = () => {
                 {t('about_card2_label') || 'Domain experts'}
               </div>
               <div className="dh-about-stat">
-                {countCard2}
+                {expertsStatus === 'loading' ? (
+                  <span className="dh-about-stat-skeleton" aria-hidden="true" />
+                ) : expertsStatus === 'success' && expertsSummary ? (
+                  countCard2
+                ) : (
+                  '—'
+                )}
               </div>
             </div>
 
             {/* BOTTOM Cluster (pinned with margin-top: auto) */}
             <div className="dh-about-card-bottom">
-              <div className="dh-about-avatars-row">
-                <div className="dh-about-avatar-cluster" aria-hidden="true">
-                  {displayAvatars.map((member) => (
-                    <Avatar
-                      key={member.id}
-                      name={member.name}
-                      src={member.avatarUrl}
-                      size={44}
-                      className="dh-about-avatar-item"
-                    />
-                  ))}
+              {expertsStatus === 'loading' && (
+                <div className="dh-about-avatars-row" aria-hidden="true">
+                  <div className="dh-about-avatar-cluster">
+                    {[0, 1, 2, 3].map((idx) => (
+                      <span
+                        key={idx}
+                        className="dh-about-avatar-item dh-about-avatar-skeleton"
+                      />
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
+              {expertsStatus === 'success' && displayAvatars.length > 0 && (
+                <div className="dh-about-avatars-row">
+                  <div className="dh-about-avatar-cluster">
+                    {displayAvatars.map((avatar, idx) => (
+                      <img
+                        key={`${avatar.firstName}-${idx}`}
+                        src={avatar.photoUrl}
+                        alt={avatar.firstName}
+                        width={44}
+                        height={44}
+                        loading="lazy"
+                        decoding="async"
+                        className="dh-about-avatar-item dh-about-avatar-img"
+                        onError={() =>
+                          setBrokenAvatarUrls((prev) => ({
+                            ...prev,
+                            [avatar.photoUrl]: true,
+                          }))
+                        }
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
               <p className="dh-about-statement">
                 {t('about_card2_text') || 'Verified specialists trained through Digiskill, each owning their craft end to end.'}
               </p>
