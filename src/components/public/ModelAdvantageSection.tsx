@@ -1,39 +1,42 @@
-import React from 'react';
-import { motion, useReducedMotion, type Variants } from 'framer-motion';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
-  AlertTriangle,
   ArrowRight,
-  ShieldCheck,
-  MessageSquareX,
-  Clock,
-  ArrowLeftRight,
-  TrendingDown,
-  UserCheck,
-  Layers,
   Award,
+  Clock,
+  FileText,
+  Layers,
+  Repeat,
+  ShieldCheck,
+  TrendingDown,
+  Users,
+  type LucideIcon,
 } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import './ModelAdvantageSection.css';
 
-// Ease tuple typed explicitly to satisfy framer-motion Variant typing (audit ISS-09)
-const EASE_TUPLE: readonly [number, number, number, number] = [0.2, 0.8, 0.2, 1];
+type ComparisonMode = 'freelancers' | 'digihust';
 
-interface PainItem {
-  icon: React.ComponentType<{ className?: string }>;
+interface ComparisonPoint {
+  icon: LucideIcon;
   titleKey: string;
   descKey: string;
 }
 
-interface BenefitItem {
-  icon: React.ComponentType<{ className?: string }>;
-  titleKey: string;
-  descKey: string;
+interface StageRoleNode {
+  id: string;
+  labelKey: string;
+  digihustX: number;
+  digihustY: number;
+  digihustRotate: number;
+  freelancerX: number;
+  freelancerY: number;
+  freelancerRotate: number;
 }
 
-const PAINS: PainItem[] = [
+const PAINS: ComparisonPoint[] = [
   {
-    icon: MessageSquareX,
+    icon: FileText,
     titleKey: 'model_v2_pain_1_title',
     descKey: 'model_v2_pain_1_desc',
   },
@@ -43,7 +46,7 @@ const PAINS: PainItem[] = [
     descKey: 'model_v2_pain_2_desc',
   },
   {
-    icon: ArrowLeftRight,
+    icon: Repeat,
     titleKey: 'model_v2_pain_3_title',
     descKey: 'model_v2_pain_3_desc',
   },
@@ -54,9 +57,9 @@ const PAINS: PainItem[] = [
   },
 ];
 
-const BENEFITS: BenefitItem[] = [
+const BENEFITS: ComparisonPoint[] = [
   {
-    icon: UserCheck,
+    icon: Users,
     titleKey: 'model_v2_benefit_1_title',
     descKey: 'model_v2_benefit_1_desc',
   },
@@ -77,252 +80,364 @@ const BENEFITS: BenefitItem[] = [
   },
 ];
 
-const ROLES = [
-  { key: 'model_v2_role_designer', fallback: 'Designer', classModifier: 'c1', hasWarn: false },
-  { key: 'model_v2_role_developer', fallback: 'Developer', classModifier: 'c2', hasWarn: true },
-  { key: 'model_v2_role_copywriter', fallback: 'Copywriter', classModifier: 'c3', hasWarn: false },
-  { key: 'model_v2_role_seo', fallback: 'SEO', classModifier: 'c4', hasWarn: true },
-  { key: 'model_v2_role_qa', fallback: 'QA', classModifier: 'c5', hasWarn: false },
+const STAGE_ROLES: StageRoleNode[] = [
+  {
+    id: 'designer',
+    labelKey: 'model_v2_role_designer',
+    digihustX: -115,
+    digihustY: -82,
+    digihustRotate: 0,
+    freelancerX: -118,
+    freelancerY: -90,
+    freelancerRotate: -7,
+  },
+  {
+    id: 'developer',
+    labelKey: 'model_v2_role_developer',
+    digihustX: 115,
+    digihustY: -82,
+    digihustRotate: 0,
+    freelancerX: 120,
+    freelancerY: -66,
+    freelancerRotate: 8,
+  },
+  {
+    id: 'copywriter',
+    labelKey: 'model_v2_role_copywriter',
+    digihustX: -124,
+    digihustY: 56,
+    digihustRotate: 0,
+    freelancerX: -110,
+    freelancerY: 74,
+    freelancerRotate: 6,
+  },
+  {
+    id: 'seo',
+    labelKey: 'model_v2_role_seo',
+    digihustX: 0,
+    digihustY: 92,
+    digihustRotate: 0,
+    freelancerX: -12,
+    freelancerY: 102,
+    freelancerRotate: -5,
+  },
+  {
+    id: 'qa',
+    labelKey: 'model_v2_role_qa',
+    digihustX: 124,
+    digihustY: 56,
+    digihustRotate: 0,
+    freelancerX: 116,
+    freelancerY: 40,
+    freelancerRotate: -9,
+  },
+];
+
+const SYNCED_CONNECTOR_PATHS = [
+  'M210 140 L90 55',
+  'M210 140 L330 55',
+  'M210 140 L72 195',
+  'M210 140 L210 232',
+  'M210 140 L348 195',
 ];
 
 export function ModelAdvantageSection() {
   const { t } = useLanguage();
-  const shouldReduceMotion = useReducedMotion();
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const [mode, setMode] = useState<ComparisonMode>('digihust');
+  const [isInView, setIsInView] = useState<boolean>(false);
+  const [isTabHidden, setIsTabHidden] = useState<boolean>(false);
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
-  // Entrance variants
-  const containerVariants: Variants = {
-    hidden: { opacity: shouldReduceMotion ? 1 : 0 },
-    visible: {
-      opacity: 1,
-      transition: {
-        staggerChildren: shouldReduceMotion ? 0 : 0.12,
-        delayChildren: 0.05,
-      },
-    },
+  // Pause non-essential SVG/pulse animations when section is off-screen or browser tab is hidden
+  useEffect(() => {
+    const mediaQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mediaQuery.matches);
+
+    const handleMotionChange = (event: MediaQueryListEvent) => {
+      setPrefersReducedMotion(event.matches);
+    };
+    mediaQuery.addEventListener('change', handleMotionChange);
+
+    const handleVisibilityChange = () => {
+      setIsTabHidden(document.hidden);
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    const node = sectionRef.current;
+    let observer: IntersectionObserver | null = null;
+    if (node && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setIsTabHidden(document.hidden);
+            setIsInView(entry.isIntersecting);
+          }
+        },
+        { threshold: 0.1 }
+      );
+      observer.observe(node);
+    } else {
+      setIsInView(true);
+    }
+
+    return () => {
+      mediaQuery.removeEventListener('change', handleMotionChange);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      if (observer) observer.disconnect();
+    };
+  }, []);
+
+  const isDigi = mode === 'digihust';
+  const shouldAnimate = isInView && !isTabHidden && !prefersReducedMotion;
+  const activePoints = isDigi ? BENEFITS : PAINS;
+
+  const handleToggleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      setMode((prev) => (prev === 'digihust' ? 'freelancers' : 'digihust'));
+    }
   };
-
-  const itemVariants: Variants = {
-    hidden: {
-      opacity: shouldReduceMotion ? 1 : 0,
-      y: shouldReduceMotion ? 0 : 16,
-    },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.5,
-        ease: EASE_TUPLE as unknown as [number, number, number, number],
-      },
-    },
-  };
-
-  // Ordered chip sequential entrance
-  const orderChipVariants: Variants = {
-    hidden: {
-      opacity: shouldReduceMotion ? 1 : 0,
-      y: shouldReduceMotion ? 0 : 8,
-    },
-    visible: (idx: number) => ({
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.4,
-        delay: shouldReduceMotion ? 0 : 0.18 + idx * 0.05,
-        ease: EASE_TUPLE as unknown as [number, number, number, number],
-      },
-    }),
-  };
-
-  const headingA = t('model_v2_heading_a') || 'Not five freelancers.';
-  const headingB = t('model_v2_heading_b') || 'One accountable team.';
-  const subtext = t('model_v2_subtext') || 'One contract, one invoice, one team that answers for the result.';
 
   return (
     <section
       id="why-digihust"
-      className="dh-model-v2"
+      ref={sectionRef}
+      className={`dh-model-v2 ${shouldAnimate ? 'dh-model-v2--in-view' : ''}`}
       aria-labelledby="dh-model-v2-heading"
     >
-      {/* Visually hidden paragraph for SEO and Screen Readers preserving original model copy */}
-      <p className="sr-only">
-        {t('model_p1')} {t('model_p2')}
-      </p>
-
       <div className="dh-model-v2__container">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, amount: 0.15 }}
-          variants={containerVariants}
+        {/* ── SHARED HEADER & INTERACTIVE SEGMENTED PILL SWITCH ── */}
+        <div className="dh-model-v2__header">
+          <h2 id="dh-model-v2-heading" className="dh-model-v2__heading">
+            {t('model_v2_heading_a')}
+            <br />
+            <span className="dh-model-v2__heading-accent">{t('model_v2_heading_b')}</span>
+          </h2>
+          <p className="dh-model-v2__subtext">{t('model_v2_subtext')}</p>
+
+          <div
+            className="dh-model-v2__toggle"
+            role="tablist"
+            aria-label={`${t('model_v2_left_title')} / ${t('model_v2_right_title')}`}
+            onKeyDown={handleToggleKeyDown}
+          >
+            <span
+              className={`dh-model-v2__toggle-slider ${
+                isDigi
+                  ? 'dh-model-v2__toggle-slider--digihust'
+                  : 'dh-model-v2__toggle-slider--freelancers'
+              }`}
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              role="tab"
+              id="dh-model-tab-freelancers"
+              aria-selected={!isDigi}
+              aria-controls="dh-model-bento-panel"
+              tabIndex={!isDigi ? 0 : -1}
+              onClick={() => setMode('freelancers')}
+              className={`dh-model-v2__toggle-btn ${
+                !isDigi ? 'dh-model-v2__toggle-btn--active' : ''
+              }`}
+            >
+              {t('model_v2_left_title')}
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="dh-model-tab-digihust"
+              aria-selected={isDigi}
+              aria-controls="dh-model-bento-panel"
+              tabIndex={isDigi ? 0 : -1}
+              onClick={() => setMode('digihust')}
+              className={`dh-model-v2__toggle-btn ${
+                isDigi ? 'dh-model-v2__toggle-btn--active' : ''
+              }`}
+            >
+              {t('model_v2_right_title')}
+            </button>
+          </div>
+        </div>
+
+        {/* ── SINGLE WIDE BENTO SHOWCASE CARD ── */}
+        <div
+          id="dh-model-bento-panel"
+          role="tabpanel"
+          aria-labelledby={isDigi ? 'dh-model-tab-digihust' : 'dh-model-tab-freelancers'}
+          className={`dh-model-v2__bento ${
+            isDigi ? 'dh-model-v2__bento--digihust' : 'dh-model-v2__bento--freelancers'
+          }`}
         >
-          {/* ── HEADER (Centered) ── */}
-          <motion.div className="dh-model-v2__header" variants={itemVariants}>
-            <h2 id="dh-model-v2-heading" className="dh-model-v2__title">
-              <span className="dh-model-v2__title-primary">{headingA}</span>{' '}
-              <span className="dh-model-v2__title-accent">{headingB}</span>
-            </h2>
-            <p className="dh-model-v2__subtext">{subtext}</p>
-          </motion.div>
+          {/* Ambient radial glow (pure CSS gradient, no blur filter) */}
+          <div className="dh-model-v2__bento-glow" aria-hidden="true" />
 
-          {/* ── COMPARISON ROW ── */}
-          <div className="dh-model-v2__comparison">
-            {/* LEFT PANEL: Hiring Freelancers Yourself (Muted, Chaotic) */}
-            <motion.div
-              className="dh-model-v2__panel dh-model-v2__panel--left"
-              variants={itemVariants}
-            >
-              <div className="dh-model-v2__panel-header">
-                <h3 className="dh-model-v2__panel-title">
-                  {t('model_v2_left_title') || 'Hiring freelancers yourself'}
-                </h3>
-                <span className="dh-model-v2__panel-badge">Fragmented</span>
-              </div>
-
-              {/* 5 equal-size role chips on a thin dashed line */}
-              <div className="dh-model-v2__infographic dh-model-v2__infographic--left" aria-hidden="true">
-                {/* Thin dashed horizontal line across the center of chips */}
-                <div className="dh-model-v2__dashed-track" />
-
-                <div className="dh-model-v2__chips-grid">
-                  {ROLES.map((role, idx) => (
-                    <motion.div
-                      key={role.key}
-                      custom={idx}
-                      variants={orderChipVariants}
-                      className="dh-model-v2__chip dh-model-v2__chip--left"
-                    >
-                      {role.hasWarn && (
-                        <AlertTriangle className="dh-model-v2__chip-warn" />
-                      )}
-                      <span className="truncate">{t(role.key) || role.fallback}</span>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
-
-              {/* 4 Pain Points (2x2 Grid) */}
-              <div className="dh-model-v2__grid">
-                {PAINS.map((pain) => {
-                  const Icon = pain.icon;
-                  return (
-                    <div key={pain.titleKey} className="dh-model-v2__item">
-                      <div className="dh-model-v2__item-icon-wrap dh-model-v2__item-icon-wrap--muted">
-                        <Icon className="dh-model-v2__item-icon" />
-                      </div>
-                      <div className="dh-model-v2__item-content">
-                        <h4 className="dh-model-v2__item-title dh-model-v2__item-title--muted">
-                          {t(pain.titleKey)}
-                        </h4>
-                        <p className="dh-model-v2__item-desc">
-                          {t(pain.descKey)}
-                        </p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-
-            {/* CENTER DIVIDER (Desktop & Tablet) */}
-            <div className="dh-model-v2__divider" aria-hidden="true">
-              <div className="dh-model-v2__divider-line" />
-              <div className="dh-model-v2__divider-circle">
-                <ArrowRight className="dh-model-v2__divider-arrow" />
-              </div>
-            </div>
-
-            {/* RIGHT PANEL: Working with DigiHust (Ordered, Accented) */}
-            <motion.div
-              className="dh-model-v2__panel dh-model-v2__panel--right"
-              variants={itemVariants}
-            >
-              <div className="dh-model-v2__panel-header">
-                <h3 className="dh-model-v2__panel-title">
-                  {t('model_v2_right_title') || 'Working with DigiHust'}
-                </h3>
-                <span className="dh-model-v2__panel-badge">Managed Squad</span>
-              </div>
-
-              {/* Ordered Visual: Hub Node connected down to 5 aligned chips with straight connector lines */}
-              <div className="dh-model-v2__infographic dh-model-v2__infographic--right" aria-hidden="true">
-                {/* Central DigiHust Node */}
-                <div className="dh-model-v2__hub-node">
-                  <span className="dh-model-v2__hub-node-dot" />
-                  <span>DigiHust Lead</span>
-                </div>
-
-                {/* Straight tree connector lines meeting chip centers at 10%, 30%, 50%, 70%, 90% */}
-                <svg
-                  className="dh-model-v2__order-svg"
-                  viewBox="0 0 100 24"
-                  preserveAspectRatio="none"
+          <div className="dh-model-v2__bento-grid">
+            {/* LEFT HALF: Interactive Visual Stage */}
+            <div className="dh-model-v2__stage-wrap">
+              <div className="dh-model-v2__stage-meta">
+                <span
+                  className={`dh-model-v2__stage-badge ${
+                    isDigi
+                      ? 'dh-model-v2__stage-badge--digihust'
+                      : 'dh-model-v2__stage-badge--freelancers'
+                  }`}
                 >
-                  {/* Vertical drop from hub */}
-                  <line x1="50" y1="0" x2="50" y2="12" className="dh-model-v2__order-line" />
-                  {/* Horizontal distribution bus */}
-                  <line x1="10" y1="12" x2="90" y2="12" className="dh-model-v2__order-line" />
-                  {/* Vertical branches meeting each chip's center */}
-                  <line x1="10" y1="12" x2="10" y2="24" className="dh-model-v2__order-line" />
-                  <line x1="30" y1="12" x2="30" y2="24" className="dh-model-v2__order-line" />
-                  <line x1="50" y1="12" x2="50" y2="24" className="dh-model-v2__order-line" />
-                  <line x1="70" y1="12" x2="70" y2="24" className="dh-model-v2__order-line" />
-                  <line x1="90" y1="12" x2="90" y2="24" className="dh-model-v2__order-line" />
+                  <span className="dh-model-v2__stage-badge-dot" aria-hidden="true" />
+                  <span>
+                    {isDigi
+                      ? t('model_v2_stage_badge_digihust')
+                      : t('model_v2_stage_badge_freelancers')}
+                  </span>
+                </span>
+                <span className="dh-model-v2__stage-status">
+                  {isDigi
+                    ? t('model_v2_stage_status_digihust')
+                    : t('model_v2_stage_status_freelancers')}
+                </span>
+              </div>
+
+              <div className="dh-model-v2__diagram" aria-hidden="true">
+                {/* SVG Connector Lines: DigiHust Synced Mode */}
+                <svg
+                  className={`dh-model-v2__svg dh-model-v2__svg--synced ${
+                    isDigi ? 'dh-model-v2__svg--visible' : ''
+                  }`}
+                  viewBox="0 0 420 280"
+                  fill="none"
+                >
+                  {SYNCED_CONNECTOR_PATHS.map((d, index) => (
+                    <React.Fragment key={d}>
+                      <path d={d} className="dh-model-v2__svg-base" />
+                      <path
+                        d={d}
+                        className="dh-model-v2__svg-flow"
+                        style={{ animationDelay: `${index * 0.2}s` }}
+                      />
+                    </React.Fragment>
+                  ))}
                 </svg>
 
-                {/* Straight aligned row of 5 chips on CSS grid */}
-                <div className="dh-model-v2__chips-grid">
-                  {ROLES.map((role, idx) => (
-                    <motion.div
-                      key={role.key}
-                      custom={idx}
-                      variants={orderChipVariants}
-                      className="dh-model-v2__chip dh-model-v2__chip--right"
-                    >
-                      <span className="truncate">{t(role.key) || role.fallback}</span>
-                    </motion.div>
-                  ))}
-                </div>
-              </div>
+                {/* SVG Connector Lines: Freelancer Chaos Mode */}
+                <svg
+                  className={`dh-model-v2__svg dh-model-v2__svg--chaos ${
+                    !isDigi ? 'dh-model-v2__svg--visible' : ''
+                  }`}
+                  viewBox="0 0 420 280"
+                  fill="none"
+                >
+                  <path
+                    d="M85 45 C160 95, 250 35, 345 75"
+                    className="dh-model-v2__svg-chaos-primary"
+                  />
+                  <path
+                    d="M75 215 C160 155, 240 230, 330 180"
+                    className="dh-model-v2__svg-chaos-secondary"
+                  />
+                </svg>
 
-              {/* 4 Benefits (2x2 Grid) */}
-              <div className="dh-model-v2__grid">
-                {BENEFITS.map((benefit) => {
-                  const Icon = benefit.icon;
+                {/* Central Hub Node (Visible in DigiHust mode) */}
+                <div
+                  className={`dh-model-v2__hub ${
+                    isDigi ? 'dh-model-v2__hub--visible' : ''
+                  }`}
+                >
+                  <span className="dh-model-v2__hub-pulse-wrap">
+                    <span className="dh-model-v2__dot-ping" />
+                    <span className="dh-model-v2__dot-core" />
+                  </span>
+                  <span className="dh-model-v2__hub-label">{t('model_v2_hub_lead')}</span>
+                </div>
+
+                {/* Friction Floating Badges (Visible in Freelancers mode) */}
+                <div
+                  className={`dh-model-v2__friction-layer ${
+                    !isDigi ? 'dh-model-v2__friction-layer--visible' : ''
+                  }`}
+                >
+                  <span className="dh-model-v2__friction-pill dh-model-v2__friction-pill--center">
+                    {t('model_v2_friction_contracts')}
+                  </span>
+                  <span className="dh-model-v2__friction-pill dh-model-v2__friction-pill--top">
+                    {t('model_v2_friction_schedule')}
+                  </span>
+                  <span className="dh-model-v2__friction-pill dh-model-v2__friction-pill--bottom">
+                    {t('model_v2_friction_handoff')}
+                  </span>
+                </div>
+
+                {/* 5 Animated Role Nodes */}
+                {STAGE_ROLES.map((role) => {
+                  const tx = isDigi ? role.digihustX : role.freelancerX;
+                  const ty = isDigi ? role.digihustY : role.freelancerY;
+                  const rot = isDigi ? role.digihustRotate : role.freelancerRotate;
+
                   return (
-                    <div key={benefit.titleKey} className="dh-model-v2__item">
-                      <div className="dh-model-v2__item-icon-wrap dh-model-v2__item-icon-wrap--accent">
-                        <Icon className="dh-model-v2__item-icon" />
+                    <div
+                      key={role.id}
+                      className={`dh-model-v2__role-node ${
+                        isDigi
+                          ? 'dh-model-v2__role-node--digihust'
+                          : 'dh-model-v2__role-node--freelancers'
+                      }`}
+                      style={
+                        {
+                          '--dh-mv2-tx': `${tx}px`,
+                          '--dh-mv2-ty': `${ty}px`,
+                          '--dh-mv2-rot': `${rot}deg`,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <span className="dh-model-v2__role-dot" />
+                      <span>{t(role.labelKey)}</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* RIGHT HALF: Single-Column Value Points */}
+            <div className="dh-model-v2__points-wrap">
+              <div key={mode} className="dh-model-v2__points-list">
+                {activePoints.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <div key={item.titleKey} className="dh-model-v2__point-row">
+                      <div
+                        className={`dh-model-v2__point-icon-box ${
+                          isDigi
+                            ? 'dh-model-v2__point-icon-box--digihust'
+                            : 'dh-model-v2__point-icon-box--freelancers'
+                        }`}
+                      >
+                        <Icon className="dh-model-v2__point-icon" aria-hidden={true} />
                       </div>
-                      <div className="dh-model-v2__item-content">
-                        <h4 className="dh-model-v2__item-title dh-model-v2__item-title--primary">
-                          {t(benefit.titleKey)}
-                        </h4>
-                        <p className="dh-model-v2__item-desc">
-                          {t(benefit.descKey)}
-                        </p>
+                      <div className="dh-model-v2__point-copy">
+                        <h3 className="dh-model-v2__point-title">{t(item.titleKey)}</h3>
+                        <p className="dh-model-v2__point-desc">{t(item.descKey)}</p>
                       </div>
                     </div>
                   );
                 })}
               </div>
-            </motion.div>
+            </div>
           </div>
 
-          {/* ── BOTTOM STRIP ── */}
-          <motion.div className="dh-model-v2__strip" variants={itemVariants}>
-            <div className="dh-model-v2__strip-info">
-              <ShieldCheck className="dh-model-v2__strip-icon" />
-              <p className="dh-model-v2__strip-text">
-                {t('model_v2_strip_text') || 'Every milestone is covered by one service-level agreement.'}
-              </p>
+          {/* INTEGRATED BOTTOM BAR */}
+          <div className="dh-model-v2__bento-footer">
+            <div className="dh-model-v2__sla-note">
+              <ShieldCheck className="dh-model-v2__sla-icon" aria-hidden="true" />
+              <p className="dh-model-v2__sla-text">{t('model_v2_strip_text')}</p>
             </div>
 
-            <Link to="/how-it-works" className="dh-model-v2-cta">
-              <span>{t('model_v2_strip_cta') || 'See how it works'}</span>
-              <ArrowRight className="dh-model-v2-cta-icon" />
+            <Link to="/how-it-works" className="dh-model-v2__cta">
+              <span>{t('model_v2_strip_cta')}</span>
+              <ArrowRight className="dh-model-v2__cta-icon" aria-hidden="true" />
             </Link>
-          </motion.div>
-        </motion.div>
+          </div>
+        </div>
       </div>
     </section>
   );

@@ -211,6 +211,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     model_v2_benefit_4_desc: 'Sourced and checked through our Digiskill program.',
     model_v2_strip_text: 'Every milestone is covered by one service-level agreement.',
     model_v2_strip_cta: 'See how it works',
+    model_v2_stage_badge_digihust: '1 SLA · Synced Squad',
+    model_v2_stage_badge_freelancers: 'Fragmented · Unsynced',
+    model_v2_stage_status_digihust: '5 roles · 1 lead',
+    model_v2_stage_status_freelancers: '5 roles · 0 shared ownership',
+    model_v2_hub_lead: 'DigiHust Lead',
+    model_v2_friction_contracts: '5 separate contracts',
+    model_v2_friction_schedule: 'Schedule clash',
+    model_v2_friction_handoff: 'Handoff delay',
 
     // Selected Work
     work_tag: 'Case Studies',
@@ -390,6 +398,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     model_v2_benefit_4_desc: 'Ausgebildet und geprüft über unser Digiskill-Programm.',
     model_v2_strip_text: 'Jeder Meilenstein ist durch ein klares SLA abgesichert.',
     model_v2_strip_cta: 'Ablauf ansehen',
+    model_v2_stage_badge_digihust: '1 SLA · Synchrones Team',
+    model_v2_stage_badge_freelancers: 'Fragmentiert · Unkoordiniert',
+    model_v2_stage_status_digihust: '5 Rollen · 1 Leitung',
+    model_v2_stage_status_freelancers: '5 Rollen · 0 Gesamtverantwortung',
+    model_v2_hub_lead: 'DigiHust-Leitung',
+    model_v2_friction_contracts: '5 separate Verträge',
+    model_v2_friction_schedule: 'Terminkonflikt',
+    model_v2_friction_handoff: 'Übergabeverzug',
 
     // Selected Work
     work_tag: 'Fallstudien',
@@ -569,6 +585,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     model_v2_benefit_4_desc: 'تم اختيارهم وتدريبهم عبر برنامج Digiskill.',
     model_v2_strip_text: 'كل مرحلة تسليم محمية باتفاقية مستوى خدمة موحدة.',
     model_v2_strip_cta: 'اكتشف آلية العمل',
+    model_v2_stage_badge_digihust: 'اتفاقية واحدة · فريق متناغم',
+    model_v2_stage_badge_freelancers: 'مشتت · غير متزامن',
+    model_v2_stage_status_digihust: '5 أدوار · قائد واحد',
+    model_v2_stage_status_freelancers: '5 أدوار · بلا مسؤولية مشتركة',
+    model_v2_hub_lead: 'قائد DigiHust',
+    model_v2_friction_contracts: '5 عقود منفصلة',
+    model_v2_friction_schedule: 'تضارب المواعيد',
+    model_v2_friction_handoff: 'تأخر التسليم',
 
     // Selected Work
     work_tag: 'دراسات الحالة',
@@ -748,6 +772,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     model_v2_benefit_4_desc: 'Seleccionado y evaluado mediante el programa Digiskill.',
     model_v2_strip_text: 'Cada hito está cubierto por un acuerdo de nivel de servicio.',
     model_v2_strip_cta: 'Ver cómo funciona',
+    model_v2_stage_badge_digihust: '1 SLA · Equipo sincronizado',
+    model_v2_stage_badge_freelancers: 'Fragmentado · Sin coordinación',
+    model_v2_stage_status_digihust: '5 roles · 1 líder',
+    model_v2_stage_status_freelancers: '5 roles · 0 responsabilidad compartida',
+    model_v2_hub_lead: 'Líder DigiHust',
+    model_v2_friction_contracts: '5 contratos separados',
+    model_v2_friction_schedule: 'Conflicto de agenda',
+    model_v2_friction_handoff: 'Retraso en entregas',
 
     // Selected Work
     work_tag: 'Casos de Éxito',
@@ -927,6 +959,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     model_v2_benefit_4_desc: 'Sélectionnés et testés via le programme Digiskill.',
     model_v2_strip_text: 'Chaque étape est encadrée par un contrat de niveau de service.',
     model_v2_strip_cta: 'Voir le fonctionnement',
+    model_v2_stage_badge_digihust: '1 SLA · Équipe synchronisée',
+    model_v2_stage_badge_freelancers: 'Fragmenté · Désynchronisé',
+    model_v2_stage_status_digihust: '5 rôles · 1 responsable',
+    model_v2_stage_status_freelancers: '5 rôles · 0 pilotage commun',
+    model_v2_hub_lead: 'Lead DigiHust',
+    model_v2_friction_contracts: '5 contrats séparés',
+    model_v2_friction_schedule: 'Conflit d’agenda',
+    model_v2_friction_handoff: 'Retard de passation',
 
     // Selected Work
     work_tag: 'Études de cas',
