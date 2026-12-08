@@ -85,7 +85,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
 
     // Orbit Services Caption
     service_caption_built_for: 'Built for',
-    orbit_service_1_name: 'Graphic Design & Branding',
+    orbit_service_1_name: 'Graphic Design',
     orbit_service_1_outcome: 'A brand customers remember and trust.',
     orbit_service_1_audience: 'Startups launching and companies rebranding',
     orbit_service_2_name: 'Full Stack Development',
@@ -106,7 +106,7 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     orbit_service_7_name: 'BI Dashboards',
     orbit_service_7_outcome: 'Your data, turned into decisions you can act on.',
     orbit_service_7_audience: 'Leaders who need clear numbers, not spreadsheets',
-    orbit_service_8_name: 'Business Solutions',
+    orbit_service_8_name: 'Branding',
     orbit_service_8_outcome: 'Custom systems that fit how your business actually works.',
     orbit_service_8_audience: 'Teams outgrowing off-the-shelf tools',
 

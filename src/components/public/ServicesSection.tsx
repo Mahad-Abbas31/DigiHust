@@ -18,14 +18,14 @@ export interface ServiceItem {
 
 // TODO: SERVICE_IMAGES is the single place to swap service images for custom artwork later
 export const SERVICE_IMAGES: Record<string, string> = {
-  's-web': '/hero/fullstack-poster-sm.webp',
-  's-creative': '/hero/branding-sm.webp',
-  's-ai': '/hero/ai-sm.webp',
-  's-marketing': '/hero/growth-sm.webp',
-  's-cybersecurity': '/hero/cyber-sm.webp',
-  's-data-intelligence': '/hero/bi-poster-sm.webp',
-  's-strategy': '/hero/business-sm.webp',
-  's-cloud-devops': '/hero/fullstack-poster-sm.webp',
+  's-web': '/images/hero/dark/fullstack-dark.webp',
+  's-creative': '/images/hero/dark/graphic-design-dark.webp',
+  's-ai': '/images/hero/dark/ai-dark.webp',
+  's-marketing': '/images/hero/dark/growth-dark.webp',
+  's-cybersecurity': '/images/hero/dark/cyber-dark.webp',
+  's-data-intelligence': '/images/hero/dark/bi-dark.webp',
+  's-strategy': '/images/hero/dark/branding-dark.webp',
+  's-cloud-devops': '/images/hero/dark/fullstack-dark.webp',
 };
 
 // 8 Services: 6 existing from Step 0b + 2 candidate new services

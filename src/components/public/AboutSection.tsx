@@ -12,7 +12,7 @@ import './AboutSection.css';
 
 // 1. Image placeholder configuration at top of file for easy swapping
 export const ABOUT_IMAGE = {
-  src: '/hero/business-sm.webp',
+  src: '/images/hero/dark/branding-dark.webp',
   alt: 'DigiHust managed digital business services',
 };
 

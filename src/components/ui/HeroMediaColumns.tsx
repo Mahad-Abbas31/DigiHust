@@ -14,7 +14,7 @@ import {
   Search,
   ShieldCheck,
   BarChart3,
-  Puzzle,
+  Fingerprint,
 } from 'lucide-react';
 import { HERO_FRAMES, HeroFrame } from '../../data/heroFrames';
 import { useLanguage } from '../../context/LanguageContext';
@@ -27,7 +27,7 @@ const ICON_MAP: Record<string, React.ElementType> = {
   '05': Search,
   '06': ShieldCheck,
   '07': BarChart3,
-  '08': Puzzle,
+  '08': Fingerprint,
 };
 
 // Named constant: 28 px per second base constant pace
@@ -41,22 +41,22 @@ interface HeroMediaColumnsProps {
 interface FrameCardProps {
   frame: HeroFrame;
   isClone?: boolean;
-  videoRefs?: React.MutableRefObject<HTMLVideoElement[]>;
-  isMobile?: boolean;
   isEager?: boolean;
 }
 
 const FrameCard: React.FC<FrameCardProps> = ({
   frame,
   isClone = false,
-  videoRefs,
-  isMobile = false,
   isEager = false,
 }) => {
   const { t } = useLanguage();
   const IconComponent = ICON_MAP[frame.serviceNumber] || PenTool;
-  const isVideo = frame.type === 'video';
-  const hasSource = Boolean(frame.src && frame.src.trim() !== '');
+  const hasSource = Boolean(
+    frame.light &&
+      frame.light.trim() !== '' &&
+      frame.dark &&
+      frame.dark.trim() !== ''
+  );
 
   const localizedLabel = frame.labelKey ? t(frame.labelKey) : frame.label;
   const displayLabel = localizedLabel || frame.label;
@@ -122,35 +122,28 @@ const FrameCard: React.FC<FrameCardProps> = ({
 
       {/* b) Window (area win): aspect-ratio 4/5, recessed */}
       <div className="dh-card-window">
-        {/* Real media: <img> or <video> */}
+        {/* Theme-paired still images */}
         {hasSource ? (
-          isVideo ? (
-            <video
-              ref={(el) => {
-                if (el && videoRefs && !videoRefs.current.includes(el)) {
-                  videoRefs.current.push(el);
-                }
-              }}
-              src={frame.src}
-              poster={frame.poster}
-              muted
-              loop
-              playsInline
-              preload="metadata"
-              className="w-full h-full object-cover pointer-events-none"
-              aria-label={isClone ? '' : frame.alt}
-            />
-          ) : (
+          <>
             <img
-              src={frame.src}
+              src={frame.light}
               alt={isClone ? '' : frame.alt}
-              width={560}
-              height={700}
+              width={1086}
+              height={1448}
               decoding="async"
               loading={isEager ? 'eager' : 'lazy'}
-              className="w-full h-full object-cover pointer-events-none"
+              className="dh-hero-media__img dh-hero-media__img--light w-full h-full object-cover pointer-events-none"
             />
-          )
+            <img
+              src={frame.dark}
+              alt={isClone ? '' : frame.alt}
+              width={1086}
+              height={1448}
+              decoding="async"
+              loading={isEager ? 'eager' : 'lazy'}
+              className="dh-hero-media__img dh-hero-media__img--dark w-full h-full object-cover pointer-events-none"
+            />
+          </>
         ) : (
           /* Architectural Placeholder */
           <div className="dh-card-placeholder">
@@ -158,7 +151,7 @@ const FrameCard: React.FC<FrameCardProps> = ({
               <IconComponent strokeWidth={1.25} className="w-full h-full object-contain" />
             </div>
             <div className="dh-card-placeholder-spec">
-              {isVideo ? '4:5 · 1080x1350 · MP4 4-6s' : '4:5 · 1200x1500'}
+              {'4:5 · 1200x1500'}
             </div>
           </div>
         )}
@@ -178,7 +171,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
 }) => {
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [isInView, setIsInView] = useState(true);
-  const [isMobile, setIsMobile] = useState(false);
 
   // Column frames
   const upFrames = useMemo(
@@ -189,9 +181,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
     () => HERO_FRAMES.filter((f) => f.column === 'down'),
     []
   );
-
-  // Video element tracking
-  const videoRefs = useRef<HTMLVideoElement[]>([]);
 
   // Heights of one 4-frame set per column (measured via ResizeObserver)
   const upSetRef = useRef<HTMLDivElement>(null);
@@ -207,16 +196,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
   const upPos = useRef(0);
   const downPos = useRef(0);
   const hasInitializedDownOffset = useRef(false);
-
-  // Check mobile viewport (< 1024px)
-  useEffect(() => {
-    const checkMobile = () => {
-      setIsMobile(window.innerWidth < 1024);
-    };
-    checkMobile();
-    window.addEventListener('resize', checkMobile);
-    return () => window.removeEventListener('resize', checkMobile);
-  }, []);
 
   // Measure single-set height H with ResizeObserver
   useEffect(() => {
@@ -271,7 +250,7 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
     };
   }, []);
 
-  // IntersectionObserver to pause loop and videos when hero is off-screen
+  // IntersectionObserver to pause loop when hero is off-screen
   useEffect(() => {
     const target = heroRef?.current;
     if (!target || typeof IntersectionObserver === 'undefined') return;
@@ -285,27 +264,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
     observer.observe(target);
     return () => observer.disconnect();
   }, [heroRef]);
-
-  // Video play/pause management
-  useEffect(() => {
-    const handleVisibility = () => {
-      const active =
-        isInView && !document.hidden && !shouldReduceMotion && !isMobile;
-      videoRefs.current.forEach((video) => {
-        if (!video) return;
-        if (active) {
-          video.play().catch(() => {});
-        } else {
-          video.pause();
-        }
-      });
-    };
-
-    handleVisibility();
-    document.addEventListener('visibilitychange', handleVisibility);
-    return () =>
-      document.removeEventListener('visibilitychange', handleVisibility);
-  }, [isInView, shouldReduceMotion, isMobile]);
 
   // Modulo wrap helper functions
   const wrapUp = (pos: number, H: number): number => {
@@ -595,6 +553,28 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
             0 1px 0 rgba(255, 255, 255, 0.65);
         }
 
+        .dh-hero-media__img--light {
+          display: block;
+        }
+
+        .dh-hero-media__img--dark {
+          display: none;
+        }
+
+        .dark .dh-hero-media__img--light,
+        [data-theme="dark"] .dh-hero-media__img--light,
+        html.dark .dh-hero-media__img--light,
+        html[data-theme="dark"] .dh-hero-media__img--light {
+          display: none;
+        }
+
+        .dark .dh-hero-media__img--dark,
+        [data-theme="dark"] .dh-hero-media__img--dark,
+        html.dark .dh-hero-media__img--dark,
+        html[data-theme="dark"] .dh-hero-media__img--dark {
+          display: block;
+        }
+
         /* Flat tint architectural placeholder */
         .dh-card-placeholder {
           width: 100%;
@@ -709,8 +689,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                 <FrameCard
                   key={frame.id}
                   frame={frame}
-                  videoRefs={videoRefs}
-                  isMobile={false}
                   isEager={idx < 2}
                 />
               ))}
@@ -724,8 +702,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                     key={`${frame.id}-clone`}
                     frame={frame}
                     isClone={true}
-                    videoRefs={videoRefs}
-                    isMobile={false}
                   />
                 ))}
               </div>
@@ -739,8 +715,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                     key={`${frame.id}-clone-3`}
                     frame={frame}
                     isClone={true}
-                    videoRefs={videoRefs}
-                    isMobile={false}
                   />
                 ))}
               </div>
@@ -760,8 +734,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                 <FrameCard
                   key={frame.id}
                   frame={frame}
-                  videoRefs={videoRefs}
-                  isMobile={false}
                   isEager={idx < 2}
                 />
               ))}
@@ -775,8 +747,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                     key={`${frame.id}-clone`}
                     frame={frame}
                     isClone={true}
-                    videoRefs={videoRefs}
-                    isMobile={false}
                   />
                 ))}
               </div>
@@ -790,8 +760,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                     key={`${frame.id}-clone-3`}
                     frame={frame}
                     isClone={true}
-                    videoRefs={videoRefs}
-                    isMobile={false}
                   />
                 ))}
               </div>
@@ -813,8 +781,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                 <FrameCard
                   key={frame.id}
                   frame={frame}
-                  videoRefs={videoRefs}
-                  isMobile={true}
                   isEager={idx < 2}
                 />
               ))}
@@ -826,8 +792,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                     key={`${frame.id}-clone-mobile`}
                     frame={frame}
                     isClone={true}
-                    videoRefs={videoRefs}
-                    isMobile={true}
                   />
                 ))}
               </div>
@@ -846,8 +810,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                 <FrameCard
                   key={frame.id}
                   frame={frame}
-                  videoRefs={videoRefs}
-                  isMobile={true}
                   isEager={idx < 2}
                 />
               ))}
@@ -859,8 +821,6 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                     key={`${frame.id}-clone-mobile`}
                     frame={frame}
                     isClone={true}
-                    videoRefs={videoRefs}
-                    isMobile={true}
                   />
                 ))}
               </div>
