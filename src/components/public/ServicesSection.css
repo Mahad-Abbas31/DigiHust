@@ -409,6 +409,12 @@ html.dark .dh-services {
   border-radius: 7.5cqw;
   overflow: hidden;
   box-sizing: border-box;
+  background: linear-gradient(
+    155deg,
+    var(--dh-surface-alt, #EAF0F4) 0%,
+    var(--bg-page, #F6F9FB) 55%,
+    var(--dh-card-bg) 100%
+  );
   box-shadow: inset 0 0 0 1px var(--dh-img-ring, rgba(10, 31, 43, 0.12));
   margin: 0;
 }
@@ -417,6 +423,24 @@ html.dark .dh-services {
   width: 100%;
   height: 100%;
   object-fit: cover;
+  display: block;
+}
+
+.dh-services-card__img--light {
+  display: block;
+}
+
+.dh-services-card__img--dark {
+  display: none;
+}
+
+html[data-theme="dark"] .dh-services .dh-services-card__img--light,
+html.dark .dh-services .dh-services-card__img--light {
+  display: none;
+}
+
+html[data-theme="dark"] .dh-services .dh-services-card__img--dark,
+html.dark .dh-services .dh-services-card__img--dark {
   display: block;
 }
 

@@ -6,6 +6,11 @@ import { useLanguage } from '../../context/LanguageContext';
 import { LiquidRing } from './LiquidRing';
 import './ServicesSection.css';
 
+export interface ServiceImagePair {
+  light: string;
+  dark: string;
+}
+
 export interface ServiceItem {
   id: string;
   number: string;
@@ -13,19 +18,42 @@ export interface ServiceItem {
   shortTitleKey: string;
   descKey: string;
   route: string;
-  image: string;
+  image: ServiceImagePair;
 }
 
-// TODO: SERVICE_IMAGES is the single place to swap service images for custom artwork later
-export const SERVICE_IMAGES: Record<string, string> = {
-  's-web': '/images/hero/dark/fullstack-dark.webp',
-  's-creative': '/images/hero/dark/graphic-design-dark.webp',
-  's-ai': '/images/hero/dark/ai-dark.webp',
-  's-marketing': '/images/hero/dark/growth-dark.webp',
-  's-cybersecurity': '/images/hero/dark/cyber-dark.webp',
-  's-data-intelligence': '/images/hero/dark/bi-dark.webp',
-  's-strategy': '/images/hero/dark/branding-dark.webp',
-  's-cloud-devops': '/images/hero/dark/fullstack-dark.webp',
+export const SERVICE_IMAGES: Record<string, ServiceImagePair> = {
+  's-web': {
+    light: '/images/services/light/web-mobile.webp',
+    dark: '/images/services/dark/web-mobile.webp',
+  },
+  's-creative': {
+    light: '/images/services/light/ui-ux-branding.webp',
+    dark: '/images/services/dark/ui-ux-branding.webp',
+  },
+  's-ai': {
+    light: '/images/services/light/ai-automation.webp',
+    dark: '/images/services/dark/ai-automation.webp',
+  },
+  's-marketing': {
+    light: '/images/services/light/marketing-seo.webp',
+    dark: '/images/services/dark/marketing-seo.webp',
+  },
+  's-cybersecurity': {
+    light: '/images/services/light/cybersecurity.webp',
+    dark: '/images/services/dark/cybersecurity.webp',
+  },
+  's-data-intelligence': {
+    light: '/images/services/light/data-analytics.webp',
+    dark: '/images/services/dark/data-analytics.webp',
+  },
+  's-strategy': {
+    light: '/images/services/light/business-strategy.webp',
+    dark: '/images/services/dark/business-strategy.webp',
+  },
+  's-cloud-devops': {
+    light: '/images/services/light/cloud-devops.webp',
+    dark: '/images/services/dark/cloud-devops.webp',
+  },
 };
 
 // 8 Services: 6 existing from Step 0b + 2 candidate new services
@@ -220,13 +248,22 @@ export const ServicesSection: React.FC = () => {
                   {/* IMAGE AT BOTTOM */}
                   <div className="dh-services-card__media">
                     <img
-                      src={svc.image}
+                      src={svc.image.light}
                       alt={t(svc.titleKey)}
-                      width={560}
-                      height={700}
+                      width={996}
+                      height={884}
                       loading="lazy"
                       decoding="async"
-                      className="dh-services-card__img"
+                      className="dh-services-card__img dh-services-card__img--light"
+                    />
+                    <img
+                      src={svc.image.dark}
+                      alt={t(svc.titleKey)}
+                      width={996}
+                      height={884}
+                      loading="lazy"
+                      decoding="async"
+                      className="dh-services-card__img dh-services-card__img--dark"
                     />
                   </div>
                 </Link>
