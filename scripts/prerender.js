@@ -17,187 +17,191 @@ const templateHtml = fs.readFileSync(templatePath, 'utf-8');
 const routes = [
   {
     path: '/',
-    title: 'DigiHust  Digital Services Handled by Specialized Talent',
-    description: 'One company, coordinated specialist talent. DigiHust delivers web engineering, design systems, AI automation and cybersecurity under one roof.',
-    h1: 'Your Digital Work. Handled by Skilled People.',
-    summary: 'From custom web development and UI/UX design to AI automations, growth marketing, and cybersecurity  DigiHust unites verified specialists into unified project squads.',
+    title: 'DigiHust | Digital Solutions, Built Around Your Business',
+    description: 'DigiHust brings developers, designers, and digital specialists together to solve business problems through technology and creative work.',
+    h1: 'Your Digital Work. Handled by One Team.',
+    summary: 'From websites and software to design, AI automation, and cybersecurity, we bring the right people together to plan, build, and deliver your project.',
   },
   {
     path: '/services',
-    title: 'Digital Services & Capabilities  DigiHust',
-    description: 'Explore DigiHust full suite of capabilities: Full-Stack Web Development, UI/UX Design, AI Automation, Digital Marketing, Cybersecurity, and Business Intelligence.',
-    h1: 'Services Built for Execution.',
-    summary: 'Six specialized domains  delivered as one cohesive digital engine: Web Engineering, Design Systems, AI Automations, Growth Marketing, Cybersecurity, and BI Dashboards.',
+    title: 'Our Services | DigiHust',
+    description: 'See how DigiHust can help with web development, UI/UX design, AI automation, digital marketing, cybersecurity, and data analytics.',
+    h1: 'The Skills Your Project Needs. One Team.',
+    summary: 'We bring together six areas of expertise to take digital projects from the first idea to a finished solution.',
   },
   {
     path: '/services/saas-mvp-development',
-    title: 'Hire Dedicated SaaS & Web App Engineering Squads | DigiHust',
-    description: 'Build and scale production-grade SaaS MVPs and custom web applications. Coordinated full-stack engineering squads delivering React, Next.js, Node.js, and cloud architectures under managed SLAs for US, UK, EU, and Gulf founders.',
-    h1: 'Build Your SaaS MVP & Web Platform With a Managed Engineering Squad.',
-    summary: 'Full-stack engineering squadfrontend engineers, backend architects, DevOps, and QA testersgoverned by strict milestone SLAs and single-point accountability.',
+    title: 'SaaS & Web Application Development | DigiHust',
+    description: 'Build your SaaS product or web application with a coordinated development team. From frontend and backend development to testing and deployment, we manage the work from start to finish.',
+    h1: 'Turn Your Product Idea Into a Working Platform.',
+    summary: 'We handle the full development process, including frontend, backend, databases, integrations, testing, and deployment.',
   },
   {
     path: '/services/ai-workflow-automation',
-    title: 'AI Workflow Automation & Custom LLM Engineering | DigiHust',
-    description: 'Deploy enterprise AI agents, OpenAI integrations, n8n automated workflows, and intelligent data extraction pipelines. Eliminate repetitive operational overhead with DigiHust AI engineering squad.',
-    h1: 'Scale Your Business Operations With Custom AI & Autonomous Workflows.',
-    summary: 'Custom LLM agents, multi-step n8n pipelines, and automated CRM triggers tailored to enterprise workflows.',
+    title: 'AI Integration & Workflow Automation | DigiHust',
+    description: 'Make everyday operations easier with custom AI tools, LLM integrations, intelligent agents, and automated workflows built around the way your business works.',
+    h1: 'Put Repetitive Work on Autopilot.',
+    summary: 'We build practical AI tools and workflows that connect your apps, handle routine tasks, and help your team work more efficiently.',
   },
   {
     path: '/services/brand-identity-design-system',
-    title: 'Brand Identity & High-Converting UI/UX Design Systems | DigiHust',
-    description: 'Transform your digital presence with enterprise brand identity systems, Figma design tokens, responsive UI/UX prototypes, and 3D motion graphics created by DigiHust Creative Squad.',
-    h1: 'Establish Visual Authority With World-Class Brand & UI/UX Systems.',
-    summary: 'Complete typography & vector logo guidelines, comprehensive Figma component token libraries, and 3D motion trailers.',
+    title: 'Brand Identity & UI/UX Design | DigiHust',
+    description: 'Build a consistent brand and a better digital experience with logo design, visual identity, UI/UX design, Figma prototypes, and reusable design systems.',
+    h1: 'Give Your Brand a Clear, Consistent Identity.',
+    summary: 'From the first visual concept to the final interface, we create design systems that make your brand recognisable and your products easier to use.',
   },
   {
     path: '/services/digital-marketing-seo',
-    title: 'Growth Marketing & Technical SEO Services | DigiHust',
-    description: 'Drive high-intent organic traffic, scale paid ad conversions, and dominate search rankings. Dedicated growth marketing and technical SEO squads with managed milestone SLAs.',
-    h1: 'Accelerate Revenue & Acquisition With High-Performance Marketing & SEO.',
-    summary: 'Technical SEO audits, Core Web Vitals optimization, programmatic content acquisition, and high-ROAS paid media buying.',
+    title: 'Digital Marketing & SEO | DigiHust',
+    description: 'Improve your online visibility with technical SEO, content strategy, search optimisation, and digital marketing campaigns designed around your business goals.',
+    h1: 'Help the Right People Find Your Business.',
+    summary: 'We work on the parts that support sustainable growth: search visibility, website performance, useful content, and targeted campaigns.',
   },
   {
     path: '/services/cybersecurity-audit',
     title: 'Cybersecurity Audits & Penetration Testing | DigiHust',
-    description: 'Protect your web applications, APIs, and cloud infrastructure with offensive penetration testing, OWASP vulnerability assessments, and cloud security hardening.',
-    h1: 'Fortify Your Digital Assets With Rigorous Audits & Penetration Testing.',
-    summary: 'Black-box and white-box web app penetration testing, OWASP Top 10 auditing, cloud infrastructure hardening, and signed clean audit certificates.',
+    description: 'Identify security weaknesses in your web applications, APIs, and infrastructure through security reviews, vulnerability assessments, and penetration testing.',
+    h1: 'Find Security Gaps Before They Become Problems.',
+    summary: 'We assess applications and infrastructure, investigate vulnerabilities, and provide clear findings with practical recommendations for fixing them.',
   },
   {
     path: '/services/data-intelligence-analytics',
-    title: 'Business Intelligence, ETL & Executive Dashboards | DigiHust',
-    description: 'Transform raw databases into real-time business intelligence with custom Python ETL pipelines, SQL warehouses, and interactive PowerBI and Tableau executive dashboards.',
-    h1: 'Transform Disparate Data Into Actionable Executive Intelligence.',
-    summary: 'Automated Python ETL data pipelines, centralized SQL data warehouses, and interactive PowerBI executive analytics suites.',
+    title: 'Data Analytics & Business Intelligence | DigiHust',
+    description: 'Make better use of your business data with Python automation, data processing, SQL databases, and interactive Power BI and Tableau dashboards.',
+    h1: 'Make Your Business Data More Useful.',
+    summary: 'We organise data from different sources and turn it into reports and dashboards that make important information easier to understand.',
   },
   {
     path: '/portfolio',
-    title: 'Our Work & Case Studies  DigiHust',
-    description: 'Explore DigiHust portfolio of delivered projects across full-stack development, brand identity systems, AI automation, and business intelligence.',
-    h1: 'Selected Work & Case Studies.',
-    summary: 'Proven digital solutions engineered by specialized squads: Real-Estate Marketplace, Automotive EV Brand, Hospital BI Dashboard, FinTech Trading Console, and Autonomous Logistics Bots.',
+    title: 'Our Work & Projects | DigiHust',
+    description: 'Take a look at selected DigiHust projects covering web development, branding, data analytics, AI automation, and digital products.',
+    h1: 'A Look at What We Build.',
+    summary: 'Explore selected projects, the problems behind them, and the digital solutions developed to address those needs.',
   },
   {
     path: '/how-it-works',
-    title: 'How It Works & Project Methodology  DigiHust',
-    description: 'Learn about DigiHust structured 4-step process: Intake & Scoping, Specialist Squad Assembly, Sprint Execution, and Production Handover.',
-    h1: 'How DigiHust Works.',
-    summary: 'A disciplined 4-step delivery methodology with single contract accountability, milestone staging reviews, and verified Digiskill domain specialists.',
+    title: 'Our Process | How DigiHust Works',
+    description: 'See how DigiHust takes a project from initial discussion and planning through team selection, development, review, and final delivery.',
+    h1: 'A Clear Process From Start to Finish.',
+    summary: 'We first understand what you need, bring together the right specialists, work through agreed milestones, and review the result before handover.',
   },
   {
     path: '/careers',
-    title: 'Careers at DigiHust | Join our Digital Squad',
-    description: 'Join DigiHust and work on cutting-edge Web Development, AI Automation, and Design Systems. See our open positions.',
-    h1: 'Build the future of digital with DigiHust.',
-    summary: 'We are a collective of engineers, designers, and strategists delivering high-impact solutions for international clients.',
+    title: 'Careers & Opportunities | DigiHust',
+    description: 'Explore opportunities to learn, contribute, and work on real digital projects with the DigiHust team.',
+    h1: 'Learn, Build, and Grow With Us.',
+    summary: 'We bring together people interested in technology, design, and digital work, giving them opportunities to develop their skills through practical experience.',
   },
   {
     path: '/about',
-    title: 'About DigiHust  Our Origin, Mission & Team Model',
-    description: 'Learn how DigiHust was founded inside the Digiskill ecosystem to bridge Pakistani digital talent with international client opportunities under one managed entity.',
-    h1: 'The DigiHust Mission.',
-    summary: 'Founded inside Pakistans Digiskill community to replace isolated freelance bidding with managed, world-class project delivery under the motto: Hustle. Create. Deliver.',
+    title: 'About DigiHust | Our Mission & Team',
+    description: 'Learn about DigiHust, our approach to digital problem-solving, and our work connecting skilled Pakistani talent with business opportunities.',
+    h1: 'Bringing Skills and Opportunities Together.',
+    summary: 'DigiHust grew from the DigiSkills community with a simple idea: help businesses find practical digital solutions while giving skilled people a chance to work on meaningful projects.',
   },
   {
     path: '/contact',
-    title: 'Get a Scoped Quote & Project Proposal  DigiHust',
-    description: 'Submit your digital project scope to DigiHust. Receive a transparent milestone quote, technical architecture review, and timeline proposal within 24 hours.',
-    h1: 'Lets Build Something Great.',
-    summary: 'Direct client project intake for web apps, brand systems, AI automations, and growth infrastructure with rapid 24-hour proposal turnaround.',
+    title: 'Discuss Your Project | Contact DigiHust',
+    description: 'Have a project in mind or a business problem to solve? Tell us what you need and the DigiHust team will help you work out the next steps.',
+    h1: 'Tell Us What You’re Working On.',
+    summary: 'Share your goals, requirements, and challenges. We’ll review your project and discuss a suitable approach, scope, and timeline.',
   },
   {
     path: '/blog',
-    title: 'Knowledge Base & Technical Insights  DigiHust',
-    description: 'Actionable technical articles and engineering deep dives on Web Architecture, Technical SEO, AI Automation, and Cybersecurity by DigiHust specialists.',
-    h1: 'Insights & Knowledge Hub.',
-    summary: 'Technical guides, architectural blueprints, and digital growth strategies authored directly by DigiHust domain leads.',
+    title: 'Articles & Insights | DigiHust',
+    description: 'Read practical articles from DigiHust on web development, software, AI automation, cybersecurity, digital marketing, and data.',
+    h1: 'Ideas, Knowledge, and Practical Insights.',
+    summary: 'Our articles cover the tools, techniques, and decisions behind building and managing digital products and services.',
   },
   {
     path: '/privacy',
-    title: 'Privacy Policy  DigiHust',
-    description: 'DigiHust commitment to data protection, client intellectual property confidentiality, and GDPR compliance.',
+    title: 'Privacy Policy | DigiHust',
+    description: 'Learn how DigiHust collects, uses, stores, and protects information shared through our website and business communications.',
     h1: 'Privacy Policy',
-    summary: 'Strict confidentiality, Non-Disclosure Agreement (NDA) compliance, and secure handling of client project briefs.',
+    summary: 'This policy explains what information we collect, why we need it, and how we handle and protect it.',
   },
   {
     path: '/terms',
-    title: 'Terms of Service  DigiHust',
-    description: 'Terms and conditions governing client service delivery, milestone payments, intellectual property ownership, and warranties.',
+    title: 'Terms of Service | DigiHust',
+    description: 'Review the terms that apply to DigiHust services, including project agreements, payments, deliverables, intellectual property, and support.',
     h1: 'Terms of Service',
-    summary: 'Contractual terms governing project sprints, 100% intellectual property transfer upon milestone settlement, and post-launch warranties.',
+    summary: 'These terms set out the responsibilities and expectations involved in working with DigiHust.',
   },
   {
     path: '/editorial-policy',
-    title: 'Editorial Policy & Publishing Standards  DigiHust',
-    description: 'Our editorial principles, author attribution standards, fact-checking methodology, and correction process for DigiHust technical insights.',
+    title: 'Editorial Policy | DigiHust',
+    description: 'Learn how DigiHust prepares, reviews, and updates articles and technical content published on our website.',
     h1: 'Editorial Policy',
-    summary: 'Editorial principles, named domain author attribution, fact-checking methodology, and transparent technical correction procedures.',
+    summary: 'We aim to publish useful, accurate, and clearly written content, with appropriate attribution and corrections when needed.',
   },
+
   // Case Studies
+
   {
     path: '/portfolio/real-estate-marketplace-portal',
-    title: 'Real-Estate Marketplace Portal & Agent CRM  Case Study | DigiHust',
-    description: 'A high-throughput property listing and agent management platform with sub-second geospatial search and +140% conversion growth for Estates Direct UK.',
-    h1: 'Real-Estate Marketplace Portal & Agent CRM',
-    summary: 'Next.js, Node.js, PostgreSQL with PostGIS for sub-second spatial queries, achieving 780ms average page loads and +140% lead growth.',
+    title: 'Real Estate Marketplace & Agent CRM | Case Study | DigiHust',
+    description: 'A property marketplace and agent management platform built for Estates Direct UK, combining property listings, location-based search, and lead management.',
+    h1: 'A Property Marketplace Built Around the Agent Experience.',
+    summary: 'Built with Next.js, Node.js, PostgreSQL, and PostGIS, the platform delivered an average page load time of 780ms and a reported 140% increase in leads.',
   },
   {
     path: '/portfolio/automotive-brand-identity',
-    title: 'Automotive Brand Identity & 3D Motion Launch  Case Study | DigiHust',
-    description: 'Complete brand redesign, comprehensive design system, and 3D motion advertisement teasers generating 2.4M impressions for Veloce Motors.',
-    h1: 'Automotive Brand Identity & 3D Motion Launch',
-    summary: 'Complete brand guidelines, Cinema 4D/After Effects motion ads, and Figma design system for European EV performance startup.',
+    title: 'Automotive Brand Identity & Motion Design | Case Study | DigiHust',
+    description: 'A visual identity and launch campaign for Veloce Motors, bringing together brand guidelines, a digital design system, and 3D motion content.',
+    h1: 'Building a Distinct Identity for an EV Brand.',
+    summary: 'The project covered brand guidelines, a Figma design system, and motion advertisements produced using Cinema 4D and After Effects.',
   },
   {
     path: '/portfolio/hospital-bi-dashboard',
-    title: 'Hospital Executive BI & Revenue Analytics Suite  Case Study | DigiHust',
-    description: 'Centralized disparate clinical and financial SQL databases into an executive PowerBI dashboard saving 12+ hours weekly for Titan Healthcare.',
-    h1: 'Hospital Executive BI & Revenue Analytics Suite',
-    summary: 'Automated Python ETL pipelines, SQL analytics warehouse, and interactive PowerBI dashboard for 35+ regional hospital department heads.',
+    title: 'Hospital BI Dashboard & Revenue Analytics | Case Study | DigiHust',
+    description: 'A business intelligence solution for Titan Healthcare, bringing clinical and financial data together through automated pipelines and Power BI dashboards.',
+    h1: 'Making Hospital Data Easier to Understand.',
+    summary: 'Python ETL pipelines, a centralised SQL analytics warehouse, and Power BI dashboards helped department heads access reports in one place.',
   },
   {
     path: '/portfolio/saas-fintech-trading-console',
-    title: 'Enterprise FinTech Trading Console  Case Study | DigiHust',
-    description: 'A sub-millisecond market execution dashboard engineered with virtualized tables, WebSocket pipelines, and zero-latency order book rendering.',
-    h1: 'Enterprise FinTech High-Throughput Trading Console',
-    summary: 'Virtualized React rendering pipeline handling 2,000+ price ticks per second with steady 60 FPS under peak market load.',
+    title: 'FinTech Trading Dashboard | Case Study | DigiHust',
+    description: 'A real-time trading interface designed to handle high-frequency market updates through WebSockets and efficient React rendering.',
+    h1: 'A Trading Interface Built for Real-Time Data.',
+    summary: 'The React dashboard used virtualised tables and WebSocket data pipelines to process more than 2,000 price updates per second while maintaining 60 FPS.',
   },
   {
     path: '/portfolio/ai-logistics-customer-bot',
-    title: 'Autonomous Logistics Customer Support AI Agent  Case Study | DigiHust',
-    description: 'Custom OpenAI-powered agent communicating over WhatsApp Business API resolving 78% of inquiries autonomously for LogiXpress.',
-    h1: 'Autonomous Logistics Customer Support AI Agent',
-    summary: 'OpenAI GPT-4o function-calling integrated with WhatsApp Business API and ERP tracking database, dropping response times from 4 hours to < 6s.',
+    title: 'AI Customer Support for Logistics | Case Study | DigiHust',
+    description: 'A WhatsApp-based AI support assistant built for LogiXpress, connecting customer conversations with shipment information and internal systems.',
+    h1: 'Helping Customers Get Answers Faster.',
+    summary: 'An OpenAI-powered assistant connected to the WhatsApp Business API and an ERP tracking database, resolving a reported 78% of customer enquiries automatically.',
   },
   {
     path: '/portfolio/ecommerce-luxury-brand',
-    title: 'Luxury Goods Brand System & Mobile E-Commerce Store  Case Study | DigiHust',
-    description: 'Complete luxury visual identity, custom high-conversion Shopify storefront, and iOS mobile mockup suite generating $280K in 30 days.',
-    h1: 'Luxury Goods Brand System & Mobile E-Commerce Store',
-    summary: 'High-speed custom Shopify storefront and luxury brand identity resulting in $280K revenue in first 30 days.',
+    title: 'Luxury Brand Identity & Shopify Store | Case Study | DigiHust',
+    description: 'A complete visual identity and custom Shopify storefront for a luxury goods brand, designed to create a consistent shopping experience across devices.',
+    h1: 'Bringing a Luxury Brand Online.',
+    summary: 'The work included brand identity, a Shopify storefront, and mobile design mockups. The project reported $280K in revenue during its first 30 days.',
   },
+
   // Blog Posts
+
   {
     path: '/blog/how-to-architect-nextjs-for-ai-crawlers',
-    title: 'Architecting Modern Web Apps for AI Search Engines & LLM Crawlers  DigiHust Insights',
-    description: 'Why traditional client-side SPAs fail against non-JS AI agents (GPTBot, ClaudeBot, Perplexity), and how static pre-rendering bridges the semantic gap.',
-    h1: 'Architecting Modern Web Apps for AI Search Engines & LLM Crawlers',
-    summary: 'Technical guide on pre-rendering marketing routes, structuring /llms.txt files, and embedding JSON-LD for AI search discoverability.',
+    title: 'Making Next.js Websites Easier for Search Engines and AI Crawlers | DigiHust',
+    description: 'A practical look at how server rendering and static pre-rendering help search engines and AI crawlers understand content on modern web applications.',
+    h1: 'Preparing Next.js Websites for Search and AI Crawlers.',
+    summary: 'Learn how pre-rendering, structured data, and llms.txt can make website content easier for search engines and AI-powered tools to discover.',
   },
   {
     path: '/blog/demystifying-ai-automations-n8n-vs-custom-python',
-    title: 'Automating Business Workflows: n8n vs. Custom Python LLM Microservices  DigiHust Insights',
-    description: 'A pragmatic framework for deciding when to use visual workflow tools versus specialized Python function-calling pipelines for enterprise operations.',
-    h1: 'Automating Business Workflows: n8n vs. Custom Python LLM Microservices',
-    summary: 'Comparing visual workflow orchestrators with bespoke FastAPI microservices for enterprise automation.',
+    title: 'n8n or Custom Python? Choosing the Right Tool for Automation | DigiHust',
+    description: 'A practical comparison of n8n workflows and custom Python services, including when each approach makes sense for business automation.',
+    h1: 'Choosing Between n8n and Custom Python Automation.',
+    summary: 'Explore the strengths and limitations of visual workflow tools and custom code, and how to choose an approach based on your requirements.',
   },
   {
     path: '/blog/owasp-top-10-web-security-checklist-for-startups',
-    title: 'The Essential OWASP Web Application Security & Hardening Checklist  DigiHust Insights',
-    description: 'Protecting your digital infrastructure against injection, broken access controls, and data exposure before production deployment.',
-    h1: 'The Essential OWASP Web Application Security & Hardening Checklist',
-    summary: 'A developer-centric security audit checklist covering headers, authentication, SQL/NoSQL injection, and cloud hardening.',
+    title: 'A Web Application Security Checklist for Startups | DigiHust',
+    description: 'A developer-focused checklist for reviewing common web application security risks, from access control and injection to authentication and data exposure.',
+    h1: 'The Web Security Checks Every Startup Should Make.',
+    summary: 'A practical guide to reviewing authentication, access control, input handling, security headers, databases, and cloud configuration before launch.',
   },
 ];
 
@@ -216,7 +220,7 @@ routes.forEach((route) => {
   );
 
   // Add Canonical link & OpenGraph tags in head
-  const baseUrl = process.env.VITE_SITE_URL || 'https://www.digihust.tech';
+  const baseUrl = process.env.VITE_SITE_URL || 'https://digihust.vercel.app';
   const canonicalUrl = `${baseUrl}${route.path === '/' ? '/' : route.path}`;
   const headInjection = `
     <link rel="canonical" href="${canonicalUrl}" />
@@ -225,11 +229,13 @@ routes.forEach((route) => {
     <meta property="og:url" content="${canonicalUrl}" />
     <meta property="og:type" content="${route.ogType || 'website'}" />
     <meta property="og:site_name" content="DigiHust" />
-    <meta property="og:image" content="${baseUrl}/og-image.jpg" />
-    <meta property="og:image:width" content="1200" />
-    <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="DigiHust - Digital Services Handled by Specialized Talent" />
-    <meta name="twitter:image" content="${baseUrl}/og-image.jpg" />
+    <meta property="og:image" content="${baseUrl}/og-image.jpg?v=2" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1733" />
+    <meta property="og:image:height" content="907" />
+    <meta property="og:image:alt" content="DigiHust | Hustle. Create. Deliver." />
+    <meta name="twitter:image" content="${baseUrl}/og-image.jpg?v=2" />
+    <meta name="twitter:image:alt" content="DigiHust | Hustle. Create. Deliver." />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${route.title}" />
     
@@ -367,7 +373,7 @@ for (const f of allHtmlFiles) {
 
 // ── Sitemap (E1) ──────────────────────────────────────────────────────────────
 console.log('Generating sitemap.xml...');
-const sitemapUrl = process.env.VITE_SITE_URL || 'https://www.digihust.tech';
+const sitemapUrl = process.env.VITE_SITE_URL || 'https://digihust.vercel.app';
 
 // Assign realistic lastmod dates by content type (not "today" for everything)
 // Blog posts and portfolio pages get a specific date; structural pages get a recent date
