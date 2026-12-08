@@ -1,0 +1,124 @@
+/* HeroRotator.css - Scramble Headline Rotator */
+
+.dh-rot {
+  width: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  user-select: none;
+}
+
+/* Stacking Container for H1: Zero Layout Shift */
+.dh-rot__h1 {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  margin: 0;
+  padding: 0;
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.5rem, min(5.75vw, 11.8vh), 6.45rem);
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--text-heading);
+}
+
+.dh-slide {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  transition: opacity 120ms ease-out;
+  pointer-events: none;
+}
+
+.dh-slide--active {
+  pointer-events: auto;
+}
+
+.dh-rot__line {
+  white-space: nowrap;
+  display: block;
+  width: fit-content;
+}
+
+.dh-rot__seg-wrap {
+  display: inline;
+}
+
+/* Character Spans */
+.dh-ch {
+  display: inline-block;
+  color: var(--text-heading);
+  transition: color 0.1s ease;
+}
+
+.dh-ch--scr {
+  color: var(--dh-scr) !important;
+  opacity: 0.85;
+}
+
+.dh-ch--space {
+  width: 0.28em;
+}
+
+/* Highlight / Marker Phrase */
+.dh-mark {
+  background-image: linear-gradient(
+    transparent 62%,
+    var(--dh-mark) 62%,
+    var(--dh-mark) 94%,
+    transparent 94%
+  );
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  color: inherit;
+  transition: background-size 350ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.dh-mark--drawn {
+  background-size: 100% 100% !important;
+}
+
+/* Stacking Container for Sub-heading: Zero Layout Shift */
+.dh-rot__sub {
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 1fr;
+  margin: 0;
+  padding: 0;
+  margin-top: clamp(14px, 2.4vh, 24px);
+  max-width: 36rem;
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+  font-size: clamp(1.1rem, min(1.58vw, 3.36vh), 1.58rem);
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-body);
+  text-wrap: pretty;
+}
+
+.dh-subslide {
+  grid-area: 1 / 1;
+  display: block;
+  transition: opacity 380ms ease-out, transform 380ms ease-out;
+  pointer-events: none;
+}
+
+.dh-subslide--active {
+  pointer-events: auto;
+}
+
+/* Reduced Motion Mode */
+@media (prefers-reduced-motion: reduce) {
+  .dh-slide,
+  .dh-subslide,
+  .dh-ch,
+  .dh-mark {
+    transition: none !important;
+    animation: none !important;
+  }
+  .dh-mark {
+    background-size: 100% 100% !important;
+  }
+}

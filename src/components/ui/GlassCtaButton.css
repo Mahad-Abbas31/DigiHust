@@ -1,0 +1,311 @@
+/* GlassCtaButton.css - Solid Brand Gradient Proposal Button */
+
+.dh-glass-btn {
+  --btn-h: var(--dh-hero-btn-h, 54px);
+  --btn-radius: var(--dh-hero-btn-radius, 999px);
+  height: var(--btn-h);
+  border-radius: var(--btn-radius);
+  padding-left: clamp(24px, 2vw, 30px);
+  padding-right: 6px;
+  gap: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  text-decoration: none;
+  box-sizing: border-box;
+  font-weight: 700;
+  font-size: clamp(0.95rem, 1.1vw, 1.05rem);
+  white-space: nowrap;
+  user-select: none;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+  background: linear-gradient(135deg, #1F7A8C 0%, #104C58 100%);
+  color: #FFFFFF;
+  transition: transform 200ms ease-out,
+              background 200ms ease-out,
+              border-color 200ms ease-out;
+}
+
+/* Subtle shine sweep pseudo-element */
+.dh-glass-btn::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -120%;
+  width: 60%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.30) 50%,
+    transparent 100%
+  );
+  transform: skewX(-20deg);
+  pointer-events: none;
+  transition: transform 0.65s cubic-bezier(0.2, 0.7, 0.2, 1);
+  z-index: 1;
+}
+
+.dh-glass-btn__label {
+  display: inline-block;
+  letter-spacing: -0.01em;
+  font-weight: 700;
+  color: #FFFFFF;
+  position: relative;
+  z-index: 2;
+}
+
+/* Circular white-translucent chip holding the arrow */
+.dh-glass-btn__chip {
+  height: calc(var(--btn-h) - 12px);
+  width: calc(var(--btn-h) - 12px);
+  aspect-ratio: 1;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.20);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #FFFFFF;
+  position: relative;
+  z-index: 2;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.40);
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1),
+              background 0.22s ease,
+              border-color 0.22s ease;
+}
+
+.dh-glass-btn__icon {
+  color: #FFFFFF;
+  transition: transform 0.22s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Light Theme Theme Adaptations */
+html[data-theme="light"] .dh-glass-btn,
+html.light .dh-glass-btn {
+  background: linear-gradient(135deg, #1F7A8C 0%, #104C58 100%);
+  border: 1px solid rgba(16, 76, 88, 0.35);
+  box-shadow: 0 4px 14px -3px rgba(16, 76, 88, 0.40),
+              0 10px 24px -6px rgba(2, 43, 58, 0.25),
+              inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+
+html[data-theme="light"] .dh-glass-btn:hover,
+html.light .dh-glass-btn:hover {
+  background: linear-gradient(135deg, #22899D 0%, #125564 100%);
+  border-color: rgba(16, 76, 88, 0.50);
+  box-shadow: 0 0 24px -2px rgba(31, 122, 140, 0.50),
+              0 12px 28px -6px rgba(16, 76, 88, 0.45),
+              inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  transform: translateY(-1px);
+}
+
+/* Dark Theme (Default) Adaptations */
+:root .dh-glass-btn,
+html[data-theme="dark"] .dh-glass-btn,
+html.dark .dh-glass-btn {
+  background: linear-gradient(135deg, #1F7A8C 0%, #104C58 100%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 4px 16px -2px rgba(31, 122, 140, 0.45),
+              0 12px 30px -6px rgba(0, 0, 0, 0.65),
+              inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+:root .dh-glass-btn:hover,
+html[data-theme="dark"] .dh-glass-btn:hover,
+html.dark .dh-glass-btn:hover {
+  background: linear-gradient(135deg, #22899D 0%, #125564 100%);
+  border-color: rgba(255, 255, 255, 0.30);
+  box-shadow: 0 0 26px -2px rgba(46, 196, 214, 0.65),
+              0 14px 32px -6px rgba(0, 0, 0, 0.75),
+              inset 0 1px 0 rgba(255, 255, 255, 0.40);
+  transform: translateY(-1px);
+}
+
+/* Hover Interactions */
+.dh-glass-btn:hover::before {
+  transform: translateX(450%) skewX(-20deg);
+}
+
+.dh-glass-btn:hover .dh-glass-btn__chip {
+  background: rgba(255, 255, 255, 0.28);
+  border-color: rgba(255, 255, 255, 0.50);
+}
+
+.dh-glass-btn:hover .dh-glass-btn__icon {
+  transform: translate(2px, -2px) rotate(-45deg);
+}
+
+/* Active State: subtle scale(0.97) compress */
+.dh-glass-btn:active {
+  transform: scale(0.97) translateY(0);
+}
+
+/* Focus-Visible */
+.dh-glass-btn:focus-visible {
+  outline: 2px solid var(--dh-focus-ring, #2EC4D6);
+  outline-offset: 3px;
+}
+
+/* Prefers Reduced Motion */
+@media (prefers-reduced-motion: reduce) {
+  .dh-glass-btn,
+  .dh-glass-btn:hover,
+  .dh-glass-btn:active,
+  .dh-glass-btn::before,
+  .dh-glass-btn__chip,
+  .dh-glass-btn:hover .dh-glass-btn__chip,
+  .dh-glass-btn__icon,
+  .dh-glass-btn:hover .dh-glass-btn__icon {
+    transform: none !important;
+    transition: none !important;
+  }
+}
+
+
+/* ── Outlined See Our Work Hero Button ── */
+.dh-hero-explore-btn {
+  height: var(--dh-hero-btn-h, 54px);
+  border-radius: var(--dh-hero-btn-radius, 999px);
+  padding-inline: clamp(24px, 2.2vw, 32px);
+  font-size: clamp(0.95rem, 1.1vw, 1.05rem);
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  position: relative;
+  overflow: hidden;
+  text-decoration: none;
+  user-select: none;
+  white-space: nowrap;
+  cursor: pointer;
+  box-sizing: border-box;
+  transition: transform 0.15s ease;
+}
+
+/* Light theme */
+html[data-theme="light"] .dh-hero-explore-btn,
+html.light .dh-hero-explore-btn {
+  background: var(--bg-surface);
+  border: 1.5px solid var(--text-heading);
+  color: var(--text-heading);
+  box-shadow: 0 6px 16px -8px rgba(2, 43, 58, 0.25);
+}
+
+/* Dark theme */
+:root .dh-hero-explore-btn,
+html[data-theme="dark"] .dh-hero-explore-btn,
+html.dark .dh-hero-explore-btn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  color: #F3F6FA;
+  box-shadow: none;
+}
+
+/* Hover ::before sweep fill (origin left, 260ms cubic-bezier(.2,.7,.2,1)) */
+.dh-hero-explore-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 200ms ease-out;
+  z-index: 1;
+}
+
+html[data-theme="light"] .dh-hero-explore-btn::before,
+html.light .dh-hero-explore-btn::before {
+  background: var(--text-heading);
+}
+
+:root .dh-hero-explore-btn::before,
+html[data-theme="dark"] .dh-hero-explore-btn::before,
+html.dark .dh-hero-explore-btn::before {
+  background: #F3F6FA;
+}
+
+.dh-hero-explore-btn:hover::before {
+  transform: scaleX(1);
+}
+
+/* Active */
+.dh-hero-explore-btn:active {
+  transform: translateY(1px);
+}
+
+/* Focus-visible */
+.dh-hero-explore-btn:focus-visible {
+  outline: 2px solid var(--dh-focus-ring, var(--brand-teal));
+  outline-offset: 3px;
+}
+
+/* Content wrapper in relative z-10 span */
+.dh-hero-explore-content {
+  position: relative;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  transition: color 200ms ease-out;
+}
+
+html[data-theme="light"] .dh-hero-explore-btn:hover .dh-hero-explore-content,
+html.light .dh-hero-explore-btn:hover .dh-hero-explore-content {
+  color: #FFFFFF;
+}
+
+:root .dh-hero-explore-btn:hover .dh-hero-explore-content,
+html[data-theme="dark"] .dh-hero-explore-btn:hover .dh-hero-explore-content,
+html.dark .dh-hero-explore-btn:hover .dh-hero-explore-content {
+  color: #050D14;
+}
+
+/* Trailing icon: 18px, moves translate(3px, -3px) on hover */
+.dh-hero-explore-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  transition: transform 200ms ease-out;
+}
+
+.dh-hero-explore-btn:hover .dh-hero-explore-icon {
+  transform: translate(3px, -3px);
+}
+
+/* Reduced motion: no sweep or movement, instant color change */
+@media (prefers-reduced-motion: reduce) {
+  .dh-hero-explore-btn {
+    transition: none !important;
+  }
+  .dh-hero-explore-btn::before {
+    display: none !important;
+  }
+  .dh-hero-explore-btn:hover {
+    transform: none !important;
+  }
+  html[data-theme="light"] .dh-hero-explore-btn:hover {
+    background: var(--text-heading) !important;
+    color: #FFFFFF !important;
+  }
+  html[data-theme="dark"] .dh-hero-explore-btn:hover,
+  html.dark .dh-hero-explore-btn:hover,
+  :root .dh-hero-explore-btn:hover {
+    background: #F3F6FA !important;
+    color: #050D14 !important;
+  }
+  .dh-hero-explore-content {
+    transition: none !important;
+  }
+  .dh-hero-explore-icon {
+    transform: none !important;
+    transition: none !important;
+  }
+  .dh-hero-explore-btn:active {
+    transform: none !important;
+  }
+}

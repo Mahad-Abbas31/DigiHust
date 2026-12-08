@@ -1,0 +1,60 @@
+/* ── Shared Work Grid Styles (Alternating 7/5 & 5/7 columns, or 3-column grid) ── */
+
+.dh-work-grid {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(16px, 2vw, 28px);
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* 3-column grid for Selected Work showcase */
+.dh-work-grid--3col {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(16px, 1.8vw, 24px);
+  align-items: stretch;
+}
+
+@media (max-width: 1023.98px) {
+  .dh-work-grid--3col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(16px, 2vw, 22px);
+  }
+}
+
+@media (max-width: 639.98px) {
+  .dh-work-grid--3col {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+.dh-work-row {
+  display: grid;
+  grid-template-columns: 7fr 5fr;
+  gap: clamp(16px, 2vw, 28px);
+  align-items: stretch;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dh-work-row--5-7 {
+  grid-template-columns: 5fr 7fr;
+}
+
+.dh-work-row--single.dh-work-row--7-5 {
+  grid-template-columns: 7fr 5fr;
+}
+
+.dh-work-row--single.dh-work-row--5-7 {
+  grid-template-columns: 5fr 7fr;
+}
+
+@media (max-width: 899.98px) {
+  .dh-work-row,
+  .dh-work-row--5-7 {
+    grid-template-columns: 1fr;
+    gap: clamp(16px, 2vw, 28px);
+  }
+}

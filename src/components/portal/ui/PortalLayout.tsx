@@ -1,0 +1,1216 @@
+import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { createPortal } from 'react-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import {
+  Search,
+  X,
+} from 'lucide-react';
+import { useApp } from '../../../context/AppContext';
+import { LanguageSelector } from '../../ui/LanguageSelector';
+import { ThemeSwitch } from '../../ui/ThemeSwitch';
+import { PERMISSIONS } from '../../../lib/permissions';
+import { compressAvatarFile } from '../../../lib/utils';
+import { dbService } from '../../../lib/dbService';
+import { UserRoleTier } from '../../../types';
+import {
+  PRESET_AVATARS,
+  SHORT_INFO_MAX,
+  PORTFOLIO_URL_MAX,
+  PORTFOLIO_URL_ERROR,
+  isValidPortfolioUrl,
+} from '../PortalNavbar';
+import { CloudSyncBanner } from '../CloudSyncBanner';
+import logoImg from '../../../assets/logo.png';
+import './tokens.css';
+
+interface SidebarItem {
+  label: string;
+  href: string;
+  show: boolean;
+}
+
+interface SidebarGroup {
+  group: string;
+  items: SidebarItem[];
+}
+
+function getPlainRoleLabel(tier: UserRoleTier): string {
+  switch (tier) {
+    case 'ceo':
+      return 'CEO';
+    case 'manager':
+      return 'Manager';
+    case 'group_leader':
+      return 'Group Leader';
+    case 'specialist':
+      return 'Specialist';
+    case 'intern':
+      return 'Intern';
+    default:
+      return 'Member';
+  }
+}
+
+export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const {
+    currentUser,
+    currentTier,
+    users,
+    assignments,
+    logout,
+    changePassword,
+    updateUserProfile,
+    showToast,
+  } = useApp();
+  const location = useLocation();
+  const navigate = useNavigate();
+
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchFocused, setSearchFocused] = useState(false);
+
+  // Change Password Modal State
+  const [changePwdOpen, setChangePwdOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState('');
+  const [showChangePwd, setShowChangePwd] = useState(false);
+  const [pwdFeedback, setPwdFeedback] = useState<{ success?: boolean; error?: string } | null>(null);
+
+  // Edit Profile Modal State
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [profileName, setProfileName] = useState(currentUser?.name || '');
+  const [profileTitle, setProfileTitle] = useState(currentUser?.title || '');
+  const [profileAvatarUrl, setProfileAvatarUrl] = useState(currentUser?.avatarUrl || '');
+  const [profilePhone, setProfilePhone] = useState(currentUser?.phone || '');
+  const [profileBio, setProfileBio] = useState(currentUser?.bio || '');
+  const [profileShortInfo, setProfileShortInfo] = useState(currentUser?.shortInfo || '');
+  const [profilePortfolioUrl, setProfilePortfolioUrl] = useState(currentUser?.portfolioUrl || '');
+  const [portfolioUrlError, setPortfolioUrlError] = useState<string | null>(null);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const portfolioInputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const accountMenuRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (currentUser) {
+      setProfileName(currentUser.name || '');
+      setProfileTitle(currentUser.title || '');
+      setProfileAvatarUrl(currentUser.avatarUrl || '');
+      setProfilePhone(currentUser.phone || '');
+      setProfileBio(currentUser.bio || '');
+      setProfileShortInfo(currentUser.shortInfo || '');
+      setProfilePortfolioUrl(currentUser.portfolioUrl || '');
+    }
+  }, [currentUser]);
+
+  useEffect(() => {
+    const handleOutside = (event: MouseEvent) => {
+      const target = event.target as Node;
+      if (accountMenuRef.current && !accountMenuRef.current.contains(target)) {
+        setAccountMenuOpen(false);
+      }
+      if (searchRef.current && !searchRef.current.contains(target)) {
+        setSearchFocused(false);
+      }
+    };
+    const handleEsc = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setAccountMenuOpen(false);
+        setMobileSidebarOpen(false);
+        setSearchFocused(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, []);
+
+  useEffect(() => {
+    setMobileSidebarOpen(false);
+    setAccountMenuOpen(false);
+    setSearchFocused(false);
+  }, [location.pathname, location.search]);
+
+  const sidebarGroups: SidebarGroup[] = useMemo(() => {
+    const raw: SidebarGroup[] = [
+      {
+        group: 'Operations',
+        items: [
+          {
+            label: 'Overview',
+            href: '/portal/dashboard',
+            show: true,
+          },
+          {
+            label: 'Assignments',
+            href: '/portal/assignments',
+            show: true,
+          },
+          {
+            label: 'Announcements',
+            href: '/portal/announcements',
+            show: true,
+          },
+        ],
+      },
+      {
+        group: 'People',
+        items: [
+          {
+            label: 'Directory',
+            href: '/portal/roster',
+            show: currentTier !== 'member',
+          },
+          {
+            label: 'Applicants',
+            href: '/portal/dashboard?tab=applicants',
+            show: PERMISSIONS.canReviewApplicants(currentTier),
+          },
+          {
+            label: 'Credentials',
+            href: '/portal/certificates',
+            show: currentTier === 'ceo' || currentTier === 'manager',
+          },
+        ],
+      },
+      {
+        group: 'Content',
+        items: [
+          {
+            label: 'Site CMS',
+            href: '/portal/cms',
+            show: PERMISSIONS.canEditWebsiteContent(currentTier, currentUser),
+          },
+        ],
+      },
+      {
+        group: 'System',
+        items: [
+          {
+            label: 'Settings',
+            href: '/portal/migration',
+            show: currentTier === 'ceo' || currentTier === 'manager',
+          },
+        ],
+      },
+    ];
+
+    return raw
+      .map((g) => ({ ...g, items: g.items.filter((item) => item.show) }))
+      .filter((g) => g.items.length > 0);
+  }, [currentTier, currentUser]);
+
+  const isNavActive = (href: string): boolean => {
+    const currentTab = new URLSearchParams(location.search).get('tab');
+    if (href.includes('?tab=')) {
+      return `${location.pathname}${location.search}` === href;
+    }
+    if (href === '/portal/dashboard') {
+      return (
+        (location.pathname === '/portal' || location.pathname === '/portal/dashboard') &&
+        !currentTab
+      );
+    }
+    if (href === '/portal/roster') {
+      return ['/portal/roster', '/portal/people', '/portal/directory'].includes(location.pathname);
+    }
+    return location.pathname === href;
+  };
+
+  const pageTitle = useMemo(() => {
+    const tab = new URLSearchParams(location.search).get('tab');
+    if (location.pathname === '/portal/assignments') return 'Assignments';
+    if (location.pathname === '/portal/announcements') return 'Announcements';
+    if (['/portal/roster', '/portal/people', '/portal/directory'].includes(location.pathname)) {
+      return 'Directory';
+    }
+    if (location.pathname === '/portal/certificates') return 'Credentials';
+    if (location.pathname === '/portal/cms') return 'Site CMS';
+    if (location.pathname === '/portal/migration' || tab === 'migration') return 'Settings';
+    if (tab === 'applicants') return 'Applicants';
+    if (tab === 'leads') return 'Client Inquiries';
+    if (tab === 'squads') return 'Squad Matrix';
+    if (tab === 'analytics') return 'Analytics & SLA';
+    if (tab === 'sprints') return 'Active Sprints';
+    return 'Overview';
+  }, [location.pathname, location.search]);
+
+  const searchResults = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return [];
+    const navMatches = sidebarGroups
+      .flatMap((g) => g.items)
+      .filter((item) => item.label.toLowerCase().includes(q))
+      .map((item) => ({
+        id: `nav-${item.href}`,
+        title: item.label,
+        subtitle: 'Page',
+        href: item.href,
+      }));
+
+    const userMatches =
+      currentTier !== 'member'
+        ? (users || [])
+          .filter(
+            (u) =>
+              u.name?.toLowerCase().includes(q) ||
+              u.memberId?.toLowerCase().includes(q) ||
+              u.email?.toLowerCase().includes(q)
+          )
+          .slice(0, 4)
+          .map((u) => ({
+            id: `usr-${u.id}`,
+            title: u.name,
+            subtitle: u.memberId || u.title,
+            href: '/portal/roster',
+          }))
+        : [];
+
+    const assignmentMatches = (assignments || [])
+      .filter((a) => a?.sanitizedBrief?.title?.toLowerCase().includes(q))
+      .slice(0, 3)
+      .map((a) => ({
+        id: `asgn-${a.id}`,
+        title: a.sanitizedBrief.title,
+        subtitle: 'Assignment',
+        href: '/portal/assignments',
+      }));
+
+    return [...navMatches, ...userMatches, ...assignmentMatches].slice(0, 8);
+  }, [searchQuery, sidebarGroups, users, assignments, currentTier]);
+
+  if (!currentUser) {
+    return null;
+  }
+
+  const handleLogout = async () => {
+    await logout();
+    navigate('/portal/login');
+  };
+
+  const handleChangePasswordSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const res = await changePassword(newPassword);
+    setPwdFeedback(res);
+    if (res.success) {
+      setTimeout(() => {
+        setChangePwdOpen(false);
+        setNewPassword('');
+        setPwdFeedback(null);
+      }, 1200);
+    }
+  };
+
+  const sidebarContent = (
+    <div className="flex flex-col h-full">
+      {/* Brand Header */}
+      <div
+        className="flex items-center justify-between px-4 border-b shrink-0"
+        style={{
+          height: 'var(--portal-topbar-h)',
+          borderColor: 'var(--portal-border)',
+        }}
+      >
+        <Link to="/portal/dashboard" className="flex items-center gap-2.5 min-w-0">
+          <div
+            className="w-7 h-7 border flex items-center justify-center shrink-0 overflow-hidden bg-white p-0.5"
+            style={{
+              borderColor: 'var(--portal-border)',
+              borderRadius: 'var(--portal-radius-sm)',
+            }}
+          >
+            <img src={logoImg} alt="DigiHust" className="w-full h-full object-contain" />
+          </div>
+          <span
+            className="font-semibold text-sm tracking-tight truncate"
+            style={{ color: 'var(--portal-text)' }}
+          >
+            DigiHust
+          </span>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => setMobileSidebarOpen(false)}
+          className="lg:hidden p-1.5 rounded hover:bg-[var(--portal-surface-subtle)] cursor-pointer"
+          aria-label="Close navigation"
+          style={{ color: 'var(--portal-text-muted)' }}
+        >
+          <X className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Grouped Navigation */}
+      <nav aria-label="Portal Navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+        {sidebarGroups.map((group) => (
+          <div key={group.group}>
+            <div
+              className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider"
+              style={{ color: 'var(--portal-text-muted)' }}
+            >
+              {group.group}
+            </div>
+            <ul className="space-y-0.5">
+              {group.items.map((item) => {
+                const active = isNavActive(item.href);
+                return (
+                  <li key={item.href}>
+                    <Link
+                      to={item.href}
+                      className="flex items-center px-2.5 py-2 text-sm font-medium transition-colors"
+                      style={{
+                        borderRadius: 'var(--p-radius-sm)',
+                        backgroundColor: active ? 'var(--p-accent-soft)' : 'transparent',
+                        color: active ? 'var(--p-accent-text)' : 'var(--p-text-2)',
+                      }}
+                    >
+                      <span className="truncate">{item.label}</span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        ))}
+      </nav>
+
+      {/* Sidebar Footer: Plain identity summary */}
+      <div
+        className="px-4 py-3 border-t text-xs shrink-0"
+        style={{
+          borderColor: 'var(--portal-border)',
+          color: 'var(--portal-text-muted)',
+        }}
+      >
+        <div className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
+          {currentUser.name}
+        </div>
+        <div className="flex items-center justify-between gap-2 mt-0.5">
+          <span className="truncate">{getPlainRoleLabel(currentTier)}</span>
+          {currentUser.memberId && (
+            <span className="font-mono text-[11px] truncate">{currentUser.memberId}</span>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+
+  return (
+    <div className="dh-portal-shell flex">
+      {/* Desktop Fixed Left Sidebar */}
+      <aside
+        className="hidden lg:block fixed inset-y-0 left-0 z-30 border-r"
+        style={{
+          width: 'var(--p-sidebar-w)',
+          backgroundColor: 'var(--p-sidebar-bg)',
+          borderColor: 'var(--p-border)',
+        }}
+      >
+        {sidebarContent}
+      </aside>
+
+      {/* Mobile Sidebar Drawer */}
+      {mobileSidebarOpen && (
+        <div className="lg:hidden fixed inset-0 z-50 flex">
+          <div
+            className="fixed inset-0 bg-slate-900/30"
+            onClick={() => setMobileSidebarOpen(false)}
+          />
+          <aside
+            className="relative z-10 w-64 max-w-[80vw] h-full border-r"
+            style={{
+              backgroundColor: 'var(--p-sidebar-bg)',
+              borderColor: 'var(--p-border)',
+            }}
+          >
+            {sidebarContent}
+          </aside>
+        </div>
+      )}
+
+      {/* Main Column */}
+      <div className="flex-1 min-w-0 flex flex-col lg:pl-[240px]">
+        {/* Top Bar (Main-Website Frosted Glass Pill Style): Page Title, Global Search, Theme, Language, Public Site & Account Menu */}
+        <div className="dh-portal-nav-wrap">
+          <header className="dh-portal-nav-bar">
+            <div className="flex items-center gap-2 min-w-0">
+              <button
+                type="button"
+                onClick={() => setMobileSidebarOpen(true)}
+                aria-label="Open navigation"
+                className="lg:hidden px-2 h-7 rounded-full flex items-center justify-center hover:bg-[var(--portal-surface-subtle)] cursor-pointer text-xs font-medium"
+                style={{ color: 'var(--portal-text)' }}
+              >
+                Menu
+              </button>
+              <span
+                className="text-xs sm:text-sm font-semibold truncate pl-1"
+                style={{ color: 'var(--portal-text)' }}
+              >
+                {pageTitle}
+              </span>
+
+              <span className="hidden sm:block dh-portal-nav-divider" aria-hidden="true" />
+
+              {/* Global Search */}
+              <div ref={searchRef} className="relative hidden sm:block w-44 md:w-56">
+                <Search
+                  className="w-3.5 h-3.5 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                  style={{ color: 'var(--portal-text-muted)' }}
+                />
+                <input
+                  type="search"
+                  value={searchQuery}
+                  onFocus={() => setSearchFocused(true)}
+                  onChange={(e) => {
+                    setSearchQuery(e.target.value);
+                    setSearchFocused(true);
+                  }}
+                  placeholder="Search portal..."
+                  aria-label="Search portal"
+                  className="w-full pl-8 pr-3 py-1 text-xs rounded-full border focus:outline-none transition-colors"
+                  style={{
+                    backgroundColor: 'var(--p-input-bg)',
+                    borderColor: searchFocused ? 'var(--p-accent)' : 'var(--p-border-strong)',
+                    color: 'var(--p-text)',
+                  }}
+                />
+
+                {searchFocused && searchQuery.trim().length > 0 && (
+                  <div
+                    className="absolute left-0 right-0 mt-2 border py-1 z-40"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                      boxShadow: 'var(--portal-shadow-menu)',
+                    }}
+                  >
+                    {searchResults.length === 0 ? (
+                      <div
+                        className="px-3 py-2 text-xs"
+                        style={{ color: 'var(--portal-text-muted)' }}
+                      >
+                        No matches found
+                      </div>
+                    ) : (
+                      searchResults.map((res) => (
+                        <button
+                          key={res.id}
+                          type="button"
+                          onClick={() => {
+                            setSearchQuery('');
+                            setSearchFocused(false);
+                            navigate(res.href);
+                          }}
+                          className="w-full text-left px-3 py-1.5 flex items-center justify-between gap-2 hover:bg-[var(--portal-surface-subtle)] cursor-pointer"
+                        >
+                          <span
+                            className="text-xs font-medium truncate"
+                            style={{ color: 'var(--portal-text)' }}
+                          >
+                            {res.title}
+                          </span>
+                          <span
+                            className="text-[11px] font-mono shrink-0"
+                            style={{ color: 'var(--portal-text-muted)' }}
+                          >
+                            {res.subtitle}
+                          </span>
+                        </button>
+                      ))
+                    )}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1">
+              {/* Main Website Theme Switch */}
+              <ThemeSwitch className="!w-8 !h-8" />
+
+              {/* Main Website Language Selector */}
+              <LanguageSelector dropdownAlign="right" />
+
+              <span className="hidden md:block dh-portal-nav-divider" aria-hidden="true" />
+
+              {/* Quick Link to Public Website */}
+              <a
+                href="/"
+                title="Public Website"
+                className="hidden md:inline-flex items-center px-2.5 h-8 rounded-full text-xs font-medium transition-colors hover:bg-[var(--portal-surface-subtle)]"
+                style={{ color: 'var(--portal-text-secondary)' }}
+              >
+                <span>Website</span>
+              </a>
+
+              {/* Account Menu */}
+              <div className="relative" ref={accountMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen(!accountMenuOpen)}
+                  aria-expanded={accountMenuOpen}
+                  className="flex items-center gap-2 pl-1 pr-2 h-8 rounded-full border transition-colors cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--portal-surface)',
+                    borderColor: accountMenuOpen
+                      ? 'var(--portal-border-strong)'
+                      : 'var(--portal-border)',
+                  }}
+                >
+                  <img
+                    src={currentUser.avatarUrl}
+                    alt={currentUser.name}
+                    className="w-6 h-6 rounded-full object-cover shrink-0"
+                  />
+                  <div className="hidden lg:block text-left leading-none max-w-[112px]">
+                    <div
+                      className="text-[11px] font-medium truncate"
+                      style={{ color: 'var(--portal-text)' }}
+                    >
+                      {currentUser.name}
+                    </div>
+                    <div
+                      className="text-[10px] truncate mt-0.5"
+                      style={{ color: 'var(--portal-text-muted)' }}
+                    >
+                      {getPlainRoleLabel(currentTier)}
+                    </div>
+                  </div>
+                </button>
+
+                {accountMenuOpen && (
+                  <div
+                    className="absolute right-0 mt-2 w-64 border p-2 z-40 space-y-1"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                      boxShadow: 'var(--portal-shadow-menu)',
+                    }}
+                  >
+                    <div
+                      className="px-2.5 py-2 border-b mb-1"
+                      style={{ borderColor: 'var(--portal-border)' }}
+                    >
+                      <div
+                        className="text-xs font-semibold truncate"
+                        style={{ color: 'var(--portal-text)' }}
+                      >
+                        {currentUser.name}
+                      </div>
+                      <div
+                        className="text-[11px] truncate"
+                        style={{ color: 'var(--portal-text-muted)' }}
+                      >
+                        {getPlainRoleLabel(currentTier)}
+                        {currentUser.memberId ? ` · ${currentUser.memberId}` : ''}
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setProfileName(currentUser.name);
+                        setProfileTitle(currentUser.title);
+                        setProfileAvatarUrl(currentUser.avatarUrl || '');
+                        setProfilePhone(currentUser.phone || '');
+                        setProfileBio(currentUser.bio || '');
+                        setProfileShortInfo(currentUser.shortInfo || '');
+                        setProfilePortfolioUrl(currentUser.portfolioUrl || '');
+                        setPortfolioUrlError(null);
+                        setAccountMenuOpen(false);
+                        setEditProfileOpen(true);
+                      }}
+                      className="w-full flex items-center px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--portal-surface-subtle)] rounded cursor-pointer text-left"
+                      style={{ color: 'var(--portal-text)' }}
+                    >
+                      <span>Edit My Profile & Avatar</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAccountMenuOpen(false);
+                        setChangePwdOpen(true);
+                      }}
+                      className="w-full flex items-center px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--portal-surface-subtle)] rounded cursor-pointer text-left"
+                      style={{ color: 'var(--portal-text)' }}
+                    >
+                      <span>Change Password</span>
+                    </button>
+
+                    <a
+                      href="/"
+                      className="w-full flex items-center px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--portal-surface-subtle)] rounded"
+                      style={{ color: 'var(--portal-text)' }}
+                    >
+                      <span>Public Website</span>
+                    </a>
+
+                    <div
+                      className="pt-1 mt-1 border-t"
+                      style={{ borderColor: 'var(--portal-border)' }}
+                    >
+                      <button
+                        type="button"
+                        onClick={handleLogout}
+                        className="w-full flex items-center px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--portal-surface-subtle)] rounded cursor-pointer text-left"
+                        style={{ color: 'var(--portal-status-danger)' }}
+                      >
+                        <span>Sign Out</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+        </div>
+
+        {/* Isolated Preview Bar (deletable in one step later) */}
+        <div className="px-4 lg:px-6 pt-3">
+          <div className="max-w-7xl mx-auto">
+            <CloudSyncBanner className="mt-2" />
+          </div>
+        </div>
+
+        {/* Page Content */}
+        <div className="flex-1 min-w-0 p-4 lg:p-6">{children}</div>
+      </div>
+
+      {/* Change Password Modal */}
+      {changePwdOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[99999] bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
+            <div
+              className="border p-6 max-w-md w-full my-auto"
+              style={{
+                backgroundColor: 'var(--portal-surface)',
+                borderColor: 'var(--portal-border)',
+                borderRadius: 'var(--portal-radius-md)',
+                boxShadow: 'var(--portal-shadow-menu)',
+              }}
+            >
+              <h3 className="font-semibold text-base mb-1" style={{ color: 'var(--portal-text)' }}>
+                Update Account Password
+              </h3>
+              <p className="text-xs mb-4" style={{ color: 'var(--portal-text-muted)' }}>
+                Enter a new secure password (minimum 6 characters) for{' '}
+                <span className="font-mono">{currentUser.memberId}</span>.
+              </p>
+
+              {pwdFeedback && (
+                <div
+                  className="mb-4 p-3 border text-xs font-medium"
+                  style={{
+                    borderRadius: 'var(--portal-radius-sm)',
+                    borderColor: 'var(--portal-border)',
+                    color: pwdFeedback.success
+                      ? 'var(--portal-status-active)'
+                      : 'var(--portal-status-danger)',
+                  }}
+                >
+                  <span>
+                    {pwdFeedback.success ? 'Password successfully updated!' : pwdFeedback.error}
+                  </span>
+                </div>
+              )}
+
+              <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
+                <div>
+                  <label
+                    className="block text-xs font-medium mb-1"
+                    style={{ color: 'var(--portal-text-secondary)' }}
+                  >
+                    New Password
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showChangePwd ? 'text' : 'password'}
+                      required
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••••••"
+                      className="w-full border pl-3 pr-9 py-2 text-xs focus:outline-none"
+                      style={{
+                        borderRadius: 'var(--portal-radius-sm)',
+                        backgroundColor: 'var(--portal-surface)',
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text)',
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowChangePwd(!showChangePwd)}
+                      className="absolute right-2.5 top-2 px-1 text-[11px] font-medium cursor-pointer"
+                      style={{ color: 'var(--portal-text-muted)' }}
+                      aria-label={showChangePwd ? 'Hide password' : 'Show password'}
+                    >
+                      {showChangePwd ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setChangePwdOpen(false)}
+                    className="px-3.5 py-2 border text-xs font-medium cursor-pointer"
+                    style={{
+                      borderRadius: 'var(--portal-radius-sm)',
+                      borderColor: 'var(--portal-border)',
+                      color: 'var(--portal-text-secondary)',
+                    }}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 text-xs font-medium cursor-pointer"
+                    style={{
+                      borderRadius: 'var(--portal-radius-sm)',
+                      backgroundColor: 'var(--portal-accent)',
+                      color: 'var(--portal-accent-contrast)',
+                    }}
+                  >
+                    Save Password
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>,
+          document.body
+        )}
+
+      {/* Edit Profile & Avatar Modal */}
+      {editProfileOpen &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <div className="fixed inset-0 z-[99999] bg-slate-900/50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+            <div
+              className="border max-w-xl w-full my-auto max-h-[90vh] flex flex-col overflow-hidden"
+              style={{
+                backgroundColor: 'var(--portal-surface)',
+                borderColor: 'var(--portal-border)',
+                borderRadius: 'var(--portal-radius-md)',
+                boxShadow: 'var(--portal-shadow-menu)',
+              }}
+            >
+              <div
+                className="flex items-center justify-between px-5 py-4 border-b shrink-0"
+                style={{ borderColor: 'var(--portal-border)' }}
+              >
+                <div>
+                  <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
+                    Edit Profile & Avatar
+                  </h3>
+                  <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                    Update your personal profile information and avatar
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setEditProfileOpen(false)}
+                  className="p-1.5 rounded hover:bg-slate-100 cursor-pointer"
+                  style={{ color: 'var(--portal-text-muted)' }}
+                  aria-label="Close"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form
+                id="edit-profile-form"
+                onSubmit={async (e) => {
+                  e.preventDefault();
+                  if (profileSaving) return;
+                  if (!isValidPortfolioUrl(profilePortfolioUrl)) {
+                    setPortfolioUrlError(PORTFOLIO_URL_ERROR);
+                    portfolioInputRef.current?.focus();
+                    return;
+                  }
+                  setProfileSaving(true);
+                  const result = await updateUserProfile(currentUser.id, {
+                    name: profileName,
+                    title: profileTitle,
+                    avatarUrl: profileAvatarUrl || currentUser.avatarUrl,
+                    phone: profilePhone,
+                    bio: profileBio,
+                    shortInfo: profileShortInfo.trim(),
+                    portfolioUrl: profilePortfolioUrl.trim(),
+                  });
+                  setProfileSaving(false);
+                  if (!result.success) {
+                    // Keep the modal open so the member can fix the input and retry
+                    const err = result.error || '';
+                    if (err.includes('users_portfolio_url_https_chk')) {
+                      setPortfolioUrlError(PORTFOLIO_URL_ERROR);
+                      portfolioInputRef.current?.focus();
+                      showToast(PORTFOLIO_URL_ERROR, 'error', 'Save Failed');
+                    } else if (err.includes('users_short_info_len_chk')) {
+                      showToast(`Short info must be 1–${SHORT_INFO_MAX} characters.`, 'error', 'Save Failed');
+                    } else {
+                      showToast(err || 'Your profile could not be saved. Please try again.', 'error', 'Save Failed');
+                    }
+                    return;
+                  }
+                  setEditProfileOpen(false);
+                  showToast('Your profile and avatar picture have been updated!', 'success', 'Profile Saved');
+                }}
+                className="p-5 space-y-5 overflow-y-auto flex-1"
+              >
+                <div
+                  className="p-4 border space-y-4"
+                  style={{
+                    borderColor: 'var(--portal-border)',
+                    borderRadius: 'var(--portal-radius-sm)',
+                    backgroundColor: 'var(--portal-bg)',
+                  }}
+                >
+                  <div className="flex flex-col sm:flex-row items-center gap-4">
+                    <div className="relative group">
+                      <img
+                        src={
+                          profileAvatarUrl ||
+                          `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                            profileName || currentUser.name
+                          )}&background=1F7A8C&color=fff&size=256`
+                        }
+                        alt={profileName}
+                        className="w-16 h-16 rounded object-cover border"
+                        style={{ borderColor: 'var(--portal-border)' }}
+                      />
+                    </div>
+
+                    <div className="flex-1 space-y-2 text-center sm:text-left">
+                      <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
+                        <input
+                          type="file"
+                          ref={fileInputRef}
+                          accept="image/*"
+                          className="hidden"
+                          onChange={async (e) => {
+                            const file = e.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              showToast('Uploading photo to cloud...', 'info');
+                              const cloudUrl = await dbService.uploadAvatar(currentUser.id, file);
+                              if (cloudUrl) {
+                                setProfileAvatarUrl(cloudUrl);
+                                showToast(
+                                  'Photo uploaded to cloud! Visible on all devices.',
+                                  'success'
+                                );
+                              } else {
+                                const optimizedUrl = await compressAvatarFile(file, 320, 0.85);
+                                setProfileAvatarUrl(optimizedUrl);
+                                showToast('Photo loaded locally.', 'info');
+                              }
+                            } catch (err) {
+                              console.error('Avatar upload error:', err);
+                              showToast('Failed to load image. Please try another.', 'error');
+                            }
+                          }}
+                        />
+
+                        <button
+                          type="button"
+                          onClick={() => fileInputRef.current?.click()}
+                          className="inline-flex items-center px-3 py-1.5 text-xs font-medium cursor-pointer"
+                          style={{
+                            borderRadius: 'var(--portal-radius-sm)',
+                            backgroundColor: 'var(--portal-accent)',
+                            color: 'var(--portal-accent-contrast)',
+                          }}
+                        >
+                          <span>Upload from Device</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const initialsUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                              profileName || currentUser.name
+                            )}&background=1F7A8C&color=fff&size=256`;
+                            setProfileAvatarUrl(initialsUrl);
+                            showToast('Generated clean initials avatar.', 'info');
+                          }}
+                          className="inline-flex items-center px-3 py-1.5 border text-xs font-medium cursor-pointer"
+                          style={{
+                            borderRadius: 'var(--portal-radius-sm)',
+                            backgroundColor: 'var(--portal-surface)',
+                            borderColor: 'var(--portal-border)',
+                            color: 'var(--portal-text)',
+                          }}
+                        >
+                          <span>Use Initials</span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-6 gap-2">
+                    {PRESET_AVATARS.map((avatar, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => setProfileAvatarUrl(avatar)}
+                        className="aspect-square rounded overflow-hidden border cursor-pointer"
+                        style={{
+                          borderColor:
+                            profileAvatarUrl === avatar
+                              ? 'var(--portal-accent)'
+                              : 'var(--portal-border)',
+                        }}
+                      >
+                        <img
+                          src={avatar}
+                          alt={`Preset ${idx + 1}`}
+                          className="w-full h-full object-cover"
+                        />
+                      </button>
+                    ))}
+                  </div>
+
+                  <div>
+                    <label
+                      className="block text-xs font-medium mb-1"
+                      style={{ color: 'var(--portal-text-secondary)' }}
+                    >
+                      Direct Image URL
+                    </label>
+                    <input
+                      type="url"
+                      value={profileAvatarUrl}
+                      onChange={(e) => setProfileAvatarUrl(e.target.value)}
+                      placeholder="https://images.unsplash.com/..."
+                      className="w-full border px-3 py-1.5 text-xs font-mono focus:outline-none"
+                      style={{
+                        borderRadius: 'var(--portal-radius-sm)',
+                        backgroundColor: 'var(--portal-surface)',
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text)',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      className="block text-xs font-medium mb-1"
+                      style={{ color: 'var(--portal-text-secondary)' }}
+                    >
+                      Full Name *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      className="w-full border px-3 py-2 text-xs focus:outline-none"
+                      style={{
+                        borderRadius: 'var(--portal-radius-sm)',
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text)',
+                      }}
+                    />
+                  </div>
+                  <div>
+                    <label
+                      className="block text-xs font-medium mb-1"
+                      style={{ color: 'var(--portal-text-secondary)' }}
+                    >
+                      Job Title / Specialty *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={profileTitle}
+                      onChange={(e) => setProfileTitle(e.target.value)}
+                      className="w-full border px-3 py-2 text-xs focus:outline-none"
+                      style={{
+                        borderRadius: 'var(--portal-radius-sm)',
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text)',
+                      }}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    className="block text-xs font-medium mb-1"
+                    style={{ color: 'var(--portal-text-secondary)' }}
+                  >
+                    Phone / WhatsApp Contact
+                  </label>
+                  <input
+                    type="text"
+                    value={profilePhone}
+                    onChange={(e) => setProfilePhone(e.target.value)}
+                    placeholder="+1 (555) 000-0000"
+                    className="w-full border px-3 py-2 text-xs focus:outline-none"
+                    style={{
+                      borderRadius: 'var(--portal-radius-sm)',
+                      borderColor: 'var(--portal-border)',
+                      color: 'var(--portal-text)',
+                    }}
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-short-info"
+                    className="block text-xs font-medium mb-1"
+                    style={{ color: 'var(--portal-text-secondary)' }}
+                  >
+                    Short Info
+                  </label>
+                  <input
+                    id="profile-short-info"
+                    type="text"
+                    maxLength={SHORT_INFO_MAX}
+                    value={profileShortInfo}
+                    onChange={(e) => setProfileShortInfo(e.target.value.slice(0, SHORT_INFO_MAX))}
+                    placeholder="e.g. Full-stack developer · React, Node · 3 years experience"
+                    aria-describedby="profile-short-info-help"
+                    className="w-full border px-3 py-2 text-xs focus:outline-none"
+                    style={{
+                      borderRadius: 'var(--portal-radius-sm)',
+                      borderColor: 'var(--portal-border)',
+                      color: 'var(--portal-text)',
+                    }}
+                  />
+                  <div
+                    id="profile-short-info-help"
+                    className="flex items-center justify-between gap-2 mt-1 text-[11px]"
+                    style={{ color: 'var(--portal-text-muted)' }}
+                  >
+                    <span>Shown on your team card on the About page</span>
+                    <span aria-live="polite">
+                      {profileShortInfo.length}/{SHORT_INFO_MAX}
+                    </span>
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="profile-portfolio-url"
+                    className="block text-xs font-medium mb-1"
+                    style={{ color: 'var(--portal-text-secondary)' }}
+                  >
+                    Portfolio Link
+                  </label>
+                  <input
+                    id="profile-portfolio-url"
+                    ref={portfolioInputRef}
+                    type="text"
+                    inputMode="url"
+                    autoComplete="url"
+                    maxLength={PORTFOLIO_URL_MAX}
+                    value={profilePortfolioUrl}
+                    onChange={(e) => {
+                      setProfilePortfolioUrl(e.target.value);
+                      if (portfolioUrlError && isValidPortfolioUrl(e.target.value)) {
+                        setPortfolioUrlError(null);
+                      }
+                    }}
+                    onBlur={() =>
+                      setPortfolioUrlError(
+                        isValidPortfolioUrl(profilePortfolioUrl)
+                          ? null
+                          : PORTFOLIO_URL_ERROR
+                      )
+                    }
+                    placeholder="https://your-portfolio.com (optional)"
+                    aria-invalid={!!portfolioUrlError}
+                    aria-describedby={portfolioUrlError ? 'profile-portfolio-url-error' : undefined}
+                    className="w-full border px-3 py-2 text-xs font-mono focus:outline-none"
+                    style={{
+                      borderRadius: 'var(--portal-radius-sm)',
+                      borderColor: portfolioUrlError
+                        ? 'var(--portal-status-danger)'
+                        : 'var(--portal-border)',
+                      color: 'var(--portal-text)',
+                    }}
+                  />
+                  {portfolioUrlError && (
+                    <p
+                      id="profile-portfolio-url-error"
+                      role="alert"
+                      className="mt-1 text-[11px] font-medium"
+                      style={{ color: 'var(--portal-status-danger)' }}
+                    >
+                      {portfolioUrlError}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    className="block text-xs font-medium mb-1"
+                    style={{ color: 'var(--portal-text-secondary)' }}
+                  >
+                    Professional Bio
+                  </label>
+                  <textarea
+                    rows={3}
+                    value={profileBio}
+                    onChange={(e) => setProfileBio(e.target.value)}
+                    placeholder="Brief overview of your experience, domain expertise, and role responsibilities..."
+                    className="w-full border p-3 text-xs focus:outline-none leading-relaxed"
+                    style={{
+                      borderRadius: 'var(--portal-radius-sm)',
+                      borderColor: 'var(--portal-border)',
+                      color: 'var(--portal-text)',
+                    }}
+                  />
+                </div>
+              </form>
+
+              <div
+                className="flex items-center justify-end gap-2 px-5 py-3.5 border-t shrink-0"
+                style={{ borderColor: 'var(--portal-border)' }}
+              >
+                <button
+                  type="button"
+                  onClick={() => setEditProfileOpen(false)}
+                  className="px-3.5 py-2 border text-xs font-medium cursor-pointer"
+                  style={{
+                    borderRadius: 'var(--portal-radius-sm)',
+                    borderColor: 'var(--portal-border)',
+                    color: 'var(--portal-text-secondary)',
+                  }}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  form="edit-profile-form"
+                  disabled={profileSaving}
+                  aria-busy={profileSaving}
+                  className="px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-60 disabled:cursor-wait"
+                  style={{
+                    borderRadius: 'var(--portal-radius-sm)',
+                    backgroundColor: 'var(--portal-accent)',
+                    color: 'var(--portal-accent-contrast)',
+                  }}
+                >
+                  {profileSaving ? 'Saving…' : 'Save Profile'}
+                </button>
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+};

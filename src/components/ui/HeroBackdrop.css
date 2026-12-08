@@ -1,0 +1,104 @@
+/* HeroBackdrop.css - Panorama Ribbon Wave Backdrop */
+
+.dh-hero-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  user-select: none;
+}
+
+.dh-wave-parallax-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Aura Layer for hover spread, fade, and smooth regeneration */
+.dh-wave-aura-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  transform-origin: 50% 50%;
+  transform: scale(1, 1);
+  opacity: 1;
+  will-change: transform, opacity, filter;
+  transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1),
+              opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1),
+              filter 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.dh-wave-aura-layer--hovered {
+  transform: scale(1.15, 1.06);
+  opacity: 0.35;
+  filter: blur(8px);
+  transition: transform 0.9s cubic-bezier(0, 0, 0.2, 1),
+              opacity 0.9s cubic-bezier(0, 0, 0.2, 1),
+              filter 0.9s cubic-bezier(0, 0, 0.2, 1);
+}
+
+.dh-wave-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+/* Static Layer Breathing Animation */
+.dh-wave-svg--static {
+  transform: translateZ(0);
+  will-change: opacity;
+  animation: dh-wave-breathe 12s ease-in-out infinite alternate;
+}
+
+@keyframes dh-wave-breathe {
+  0% {
+    opacity: 0.88;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.dh-wave-svg--motion {
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* Off-screen pause for all hero animations */
+.is-offscreen .dh-wave-svg--static,
+.is-offscreen .dh-wave-svg--motion,
+.is-offscreen .animate-hero-wave-slow,
+.is-offscreen .animate-hero-wave-mid,
+.is-offscreen .animate-hero-wave-fast {
+  animation-play-state: paused !important;
+}
+
+/* Reduced Motion Mode */
+@media (prefers-reduced-motion: reduce) {
+  .dh-wave-parallax-layer {
+    transform: none !important;
+  }
+  .dh-wave-aura-layer,
+  .dh-wave-aura-layer--hovered {
+    transform: none !important;
+    opacity: 1 !important;
+    filter: none !important;
+    transition: none !important;
+  }
+  .dh-wave-svg--static {
+    animation: none !important;
+    opacity: 1 !important;
+  }
+  .dh-wave-svg--motion {
+    display: none !important;
+  }
+}

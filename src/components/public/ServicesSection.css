@@ -1,0 +1,584 @@
+/* ── Services Section Scoped Styles (dh-services) ── */
+
+.dh-services {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  padding-block: clamp(3rem, 6vw, 5rem);
+  padding-inline: clamp(1rem, 3vw, 2rem);
+  background-color: var(--bg-page);
+
+  /* Light theme tokens (default, Item 5) */
+  --dh-frame-bg: radial-gradient(120% 45% at 50% 0%, rgba(31, 122, 140, 0.10) 0%, transparent 70%), linear-gradient(180deg, #EEF4F7 0%, #E4ECF1 100%);
+  --dh-frame-border: rgba(31, 122, 140, 0.5);
+  --dh-frame-shadow: 0 24px 60px rgba(10, 31, 43, 0.08);
+
+  --dh-heading-primary: #0A1F2B;
+  --dh-heading-accent: var(--brand-teal, #1F7A8C);
+
+  --dh-card-bg: rgba(255, 255, 255, 0.84);
+  --dh-card-hover-bg: rgba(248, 250, 252, 0.88);
+  --dh-card-border: none;
+  --dh-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(10, 31, 43, 0.05);
+
+  --dh-card-num-bg: #EAF0F4;
+  --dh-card-num-color: #0A1F2B;
+
+  --dh-card-pill-border: rgba(10, 31, 43, 0.25);
+  --dh-card-pill-color: #0A1F2B;
+  --dh-card-pill-hover-border: var(--dh-card-pill-border);
+  --dh-card-arrow-bg: #EAF0F4;
+  --dh-card-arrow-color: #0A1F2B;
+  --dh-card-arrow-hover-bg: var(--brand-teal, #1F7A8C);
+  --dh-card-arrow-hover-color: #FFFFFF;
+
+  --dh-view-all-hover-border: var(--brand-teal, #1F7A8C);
+  --dh-view-all-arrow-hover-bg: var(--brand-teal, #1F7A8C);
+  --dh-view-all-arrow-hover-color: #FFFFFF;
+
+  --dh-card-title-color: #0A1F2B;
+  --dh-card-desc-color: #4A6070;
+
+  --dh-img-ring: rgba(10, 31, 43, 0.12);
+  --dh-focus-ring: rgba(31, 122, 140, 0.9);
+
+  /* Decorative Liquid Ring tokens (Item 2) */
+  --ring-dark: 0;
+}
+
+/* Dark theme overrides (Item 2: Tonal deep navy, no light gradient haze) */
+html[data-theme="dark"] .dh-services,
+html.dark .dh-services {
+  --dh-frame-bg: linear-gradient(180deg, #0A1A24 0%, #081620 100%);
+  --dh-frame-border: rgba(255, 255, 255, 0.10);
+  --dh-frame-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+
+  --dh-heading-primary: #F3F6FA;
+  --dh-heading-accent: var(--dh-highlight, #2EC4D6);
+
+  --dh-card-bg: rgba(15, 36, 49, 0.86);
+  --dh-card-hover-bg: rgba(19, 44, 59, 0.88);
+  --dh-card-border: none;
+  --dh-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.30);
+
+  --dh-card-num-bg: rgba(255, 255, 255, 0.07);
+  --dh-card-num-color: #F3F6FA;
+
+  --dh-card-pill-border: rgba(255, 255, 255, 0.22);
+  --dh-card-pill-color: #F3F6FA;
+  --dh-card-pill-hover-border: rgba(46, 196, 214, 0.6);
+  --dh-card-arrow-bg: rgba(255, 255, 255, 0.10);
+  --dh-card-arrow-color: #F3F6FA;
+  --dh-card-arrow-hover-bg: var(--dh-highlight, #2EC4D6);
+  --dh-card-arrow-hover-color: #050D14;
+
+  --dh-view-all-hover-border: rgba(46, 196, 214, 0.6);
+  --dh-view-all-arrow-hover-bg: var(--dh-highlight, #2EC4D6);
+  --dh-view-all-arrow-hover-color: #050D14;
+
+  --dh-card-title-color: #F3F6FA;
+  --dh-card-desc-color: #A9B8C6;
+
+  --dh-img-ring: rgba(255, 255, 255, 0.08);
+  --dh-focus-ring: rgba(46, 196, 214, 0.9);
+
+  /* Decorative Liquid Ring tokens (Item 2) */
+  --ring-dark: 1;
+}
+
+.dh-services__container {
+  max-width: 80rem; /* max-w-7xl */
+  margin-inline: auto;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+/* ── Section Frame (Item 2 & Video Layer) ── */
+.dh-services__frame {
+  position: relative;
+  isolation: isolate;
+  border-radius: clamp(28px, 3vw, 44px);
+  border: 4px solid var(--dh-frame-border, rgba(46, 196, 214, 0.4));
+  background: var(--dh-frame-bg);
+  box-shadow: var(--dh-frame-shadow, none);
+  padding-inline: clamp(14px, 2.2vw, 34px);
+  padding-top: clamp(36px, 6vw, 90px);
+  padding-bottom: clamp(24px, 3.2vw, 56px);
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  overflow: clip;
+  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+}
+
+/* ── Decorative Ring Background Layer (Item 1 & 2) ── */
+.dh-services__bg {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: clip;
+  pointer-events: none;
+  z-index: 0;
+  --ring-clear-top: calc(clamp(36px, 6vw, 90px) + clamp(2rem, 4.4vw, 4.1rem) * 1.08 + 16px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent var(--ring-clear-top), #000 calc(var(--ring-clear-top) + 140px));
+  mask-image: linear-gradient(180deg, transparent 0, transparent var(--ring-clear-top), #000 calc(var(--ring-clear-top) + 140px));
+}
+
+/* ── Decorative Liquid Ring (Item 2 & 4) ── */
+.dh-services__ring {
+  position: sticky;
+  top: calc(50svh - var(--ring-size) / 2);
+  margin-inline: auto;
+  --ring-size: clamp(360px, min(80vw, 96svh), 980px);
+}
+
+@media (max-width: 767px) {
+  .dh-services__ring {
+    --ring-size: clamp(280px, 90vw, 420px);
+  }
+}
+
+/* Ensure content sits above video layer at z-index 1 */
+.dh-services__header,
+.dh-services__grid,
+.dh-services__footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* ── Centered Heading (Item 2: One line on desktop, clamp(32px, 4.8vw, 72px) gap) ── */
+.dh-services__header {
+  text-align: center;
+  margin-bottom: clamp(32px, 4.8vw, 72px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.dh-services__title {
+  font-size: clamp(2rem, 3.8vw, 3.25rem);
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  margin: 0;
+  text-align: center;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 0.35em;
+}
+
+@media (min-width: 1024px) {
+  .dh-services__title {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+}
+
+.dh-services__title-primary {
+  font-family: var(--font-display, 'Montserrat', system-ui, sans-serif);
+  font-weight: 600;
+  color: var(--dh-heading-primary);
+}
+
+.dh-services__title-accent {
+  font-family: var(--font-display, 'Montserrat', system-ui, sans-serif);
+  font-style: normal;
+  font-weight: 600;
+  color: var(--dh-heading-accent);
+}
+
+.dh-services__subtext {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border-width: 0;
+}
+
+/* ── The Grid: 4 Cards per row, 2 rows (Item 1 & 2) ── */
+.dh-services__grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: clamp(10px, 1.2vw, 18px);
+  width: 100%;
+}
+
+@media (min-width: 768px) {
+  .dh-services__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .dh-services__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.dh-services-card-wrap {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  container-type: inline-size;
+}
+
+/* ── Card Anatomy (Item 1: 7/14 ratio, 13.5cqw radius, 7cqw padding) ── */
+.dh-services-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 7 / 14;
+  border-radius: 13.5cqw;
+  padding: 7cqw;
+  box-sizing: border-box;
+  text-decoration: none;
+  overflow: hidden;
+  background-color: var(--dh-card-bg);
+  border: none;
+  box-shadow: var(--dh-card-shadow);
+  transition: transform 140ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 150ms ease-out;
+}
+
+@media (max-width: 767px) {
+  .dh-services-card {
+    aspect-ratio: auto;
+    min-height: 0;
+  }
+}
+
+/* ── Interactive Hover & Motion (Item 1: translateY -4px, teal arrow, 150ms transitions) ── */
+.dh-services-card:hover,
+.dh-services-card:focus-visible {
+  transform: translateY(-4px);
+  background-color: var(--dh-card-hover-bg, rgba(255, 255, 255, 0.075));
+  will-change: transform;
+  transition: transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 150ms ease-out;
+}
+
+.dh-services-card:focus-visible {
+  outline: 2px solid var(--dh-focus-ring, rgba(46, 196, 214, 0.9));
+  outline-offset: 3px;
+}
+
+.dh-services-card:hover .dh-services-card__pill,
+.dh-services-card:focus-visible .dh-services-card__pill {
+  border-color: var(--dh-card-pill-hover-border, var(--dh-card-pill-border));
+}
+
+.dh-services-card:hover .dh-services-card__pill-arrow-wrap,
+.dh-services-card:focus-visible .dh-services-card__pill-arrow-wrap {
+  background-color: var(--dh-card-arrow-hover-bg, var(--brand-teal, #1F7A8C));
+  color: var(--dh-card-arrow-hover-color, #FFFFFF);
+}
+
+.dh-services-card:hover .dh-services-card__pill-arrow,
+.dh-services-card:focus-visible .dh-services-card__pill-arrow {
+  transform: rotate(-45deg);
+}
+
+/* ── Top Row (Item 1: number circle + more-info pill) ── */
+.dh-services-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.dh-services-card__number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15cqw;
+  height: 15cqw;
+  border-radius: 50%;
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-weight: 500;
+  font-size: 4.6cqw;
+  line-height: 1;
+  flex-shrink: 0;
+  user-select: none;
+  background-color: var(--dh-card-num-bg);
+  color: var(--dh-card-num-color);
+}
+
+.dh-services-card__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3cqw;
+  height: 15cqw;
+  padding-block: 0;
+  padding-inline-start: 6cqw;
+  padding-inline-end: 1.4cqw;
+  border-radius: 9999px;
+  border: 1px solid var(--dh-card-pill-border);
+  color: var(--dh-card-pill-color);
+  box-sizing: border-box;
+  transition: border-color 150ms ease-out;
+}
+
+.dh-services-card__pill-label {
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-weight: 500;
+  font-size: 4.6cqw;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.dh-services-card__pill-arrow-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: calc(15cqw - 3cqw);
+  height: calc(15cqw - 3cqw);
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--dh-card-arrow-bg);
+  color: var(--dh-card-arrow-color);
+  transition: background-color 150ms ease-out, color 150ms ease-out;
+}
+
+.dh-services-card__pill-arrow {
+  width: 14px;
+  height: 14px;
+  transition: transform 150ms ease-out;
+}
+
+/* ── Flexible Spacer (Item 1: ~27% of card height, shrinks to 24px on mobile) ── */
+.dh-services-card__spacer {
+  flex: 1;
+  min-height: 16px;
+}
+
+@media (max-width: 767px) {
+  .dh-services-card__spacer {
+    flex: 0 0 24px;
+    min-height: 24px;
+  }
+}
+
+/* ── Title (Item 1: single line, Montserrat 600, clamp(0.92rem, 6.8cqw, 1.65rem), margin-bottom 3.5cqw) ── */
+.dh-services-card__title {
+  font-family: var(--font-display, 'Montserrat', system-ui, sans-serif);
+  font-weight: 600;
+  font-size: clamp(0.92rem, 6.8cqw, 1.65rem);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0;
+  margin-bottom: 3.5cqw;
+  width: 100%;
+  color: var(--dh-card-title-color);
+  text-align: start;
+}
+
+/* ── Description (Item 1: 3 lines, line-height 1.6, clamp(12px, 4.7cqw, 15px), margin-bottom 8cqw) ── */
+.dh-services-card__desc {
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-weight: 400;
+  font-size: clamp(12px, 4.7cqw, 15px);
+  line-height: 1.6;
+  min-height: calc(3 * 1.6em);
+  max-height: calc(3 * 1.6em);
+  height: calc(3 * 1.6em);
+  margin: 0;
+  margin-bottom: 8cqw;
+  color: var(--dh-card-desc-color);
+  width: 100%;
+  text-align: start;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ── Image at bottom (Item 1: aspect-ratio 9/8, radius 7.5cqw, 1px inner ring, natural colors) ── */
+.dh-services-card__media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 9 / 8;
+  border-radius: 7.5cqw;
+  overflow: hidden;
+  box-sizing: border-box;
+  box-shadow: inset 0 0 0 1px var(--dh-img-ring, rgba(10, 31, 43, 0.12));
+  margin: 0;
+}
+
+.dh-services-card__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Per-image object-position so the subject is visible */
+.dh-services-card[data-service="s-web"] .dh-services-card__img {
+  object-position: center 20%;
+}
+.dh-services-card[data-service="s-creative"] .dh-services-card__img {
+  object-position: center center;
+}
+.dh-services-card[data-service="s-ai"] .dh-services-card__img {
+  object-position: center 30%;
+}
+.dh-services-card[data-service="s-marketing"] .dh-services-card__img {
+  object-position: center 25%;
+}
+.dh-services-card[data-service="s-cybersecurity"] .dh-services-card__img {
+  object-position: center center;
+}
+.dh-services-card[data-service="s-data-intelligence"] .dh-services-card__img {
+  object-position: center center;
+}
+.dh-services-card[data-service="s-strategy"] .dh-services-card__img {
+  object-position: center 25%;
+}
+.dh-services-card[data-service="s-cloud-devops"] .dh-services-card__img {
+  object-position: center 40%;
+}
+
+/* ── Centered View All Pill (Item 2: matching card pill, margin clamp(20px, 2.6vw, 40px)) ── */
+.dh-services__footer {
+  display: flex;
+  justify-content: center;
+  margin-top: clamp(20px, 2.6vw, 40px);
+}
+
+.dh-services__view-all-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  height: 44px;
+  padding-block: 0;
+  padding-inline-start: 18px;
+  padding-inline-end: 4px;
+  border-radius: 9999px;
+  text-decoration: none;
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-weight: 500;
+  font-size: 14px;
+  white-space: nowrap;
+  border: 1px solid var(--dh-card-pill-border);
+  color: var(--dh-card-pill-color);
+  background-color: var(--dh-card-bg);
+  box-shadow: var(--dh-card-shadow);
+  transition: transform 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
+}
+
+.dh-services__view-all-pill:hover,
+.dh-services__view-all-pill:focus-visible {
+  transform: translateY(-2px);
+  background-color: var(--dh-card-hover-bg, rgba(255, 255, 255, 0.075));
+  border-color: var(--dh-view-all-hover-border, var(--brand-teal, #1F7A8C));
+}
+
+.dh-services__view-all-pill:focus-visible {
+  outline: 2px solid var(--dh-focus-ring, rgba(46, 196, 214, 0.9));
+  outline-offset: 3px;
+}
+
+.dh-services__view-all-arrow-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--dh-card-arrow-bg);
+  color: var(--dh-card-arrow-color);
+  transition: transform 200ms ease-out, background-color 200ms ease-out, color 200ms ease-out;
+}
+
+.dh-services__view-all-pill:hover .dh-services__view-all-arrow-wrap,
+.dh-services__view-all-pill:focus-visible .dh-services__view-all-arrow-wrap {
+  background-color: var(--dh-view-all-arrow-hover-bg, var(--brand-teal, #1F7A8C));
+  color: var(--dh-view-all-arrow-hover-color, #FFFFFF);
+}
+
+.dh-services__view-all-arrow {
+  width: 14px;
+  height: 14px;
+  transition: transform 200ms ease-out;
+}
+
+.dh-services__view-all-pill:hover .dh-services__view-all-arrow,
+.dh-services__view-all-pill:focus-visible .dh-services__view-all-arrow {
+  transform: rotate(-45deg);
+}
+
+/* ── Accessibility & RTL Layout (Item 7) ── */
+html[dir="rtl"] .dh-services-card__pill-arrow {
+  transform: scaleX(-1);
+}
+
+html[dir="rtl"] .dh-services-card:hover .dh-services-card__pill-arrow,
+html[dir="rtl"] .dh-services-card:focus-visible .dh-services-card__pill-arrow {
+  transform: scaleX(-1) rotate(-45deg);
+}
+
+html[dir="rtl"] .dh-services__view-all-arrow {
+  transform: scaleX(-1);
+}
+
+html[dir="rtl"] .dh-services__view-all-pill:hover .dh-services__view-all-arrow,
+html[dir="rtl"] .dh-services__view-all-pill:focus-visible .dh-services__view-all-arrow {
+  transform: scaleX(-1) rotate(-45deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[dir="rtl"] .dh-services-card__pill-arrow,
+  html[dir="rtl"] .dh-services-card:hover .dh-services-card__pill-arrow,
+  html[dir="rtl"] .dh-services-card:focus-visible .dh-services-card__pill-arrow,
+  html[dir="rtl"] .dh-services__view-all-arrow {
+    transform: scaleX(-1) !important;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dh-services-card,
+  .dh-services-card:hover,
+  .dh-services-card:focus-visible,
+  .dh-services-card__img,
+  .dh-services-card:hover .dh-services-card__img,
+  .dh-services-card:focus-visible .dh-services-card__img,
+  .dh-services-card__pill,
+  .dh-services-card:hover .dh-services-card__pill,
+  .dh-services-card:focus-visible .dh-services-card__pill,
+  .dh-services-card__pill-arrow,
+  .dh-services-card:hover .dh-services-card__pill-arrow,
+  .dh-services-card:focus-visible .dh-services-card__pill-arrow,
+  .dh-services-card__pill-arrow-wrap,
+  .dh-services-card:hover .dh-services-card__pill-arrow-wrap,
+  .dh-services-card:focus-visible .dh-services-card__pill-arrow-wrap,
+  .dh-services__view-all-pill,
+  .dh-services__view-all-pill:hover,
+  .dh-services__view-all-arrow-wrap,
+  .dh-services__view-all-pill:hover .dh-services__view-all-arrow-wrap {
+    transform: none !important;
+    transition: none !important;
+    will-change: auto !important;
+  }
+}
+
+/* ── Fallback for browsers without backdrop-filter (Item 3) ── */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .dh-services {
+    --dh-card-bg: #FFFFFF;
+    --dh-card-hover-bg: #F8FAFC;
+  }
+
+  html[data-theme="dark"] .dh-services,
+  html.dark .dh-services {
+    --dh-card-bg: #0F2431;
+    --dh-card-hover-bg: #132C3B;
+  }
+}

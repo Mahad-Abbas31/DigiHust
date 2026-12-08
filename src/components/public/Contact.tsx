@@ -1,0 +1,1804 @@
+import React, { useState, useEffect, useRef, useCallback } from 'react';
+import { useSearchParams, Link } from 'react-router-dom';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import {
+  User,
+  Mail,
+  Building2,
+  FileText,
+  Paperclip,
+  UploadCloud,
+  ChevronDown,
+  ArrowRight,
+  ArrowLeft,
+  CheckCircle2,
+  Target,
+  Zap,
+  Phone,
+  MapPin,
+  X,
+  AlertCircle,
+  ExternalLink,
+  Loader2,
+  Check,
+  Copy,
+} from 'lucide-react';
+import { SiGmail } from 'react-icons/si';
+import { SEOHead } from '../seo/SEOHead';
+import { useApp } from '../../context/AppContext';
+import { GroupId } from '../../types';
+import { notificationService } from '../../lib/notificationService';
+import { dbService } from '../../lib/dbService';
+import {
+  validateEmailFormat,
+  verifyEmailDomainDns,
+  verifyEmailExistence,
+  DISPOSABLE_EMAIL_DOMAINS,
+} from '../../lib/emailVerification';
+export { validateEmailFormat, verifyEmailDomainDns, verifyEmailExistence, DISPOSABLE_EMAIL_DOMAINS };
+
+const SERVICES = [
+  'Website / Full-Stack App',
+  'UI/UX Design & Wireframing',
+  'Graphic Design & Brand Identity',
+  'AI & Workflow Automation',
+  'Lead Generation & Funnel Building',
+  'Video Editing & Motion Graphics',
+  'Digital Marketing & SEO',
+  'Cybersecurity Audit',
+  'BI & Data Intelligence',
+  'Other Custom Scope',
+];
+
+export interface CurrencyConfig {
+  code: string;
+  symbol: string;
+  name: string;
+  ranges: string[];
+  approxUsdMultiplier: number;
+}
+
+export const CURRENCY_CONFIGS: Record<string, CurrencyConfig> = {
+  USD: {
+    code: 'USD',
+    symbol: '$',
+    name: 'USD ($)',
+    ranges: [
+      'Select a range',
+      'Under $1,000',
+      '$1,000 – $3,000',
+      '$3,000 – $7,500',
+      '$7,500 – $15,000',
+      '$15,000+',
+      'Flexible / Undecided',
+    ],
+    approxUsdMultiplier: 1,
+  },
+  PKR: {
+    code: 'PKR',
+    symbol: 'PKR',
+    name: 'PKR (Rs)',
+    ranges: [
+      'Select a range',
+      'Under PKR 150,000',
+      'PKR 150,000 – PKR 500,000',
+      'PKR 500,000 – PKR 1,500,000',
+      'PKR 1,500,000 – PKR 3,000,000',
+      'PKR 3,000,000+',
+      'Flexible / Undecided',
+    ],
+    approxUsdMultiplier: 0.0036,
+  },
+  EUR: {
+    code: 'EUR',
+    symbol: '€',
+    name: 'EUR (€)',
+    ranges: [
+      'Select a range',
+      'Under €1,000',
+      '€1,000 – €3,000',
+      '€3,000 – €7,500',
+      '€7,500 – €15,000',
+      '€15,000+',
+      'Flexible / Undecided',
+    ],
+    approxUsdMultiplier: 1.08,
+  },
+  GBP: {
+    code: 'GBP',
+    symbol: '£',
+    name: 'GBP (£)',
+    ranges: [
+      'Select a range',
+      'Under £800',
+      '£800 – £2,500',
+      '£2,500 – £6,000',
+      '£6,000 – £12,000',
+      '£12,000+',
+      'Flexible / Undecided',
+    ],
+    approxUsdMultiplier: 1.28,
+  },
+  AED: {
+    code: 'AED',
+    symbol: 'AED',
+    name: 'AED (AED)',
+    ranges: [
+      'Select a range',
+      'Under AED 3,500',
+      'AED 3,500 – AED 10,000',
+      'AED 10,000 – AED 25,000',
+      'AED 25,000 – AED 50,000',
+      'AED 50,000+',
+      'Flexible / Undecided',
+    ],
+    approxUsdMultiplier: 0.27,
+  },
+  SAR: {
+    code: 'SAR',
+    symbol: 'SAR',
+    name: 'SAR (SAR)',
+    ranges: [
+      'Select a range',
+      'Under SAR 3,500',
+      'SAR 3,500 – SAR 10,000',
+      'SAR 10,000 – SAR 25,000',
+      'SAR 25,000 – SAR 50,000',
+      'SAR 50,000+',
+      'Flexible / Undecided',
+    ],
+    approxUsdMultiplier: 0.27,
+  },
+  CAD: {
+    code: 'CAD',
+    symbol: 'C$',
+    name: 'CAD (C$)',
+    ranges: [
+      'Select a range',
+      'Under C$1,500',
+      'C$1,500 – C$4,000',
+      'C$4,000 – C$10,000',
+      'C$10,000 – C$20,000',
+      'C$20,000+',
+      'Flexible / Undecided',
+    ],
+    approxUsdMultiplier: 0.73,
+  },
+  AUD: {
+    code: 'AUD',
+    symbol: 'A$',
+    name: 'AUD (A$)',
+    ranges: [
+      'Select a range',
+      'Under A$1,500',
+      'A$1,500 – A$4,500',
+      'A$4,500 – A$11,000',
+      'A$11,000 – A$22,000',
+      'A$22,000+',
+      'Flexible / Undecided',
+    ],
+    approxUsdMultiplier: 0.65,
+  },
+};
+
+const TIMELINE_OPTIONS = [
+  'Select a timeframe',
+  'Urgent (Under 2 weeks)',
+  '1 Month',
+  '1 – 3 Months',
+  '3 – 6 Months',
+  'Flexible',
+];
+
+const STAGE_OPTIONS = [
+  'New Idea / Exploration',
+  'Wireframes / Specs Ready',
+  'Existing MVP Needing Scale',
+  'Enterprise System Migration',
+];
+
+export const validateFullName = (name: string): { isValid: boolean; error?: string } => {
+  const trimmed = name.trim();
+  if (!trimmed) {
+    return { isValid: false, error: 'Please enter your full name' };
+  }
+  if (/\d/.test(trimmed)) {
+    return { isValid: false, error: 'Name cannot contain numbers. Only letters are allowed.' };
+  }
+  // Strictly letters (English and accented Latin) and spaces  no symbols like '_-+= or punctuation
+  if (!/^[a-zA-Z\u00C0-\u024F\s]+$/.test(trimmed)) {
+    return { isValid: false, error: 'Name cannot contain symbols or special characters. Only letters and spaces are allowed.' };
+  }
+  if (trimmed.length < 2) {
+    return { isValid: false, error: 'Name must be at least 2 letters' };
+  }
+  if (trimmed.length > 60) {
+    return { isValid: false, error: 'Name cannot exceed 60 characters' };
+  }
+  return { isValid: true };
+};
+
+export const validatePhoneNumber = (phone: string): { isValid: boolean; error?: string } => {
+  const trimmed = phone.trim();
+  if (!trimmed) {
+    return { isValid: false, error: 'Please enter your phone or WhatsApp number' };
+  }
+  if (/[a-zA-Z]/.test(trimmed)) {
+    return { isValid: false, error: 'Phone number cannot contain letters' };
+  }
+  const digitsOnly = trimmed.replace(/[^0-9]/g, '');
+  if (digitsOnly.length < 8) {
+    return { isValid: false, error: 'Please enter a valid international phone number (at least 8 digits)' };
+  }
+  if (digitsOnly.length > 16) {
+    return { isValid: false, error: 'Phone number cannot exceed 16 digits' };
+  }
+  return { isValid: true };
+};
+
+type FieldCheck = { isValid: boolean; error?: string };
+
+const DESCRIPTION_MIN = 20;
+const DESCRIPTION_MAX = 500;
+const ATTACHMENT_MAX_MB = 15;
+const ATTACHMENT_EXTENSIONS = ['pdf', 'zip', 'png', 'jpg', 'jpeg', 'docx'];
+const ATTACHMENT_MIME_TYPES = [
+  'application/pdf',
+  'application/zip',
+  'application/x-zip',
+  'application/x-zip-compressed',
+  'multipart/x-zip',
+  'image/png',
+  'image/jpeg',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+];
+
+// Optional field: only validated when the user typed something.
+const validateCompany = (company: string): FieldCheck => {
+  const trimmed = company.trim();
+  if (!trimmed) return { isValid: true };
+  if (trimmed.length < 2) {
+    return { isValid: false, error: 'Company name must be at least 2 characters' };
+  }
+  if (trimmed.length > 100) {
+    return { isValid: false, error: 'Company name cannot exceed 100 characters' };
+  }
+  if (!/\p{L}/u.test(trimmed)) {
+    return { isValid: false, error: 'Company name must contain at least one letter' };
+  }
+  return { isValid: true };
+};
+
+// `prefill` is the auto-generated header added from URL params; it doesn't count toward the minimum.
+const validateDescription = (description: string, prefill: string): FieldCheck => {
+  const ownText = prefill && description.startsWith(prefill) ? description.slice(prefill.length) : description;
+  const length = ownText.trim().length;
+  if (length === 0) {
+    return { isValid: false, error: 'Please describe your project' };
+  }
+  if (length < DESCRIPTION_MIN) {
+    return { isValid: false, error: `Please describe your project in at least ${DESCRIPTION_MIN} characters` };
+  }
+  if (description.length > DESCRIPTION_MAX) {
+    return { isValid: false, error: `Description cannot exceed ${DESCRIPTION_MAX} characters` };
+  }
+  return { isValid: true };
+};
+
+const validateCustomBudget = (amount: string): FieldCheck => {
+  const trimmed = amount.trim();
+  if (!trimmed) {
+    return { isValid: false, error: 'Please specify your target budget amount' };
+  }
+  const normalized = trimmed.replace(/,/g, '');
+  if (!/^\d+(\.\d+)?$/.test(normalized) || !(parseFloat(normalized) > 0)) {
+    return { isValid: false, error: 'Budget must be a number greater than 0' };
+  }
+  return { isValid: true };
+};
+
+const validateAttachment = (file: File | null): FieldCheck => {
+  if (!file) return { isValid: true };
+  const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
+  // Some OSes report an empty MIME type, so only reject when one is present and not allowed.
+  if (!ATTACHMENT_EXTENSIONS.includes(ext) || (file.type && !ATTACHMENT_MIME_TYPES.includes(file.type))) {
+    return { isValid: false, error: 'Only PDF, ZIP, PNG, JPG or DOCX files are allowed' };
+  }
+  if (file.size === 0) {
+    return { isValid: false, error: 'The selected file is empty' };
+  }
+  if (file.size > ATTACHMENT_MAX_MB * 1024 * 1024) {
+    return { isValid: false, error: `File size exceeds ${ATTACHMENT_MAX_MB}MB limit` };
+  }
+  return { isValid: true };
+};
+
+export const Contact: React.FC = () => {
+  const [searchParams] = useSearchParams();
+  const projectParam = searchParams.get('project');
+  const serviceParam = searchParams.get('service');
+  const servicesFlowParam = searchParams.get('services');
+  const deliverablesParam = searchParams.get('deliverables');
+  const stageParam = searchParams.get('stage');
+  const timelineParam = searchParams.get('timeline');
+
+  const [step, setStep] = useState<number>(1);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const [form, setForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    company: '',
+    description: '',
+    budget: '',
+    timeline: '',
+    services: ['Website / Full-Stack App'],
+    stage: 'New Idea / Exploration',
+    ndaRequired: false,
+    file: null as File | null,
+    honeypot: '',
+  });
+
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
+  const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
+  // Auto-generated brief header from URL params; excluded from the description length check.
+  const descriptionPrefillRef = useRef<string>('');
+  const prefersReducedMotion = useReducedMotion();
+  // Move focus to the confirmation heading when it mounts so screen readers announce it.
+  const successHeadingRef = useCallback((el: HTMLHeadingElement | null) => {
+    el?.focus();
+  }, []);
+
+  const [selectedCurrency, setSelectedCurrency] = useState<string>('USD');
+  const [budgetMode, setBudgetMode] = useState<'range' | 'custom'>('range');
+  const [customBudgetAmount, setCustomBudgetAmount] = useState<string>('');
+  const [isValidatingEmail, setIsValidatingEmail] = useState<boolean>(false);
+  const [verifiedEmail, setVerifiedEmail] = useState<string | null>(null);
+  const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
+
+  const { submitLead, siteContent, showToast } = useApp();
+
+  const resolvedContactIllustration = (() => {
+    const custom = siteContent?.customImages?.contactFormImage;
+    const cIllustration = siteContent?.contact?.illustrationUrl;
+    const cFormImg = siteContent?.contact?.formImageUrl;
+    const directIllustration = siteContent?.contactIllustrationUrl;
+
+    for (const candidate of [custom, cIllustration, cFormImg, directIllustration]) {
+      if (candidate && typeof candidate === 'string' && candidate.trim() !== '' && candidate !== '/contact-illustration.png') {
+        return candidate;
+      }
+    }
+    return custom || cIllustration || cFormImg || directIllustration || '/contact-illustration.png';
+  })();
+
+  const mapServiceToContactOption = useCallback((rawName: string): string => {
+    const lower = rawName.toLowerCase();
+    if (lower.includes('dev') || lower.includes('web') || lower.includes('app') || lower.includes('engineer')) {
+      return 'Website / Full-Stack App';
+    }
+    if (lower.includes('ui') || lower.includes('ux') || lower.includes('creative') || lower.includes('design') || lower.includes('brand')) {
+      return 'UI/UX & Brand Identity';
+    }
+    if (lower.includes('ai') || lower.includes('auto')) {
+      return 'AI & Workflow Automation';
+    }
+    if (lower.includes('market') || lower.includes('seo') || lower.includes('growth')) {
+      return 'Digital Marketing & SEO';
+    }
+    if (lower.includes('cyber') || lower.includes('sec')) {
+      return 'Cybersecurity Audit';
+    }
+    if (lower.includes('data') || lower.includes('bi') || lower.includes('analytic')) {
+      return 'BI & Data Intelligence';
+    }
+    return rawName;
+  }, []);
+
+  useEffect(() => {
+    const incomingServicesRaw = servicesFlowParam
+      ? servicesFlowParam.split(',').map((s) => s.trim()).filter(Boolean)
+      : serviceParam
+        ? [serviceParam]
+        : [];
+
+    const mappedServices = Array.from(
+      new Set(incomingServicesRaw.map(mapServiceToContactOption))
+    ).filter((s) => SERVICES.includes(s));
+
+    const deliverablesList = deliverablesParam
+      ? deliverablesParam.split(',').map((d) => d.trim()).filter(Boolean)
+      : [];
+
+    let mappedTimeline = '';
+    if (timelineParam) {
+      if (timelineParam.toLowerCase().includes('urgent')) mappedTimeline = 'Urgent (Under 2 weeks)';
+      else if (timelineParam.includes('1 Month')) mappedTimeline = '1 Month';
+      else if (timelineParam.includes('1 – 3') || timelineParam.includes('1 | 3')) mappedTimeline = '1 – 3 Months';
+      else if (timelineParam.includes('3 – 6') || timelineParam.includes('3+')) mappedTimeline = '3 – 6 Months';
+      else if (timelineParam.toLowerCase().includes('flexible')) mappedTimeline = 'Flexible';
+    }
+
+    if (projectParam || incomingServicesRaw.length > 0 || deliverablesList.length > 0 || stageParam) {
+      setForm((prev) => {
+        const summaryLines: string[] = [];
+        if (projectParam) summaryLines.push(`Referenced Case Study: "${projectParam}"`);
+        if (stageParam) summaryLines.push(`Project Stage: ${stageParam}`);
+        if (deliverablesList.length > 0) summaryLines.push(`Selected Deliverables: ${deliverablesList.join(', ')}`);
+
+        const autoBrief =
+          summaryLines.length > 0
+            ? `${summaryLines.join('\n')}\n\nProject Goals & Context:\n`
+            : prev.description;
+        if (!prev.description && summaryLines.length > 0) {
+          descriptionPrefillRef.current = autoBrief;
+        }
+
+        return {
+          ...prev,
+          services: mappedServices.length > 0 ? mappedServices : prev.services,
+          timeline: mappedTimeline || prev.timeline,
+          description: prev.description ? prev.description : autoBrief,
+        };
+      });
+    }
+  }, [projectParam, serviceParam, servicesFlowParam, deliverablesParam, stageParam, timelineParam, mapServiceToContactOption]);
+
+  const toggleService = (svc: string) => {
+    setForm((prev) => {
+      const exists = prev.services.includes(svc);
+      if (exists && prev.services.length === 1) return prev;
+      const updated = exists ? prev.services.filter((s) => s !== svc) : [...prev.services, svc];
+      return { ...prev, services: updated };
+    });
+  };
+
+  const handleEmailBlur = async () => {
+    const trimmed = form.email.trim();
+    if (!trimmed) {
+      setEmailSuggestion(null);
+      return;
+    }
+
+    const formatCheck = validateEmailFormat(trimmed);
+    if (!formatCheck.isValid) {
+      setErrors((prev) => ({ ...prev, email: formatCheck.error! }));
+      setEmailSuggestion(formatCheck.suggestion || null);
+      setVerifiedEmail(null);
+      return;
+    }
+
+    setEmailSuggestion(null);
+    if (verifiedEmail === trimmed) return;
+
+    setIsValidatingEmail(true);
+    const existenceCheck = await verifyEmailExistence(trimmed);
+    setIsValidatingEmail(false);
+
+    if (!existenceCheck.exists) {
+      setErrors((prev) => ({
+        ...prev,
+        email: existenceCheck.message || 'This email account does not exist on the internet. Please check your spelling and retype it.',
+      }));
+      setVerifiedEmail(null);
+    } else {
+      setVerifiedEmail(trimmed);
+      setErrors((prev) => {
+        const copy = { ...prev };
+        delete copy.email;
+        return copy;
+      });
+    }
+  };
+
+  const applyEmailSuggestion = (suggestion: string) => {
+    setForm((prev) => ({ ...prev, email: suggestion }));
+    setEmailSuggestion(null);
+    setErrors((prev) => {
+      const copy = { ...prev };
+      delete copy.email;
+      return copy;
+    });
+    setIsValidatingEmail(true);
+    verifyEmailExistence(suggestion).then((res) => {
+      setIsValidatingEmail(false);
+      if (res.exists) {
+        setVerifiedEmail(suggestion);
+      } else {
+        setErrors((prev) => ({
+          ...prev,
+          email: res.message || 'This email account does not exist on the internet. Please retype it.',
+        }));
+      }
+    });
+  };
+
+  const getEffectiveBudget = useCallback(() => {
+    if (budgetMode === 'custom') {
+      return customBudgetAmount.trim() ? `${selectedCurrency} ${customBudgetAmount.trim()}` : '';
+    }
+    return form.budget;
+  }, [budgetMode, customBudgetAmount, selectedCurrency, form.budget]);
+
+  const validateStep1Sync = (): { isValid: boolean; domain?: string } => {
+    const errs: Record<string, string> = {};
+
+    // 1. Strict Name Validation: Only letters and spaces (reject numbers and symbols)
+    const nameCheck = validateFullName(form.name);
+    if (!nameCheck.isValid) {
+      errs.name = nameCheck.error!;
+    }
+
+    // 2. Strict Email Validation: RFC syntax, Gmail 6-30 char limit & symbols, typos, and disposable domains
+    const emailCheck = validateEmailFormat(form.email);
+    if (!emailCheck.isValid) {
+      errs.email = emailCheck.error!;
+      if (emailCheck.suggestion) {
+        setEmailSuggestion(emailCheck.suggestion);
+      }
+    } else {
+      setEmailSuggestion(null);
+    }
+
+    // 3. Strict Phone / WhatsApp Validation
+    const phoneCheck = validatePhoneNumber(form.phone);
+    if (!phoneCheck.isValid) {
+      errs.phone = phoneCheck.error!;
+    }
+
+    const companyCheck = validateCompany(form.company);
+    if (!companyCheck.isValid) {
+      errs.company = companyCheck.error!;
+    }
+
+    const descriptionCheck = validateDescription(form.description, descriptionPrefillRef.current);
+    if (!descriptionCheck.isValid) {
+      errs.description = descriptionCheck.error!;
+    }
+
+    if (budgetMode === 'range') {
+      if (!form.budget || form.budget === 'Select a range') {
+        errs.budget = 'Please select a target budget range';
+      }
+    } else {
+      const budgetCheck = validateCustomBudget(customBudgetAmount);
+      if (!budgetCheck.isValid) {
+        errs.budget = budgetCheck.error!;
+      }
+    }
+
+    if (!form.timeline || form.timeline === 'Select a timeframe') {
+      errs.timeline = 'Please select a completion window';
+    }
+
+    const fileCheck = validateAttachment(form.file);
+    if (!fileCheck.isValid) {
+      errs.file = fileCheck.error!;
+    }
+
+    setErrors(errs);
+    return { isValid: Object.keys(errs).length === 0, domain: emailCheck.domain };
+  };
+
+  const validateStep2Sync = (): boolean => {
+    if (form.services.length === 0) {
+      setErrors({ services: 'Please select at least one capability' });
+      return false;
+    }
+    return true;
+  };
+
+  const validateStep3Sync = (): boolean => {
+    if (!STAGE_OPTIONS.includes(form.stage)) {
+      setErrors({ stage: 'Please select your current project stage' });
+      return false;
+    }
+    return true;
+  };
+
+  // Sets or clears a single field's error (used by on-blur validation).
+  const applyFieldCheck = (field: string, check: FieldCheck) => {
+    setErrors((prev) => {
+      if (!check.isValid) return { ...prev, [field]: check.error! };
+      if (!(field in prev)) return prev;
+      const copy = { ...prev };
+      delete copy[field];
+      return copy;
+    });
+  };
+
+  const fieldErrorProps = (field: string) => ({
+    'aria-invalid': Boolean(errors[field]),
+    'aria-describedby': errors[field] ? `contact-${field}-error` : undefined,
+  });
+
+  const handleNextStep = async () => {
+    if (step === 1) {
+      const { isValid } = validateStep1Sync();
+      if (!isValid) return;
+
+      const trimmedEmail = form.email.trim();
+      // 3. Email Existence & Mailbox Verification on the Internet
+      if (verifiedEmail !== trimmedEmail) {
+        setIsValidatingEmail(true);
+        const existenceCheck = await verifyEmailExistence(trimmedEmail);
+        setIsValidatingEmail(false);
+
+        if (!existenceCheck.exists) {
+          setErrors((prev) => ({
+            ...prev,
+            email: existenceCheck.message || 'This email account does not exist on the internet. Please check your spelling and retype it.',
+          }));
+          return;
+        }
+        setVerifiedEmail(trimmedEmail);
+      }
+
+      setErrors({});
+      setStep(2);
+    } else if (step === 2) {
+      if (!validateStep2Sync()) return;
+      setErrors({});
+      setStep(3);
+    } else if (step === 3) {
+      if (!validateStep3Sync()) return;
+      setErrors({});
+      setStep(4);
+    }
+  };
+
+  const handlePrevStep = () => {
+    if (step > 1) {
+      setErrors({});
+      setStep(step - 1);
+    }
+  };
+
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const fileCheck = validateAttachment(file);
+      if (!fileCheck.isValid) {
+        setErrors((prev) => ({ ...prev, file: fileCheck.error! }));
+        e.target.value = '';
+        return;
+      }
+      setErrors((prev) => {
+        const copy = { ...prev };
+        delete copy.file;
+        return copy;
+      });
+      setForm((prev) => ({ ...prev, file }));
+    }
+  };
+
+  const removeFile = () => {
+    setForm((prev) => ({ ...prev, file: null }));
+    if (fileInputRef.current) fileInputRef.current.value = '';
+  };
+
+  const handleSubmitLead = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    if (form.honeypot) return;
+
+    const { isValid } = validateStep1Sync();
+    if (!isValid) {
+      setStep(1);
+      return;
+    }
+    if (!validateStep2Sync()) {
+      setStep(2);
+      return;
+    }
+    if (!validateStep3Sync()) {
+      setStep(3);
+      return;
+    }
+
+    const trimmedEmail = form.email.trim();
+    // Verify email existence before submission if not already verified
+    if (verifiedEmail !== trimmedEmail) {
+      setIsSubmitting(true);
+      setIsValidatingEmail(true);
+      const existenceCheck = await verifyEmailExistence(trimmedEmail);
+      setIsValidatingEmail(false);
+
+      if (!existenceCheck.exists) {
+        setIsSubmitting(false);
+        setErrors((prev) => ({
+          ...prev,
+          email: existenceCheck.message || 'This email account does not exist on the internet. Please check your spelling and retype it.',
+        }));
+        setStep(1);
+        return;
+      }
+      setVerifiedEmail(trimmedEmail);
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      // 1. Upload attached document to Supabase Storage if present
+      let uploadedAttachmentUrl = '';
+      let uploadedAttachmentName = '';
+
+      if (form.file) {
+        try {
+          const uploadRes = await dbService.uploadLeadAttachment(form.file);
+          if (uploadRes?.url) {
+            uploadedAttachmentUrl = uploadRes.url;
+            uploadedAttachmentName = uploadRes.name;
+          }
+        } catch (uploadErr) {
+          console.warn('Lead file upload warning:', uploadErr);
+        }
+      }
+
+      const effectiveBudget = getEffectiveBudget();
+
+      const groupMap: Record<string, GroupId> = {
+        'Website / Full-Stack App': 'tech',
+        'UI/UX Design & Wireframing': 'creative',
+        'Graphic Design & Brand Identity': 'creative',
+        'AI & Workflow Automation': 'data',
+        'Lead Generation & Funnel Building': 'growth',
+        'Video Editing & Motion Graphics': 'creative',
+        'Digital Marketing & SEO': 'growth',
+        'Cybersecurity Audit': 'tech',
+        'BI & Data Intelligence': 'data',
+        'Other Custom Scope': 'tech',
+      };
+
+      const targetGroupId: GroupId = groupMap[form.services[0]] || 'tech';
+      const currConfig = CURRENCY_CONFIGS[selectedCurrency] || CURRENCY_CONFIGS.USD;
+      let rawBudget = 3000;
+      if (budgetMode === 'custom') {
+        const parsed = parseFloat(customBudgetAmount.replace(/[^0-9.]/g, '')) || 3000;
+        rawBudget = Math.round(parsed * currConfig.approxUsdMultiplier);
+      } else {
+        const budgetMap: Record<string, number> = {
+          'Under $1,000': 1000,
+          '$1,000 – $3,000': 3000,
+          '$3,000 – $7,500': 7500,
+          '$7,500 – $15,000': 15000,
+          '$15,000+': 25000,
+          'Flexible / Undecided': 5000,
+        };
+        rawBudget = budgetMap[form.budget] || 3000;
+      }
+
+      const cleanPhone = form.phone.trim();
+
+      const newLeadData = {
+        title: `${form.company || form.name} | ${form.services[0]}`,
+        clientName: form.name,
+        clientCompany: form.company || undefined,
+        clientEmail: form.email,
+        clientPhone: cleanPhone,
+        phone: cleanPhone,
+        brief: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${form.description}\n\nClient Phone / WhatsApp: ${cleanPhone}\nServices: ${form.services.join(', ')}\nTimeline: ${form.timeline}\nBudget: ${effectiveBudget} (${selectedCurrency})\nStage: ${form.stage}\nNDA Requested: ${form.ndaRequired ? 'Yes' : 'No'}${uploadedAttachmentUrl ? `\nAttached Document: ${uploadedAttachmentName} (${uploadedAttachmentUrl})` : form.file ? `\nAttached: ${form.file.name}` : ''}`,
+        budgetEstimate: rawBudget,
+        budgetRange: effectiveBudget,
+        timeline: form.timeline,
+        currency: selectedCurrency,
+        attachmentUrl: uploadedAttachmentUrl,
+        attachmentName: uploadedAttachmentName || form.file?.name,
+        status: 'new_lead' as const,
+        suggestedGroupId: targetGroupId,
+        targetGroupId: targetGroupId,
+        groupId: targetGroupId,
+        scopeDescription: form.description,
+        assignedSpecialistIds: [],
+        rating: 5.0,
+      };
+
+      // 1. Submit lead to AppContext & Supabase (management portal)
+      const saveResult = await submitLead(newLeadData);
+      if (!saveResult.success) {
+        // LOGIC-002: not saved — keep the form and the user's input
+        showToast(saveResult.error || 'We could not send your request. Please try again.', 'error', 'Not Sent');
+        setIsSubmitting(false);
+        return;
+      }
+
+      // 2. Dispatch detailed lead alert to management email (digihust@gmail.com)
+      try {
+        await notificationService.dispatchLeadEmail({
+          name: form.name,
+          email: form.email,
+          clientPhone: cleanPhone,
+          phone: cleanPhone,
+          company: form.company,
+          services: form.services,
+          currency: selectedCurrency,
+          budget: effectiveBudget,
+          timeline: form.timeline,
+          description: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${form.description}\nStage: ${form.stage}`,
+          attachmentName: uploadedAttachmentName || form.file?.name,
+          attachmentUrl: uploadedAttachmentUrl,
+        });
+      } catch (emailErr) {
+        console.warn('Contact Form EmailJS dispatch warning:', emailErr);
+      }
+
+      // 3. Dispatch confirmation email directly to client's inbox
+      try {
+        await notificationService.dispatchClientConfirmationEmail({
+          name: form.name,
+          email: form.email,
+          clientPhone: cleanPhone,
+          phone: cleanPhone,
+          company: form.company,
+          services: form.services,
+          currency: selectedCurrency,
+          budget: effectiveBudget,
+          timeline: form.timeline,
+          description: form.description,
+          attachmentName: uploadedAttachmentName || form.file?.name,
+          attachmentUrl: uploadedAttachmentUrl,
+        });
+      } catch (clientEmailErr) {
+        console.warn('Client confirmation email dispatch warning:', clientEmailErr);
+      }
+
+      // 4. Automated background WhatsApp dispatch to DigiHust Leadership (internal, never shown to the user)
+      try {
+        await notificationService.dispatchLeadWhatsApp({
+          name: form.name,
+          email: form.email,
+          clientPhone: cleanPhone,
+          phone: cleanPhone,
+          company: form.company,
+          services: form.services,
+          currency: selectedCurrency,
+          budget: effectiveBudget,
+          timeline: form.timeline,
+          description: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${form.description}\nStage: ${form.stage}`,
+          attachmentName: uploadedAttachmentName || form.file?.name,
+          attachmentUrl: uploadedAttachmentUrl,
+        });
+      } catch (waErr) {
+        console.warn('Background WhatsApp automated dispatch warning:', waErr);
+      }
+    } catch (err) {
+      console.warn('Lead submission warning:', err);
+      // LOGIC-002: an unexpected failure is not a success
+      showToast('We could not send your request. Please try again.', 'error', 'Not Sent');
+      setIsSubmitting(false);
+      return;
+    }
+
+    setIsSubmitting(false);
+    setSubmitted(true);
+  };
+
+  return (
+    <div data-hero="true" className="min-h-screen bg-[#F4F8FA] dark:bg-[var(--bg-page)] text-[var(--text-body)] pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      <SEOHead
+        title="Get a Quote & Start a Project | DigiHust"
+        description="Submit your digital project scope for web development, UI/UX, AI automation, or cybersecurity. Receive a clear structured proposal within 24 hours."
+      />
+
+      {/* Decorative soft wave backdrop in bottom-right corner */}
+      <div className="absolute -bottom-16 -right-16 w-96 h-96 pointer-events-none opacity-40 dark:opacity-10 z-0">
+        <svg viewBox="0 0 400 400" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path d="M400,200 Q300,150 250,250 T100,300 T0,400 L400,400 Z" fill="#D0EBF0" />
+          <path d="M400,120 Q280,180 200,280 T40,380 L400,400 Z" fill="#E2F4F7" opacity="0.6" />
+        </svg>
+      </div>
+
+      <div className="max-w-5xl mx-auto relative z-10">
+        {/* ── HEADING BEFORE THE FORM ── */}
+        <motion.div
+          initial={{ opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4 }}
+          className="mb-8 sm:mb-10 text-center sm:text-left"
+        >
+          <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#022B3A] dark:text-white tracking-tight mb-3">
+            Let&apos;s Build Something Great.
+          </h1>
+          <p className="text-sm sm:text-base text-[#64748B] dark:text-[var(--text-muted)] max-w-2xl leading-relaxed">
+            Share your goals, timeline, and requirements. Our engineering and creative leads review every intake and provide a transparent milestone proposal within 24 hours.
+          </p>
+        </motion.div>
+
+        <AnimatePresence mode="wait">
+          {submitted ? (
+            /* ── SUCCESS STATE ── */
+            <motion.section
+              key="success"
+              aria-labelledby="contact-success-heading"
+              initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, ease: 'easeOut' }}
+              className="max-w-md mx-auto text-center rounded-3xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] px-6 py-10 sm:px-10 sm:py-12 mb-6"
+            >
+              <span className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--brand-teal-subtle)] text-[var(--brand-teal-text)]">
+                <Check className="h-6 w-6" strokeWidth={2.5} aria-hidden="true" />
+              </span>
+              <h2
+                id="contact-success-heading"
+                ref={successHeadingRef}
+                tabIndex={-1}
+                className="font-display font-semibold text-2xl sm:text-[1.75rem] leading-tight tracking-tight text-[var(--text-heading)] focus:outline-none"
+              >
+                Thanks, {form.name.trim().split(/\s+/)[0]}.
+              </h2>
+              <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
+                We got your brief and will reply to{' '}
+                <span className="font-medium text-[var(--text-heading)] break-all">{form.email.trim()}</span>{' '}
+                within 24 hours.
+              </p>
+
+              <dl className="mt-8 rounded-2xl bg-[var(--bg-subtle)] px-4 text-left text-sm divide-y divide-[var(--border-subtle)]">
+                {[
+                  { label: 'Services', value: form.services.join(', ') },
+                  { label: 'Timeline', value: form.timeline },
+                  { label: 'Budget', value: getEffectiveBudget() },
+                ].map((row) => (
+                  <div key={row.label} className="flex items-start justify-between gap-4 py-3.5">
+                    <dt className="shrink-0 text-[var(--text-muted)]">{row.label}</dt>
+                    <dd className="min-w-0 text-right font-medium text-[var(--text-heading)]">{row.value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="mt-8 flex flex-col items-center gap-3 text-[15px]">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSubmitted(false);
+                    setStep(1);
+                    setForm({
+                      name: '',
+                      email: '',
+                      phone: '',
+                      company: '',
+                      description: '',
+                      budget: '',
+                      timeline: '',
+                      services: ['Website / Full-Stack App'],
+                      stage: 'New Idea / Exploration',
+                      ndaRequired: false,
+                      file: null,
+                      honeypot: '',
+                    });
+                    setSelectedCurrency('USD');
+                    setBudgetMode('range');
+                    setCustomBudgetAmount('');
+                    setErrors({});
+                    setVerifiedEmail(null);
+                    setEmailSuggestion(null);
+                    descriptionPrefillRef.current = '';
+                  }}
+                  className="font-semibold text-[var(--brand-teal-text)] hover:opacity-80 transition-opacity rounded-md px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
+                >
+                  Submit another brief
+                </button>
+                <Link
+                  to="/"
+                  className="font-medium text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors rounded-md px-2 py-1 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-surface)]"
+                >
+                  Back to home
+                </Link>
+              </div>
+            </motion.section>
+          ) : (
+            /* ── MAIN CARD CONTAINER (2 COLUMNS) ── */
+            <motion.div
+              key="main-card"
+              initial={{ opacity: 0, y: 15 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.35 }}
+              className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-[#E2ECEF] dark:border-[var(--border-subtle)] shadow-[0_12px_45px_rgba(2,43,58,0.06)] p-4 sm:p-6 lg:p-7 relative z-10 mb-6"
+            >
+              {/* Anti-spam honeypot */}
+              <div className="hidden" aria-hidden="true">
+                <input
+                  type="text"
+                  name="website_hp"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.honeypot}
+                  onChange={(e) => setForm({ ...form, honeypot: e.target.value })}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+                {/* ── LEFT COLUMN: ILLUSTRATION BANNER ── */}
+                <div className="lg:col-span-4 flex">
+                  <div className="w-full rounded-2xl sm:rounded-[22px] overflow-hidden bg-[#E8F5F6] dark:bg-[#032533] border border-[#D5E9EC] dark:border-[#0a3a4d] flex flex-col justify-between relative min-h-[380px] sm:min-h-[460px] lg:min-h-full">
+                    <img
+                      src={resolvedContactIllustration}
+                      alt="Let's build something great"
+                      className="w-full h-full object-cover object-center"
+                      onError={(e) => {
+                        (e.target as HTMLImageElement).src = '/contact-illustration.png';
+                      }}
+                    />
+                  </div>
+                </div>
+
+                {/* ── RIGHT COLUMN: INTERACTIVE FORM ── */}
+                <div className="lg:col-span-8 flex flex-col justify-between py-1 sm:py-2">
+                  <div>
+                    {/* Step Indicator Badge */}
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="px-3 py-1 rounded-full text-xs font-bold text-[#1F7A8C] dark:text-cyan-400 bg-[#E0F2F5] dark:bg-cyan-950/80 border border-[#CEE9ED] dark:border-cyan-800/40 w-fit">
+                        Step {step} of 4
+                      </span>
+                    </div>
+
+                    {/* Step 1: Tell us about yourself */}
+                    {step === 1 && (
+                      <motion.div
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
+                          Tell us about yourself
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed mb-6">
+                          We'll get back to you with the right team and next steps  usually within 24 hours.
+                        </p>
+
+                        <div className="space-y-4">
+                          {/* Row 1: Full Name & Work Email Address */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label htmlFor="contact-name" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                                Full Name <span className="text-rose-500">*</span>
+                              </label>
+                              <div className="relative">
+                                <User className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  id="contact-name"
+                                  type="text"
+                                  autoComplete="name"
+                                  {...fieldErrorProps('name')}
+                                  onBlur={() => applyFieldCheck('name', validateFullName(form.name))}
+                                  value={form.name}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setForm({ ...form, name: val });
+                                    if (/\d/.test(val)) {
+                                      setErrors((prev) => ({ ...prev, name: 'Name cannot contain numbers. Only letters are allowed.' }));
+                                    } else if (val && !/^[a-zA-Z\u00C0-\u024F\s]*$/.test(val)) {
+                                      setErrors((prev) => ({ ...prev, name: 'Name cannot contain symbols or special characters. Only letters and spaces are allowed.' }));
+                                    } else if (errors.name) {
+                                      setErrors((prev) => {
+                                        const copy = { ...prev };
+                                        delete copy.name;
+                                        return copy;
+                                      });
+                                    }
+                                  }}
+                                  placeholder="e.g. Sarah Jenkins"
+                                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.name ? 'border-rose-400 bg-rose-50/20' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
+                                    }`}
+                                />
+                              </div>
+                              {errors.name && <p id="contact-name-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.name}</p>}
+                            </div>
+
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <label htmlFor="contact-email" className="block text-xs font-bold text-[#1E293B] dark:text-white">
+                                  Work Email Address <span className="text-rose-500">*</span>
+                                </label>
+                                {isValidatingEmail ? (
+                                  <span className="text-[10px] text-[#1F7A8C] dark:text-cyan-400 font-semibold flex items-center gap-1">
+                                    <Loader2 className="w-3 h-3 animate-spin" /> Verifying email on the internet...
+                                  </span>
+                                ) : verifiedEmail === form.email.trim() && form.email && !errors.email ? (
+                                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
+                                    <CheckCircle2 className="w-3 h-3" /> Email verified & active
+                                  </span>
+                                ) : null}
+                              </div>
+                              <div className="relative">
+                                <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  id="contact-email"
+                                  type="email"
+                                  autoComplete="email"
+                                  {...fieldErrorProps('email')}
+                                  value={form.email}
+                                  onBlur={handleEmailBlur}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setForm({ ...form, email: val });
+                                    if (verifiedEmail && verifiedEmail !== val.trim()) {
+                                      setVerifiedEmail(null);
+                                    }
+                                    if (errors.email) {
+                                      setErrors((prev) => {
+                                        const copy = { ...prev };
+                                        delete copy.email;
+                                        return copy;
+                                      });
+                                    }
+                                  }}
+                                  placeholder="you@company.com"
+                                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.email
+                                      ? 'border-rose-400 bg-rose-50/20'
+                                      : verifiedEmail === form.email.trim() && form.email
+                                        ? 'border-emerald-500/70 dark:border-emerald-400/70 bg-emerald-50/10'
+                                        : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
+                                    }`}
+                                />
+                              </div>
+                              {errors.email && (
+                                <p id="contact-email-error" className="text-[11px] text-rose-500 mt-1 font-medium flex items-center gap-1.5">
+                                  <AlertCircle className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                  {errors.email}
+                                </p>
+                              )}
+                              {emailSuggestion && (
+                                <div className="mt-1.5">
+                                  <button
+                                    type="button"
+                                    onClick={() => applyEmailSuggestion(emailSuggestion)}
+                                    className="text-[11px] text-[#1F7A8C] dark:text-cyan-400 hover:underline flex items-center gap-1 bg-[#1F7A8C]/10 dark:bg-cyan-950/40 px-2 py-0.5 rounded-md font-medium"
+                                  >
+                                    Did you mean <span className="font-bold underline">{emailSuggestion}</span>? Click to apply
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+
+                          {/* Row 2: Company / Organization Name & Phone / WhatsApp Number */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <label htmlFor="contact-company" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                                Company / Organization Name <span className="text-[#94A3B8] font-normal">(optional)</span>
+                              </label>
+                              <div className="relative">
+                                <Building2 className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  id="contact-company"
+                                  type="text"
+                                  autoComplete="organization"
+                                  maxLength={100}
+                                  {...fieldErrorProps('company')}
+                                  value={form.company}
+                                  onChange={(e) => {
+                                    setForm({ ...form, company: e.target.value });
+                                    if (errors.company) applyFieldCheck('company', { isValid: true });
+                                  }}
+                                  onBlur={() => applyFieldCheck('company', validateCompany(form.company))}
+                                  placeholder="e.g. Acme Innovations Ltd."
+                                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.company ? 'border-rose-400 bg-rose-50/20' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
+                                    }`}
+                                />
+                              </div>
+                              {errors.company && <p id="contact-company-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.company}</p>}
+                            </div>
+
+                            <div>
+                              <label htmlFor="contact-phone" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                                Phone / WhatsApp Number <span className="text-rose-500">*</span>
+                              </label>
+                              <div className="relative">
+                                <Phone className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <input
+                                  id="contact-phone"
+                                  type="tel"
+                                  autoComplete="tel"
+                                  {...fieldErrorProps('phone')}
+                                  onBlur={() => applyFieldCheck('phone', validatePhoneNumber(form.phone))}
+                                  value={form.phone}
+                                  onChange={(e) => {
+                                    const val = e.target.value;
+                                    setForm({ ...form, phone: val });
+                                    if (/[a-zA-Z]/.test(val)) {
+                                      setErrors((prev) => ({ ...prev, phone: 'Phone number cannot contain letters.' }));
+                                    } else if (errors.phone) {
+                                      setErrors((prev) => {
+                                        const copy = { ...prev };
+                                        delete copy.phone;
+                                        return copy;
+                                      });
+                                    }
+                                  }}
+                                  placeholder="e.g. +92 300 1234567 or +1 415 555 2671"
+                                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.phone ? 'border-rose-400 bg-rose-50/20' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
+                                    }`}
+                                />
+                              </div>
+                              {errors.phone && <p id="contact-phone-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.phone}</p>}
+                            </div>
+                          </div>
+
+                          {/* Row 3: Project Overview */}
+                          <div>
+                            <label htmlFor="contact-description" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                              Project Overview <span className="text-rose-500">*</span>
+                            </label>
+                            <div className="relative">
+                              <FileText className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3 pointer-events-none" />
+                              <textarea
+                                id="contact-description"
+                                rows={3}
+                                maxLength={DESCRIPTION_MAX}
+                                {...fieldErrorProps('description')}
+                                value={form.description}
+                                onChange={(e) => {
+                                  setForm({ ...form, description: e.target.value });
+                                  if (errors.description) applyFieldCheck('description', { isValid: true });
+                                }}
+                                onBlur={() => applyFieldCheck('description', validateDescription(form.description, descriptionPrefillRef.current))}
+                                placeholder="Tell us what you are looking to build or solve. Include target audience, desired features, deadlines, or existing tech stack..."
+                                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors resize-none ${errors.description ? 'border-rose-400 bg-rose-50/20' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
+                                  }`}
+                              />
+                            </div>
+                            <div className="flex items-center justify-between mt-1">
+                              {errors.description ? (
+                                <p id="contact-description-error" className="text-[11px] text-rose-500 font-medium">{errors.description}</p>
+                              ) : <span />}
+                              <span className="text-[11px] text-[#94A3B8] font-medium">
+                                {form.description.length}/{DESCRIPTION_MAX}
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Row 4: Budget & Timeline Dropdowns */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <label htmlFor="contact-budget" className="block text-xs font-bold text-[#1E293B] dark:text-white">
+                                  Target Budget <span className="text-rose-500">*</span>
+                                </label>
+                                <div className="inline-flex rounded-lg bg-[#EAEFF2] dark:bg-black/40 p-0.5 text-[10px] font-bold">
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setBudgetMode('range');
+                                      if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                    }}
+                                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${budgetMode === 'range'
+                                        ? 'bg-white dark:bg-[#024959] text-[#022B3A] dark:text-white shadow-xs'
+                                        : 'text-[#64748B] hover:text-[#022B3A] dark:hover:text-white'
+                                      }`}
+                                  >
+                                    Range
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setBudgetMode('custom');
+                                      if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                    }}
+                                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${budgetMode === 'custom'
+                                        ? 'bg-white dark:bg-[#024959] text-[#022B3A] dark:text-white shadow-xs'
+                                        : 'text-[#64748B] hover:text-[#022B3A] dark:hover:text-white'
+                                      }`}
+                                  >
+                                    Custom
+                                  </button>
+                                </div>
+                              </div>
+
+                              <div className="flex gap-2">
+                                {/* Currency Selector */}
+                                <div className="relative w-28 sm:w-32 shrink-0">
+                                  <select
+                                    aria-label="Budget currency"
+                                    value={selectedCurrency}
+                                    onChange={(e) => {
+                                      const newCurr = e.target.value;
+                                      setSelectedCurrency(newCurr);
+                                      setForm((prev) => ({ ...prev, budget: '' }));
+                                      if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                    }}
+                                    className="w-full appearance-none pl-2.5 pr-7 py-2.5 rounded-xl border border-[#E2ECEF] dark:border-[var(--border-subtle)] text-xs sm:text-sm font-semibold text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors"
+                                  >
+                                    {Object.values(CURRENCY_CONFIGS).map((c) => (
+                                      <option key={c.code} value={c.code}>
+                                        {c.name}
+                                      </option>
+                                    ))}
+                                  </select>
+                                  <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                </div>
+
+                                {/* Range Select OR Custom Budget Input */}
+                                <div className="relative flex-1 min-w-0">
+                                  {budgetMode === 'range' ? (
+                                    <>
+                                      <select
+                                        id="contact-budget"
+                                        {...fieldErrorProps('budget')}
+                                        value={form.budget}
+                                        onChange={(e) => {
+                                          setForm({ ...form, budget: e.target.value });
+                                          if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                        }}
+                                        className={`w-full appearance-none px-3 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors pr-7 truncate ${errors.budget ? 'border-rose-400' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
+                                          }`}
+                                      >
+                                        {(CURRENCY_CONFIGS[selectedCurrency] || CURRENCY_CONFIGS.USD).ranges.map((opt) => (
+                                          <option key={opt} value={opt === 'Select a range' ? '' : opt} disabled={opt === 'Select a range'}>
+                                            {opt}
+                                          </option>
+                                        ))}
+                                      </select>
+                                      <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                    </>
+                                  ) : (
+                                    <input
+                                      id="contact-budget"
+                                      type="text"
+                                      inputMode="decimal"
+                                      {...fieldErrorProps('budget')}
+                                      onBlur={() => applyFieldCheck('budget', validateCustomBudget(customBudgetAmount))}
+                                      value={customBudgetAmount}
+                                      onChange={(e) => {
+                                        const val = e.target.value.replace(/[^0-9.,]/g, '');
+                                        setCustomBudgetAmount(val);
+                                        setForm((prev) => ({ ...prev, budget: val ? `${selectedCurrency} ${val}` : '' }));
+                                        if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                      }}
+                                      placeholder={`e.g. ${selectedCurrency === 'PKR' ? '500,000' : selectedCurrency === 'EUR' ? '3,500' : '5,000'}`}
+                                      className={`w-full px-3 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.budget ? 'border-rose-400' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
+                                        }`}
+                                    />
+                                  )}
+                                </div>
+                              </div>
+                              {errors.budget && <p id="contact-budget-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.budget}</p>}
+                            </div>
+
+                            <div>
+                              <label htmlFor="contact-timeline" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                                Target Completion Window <span className="text-rose-500">*</span>
+                              </label>
+                              <div className="relative">
+                                <select
+                                  id="contact-timeline"
+                                  {...fieldErrorProps('timeline')}
+                                  value={form.timeline}
+                                  onChange={(e) => {
+                                    setForm({ ...form, timeline: e.target.value });
+                                    if (errors.timeline) setErrors((prev) => { const copy = { ...prev }; delete copy.timeline; return copy; });
+                                  }}
+                                  className={`w-full appearance-none px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors pr-9 ${errors.timeline ? 'border-rose-400' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
+                                    }`}
+                                >
+                                  {TIMELINE_OPTIONS.map((opt) => (
+                                    <option key={opt} value={opt === 'Select a timeframe' ? '' : opt} disabled={opt === 'Select a timeframe'}>
+                                      {opt}
+                                    </option>
+                                  ))}
+                                </select>
+                                <ChevronDown className="w-4 h-4 text-[#94A3B8] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                              </div>
+                              {errors.timeline && <p id="contact-timeline-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.timeline}</p>}
+                            </div>
+                          </div>
+
+                          {/* Row 5: Attach a Brief / Document */}
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <span className="w-6 h-6 rounded-full bg-[#E0F2F5] dark:bg-cyan-950 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0">
+                                <Paperclip className="w-3.5 h-3.5" />
+                              </span>
+                              <span className="text-xs font-bold text-[#1E293B] dark:text-white">
+                                Attach a Brief / Document <span className="text-[#94A3B8] font-normal">(optional)</span>
+                              </span>
+                            </div>
+                            <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] ml-8 mb-2">
+                              Share any reference, wireframes, or files (PDF, ZIP, PNG, DOCX).
+                            </p>
+
+                            {form.file ? (
+                              <div className="flex items-center justify-between p-3 rounded-xl border border-[#D1E5E8] dark:border-cyan-800 bg-[#E8F5F6]/50 dark:bg-cyan-950/40">
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <FileText className="w-4 h-4 text-[#1F7A8C] dark:text-cyan-400 shrink-0" />
+                                  <span className="text-xs font-semibold text-[#022B3A] dark:text-white truncate">
+                                    {form.file.name}
+                                  </span>
+                                  <span className="text-[10px] text-[#64748B] font-medium shrink-0">
+                                    ({(form.file.size / 1024 / 1024).toFixed(2)} MB)
+                                  </span>
+                                </div>
+                                <button
+                                  type="button"
+                                  onClick={removeFile}
+                                  aria-label="Remove attached file"
+                                  className="p-1 hover:bg-black/5 dark:hover:bg-white/10 rounded-md text-[#64748B] hover:text-rose-500 transition-colors"
+                                >
+                                  <X className="w-3.5 h-3.5" aria-hidden="true" />
+                                </button>
+                              </div>
+                            ) : (
+                              <>
+                                <input
+                                  id="contact-file"
+                                  type="file"
+                                  ref={fileInputRef}
+                                  onChange={handleFileChange}
+                                  accept=".pdf,.zip,.png,.jpg,.jpeg,.docx"
+                                  className="hidden"
+                                  tabIndex={-1}
+                                  aria-hidden="true"
+                                />
+                                <button
+                                  type="button"
+                                  onClick={() => fileInputRef.current?.click()}
+                                  {...fieldErrorProps('file')}
+                                  className={`w-full border-2 border-dashed hover:border-[#1F7A8C] dark:hover:border-cyan-500 rounded-2xl p-5 text-center transition-colors cursor-pointer bg-[#F8FAFC]/50 dark:bg-black/20 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] ${errors.file ? 'border-rose-400' : 'border-[#CBD5E1] dark:border-slate-700'}`}
+                                >
+                                  <UploadCloud className="w-7 h-7 text-[#1F7A8C] dark:text-cyan-400 mx-auto mb-1.5 group-hover:scale-105 transition-transform" aria-hidden="true" />
+                                  <span className="block text-xs sm:text-sm font-semibold text-[#1E293B] dark:text-white">
+                                    Click to upload
+                                  </span>
+                                  <span className="block text-[11px] text-[#94A3B8] mt-0.5">
+                                    PDF, ZIP, PNG, JPG, DOCX (Max {ATTACHMENT_MAX_MB}MB)
+                                  </span>
+                                </button>
+                              </>
+                            )}
+                            {errors.file && <p id="contact-file-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.file}</p>}
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* Step 2: Select Capabilities */}
+                    {step === 2 && (
+                      <motion.div
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
+                          Select Squad Capabilities
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed mb-6">
+                          Choose the specialized disciplines and engineering services your solution needs.
+                        </p>
+
+                        <div
+                          role="group"
+                          aria-label="Services"
+                          aria-describedby={errors.services ? 'contact-services-error' : undefined}
+                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"
+                        >
+                          {SERVICES.map((s) => {
+                            const selected = form.services.includes(s);
+                            return (
+                              <button
+                                key={s}
+                                type="button"
+                                aria-pressed={selected}
+                                onClick={() => toggleService(s)}
+                                className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-all ${selected
+                                    ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white shadow-xs'
+                                    : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#1E293B] dark:text-white/80 hover:border-[#1F7A8C]/50'
+                                  }`}
+                              >
+                                <span className="text-xs sm:text-sm font-semibold">{s}</span>
+                                <div
+                                  className={`w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${selected
+                                      ? 'bg-[#1F7A8C] border-[#1F7A8C] text-white'
+                                      : 'border-[#CBD5E1] dark:border-slate-600'
+                                    }`}
+                                >
+                                  {selected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                        {errors.services && <p id="contact-services-error" role="alert" className="text-xs text-rose-500 font-medium mb-3">{errors.services}</p>}
+                      </motion.div>
+                    )}
+
+                    {/* Step 3: Execution & Milestone Details */}
+                    {step === 3 && (
+                      <motion.div
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
+                          Execution & Delivery Stage
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed mb-6">
+                          Specify your current product milestone and operational preferences.
+                        </p>
+
+                        <div className="space-y-4 mb-4">
+                          <div>
+                            <p id="contact-stage-label" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-2">
+                              Current Project Stage <span className="text-rose-500">*</span>
+                            </p>
+                            <div
+                              role="group"
+                              aria-labelledby="contact-stage-label"
+                              aria-describedby={errors.stage ? 'contact-stage-error' : undefined}
+                              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                            >
+                              {STAGE_OPTIONS.map((stg) => (
+                                <button
+                                  key={stg}
+                                  type="button"
+                                  aria-pressed={form.stage === stg}
+                                  onClick={() => {
+                                    setForm({ ...form, stage: stg });
+                                    if (errors.stage) applyFieldCheck('stage', { isValid: true });
+                                  }}
+                                  className={`p-3 rounded-xl border text-xs sm:text-sm font-medium text-left transition-all ${form.stage === stg
+                                      ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white'
+                                      : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#64748B] dark:text-slate-300'
+                                    }`}
+                                >
+                                  {stg}
+                                </button>
+                              ))}
+                            </div>
+                            {errors.stage && <p id="contact-stage-error" role="alert" className="text-xs text-rose-500 font-medium mt-2">{errors.stage}</p>}
+                          </div>
+
+                          <div className="pt-2">
+                            <label className="flex items-center gap-3 p-3.5 rounded-xl border border-[#E2ECEF] dark:border-[var(--border-subtle)] bg-[#F8FAFC]/70 dark:bg-black/20 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={form.ndaRequired}
+                                onChange={(e) => setForm({ ...form, ndaRequired: e.target.checked })}
+                                className="w-4 h-4 rounded text-[#1F7A8C] focus:ring-[#1F7A8C] border-gray-300"
+                              />
+                              <div className="text-xs">
+                                <span className="font-bold text-[#022B3A] dark:text-white">Mutual NDA Requested</span>
+                                <p className="text-[#64748B] dark:text-[var(--text-muted)] mt-0.5">
+                                  We provide a standard bilateral non-disclosure agreement prior to architectural discovery.
+                                </p>
+                              </div>
+                            </label>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* Step 4: Review & Confirm */}
+                    {step === 4 && (
+                      <motion.div
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
+                          Review Your Request
+                        </h2>
+                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed mb-6">
+                          Verify your requirements before dispatching to our engineering leads.
+                        </p>
+
+                        <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-black/25 border border-[#E2ECEF] dark:border-[var(--border-subtle)] space-y-3 text-xs mb-4">
+                          <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
+                            <span className="text-[#64748B]">Contact:</span>
+                            <span className="font-bold text-[#022B3A] dark:text-white">{form.name} ({form.email})</span>
+                          </div>
+                          {form.company && (
+                            <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
+                              <span className="text-[#64748B]">Company:</span>
+                              <span className="font-bold text-[#022B3A] dark:text-white">{form.company}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
+                            <span className="text-[#64748B]">Services:</span>
+                            <span className="font-bold text-[#1F7A8C] dark:text-cyan-400">{form.services.join(', ')}</span>
+                          </div>
+                          <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
+                            <span className="text-[#64748B]">Budget / Window:</span>
+                            <span className="font-bold text-[#022B3A] dark:text-white">
+                              {getEffectiveBudget()} ({selectedCurrency}) · {form.timeline}
+                            </span>
+                          </div>
+                          {form.file && (
+                            <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
+                              <span className="text-[#64748B]">Attachment:</span>
+                              <span className="font-bold text-[#022B3A] dark:text-white">{form.file.name}</span>
+                            </div>
+                          )}
+                          <div className="py-1">
+                            <span className="text-[#64748B] block mb-1">Overview:</span>
+                            <p className="text-[var(--text-body)] leading-relaxed line-clamp-3 bg-white dark:bg-black/30 p-2.5 rounded-lg border border-[#E2ECEF] dark:border-slate-800">
+                              {form.description}
+                            </p>
+                          </div>
+                        </div>
+                      </motion.div>
+                    )}
+                  </div>
+
+                  {/* ── ACTION FOOTER BUTTON ── */}
+                  <div className="flex items-center justify-between pt-5 mt-4 border-t border-[#E2ECEF] dark:border-[var(--border-subtle)]">
+                    <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] hidden sm:block">
+                      100% Milestone Guaranteed · Strict NDA Protected
+                    </p>
+
+                    <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
+                      {step > 1 && (
+                        <button
+                          type="button"
+                          disabled={isValidatingEmail || isSubmitting}
+                          onClick={handlePrevStep}
+                          className="border border-[#CEE9ED] dark:border-[var(--border-subtle)] hover:bg-[#E0F2F5]/60 dark:hover:bg-cyan-950/40 text-[#022B3A] dark:text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all inline-flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
+                        >
+                          <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
+                          <span>Back</span>
+                        </button>
+                      )}
+
+                      {step < 4 ? (
+                        <button
+                          type="button"
+                          disabled={isValidatingEmail}
+                          onClick={handleNextStep}
+                          className="bg-[#024959] hover:bg-[#013540] text-white px-6 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all inline-flex items-center space-x-2 disabled:opacity-60 cursor-pointer"
+                        >
+                          <span>
+                            {isValidatingEmail
+                              ? 'Verifying Email...'
+                              : step === 1
+                                ? 'Next: Project Details'
+                                : step === 2
+                                  ? 'Next: Delivery Stage'
+                                  : 'Next: Review Scope'}
+                          </span>
+                          {isValidatingEmail ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <ArrowRight className="w-4 h-4" />
+                          )}
+                        </button>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={isSubmitting}
+                          onClick={() => handleSubmitLead()}
+                          className="bg-[#024959] hover:bg-[#013540] text-white px-7 py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all inline-flex items-center space-x-2 disabled:opacity-50 cursor-pointer"
+                        >
+                          <span>{isSubmitting ? 'Transmitting Scope...' : 'Submit Proposal Request'}</span>
+                          {isSubmitting ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <ArrowRight className="w-4 h-4" />
+                          )}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* ── BOTTOM INFO CARD (REQUIREMENTS REVIEW, SCOPED PROPOSAL, KICKOFF SPRINT, DIRECT INQUIRIES) ── */}
+        <div className="rounded-[24px] sm:rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[#E2ECEF] dark:border-[var(--border-subtle)] shadow-[0_10px_30px_rgba(2,43,58,0.04)] p-6 sm:p-7 relative z-10">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {/* 1. Requirements Review */}
+            <div className="space-y-1">
+              <div className="w-9 h-9 rounded-full bg-[#E0F2F5] dark:bg-cyan-950/80 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0 mb-3">
+                <FileText className="w-4 h-4" />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-[#022B3A] dark:text-white">
+                Requirements Review
+              </h3>
+              <p className="text-xs text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed">
+                A Group Leader assesses technical specifications and capacity.
+              </p>
+            </div>
+
+            {/* 2. Scoped Proposal */}
+            <div className="space-y-1">
+              <div className="w-9 h-9 rounded-full bg-[#E0F2F5] dark:bg-cyan-950/80 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0 mb-3">
+                <Target className="w-4 h-4" />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-[#022B3A] dark:text-white">
+                Scoped Proposal
+              </h3>
+              <p className="text-xs text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed">
+                You receive transparent milestone pricing and squad assembly plan.
+              </p>
+            </div>
+
+            {/* 3. Kickoff Sprint */}
+            <div className="space-y-1">
+              <div className="w-9 h-9 rounded-full bg-[#E0F2F5] dark:bg-cyan-950/80 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0 mb-3">
+                <Zap className="w-4 h-4" />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-[#022B3A] dark:text-white">
+                Kickoff Sprint
+              </h3>
+              <p className="text-xs text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed">
+                Work begins with live staging previews and dedicated PM check-ins.
+              </p>
+            </div>
+
+            {/* 4. Direct Inquiries */}
+            <div className="space-y-1.5 sm:border-t-0 border-t border-[#E2ECEF] dark:border-slate-800 pt-4 sm:pt-0">
+              <div className="w-9 h-9 rounded-full bg-[#FCE8E6] dark:bg-rose-950/70 border border-[#F9D2CE] dark:border-rose-900/50 text-[#EA4335] dark:text-[#FF7B72] flex items-center justify-center shrink-0 mb-2">
+                <SiGmail className="w-4 h-4" />
+              </div>
+              <h3 className="text-xs sm:text-sm font-bold text-[#022B3A] dark:text-white">
+                Direct Inquiries
+              </h3>
+              <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] leading-tight mb-2">
+                Prefer to email directly or have an RFP document ready?
+              </p>
+              <div className="space-y-1.5 text-xs">
+                <div className="flex items-center justify-between gap-1.5">
+                  <a
+                    href="https://mail.google.com/mail/?view=cm&fs=1&to=digihust@gmail.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open in Gmail (browser)"
+                    onClick={() => {
+                      if (navigator.clipboard) {
+                        navigator.clipboard.writeText('digihust@gmail.com').catch(() => {});
+                      }
+                    }}
+                    className="flex items-center gap-1.5 text-[#EA4335] dark:text-[#FF7B72] hover:text-[#D93025] dark:hover:text-[#FFA39E] font-semibold hover:underline group"
+                  >
+                    <SiGmail className="w-3.5 h-3.5 shrink-0 text-[#EA4335] dark:text-[#FF7B72]" />
+                    <span>digihust@gmail.com</span>
+                  </a>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      if (navigator.clipboard) {
+                        navigator.clipboard.writeText('digihust@gmail.com');
+                        setCopiedEmail(true);
+                        setTimeout(() => setCopiedEmail(false), 2000);
+                      }
+                    }}
+                    title="Copy email address"
+                    className="p-1 rounded text-[#94A3B8] hover:text-[#EA4335] hover:bg-[#FCE8E6] dark:hover:bg-rose-950/60 transition-colors inline-flex items-center gap-1"
+                  >
+                    {copiedEmail ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-500" />
+                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
+                          Copied!
+                        </span>
+                      </>
+                    ) : (
+                      <Copy className="w-3 h-3" />
+                    )}
+                  </button>
+                </div>
+                <a
+                  href="tel:+923226806396"
+                  className="flex items-center gap-1.5 text-[#64748B] dark:text-[var(--text-muted)] hover:text-[#1F7A8C] font-medium"
+                >
+                  <Phone className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" />
+                  <span>+92 322 6806396</span>
+                </a>
+                <div className="flex items-center gap-1.5 text-[#64748B] dark:text-[var(--text-muted)]">
+                  <MapPin className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" />
+                  <span>Islamabad, Pakistan</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
