@@ -4,7 +4,13 @@ import { motion, useInView, type Variants } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { fetchPublicTeam, type PublicTeamRow } from '../../lib/dbService';
-import { extractFirstName, isRealAvatar } from '../../lib/publicTeam';
+import {
+  extractFirstName,
+  getTeamMemberCategory,
+  isRealAvatar,
+  TEAM_CATEGORY_I18N_KEY,
+  type TeamCategory,
+} from '../../lib/publicTeam';
 import logo96 from '../../assets/logo-96.webp';
 import logo192 from '../../assets/logo-192.webp';
 import { StarRating } from '../common/StarRating';
@@ -19,6 +25,7 @@ export const ABOUT_IMAGE = {
 export interface PublicExpertAvatar {
   firstName: string;
   photoUrl: string;
+  category: TeamCategory;
 }
 
 export interface AboutExpertsSummary {
@@ -30,13 +37,11 @@ export interface AboutExpertsSummary {
     freelancers: number;
     interns: number;
   };
+  specialists: PublicExpertAvatar[];
   avatars: PublicExpertAvatar[];
 }
 
-const ROLE_AVATAR_PRIORITY: Record<string, number> = {
-  management: 0,
-  group_leader: 1,
-};
+const MANAGEMENT_ROLES = new Set(['management', 'ceo', 'manager']);
 
 function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary {
   const totals = {
@@ -47,11 +52,13 @@ function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary
     interns: 0,
   };
 
-  const candidates: Array<{ firstName: string; photoUrl: string; priority: number; index: number }> = [];
+  // Ordered as returned by fetchPublicTeam(); excludes interns and management/CEO/manager tiers.
+  const specialistsWithPhotos: PublicExpertAvatar[] = [];
+  let expertCount = 0;
 
-  rows.forEach((row, index) => {
+  for (const row of rows) {
     const status = typeof row.status === 'string' ? row.status.trim().toLowerCase() : '';
-    if (status !== 'active') return;
+    if (status !== 'active') continue;
 
     totals.total += 1;
     const role = typeof row.role === 'string' ? row.role.trim().toLowerCase() : '';
@@ -59,34 +66,33 @@ function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary
 
     if (role === 'intern' || roleTier === 'intern') {
       totals.interns += 1;
-      return;
+      continue;
     }
 
-    if (role === 'management') totals.managers += 1;
-    else if (role === 'group_leader') totals.groupLeaders += 1;
+    if (MANAGEMENT_ROLES.has(role) || MANAGEMENT_ROLES.has(roleTier)) {
+      totals.managers += 1;
+      continue;
+    }
+
+    if (role === 'group_leader' || roleTier === 'group_leader') totals.groupLeaders += 1;
     else totals.freelancers += 1;
 
+    expertCount += 1;
+
     if (isRealAvatar(row.avatar_url)) {
-      candidates.push({
+      specialistsWithPhotos.push({
         firstName: extractFirstName(row.name),
         photoUrl: row.avatar_url.trim(),
-        priority: ROLE_AVATAR_PRIORITY[role] ?? 2,
-        index,
+        category: getTeamMemberCategory(row.group_id, row.title),
       });
     }
-  });
-
-  // Sort strictly by role group (management -> group_leader -> freelancer/other),
-  // preserving the exact order returned by the RPC within each group.
-  candidates.sort((a, b) => a.priority - b.priority || a.index - b.index);
+  }
 
   return {
-    expertCount: totals.total - totals.interns,
+    expertCount,
     totals,
-    avatars: candidates.slice(0, 4).map(({ firstName, photoUrl }) => ({
-      firstName,
-      photoUrl,
-    })),
+    specialists: specialistsWithPhotos,
+    avatars: specialistsWithPhotos.slice(0, 4),
   };
 }
 
@@ -140,10 +146,21 @@ export const AboutSection: React.FC = () => {
   const isNearViewport = useInView(sectionRef, { once: true, margin: '200px 0px' });
   const isDe = language === 'de';
 
+  const deliveryCardRef = useRef<HTMLElement>(null);
+  const [isCardVisible, setIsCardVisible] = useState(false);
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
+
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [expertsSummary, setExpertsSummary] = useState<AboutExpertsSummary | null>(null);
   const [expertsStatus, setExpertsStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [brokenAvatarUrls, setBrokenAvatarUrls] = useState<Record<string, true>>({});
+  const [spotlightState, setSpotlightState] = useState<{
+    index: number;
+    prev: PublicExpertAvatar | null;
+    step: number;
+  }>({ index: 0, prev: null, step: 0 });
 
   useEffect(() => {
     if (!isNearViewport) return;
@@ -165,6 +182,87 @@ export const AboutSection: React.FC = () => {
     };
   }, [isNearViewport]);
 
+  // Track card viewport visibility and browser tab visibility for spotlight timer
+  useEffect(() => {
+    const handleVisibility = () => {
+      setIsTabVisible(!document.hidden);
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const cardNode = deliveryCardRef.current;
+    let observer: IntersectionObserver | null = null;
+    if (cardNode && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setIsCardVisible(entry.isIntersecting);
+          }
+        },
+        { threshold: 0.1 }
+      );
+      observer.observe(cardNode);
+    } else {
+      setIsCardVisible(true);
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      if (observer) observer.disconnect();
+    };
+  }, []);
+
+  const spotlightList = (expertsSummary?.specialists || []).filter(
+    (item) => !brokenAvatarUrls[item.photoUrl]
+  );
+
+  useEffect(() => {
+    setSpotlightState((prev) => {
+      if (spotlightList.length === 0) {
+        return prev.index === 0 && prev.prev === null && prev.step === 0
+          ? prev
+          : { index: 0, prev: null, step: 0 };
+      }
+      if (prev.index >= spotlightList.length) {
+        return { index: 0, prev: null, step: prev.step };
+      }
+      return prev;
+    });
+  }, [spotlightList.length]);
+
+  useEffect(() => {
+    if (
+      expertsStatus !== 'success' ||
+      spotlightList.length <= 1 ||
+      !isCardVisible ||
+      !isTabVisible
+    ) {
+      return;
+    }
+
+    const intervalId = window.setInterval(() => {
+      setSpotlightState((current) => {
+        const safeIdx = current.index % spotlightList.length;
+        const nextIdx = (safeIdx + 1) % spotlightList.length;
+        return {
+          index: nextIdx,
+          prev: spotlightList[safeIdx] || null,
+          step: current.step + 1,
+        };
+      });
+    }, 3000);
+
+    return () => window.clearInterval(intervalId);
+  }, [expertsStatus, spotlightList, isCardVisible, isTabVisible]);
+
+  useEffect(() => {
+    if (!spotlightState.prev) return;
+    const clearTimer = window.setTimeout(() => {
+      setSpotlightState((current) => ({ ...current, prev: null }));
+    }, 460);
+    return () => window.clearTimeout(clearTimer);
+  }, [spotlightState.step, spotlightState.prev]);
+
   // Count-up stats: 20 (Card 1), backend expert count (Card 2), 4.8 (Card 3)
   const countCard1 = useCountUp(20, 0, 1200, isInView, isDe);
   const countCard2 = useCountUp(
@@ -179,6 +277,11 @@ export const AboutSection: React.FC = () => {
   const displayAvatars = (expertsSummary?.avatars || []).filter(
     (avatar) => !brokenAvatarUrls[avatar.photoUrl]
   );
+  const overflowCount = expertsSummary
+    ? Math.max(0, expertsSummary.expertCount - displayAvatars.length)
+    : 0;
+  const activeSpotlight =
+    spotlightList.length > 0 ? spotlightList[spotlightState.index % spotlightList.length] : null;
 
   const containerVariants: Variants = {
     hidden: { opacity: 0, y: 16 },
@@ -300,6 +403,7 @@ export const AboutSection: React.FC = () => {
 
           {/* CARD 2: Domain Experts */}
           <motion.article
+            ref={deliveryCardRef}
             className="dh-about-card dh-about-card-delivery"
             variants={cardVariants}
           >
@@ -318,6 +422,59 @@ export const AboutSection: React.FC = () => {
                 )}
               </div>
             </div>
+
+            {/* MIDDLE: Live Specialist Spotlight */}
+            {expertsStatus === 'loading' && (
+              <div className="dh-about-spotlight" aria-hidden="true">
+                <div className="dh-about-spotlight-circle dh-about-spotlight-skeleton" />
+                <div className="dh-about-spotlight-meta">
+                  <span className="dh-about-spotlight-skel-name" />
+                  <span className="dh-about-spotlight-skel-cat" />
+                </div>
+              </div>
+            )}
+            {expertsStatus === 'success' && activeSpotlight && (
+              <div className="dh-about-spotlight">
+                <div className="dh-about-spotlight-circle">
+                  {spotlightState.prev && (
+                    <img
+                      key={`exit-${spotlightState.step - 1}-${spotlightState.prev.photoUrl}`}
+                      src={spotlightState.prev.photoUrl}
+                      alt=""
+                      aria-hidden="true"
+                      width={120}
+                      height={120}
+                      decoding="async"
+                      className="dh-about-spotlight-img dh-about-spotlight-img--exiting"
+                    />
+                  )}
+                  <img
+                    key={`enter-${spotlightState.step}-${activeSpotlight.photoUrl}`}
+                    src={activeSpotlight.photoUrl}
+                    alt={activeSpotlight.firstName}
+                    aria-label={activeSpotlight.firstName}
+                    width={120}
+                    height={120}
+                    decoding="async"
+                    className={`dh-about-spotlight-img ${
+                      spotlightState.step > 0 ? 'dh-about-spotlight-img--entering' : ''
+                    }`}
+                    onError={() =>
+                      setBrokenAvatarUrls((prev) => ({
+                        ...prev,
+                        [activeSpotlight.photoUrl]: true,
+                      }))
+                    }
+                  />
+                </div>
+                <div className="dh-about-spotlight-meta">
+                  <div className="dh-about-spotlight-name">{activeSpotlight.firstName}</div>
+                  <div className="dh-about-spotlight-cat">
+                    {t(TEAM_CATEGORY_I18N_KEY[activeSpotlight.category])}
+                  </div>
+                </div>
+              </div>
+            )}
 
             {/* BOTTOM Cluster (pinned with margin-top: auto) */}
             <div className="dh-about-card-bottom">
@@ -341,8 +498,8 @@ export const AboutSection: React.FC = () => {
                         key={`${avatar.firstName}-${idx}`}
                         src={avatar.photoUrl}
                         alt={avatar.firstName}
-                        width={44}
-                        height={44}
+                        width={58}
+                        height={58}
                         loading="lazy"
                         decoding="async"
                         className="dh-about-avatar-item dh-about-avatar-img"
@@ -354,6 +511,14 @@ export const AboutSection: React.FC = () => {
                         }
                       />
                     ))}
+                    {overflowCount > 0 && (
+                      <span
+                        className="dh-about-avatar-item dh-about-avatar-overflow"
+                        aria-label={`+${overflowCount}`}
+                      >
+                        +{overflowCount}
+                      </span>
+                    )}
                   </div>
                 </div>
               )}
