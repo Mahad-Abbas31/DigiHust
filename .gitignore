@@ -165,6 +165,7 @@ CLAUDE.md
 docs/ui-changes/
 .claude/
 /audit/
+_reference/
 
 # Supabase local/CLI state and production schema snapshots (never commit)
 supabase/.temp/
