@@ -1057,6 +1057,89 @@ export const dbService = {
   }
 };
 
+export interface PublicTeamRow {
+  id: string;
+  name: string;
+  title: string | null;
+  role: string | null;
+  role_tier: string | null;
+  group_id: string | null;
+  avatar_url: string | null;
+  specialties: string[] | null;
+  bio: string | null;
+  short_info: string | null;
+  portfolio_url: string | null;
+  status: string;
+}
+
+export type PublicTeamResult =
+  | { ok: true; rows: PublicTeamRow[] }
+  | { ok: false; error: string };
+
+const PUBLIC_TEAM_CACHE_TTL_MS = 5 * 60 * 1000;
+let cachedPublicTeam: { expiresAt: number; promise: Promise<PublicTeamResult> } | null = null;
+
+/**
+ * Fetches active public team members via `get_public_team_members` RPC using the anon client.
+ * Caches the promise for 5 minutes so AboutSection and TeamSection share a single request.
+ */
+export function fetchPublicTeam(): Promise<PublicTeamResult> {
+  const now = Date.now();
+  if (cachedPublicTeam && now < cachedPublicTeam.expiresAt) {
+    return cachedPublicTeam.promise;
+  }
+
+  if (!isSupabaseConfigured || !supabase) {
+    return Promise.resolve({ ok: false, error: 'Database client not configured' });
+  }
+
+  const client = supabase;
+  const promise = (async (): Promise<PublicTeamResult> => {
+    try {
+      const { data, error } = await client.rpc('get_public_team_members');
+      if (error) {
+        return { ok: false, error: error.message || 'Failed to load public team' };
+      }
+      const rows = Array.isArray(data) ? (data as PublicTeamRow[]) : [];
+      return { ok: true, rows };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Failed to load public team' };
+    }
+  })();
+
+  cachedPublicTeam = {
+    expiresAt: now + PUBLIC_TEAM_CACHE_TTL_MS,
+    promise,
+  };
+
+  return promise;
+}
+
+/**
+ * Verifies a single certificate via `verify_certificate` RPC using the anon client.
+ * Trims and rejects empty IDs before calling; returns mapped Certificate or null if not found.
+ */
+export async function verifyPublicCertificate(certId: string): Promise<Certificate | null> {
+  const cleanId = typeof certId === 'string' ? certId.trim() : '';
+  if (!cleanId || !isSupabaseConfigured || !supabase) {
+    return null;
+  }
+
+  try {
+    const { data, error } = await supabase.rpc('verify_certificate', { p_cert_id: cleanId });
+    if (error || !data) {
+      return null;
+    }
+    const row = Array.isArray(data) ? data[0] : data;
+    if (!row || typeof row !== 'object' || !row.id) {
+      return null;
+    }
+    return mapCertFromDb(row);
+  } catch {
+    return null;
+  }
+}
+
 // ── Helpers to map database column names to frontend camelCase types ──
 
 function mapUserFromDb(row: any): User {
@@ -1180,7 +1263,7 @@ function mapAssignmentFromDb(row: any): Assignment {
   };
 }
 
-function mapCertFromDb(row: any): Certificate {
+export function mapCertFromDb(row: any): Certificate {
   const pdfConf = (row.pdf_config && typeof row.pdf_config === 'object') ? row.pdf_config : {};
   return {
     id: row.id,

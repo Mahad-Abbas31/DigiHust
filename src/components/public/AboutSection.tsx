@@ -3,6 +3,8 @@ import { Link } from 'react-router-dom';
 import { motion, useInView, type Variants } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
+import { fetchPublicTeam, type PublicTeamRow } from '../../lib/dbService';
+import { extractFirstName, isRealAvatar } from '../../lib/publicTeam';
 import logo96 from '../../assets/logo-96.webp';
 import logo192 from '../../assets/logo-192.webp';
 import { StarRating } from '../common/StarRating';
@@ -19,7 +21,7 @@ export interface PublicExpertAvatar {
   photoUrl: string;
 }
 
-export interface PublicExpertsSummary {
+export interface AboutExpertsSummary {
   expertCount: number;
   totals: {
     total: number;
@@ -31,66 +33,61 @@ export interface PublicExpertsSummary {
   avatars: PublicExpertAvatar[];
 }
 
-// Session-scoped cache so scrolling does not re-fetch /api/public-experts
-let cachedExpertsSummary: PublicExpertsSummary | null = null;
-let cachedExpertsError = false;
-let inFlightExpertsPromise: Promise<PublicExpertsSummary | null> | null = null;
+const ROLE_AVATAR_PRIORITY: Record<string, number> = {
+  management: 0,
+  group_leader: 1,
+};
 
-async function fetchPublicExpertsSummary(): Promise<PublicExpertsSummary | null> {
-  if (cachedExpertsSummary) return cachedExpertsSummary;
-  if (cachedExpertsError) return null;
-  if (inFlightExpertsPromise) return inFlightExpertsPromise;
+function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary {
+  const totals = {
+    total: 0,
+    managers: 0,
+    groupLeaders: 0,
+    freelancers: 0,
+    interns: 0,
+  };
 
-  inFlightExpertsPromise = (async () => {
-    try {
-      const res = await fetch('/api/public-experts', {
-        method: 'GET',
-        headers: { Accept: 'application/json' },
-      });
-      if (!res.ok) {
-        cachedExpertsError = true;
-        return null;
-      }
-      const data = await res.json();
-      if (
-        !data ||
-        typeof data.expertCount !== 'number' ||
-        !data.totals ||
-        !Array.isArray(data.avatars)
-      ) {
-        cachedExpertsError = true;
-        return null;
-      }
-      const normalized: PublicExpertsSummary = {
-        expertCount: data.expertCount,
-        totals: {
-          total: Number(data.totals.total) || 0,
-          managers: Number(data.totals.managers) || 0,
-          groupLeaders: Number(data.totals.groupLeaders) || 0,
-          freelancers: Number(data.totals.freelancers) || 0,
-          interns: Number(data.totals.interns) || 0,
-        },
-        avatars: data.avatars
-          .filter(
-            (a: any) =>
-              a &&
-              typeof a.firstName === 'string' &&
-              typeof a.photoUrl === 'string' &&
-              a.photoUrl.trim() !== ''
-          )
-          .slice(0, 4),
-      };
-      cachedExpertsSummary = normalized;
-      return normalized;
-    } catch {
-      cachedExpertsError = true;
-      return null;
-    } finally {
-      inFlightExpertsPromise = null;
+  const candidates: Array<{ firstName: string; photoUrl: string; priority: number; index: number }> = [];
+
+  rows.forEach((row, index) => {
+    const status = typeof row.status === 'string' ? row.status.trim().toLowerCase() : '';
+    if (status !== 'active') return;
+
+    totals.total += 1;
+    const role = typeof row.role === 'string' ? row.role.trim().toLowerCase() : '';
+    const roleTier = typeof row.role_tier === 'string' ? row.role_tier.trim().toLowerCase() : '';
+
+    if (role === 'intern' || roleTier === 'intern') {
+      totals.interns += 1;
+      return;
     }
-  })();
 
-  return inFlightExpertsPromise;
+    if (role === 'management') totals.managers += 1;
+    else if (role === 'group_leader') totals.groupLeaders += 1;
+    else totals.freelancers += 1;
+
+    if (isRealAvatar(row.avatar_url)) {
+      candidates.push({
+        firstName: extractFirstName(row.name),
+        photoUrl: row.avatar_url.trim(),
+        priority: ROLE_AVATAR_PRIORITY[role] ?? 2,
+        index,
+      });
+    }
+  });
+
+  // Sort strictly by role group (management -> group_leader -> freelancer/other),
+  // preserving the exact order returned by the RPC within each group.
+  candidates.sort((a, b) => a.priority - b.priority || a.index - b.index);
+
+  return {
+    expertCount: totals.total - totals.interns,
+    totals,
+    avatars: candidates.slice(0, 4).map(({ firstName, photoUrl }) => ({
+      firstName,
+      photoUrl,
+    })),
+  };
 }
 
 function useCountUp(target: number, decimals: number, duration: number, inView: boolean, isDe: boolean) {
@@ -144,33 +141,18 @@ export const AboutSection: React.FC = () => {
   const isDe = language === 'de';
 
   const [heroImgFailed, setHeroImgFailed] = useState(false);
-  const [expertsSummary, setExpertsSummary] = useState<PublicExpertsSummary | null>(
-    () => cachedExpertsSummary
-  );
-  const [expertsStatus, setExpertsStatus] = useState<'loading' | 'success' | 'error'>(() => {
-    if (cachedExpertsSummary) return 'success';
-    if (cachedExpertsError) return 'error';
-    return 'loading';
-  });
+  const [expertsSummary, setExpertsSummary] = useState<AboutExpertsSummary | null>(null);
+  const [expertsStatus, setExpertsStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [brokenAvatarUrls, setBrokenAvatarUrls] = useState<Record<string, true>>({});
 
   useEffect(() => {
     if (!isNearViewport) return;
-    if (cachedExpertsSummary) {
-      setExpertsSummary(cachedExpertsSummary);
-      setExpertsStatus('success');
-      return;
-    }
-    if (cachedExpertsError) {
-      setExpertsStatus('error');
-      return;
-    }
 
     let cancelled = false;
-    fetchPublicExpertsSummary().then((res) => {
+    fetchPublicTeam().then((res) => {
       if (cancelled) return;
-      if (res) {
-        setExpertsSummary(res);
+      if (res.ok) {
+        setExpertsSummary(buildExpertsSummaryFromTeam(res.rows));
         setExpertsStatus('success');
       } else {
         setExpertsSummary(null);

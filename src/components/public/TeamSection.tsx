@@ -12,8 +12,10 @@ import {
 } from 'framer-motion';
 import { ArrowRight, ExternalLink, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { fetchPublicTeam, type PublicTeamRow } from '../../lib/dbService';
 import { realtimeSync } from '../../lib/realtimeSync';
 import { safeUrl } from '../../lib/safeUrl';
+import type { GroupId, User, UserRole, UserRoleTier } from '../../types';
 import { FounderBrainsShowcase } from './FounderBrainsShowcase';
 import './TeamSection.css';
 
@@ -330,8 +332,26 @@ const ModalAvatar: React.FC<{ src: string; name: string }> = ({ src, name }) => 
 const SHEET_QUERY = '(max-width: 639.98px)';
 const FOCUSABLE = 'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+function mapPublicRowToUser(row: PublicTeamRow): Partial<User> & Pick<User, 'id' | 'name' | 'role' | 'status'> {
+  return {
+    id: row.id,
+    name: row.name,
+    title: row.title || undefined,
+    role: (row.role as UserRole) || 'freelancer',
+    roleTier: (row.role_tier as UserRoleTier) || undefined,
+    groupId: (row.group_id as GroupId) || undefined,
+    avatarUrl: row.avatar_url || undefined,
+    specialties: Array.isArray(row.specialties) ? row.specialties : [],
+    bio: row.bio || undefined,
+    shortInfo: row.short_info || undefined,
+    portfolioUrl: row.portfolio_url || undefined,
+    status: (row.status as User['status']) || 'active',
+  };
+}
+
 export const TeamSection: React.FC = () => {
-  const { siteContent, users } = useApp();
+  const { siteContent, users, isAuthenticated } = useApp();
+  const [publicUsers, setPublicUsers] = useState<Array<Partial<User> & Pick<User, 'id' | 'name' | 'role' | 'status'>>>([]);
   const [filter, setFilter] = useState<string>('All');
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement>(null);
@@ -350,6 +370,24 @@ export const TeamSection: React.FC = () => {
     mq.addEventListener('change', update);
     return () => mq.removeEventListener('change', update);
   }, []);
+
+  const needsPublicFetch = !isAuthenticated || !users || users.length === 0;
+
+  useEffect(() => {
+    if (!needsPublicFetch) return;
+    let cancelled = false;
+    fetchPublicTeam().then((res) => {
+      if (cancelled) return;
+      if (res.ok) {
+        setPublicUsers(res.rows.map(mapPublicRowToUser));
+      } else {
+        setPublicUsers([]);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [needsPublicFetch]);
 
   // Real Pinned Member IDs directly from Supabase-backed siteContent
   const pinnedIds: string[] = useMemo(() => {
@@ -415,10 +453,11 @@ export const TeamSection: React.FC = () => {
   };
 
   // Map real team members from Supabase with their original roles, titles, and bios
+  const sourceUsers = !needsPublicFetch ? users : publicUsers;
   const teamMembers: TeamMember[] = useMemo(() => {
-    if (!users || users.length === 0) return [];
+    if (!sourceUsers || sourceUsers.length === 0) return [];
 
-    return users
+    return sourceUsers
       .filter((u) => u && u.status === 'active')
       .map((u) => {
         const isExec = isCeoOrFounder(u);
@@ -504,7 +543,7 @@ export const TeamSection: React.FC = () => {
           isCeoMaster: u.isCeoMaster,
         };
       });
-  }, [users, pinnedIds]);
+  }, [sourceUsers, pinnedIds]);
 
   // Sort helper: PINNED MEMBERS ALWAYS REMAIN ON TOP OF THEIR SECTION / CATEGORY
   const sortWithPinnedFirst = (list: TeamMember[]) => {

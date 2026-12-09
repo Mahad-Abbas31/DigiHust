@@ -1,13 +1,15 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
   ShieldCheck, CheckCircle2, AlertTriangle, QrCode, Download, 
   Printer, ArrowLeft, Building2, Calendar, Award, Check, ExternalLink,
-  FileText, Share2, Copy
+  FileText, Share2, Copy, RefreshCw
 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { useApp } from '../../context/AppContext';
+import { verifyPublicCertificate } from '../../lib/dbService';
+import type { Certificate } from '../../types';
 import { SEOHead } from '../seo/SEOHead';
 import { CertificatePrintView } from '../ui/CertificatePrintView';
 import { 
@@ -19,13 +21,36 @@ import { safeUrl } from '../../lib/safeUrl';
 
 export const CertificateVerification: React.FC = () => {
   const { certId } = useParams<{ certId: string }>();
-  const { certificates, showToast } = useApp();
+  const { showToast } = useApp();
 
+  const [certificate, setCertificate] = useState<Certificate | null>(null);
+  const [loading, setLoading] = useState<boolean>(() => Boolean(certId?.trim()));
   const [viewMode, setViewMode] = useState<'letterhead' | 'registry'>('letterhead');
   const [copiedLink, setCopiedLink] = useState(false);
 
-  // Exact ID match only — never fall back to another record for an unknown ID.
-  const certificate = certId ? certificates.find(c => c.id === certId) : undefined;
+  useEffect(() => {
+    const cleanId = typeof certId === 'string' ? certId.trim() : '';
+    if (!cleanId) {
+      setCertificate(null);
+      setLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setLoading(true);
+    setCertificate(null);
+
+    verifyPublicCertificate(cleanId).then((res) => {
+      if (cancelled) return;
+      setCertificate(res);
+      setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [certId]);
+
   const isValid = certificate?.status === 'valid';
 
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://digihust.com';
@@ -82,6 +107,20 @@ export const CertificateVerification: React.FC = () => {
     });
     return `https://www.linkedin.com/profile/add?${params.toString()}`;
   };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex items-center justify-center p-4">
+        <div className="max-w-md w-full p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-center space-y-4">
+          <RefreshCw className="w-10 h-10 text-[var(--brand-teal)] animate-spin mx-auto" />
+          <h2 className="text-lg font-bold text-[var(--text-heading)]">Verifying Credential...</h2>
+          <p className="text-xs text-[var(--text-muted)]">
+            Checking the DigiHust Official Verification Registry.
+          </p>
+        </div>
+      </div>
+    );
+  }
 
   if (!certificate) {
     return (
