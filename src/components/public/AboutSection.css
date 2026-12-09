@@ -408,6 +408,7 @@ html.dark .dh-about-card1-caption {
 /* ── CARD 2: Domain Experts ── */
 .dh-about-card-delivery {
   --dh-avatar-size: clamp(46px, 11.7cqw, 58px);
+  --dh-spotlight-size: clamp(110px, 26cqw, 128px);
   background-color: var(--dh-surface-alt);
   border: none;
   display: flex;
@@ -455,7 +456,7 @@ html.dark .dh-about-card-delivery .dh-about-statement {
   color: #F3F6FA;
 }
 
-/* ── Middle Spotlight Circle & Specialist Label ── */
+/* ── Middle Reserved Spotlight Stage & Floating FLIP Photo ── */
 .dh-about-spotlight {
   flex: 1;
   display: flex;
@@ -467,41 +468,39 @@ html.dark .dh-about-card-delivery .dh-about-statement {
   min-width: 0;
 }
 
-.dh-about-spotlight-circle {
+.dh-about-spotlight-target {
   position: relative;
-  width: clamp(110px, 26cqw, 128px);
-  height: clamp(110px, 26cqw, 128px);
+  width: var(--dh-spotlight-size);
+  height: var(--dh-spotlight-size);
   border-radius: 9999px;
-  border: 2px solid var(--brand-teal);
-  background-color: var(--bg-surface);
-  overflow: hidden;
   flex-shrink: 0;
 }
 
-html[data-theme="dark"] .dh-about-spotlight-circle,
-html.dark .dh-about-spotlight-circle {
-  border-color: var(--dh-highlight);
-  background-color: var(--dh-surface);
-}
-
-.dh-about-spotlight-img {
+.dh-about-floating-photo {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  top: 0;
+  left: 0;
+  width: var(--dh-spotlight-size);
+  height: var(--dh-spotlight-size);
+  border-radius: 9999px;
   object-fit: cover;
   display: block;
+  border: 3px solid var(--dh-surface-alt);
+  box-shadow: 0 12px 28px -8px rgba(10, 31, 43, 0.25);
+  pointer-events: none;
+  z-index: 4;
+  transform-origin: center center;
+  opacity: 0;
 }
 
-@keyframes dhSpotlightEnter {
-  0% {
-    opacity: 0;
-    transform: translateY(56px) scale(0.35);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
+html[data-theme="dark"] .dh-about-floating-photo,
+html.dark .dh-about-floating-photo {
+  border-color: var(--dh-surface-alt);
+  box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+.dh-about-floating-photo--animating {
+  will-change: transform;
 }
 
 @keyframes dhSpotlightFadeIn {
@@ -513,21 +512,19 @@ html.dark .dh-about-spotlight-circle {
   }
 }
 
-@keyframes dhSpotlightExit {
-  0% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
+.dh-about-spotlight-reduced-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  object-fit: cover;
+  display: block;
+  border: 2px solid var(--brand-teal);
+  animation: dhSpotlightFadeIn 300ms ease-out both;
 }
 
-.dh-about-spotlight-img--entering {
-  animation: dhSpotlightEnter 450ms ease-out both;
-}
-
-.dh-about-spotlight-img--exiting {
-  animation: dhSpotlightExit 450ms ease-out both;
+html[data-theme="dark"] .dh-about-spotlight-reduced-img,
+html.dark .dh-about-spotlight-reduced-img {
+  border-color: var(--dh-highlight);
 }
 
 .dh-about-spotlight-meta {
@@ -538,6 +535,12 @@ html.dark .dh-about-spotlight-circle {
   gap: 2px;
   min-width: 0;
   max-width: 100%;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.dh-about-spotlight-meta--visible {
+  opacity: 1;
 }
 
 .dh-about-spotlight-name {
@@ -546,6 +549,10 @@ html.dark .dh-about-spotlight-circle {
   font-weight: 600;
   line-height: 1.25;
   color: var(--text-heading);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .dh-about-spotlight-cat {
@@ -557,7 +564,6 @@ html.dark .dh-about-spotlight-circle {
 }
 
 .dh-about-spotlight-skeleton {
-  border-color: transparent;
   background-color: rgba(10, 31, 43, 0.10);
 }
 
@@ -613,8 +619,21 @@ html.dark .dh-about-spotlight-skel-cat {
   flex-shrink: 0;
 }
 
-.dh-about-avatar-img {
+.dh-about-avatar-slot {
+  position: relative;
   display: block;
+  overflow: hidden;
+  background-color: var(--border-subtle);
+}
+
+.dh-about-avatar-slot--away {
+  box-shadow: none;
+}
+
+.dh-about-avatar-slot-img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
 }
 
@@ -646,6 +665,11 @@ html[data-theme="dark"] .dh-about-avatar-item,
 html.dark .dh-about-avatar-item {
   border-color: var(--dh-surface-alt);
   background-color: var(--dh-surface-alt);
+}
+
+html[data-theme="dark"] .dh-about-avatar-slot,
+html.dark .dh-about-avatar-slot {
+  background-color: var(--dh-surface);
 }
 
 html[data-theme="dark"] .dh-about-avatar-overflow,
@@ -848,16 +872,13 @@ html.dark .dh-about-card-contact .dh-about-caption {
   color: #050D14;
 }
 
-/* ── Prefers-reduced-motion: disable zoom/transforms, keep simple opacity swap ── */
+/* ── Prefers-reduced-motion: disable transitions and flying zoom ── */
 @media (prefers-reduced-motion: reduce) {
   .dh-about-card,
   .dh-about-square-btn,
-  .dh-about-hero-img {
+  .dh-about-hero-img,
+  .dh-about-spotlight-meta {
     transition: none !important;
     transform: none !important;
-  }
-
-  .dh-about-spotlight-img--entering {
-    animation-name: dhSpotlightFadeIn;
   }
 }

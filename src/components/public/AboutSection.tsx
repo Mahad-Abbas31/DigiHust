@@ -23,6 +23,7 @@ export const ABOUT_IMAGE = {
 };
 
 export interface PublicExpertAvatar {
+  fullName: string;
   firstName: string;
   photoUrl: string;
   category: TeamCategory;
@@ -42,6 +43,7 @@ export interface AboutExpertsSummary {
 }
 
 const MANAGEMENT_ROLES = new Set(['management', 'ceo', 'manager']);
+const MAX_ROW_AVATARS = 7;
 
 function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary {
   const totals = {
@@ -80,8 +82,11 @@ function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary
     expertCount += 1;
 
     if (isRealAvatar(row.avatar_url)) {
+      const firstName = extractFirstName(row.name);
+      const fullName = typeof row.name === 'string' && row.name.trim() ? row.name.trim() : firstName;
       specialistsWithPhotos.push({
-        firstName: extractFirstName(row.name),
+        fullName,
+        firstName,
         photoUrl: row.avatar_url.trim(),
         category: getTeamMemberCategory(row.group_id, row.title),
       });
@@ -92,7 +97,7 @@ function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary
     expertCount,
     totals,
     specialists: specialistsWithPhotos,
-    avatars: specialistsWithPhotos.slice(0, 4),
+    avatars: specialistsWithPhotos.slice(0, MAX_ROW_AVATARS),
   };
 }
 
@@ -147,20 +152,35 @@ export const AboutSection: React.FC = () => {
   const isDe = language === 'de';
 
   const deliveryCardRef = useRef<HTMLElement>(null);
+  const centerTargetRef = useRef<HTMLDivElement>(null);
+  const floatingImgRef = useRef<HTMLImageElement>(null);
+  const slotRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const cycleIndexRef = useRef(0);
+
   const [isCardVisible, setIsCardVisible] = useState(false);
   const [isTabVisible, setIsTabVisible] = useState(() =>
     typeof document === 'undefined' ? true : !document.hidden
   );
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const [resizeTick, setResizeTick] = useState(0);
 
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [expertsSummary, setExpertsSummary] = useState<AboutExpertsSummary | null>(null);
   const [expertsStatus, setExpertsStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [brokenAvatarUrls, setBrokenAvatarUrls] = useState<Record<string, true>>({});
-  const [spotlightState, setSpotlightState] = useState<{
-    index: number;
-    prev: PublicExpertAvatar | null;
-    step: number;
-  }>({ index: 0, prev: null, step: 0 });
+  const [imagesReady, setImagesReady] = useState(false);
+
+  // FLIP loop active element state
+  const [flyingIdx, setFlyingIdx] = useState<number | null>(null);
+  const [awayIdx, setAwayIdx] = useState<number | null>(null);
+  const [captionIdx, setCaptionIdx] = useState<number | null>(null);
+  const [captionVisible, setCaptionVisible] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  // Reduced-motion static/opacity fallback index
+  const [reducedIdx, setReducedIdx] = useState(0);
 
   useEffect(() => {
     if (!isNearViewport) return;
@@ -182,12 +202,28 @@ export const AboutSection: React.FC = () => {
     };
   }, [isNearViewport]);
 
-  // Track card viewport visibility and browser tab visibility for spotlight timer
+  // Track card viewport visibility, tab visibility, reduced-motion, and window resize
   useEffect(() => {
     const handleVisibility = () => {
       setIsTabVisible(!document.hidden);
     };
     document.addEventListener('visibilitychange', handleVisibility);
+
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      setPrefersReducedMotion(e.matches);
+    };
+    mq.addEventListener('change', handleMotionChange);
+
+    let resizeTimer: number | undefined;
+    const handleResize = () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        setResizeTick((n) => n + 1);
+      }, 150);
+    };
+    window.addEventListener('resize', handleResize);
 
     const cardNode = deliveryCardRef.current;
     let observer: IntersectionObserver | null = null;
@@ -208,60 +244,283 @@ export const AboutSection: React.FC = () => {
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibility);
+      mq.removeEventListener('change', handleMotionChange);
+      window.removeEventListener('resize', handleResize);
+      if (resizeTimer) window.clearTimeout(resizeTimer);
       if (observer) observer.disconnect();
     };
   }, []);
 
-  const spotlightList = (expertsSummary?.specialists || []).filter(
-    (item) => !brokenAvatarUrls[item.photoUrl]
+  const displayAvatars = (expertsSummary?.avatars || []).filter(
+    (avatar) => !brokenAvatarUrls[avatar.photoUrl]
   );
+  const avatarUrlsSignature = displayAvatars.map((a) => a.photoUrl).join('|');
 
+  // Preload & decode specialist photos before starting the FLIP loop
   useEffect(() => {
-    setSpotlightState((prev) => {
-      if (spotlightList.length === 0) {
-        return prev.index === 0 && prev.prev === null && prev.step === 0
-          ? prev
-          : { index: 0, prev: null, step: 0 };
-      }
-      if (prev.index >= spotlightList.length) {
-        return { index: 0, prev: null, step: prev.step };
-      }
-      return prev;
-    });
-  }, [spotlightList.length]);
+    if (expertsStatus !== 'success' || displayAvatars.length === 0) {
+      setImagesReady(false);
+      return;
+    }
 
+    let cancelled = false;
+    setImagesReady(false);
+
+    const preloadOne = (src: string) =>
+      new Promise<void>((resolve) => {
+        const img = new Image();
+        img.src = src;
+        if (typeof img.decode === 'function') {
+          img.decode().then(() => resolve()).catch(() => resolve());
+        } else {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+        }
+      });
+
+    Promise.all(displayAvatars.map((item) => preloadOne(item.photoUrl))).then(() => {
+      if (!cancelled) setImagesReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [expertsStatus, avatarUrlsSignature]);
+
+  // Sequential FLIP loop: Lift-off (650ms w/ arc) -> Hold (3000ms) -> Return (550ms) -> Next
+  useEffect(() => {
+    const canRunFlip =
+      expertsStatus === 'success' &&
+      displayAvatars.length >= 2 &&
+      imagesReady &&
+      isCardVisible &&
+      isTabVisible &&
+      !prefersReducedMotion;
+
+    if (!canRunFlip) {
+      setAwayIdx(null);
+      setFlyingIdx(null);
+      setCaptionIdx(null);
+      setCaptionVisible(false);
+      setIsAnimating(false);
+      return;
+    }
+
+    let cancelled = false;
+    let currentAnimation: Animation | null = null;
+    const timeouts = new Set<number>();
+
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const id = window.setTimeout(() => {
+          timeouts.delete(id);
+          resolve();
+        }, ms);
+        timeouts.add(id);
+      });
+
+    const nextFrame = () =>
+      new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => resolve());
+      });
+
+    const measureTransform = (targetRect: DOMRect, cardEl: HTMLElement, largeSize: number) => {
+      const cardRect = cardEl.getBoundingClientRect();
+      const originLeft = cardRect.left + cardEl.clientLeft;
+      const originTop = cardRect.top + cardEl.clientTop;
+      const centerX = targetRect.left - originLeft + targetRect.width / 2;
+      const centerY = targetRect.top - originTop + targetRect.height / 2;
+      const scale = largeSize > 0 ? targetRect.width / largeSize : 1;
+      const tx = centerX - largeSize / 2;
+      const ty = centerY - largeSize / 2;
+      return {
+        tx,
+        ty,
+        scale,
+        transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`,
+      };
+    };
+
+    const runLoop = async () => {
+      const count = displayAvatars.length;
+      if (cycleIndexRef.current >= count) cycleIndexRef.current = 0;
+
+      while (!cancelled) {
+        const idx = cycleIndexRef.current % count;
+        const slotPre = slotRefs.current[idx];
+        const cardPre = deliveryCardRef.current;
+        const centerPre = centerTargetRef.current;
+
+        if (!slotPre || !cardPre || !centerPre) {
+          await sleep(100);
+          continue;
+        }
+
+        // Mount single floating <img> (starts hidden until positioned cleanly in next frame)
+        setFlyingIdx(idx);
+        await nextFrame();
+        if (cancelled) break;
+
+        const floatingEl = floatingImgRef.current;
+        const slotEl = slotRefs.current[idx];
+        const cardEl = deliveryCardRef.current;
+        const centerEl = centerTargetRef.current;
+        if (!floatingEl || !slotEl || !cardEl || !centerEl) {
+          setFlyingIdx(null);
+          await sleep(100);
+          continue;
+        }
+
+        // Fresh bounding rects for lift-off (never cached)
+        const centerRect = centerEl.getBoundingClientRect();
+        const slotRect = slotEl.getBoundingClientRect();
+        const largeSize = centerRect.width || 120;
+        const fromSlot = measureTransform(slotRect, cardEl, largeSize);
+        const toCenter = measureTransform(centerRect, cardEl, largeSize);
+        const arcShiftX = fromSlot.tx <= toCenter.tx ? -20 : 20;
+        const midLift = `translate3d(${(fromSlot.tx + toCenter.tx) / 2 + arcShiftX}px, ${(fromSlot.ty + toCenter.ty) / 2 - 12}px, 0) scale(${(fromSlot.scale + toCenter.scale) / 2})`;
+
+        floatingEl.style.transform = fromSlot.transform;
+        floatingEl.style.opacity = '1';
+        setAwayIdx(idx);
+        setCaptionIdx(idx);
+        setCaptionVisible(false);
+        setIsAnimating(true);
+
+        if (typeof floatingEl.animate === 'function') {
+          currentAnimation = floatingEl.animate(
+            [
+              { transform: fromSlot.transform, opacity: 1 },
+              { transform: midLift, opacity: 1, offset: 0.5 },
+              { transform: toCenter.transform, opacity: 1 },
+            ],
+            { duration: 650, easing: 'ease-in-out', fill: 'forwards' }
+          );
+
+          const fadeInId = window.setTimeout(() => {
+            timeouts.delete(fadeInId);
+            if (!cancelled) setCaptionVisible(true);
+          }, 450);
+          timeouts.add(fadeInId);
+
+          try {
+            await currentAnimation.finished;
+          } catch {
+            // Cancelled cleanly
+          }
+          if (cancelled) break;
+
+          floatingEl.style.transform = toCenter.transform;
+          try {
+            currentAnimation.cancel();
+          } catch {}
+          currentAnimation = null;
+        } else {
+          floatingEl.style.transform = toCenter.transform;
+          setCaptionVisible(true);
+        }
+
+        setIsAnimating(false);
+
+        // Hold for 3000ms
+        await sleep(3000);
+        if (cancelled) break;
+
+        // Recompute fresh rects before return flight
+        const slotElRet = slotRefs.current[idx];
+        const cardElRet = deliveryCardRef.current;
+        const centerElRet = centerTargetRef.current;
+        if (!slotElRet || !cardElRet || !centerElRet) break;
+
+        const retCenterRect = centerElRet.getBoundingClientRect();
+        const retSlotRect = slotElRet.getBoundingClientRect();
+        const retLargeSize = retCenterRect.width || 120;
+        const fromCenter = measureTransform(retCenterRect, cardElRet, retLargeSize);
+        const backToSlot = measureTransform(retSlotRect, cardElRet, retLargeSize);
+        const retArcX = backToSlot.tx <= fromCenter.tx ? -20 : 20;
+        const midReturn = `translate3d(${(fromCenter.tx + backToSlot.tx) / 2 + retArcX}px, ${(fromCenter.ty + backToSlot.ty) / 2 - 10}px, 0) scale(${(fromCenter.scale + backToSlot.scale) / 2})`;
+
+        setCaptionVisible(false);
+        setIsAnimating(true);
+
+        if (typeof floatingEl.animate === 'function') {
+          currentAnimation = floatingEl.animate(
+            [
+              { transform: fromCenter.transform, opacity: 1 },
+              { transform: midReturn, opacity: 1, offset: 0.5 },
+              { transform: backToSlot.transform, opacity: 1 },
+            ],
+            { duration: 550, easing: 'ease-in-out', fill: 'forwards' }
+          );
+
+          try {
+            await currentAnimation.finished;
+          } catch {
+            // Cancelled cleanly
+          }
+          if (cancelled) break;
+
+          try {
+            currentAnimation.cancel();
+          } catch {}
+          currentAnimation = null;
+        }
+
+        setIsAnimating(false);
+        setAwayIdx(null);
+        setFlyingIdx(null);
+        setCaptionIdx(null);
+
+        cycleIndexRef.current = (idx + 1) % count;
+        await sleep(180);
+      }
+    };
+
+    runLoop();
+
+    return () => {
+      cancelled = true;
+      if (currentAnimation) {
+        try {
+          currentAnimation.cancel();
+        } catch {}
+      }
+      timeouts.forEach((id) => window.clearTimeout(id));
+      timeouts.clear();
+      setAwayIdx(null);
+      setFlyingIdx(null);
+      setCaptionIdx(null);
+      setCaptionVisible(false);
+      setIsAnimating(false);
+    };
+  }, [
+    expertsStatus,
+    avatarUrlsSignature,
+    imagesReady,
+    isCardVisible,
+    isTabVisible,
+    prefersReducedMotion,
+    resizeTick,
+  ]);
+
+  // Reduced-motion loop: simple 3s opacity fade in center while row stays static
   useEffect(() => {
     if (
+      !prefersReducedMotion ||
       expertsStatus !== 'success' ||
-      spotlightList.length <= 1 ||
+      displayAvatars.length <= 1 ||
       !isCardVisible ||
       !isTabVisible
     ) {
       return;
     }
 
-    const intervalId = window.setInterval(() => {
-      setSpotlightState((current) => {
-        const safeIdx = current.index % spotlightList.length;
-        const nextIdx = (safeIdx + 1) % spotlightList.length;
-        return {
-          index: nextIdx,
-          prev: spotlightList[safeIdx] || null,
-          step: current.step + 1,
-        };
-      });
+    const id = window.setInterval(() => {
+      setReducedIdx((prev) => (prev + 1) % displayAvatars.length);
     }, 3000);
 
-    return () => window.clearInterval(intervalId);
-  }, [expertsStatus, spotlightList, isCardVisible, isTabVisible]);
-
-  useEffect(() => {
-    if (!spotlightState.prev) return;
-    const clearTimer = window.setTimeout(() => {
-      setSpotlightState((current) => ({ ...current, prev: null }));
-    }, 460);
-    return () => window.clearTimeout(clearTimer);
-  }, [spotlightState.step, spotlightState.prev]);
+    return () => window.clearInterval(id);
+  }, [prefersReducedMotion, expertsStatus, displayAvatars.length, isCardVisible, isTabVisible]);
 
   // Count-up stats: 20 (Card 1), backend expert count (Card 2), 4.8 (Card 3)
   const countCard1 = useCountUp(20, 0, 1200, isInView, isDe);
@@ -274,14 +533,23 @@ export const AboutSection: React.FC = () => {
   );
   const countCard3 = useCountUp(4.8, 1, 1200, isInView, isDe);
 
-  const displayAvatars = (expertsSummary?.avatars || []).filter(
-    (avatar) => !brokenAvatarUrls[avatar.photoUrl]
-  );
   const overflowCount = expertsSummary
     ? Math.max(0, expertsSummary.expertCount - displayAvatars.length)
     : 0;
-  const activeSpotlight =
-    spotlightList.length > 0 ? spotlightList[spotlightState.index % spotlightList.length] : null;
+  const activeFlyItem =
+    !prefersReducedMotion && flyingIdx !== null && displayAvatars[flyingIdx]
+      ? displayAvatars[flyingIdx]
+      : null;
+  const reducedItem =
+    prefersReducedMotion && displayAvatars.length > 0
+      ? displayAvatars[reducedIdx % displayAvatars.length]
+      : null;
+  const shownMeta = prefersReducedMotion
+    ? reducedItem
+    : captionIdx !== null && displayAvatars[captionIdx]
+      ? displayAvatars[captionIdx]
+      : null;
+  const isMetaVisible = prefersReducedMotion ? Boolean(reducedItem) : captionVisible;
 
   const containerVariants: Variants = {
     hidden: { opacity: 0, y: 16 },
@@ -423,57 +691,68 @@ export const AboutSection: React.FC = () => {
               </div>
             </div>
 
-            {/* MIDDLE: Live Specialist Spotlight */}
+            {/* MIDDLE: Reserved Center Stage (empty until a specialist lands or reduced-motion active) */}
             {expertsStatus === 'loading' && (
               <div className="dh-about-spotlight" aria-hidden="true">
-                <div className="dh-about-spotlight-circle dh-about-spotlight-skeleton" />
+                <div className="dh-about-spotlight-target dh-about-spotlight-skeleton" />
                 <div className="dh-about-spotlight-meta">
                   <span className="dh-about-spotlight-skel-name" />
                   <span className="dh-about-spotlight-skel-cat" />
                 </div>
               </div>
             )}
-            {expertsStatus === 'success' && activeSpotlight && (
+            {expertsStatus === 'success' && displayAvatars.length > 0 && (
               <div className="dh-about-spotlight">
-                <div className="dh-about-spotlight-circle">
-                  {spotlightState.prev && (
+                <div ref={centerTargetRef} className="dh-about-spotlight-target">
+                  {reducedItem && (
                     <img
-                      key={`exit-${spotlightState.step - 1}-${spotlightState.prev.photoUrl}`}
-                      src={spotlightState.prev.photoUrl}
-                      alt=""
-                      aria-hidden="true"
-                      width={120}
-                      height={120}
+                      key={reducedItem.photoUrl}
+                      src={reducedItem.photoUrl}
+                      alt={reducedItem.fullName}
+                      width={128}
+                      height={128}
                       decoding="async"
-                      className="dh-about-spotlight-img dh-about-spotlight-img--exiting"
+                      className="dh-about-spotlight-reduced-img"
+                      onError={() =>
+                        setBrokenAvatarUrls((prev) => ({
+                          ...prev,
+                          [reducedItem.photoUrl]: true,
+                        }))
+                      }
                     />
                   )}
-                  <img
-                    key={`enter-${spotlightState.step}-${activeSpotlight.photoUrl}`}
-                    src={activeSpotlight.photoUrl}
-                    alt={activeSpotlight.firstName}
-                    aria-label={activeSpotlight.firstName}
-                    width={120}
-                    height={120}
-                    decoding="async"
-                    className={`dh-about-spotlight-img ${
-                      spotlightState.step > 0 ? 'dh-about-spotlight-img--entering' : ''
-                    }`}
-                    onError={() =>
-                      setBrokenAvatarUrls((prev) => ({
-                        ...prev,
-                        [activeSpotlight.photoUrl]: true,
-                      }))
-                    }
-                  />
                 </div>
-                <div className="dh-about-spotlight-meta">
-                  <div className="dh-about-spotlight-name">{activeSpotlight.firstName}</div>
+                <div
+                  className={`dh-about-spotlight-meta ${
+                    isMetaVisible ? 'dh-about-spotlight-meta--visible' : ''
+                  }`}
+                >
+                  <div
+                    className="dh-about-spotlight-name"
+                    title={shownMeta ? shownMeta.fullName : undefined}
+                  >
+                    {shownMeta ? shownMeta.fullName : '\u00A0'}
+                  </div>
                   <div className="dh-about-spotlight-cat">
-                    {t(TEAM_CATEGORY_I18N_KEY[activeSpotlight.category])}
+                    {shownMeta ? t(TEAM_CATEGORY_I18N_KEY[shownMeta.category]) : '\u00A0'}
                   </div>
                 </div>
               </div>
+            )}
+
+            {/* Single FLIP floating photo element (active only during flight & hold) */}
+            {activeFlyItem && (
+              <img
+                ref={floatingImgRef}
+                src={activeFlyItem.photoUrl}
+                alt={activeFlyItem.fullName}
+                width={128}
+                height={128}
+                decoding="async"
+                className={`dh-about-floating-photo ${
+                  isAnimating ? 'dh-about-floating-photo--animating' : ''
+                }`}
+              />
             )}
 
             {/* BOTTOM Cluster (pinned with margin-top: auto) */}
@@ -493,24 +772,37 @@ export const AboutSection: React.FC = () => {
               {expertsStatus === 'success' && displayAvatars.length > 0 && (
                 <div className="dh-about-avatars-row">
                   <div className="dh-about-avatar-cluster">
-                    {displayAvatars.map((avatar, idx) => (
-                      <img
-                        key={`${avatar.firstName}-${idx}`}
-                        src={avatar.photoUrl}
-                        alt={avatar.firstName}
-                        width={58}
-                        height={58}
-                        loading="lazy"
-                        decoding="async"
-                        className="dh-about-avatar-item dh-about-avatar-img"
-                        onError={() =>
-                          setBrokenAvatarUrls((prev) => ({
-                            ...prev,
-                            [avatar.photoUrl]: true,
-                          }))
-                        }
-                      />
-                    ))}
+                    {displayAvatars.map((avatar, idx) => {
+                      const isAway = awayIdx === idx;
+                      return (
+                        <span
+                          key={`${avatar.fullName}-${idx}`}
+                          ref={(el) => {
+                            slotRefs.current[idx] = el;
+                          }}
+                          className={`dh-about-avatar-item dh-about-avatar-slot ${
+                            isAway ? 'dh-about-avatar-slot--away' : ''
+                          }`}
+                        >
+                          <img
+                            src={avatar.photoUrl}
+                            alt={avatar.fullName}
+                            width={58}
+                            height={58}
+                            loading="lazy"
+                            decoding="async"
+                            className="dh-about-avatar-slot-img"
+                            style={{ visibility: isAway ? 'hidden' : 'visible' }}
+                            onError={() =>
+                              setBrokenAvatarUrls((prev) => ({
+                                ...prev,
+                                [avatar.photoUrl]: true,
+                              }))
+                            }
+                          />
+                        </span>
+                      );
+                    })}
                     {overflowCount > 0 && (
                       <span
                         className="dh-about-avatar-item dh-about-avatar-overflow"
