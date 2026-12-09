@@ -381,6 +381,7 @@ export const AboutSection: React.FC = () => {
         const midLift = `translate3d(${(fromSlot.tx + toCenter.tx) / 2 + arcShiftX}px, ${(fromSlot.ty + toCenter.ty) / 2 - 12}px, 0) scale(${(fromSlot.scale + toCenter.scale) / 2})`;
 
         floatingEl.style.transform = fromSlot.transform;
+        floatingEl.style.visibility = 'visible';
         floatingEl.style.opacity = '1';
         setAwayIdx(idx);
         setCaptionIdx(idx);
@@ -460,10 +461,22 @@ export const AboutSection: React.FC = () => {
           }
           if (cancelled) break;
 
+          // Hide floating photo on slot BEFORE cancelling fill: 'forwards', and reveal slot synchronously
+          floatingEl.style.transform = backToSlot.transform;
+          floatingEl.style.opacity = '0';
+          floatingEl.style.visibility = 'hidden';
+          const slotImgRet = slotElRet.querySelector<HTMLImageElement>('.dh-about-avatar-slot-img');
+          if (slotImgRet) slotImgRet.style.visibility = 'visible';
+
           try {
             currentAnimation.cancel();
           } catch {}
           currentAnimation = null;
+        } else {
+          floatingEl.style.opacity = '0';
+          floatingEl.style.visibility = 'hidden';
+          const slotImgRet = slotElRet.querySelector<HTMLImageElement>('.dh-about-avatar-slot-img');
+          if (slotImgRet) slotImgRet.style.visibility = 'visible';
         }
 
         setIsAnimating(false);
@@ -480,6 +493,11 @@ export const AboutSection: React.FC = () => {
 
     return () => {
       cancelled = true;
+      const floatingElCleanup = floatingImgRef.current;
+      if (floatingElCleanup) {
+        floatingElCleanup.style.opacity = '0';
+        floatingElCleanup.style.visibility = 'hidden';
+      }
       if (currentAnimation) {
         try {
           currentAnimation.cancel();
