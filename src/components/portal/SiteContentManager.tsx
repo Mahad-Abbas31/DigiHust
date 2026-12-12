@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FileText, Image as ImageIcon, Check, RotateCcw, 
@@ -19,6 +19,7 @@ import { compressAvatarFile } from '../../lib/utils';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
 import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
+import { syncDraft } from './draftSync';
 
 const SERVICE_PATTERN_OPTIONS = [
   { id: 'dotted-grid', label: 'Dotted Grid' },
@@ -91,22 +92,42 @@ export const SiteContentManager: React.FC = () => {
     );
   };
 
+  const buildDraftSources = (content: SiteContent) => {
+    const baseContact = content.contact || DEFAULT_SITE_CONTENT.contact;
+    const resolvedIll = getResolvedContactIllustration(content);
+    return {
+      hero: content.hero || DEFAULT_SITE_CONTENT.hero,
+      howItWorksVideoUrl: content.howItWorksVideoUrl || '',
+      about: content.about || DEFAULT_SITE_CONTENT.about,
+      contact: {
+        ...baseContact,
+        illustrationUrl: baseContact.illustrationUrl || resolvedIll,
+        formImageUrl: baseContact.formImageUrl || resolvedIll,
+      },
+      careers: content.careers || {
+        noPositionsMessage: "We're always looking for exceptional talent, but we don't have any open positions right now. Check back soon!",
+        openPositions: [],
+      },
+      customImages: content.customImages || {},
+    };
+  };
+
   // Active drafts with robust default fallbacks
   const safeContent = siteContent || DEFAULT_SITE_CONTENT;
-  const [heroDraft, setHeroDraft] = useState(safeContent.hero || DEFAULT_SITE_CONTENT.hero);
-  const [howItWorksVideoUrlDraft, setHowItWorksVideoUrlDraft] = useState(safeContent.howItWorksVideoUrl || '');
-  const [aboutDraft, setAboutDraft] = useState(safeContent.about || DEFAULT_SITE_CONTENT.about);
-  const [contactDraft, setContactDraft] = useState(() => {
-    const base = safeContent.contact || DEFAULT_SITE_CONTENT.contact;
-    const resolvedIll = getResolvedContactIllustration(safeContent);
-    return {
-      ...base,
-      illustrationUrl: base.illustrationUrl || resolvedIll,
-      formImageUrl: base.formImageUrl || resolvedIll,
-    };
-  });
-  const [careersDraft, setCareersDraft] = useState(safeContent.careers || { noPositionsMessage: "We're always looking for exceptional talent, but we don't have any open positions right now. Check back soon!", openPositions: [] });
-  const [customImagesDraft, setCustomImagesDraft] = useState(safeContent.customImages || {});
+  const initialSourcesRef = useRef<ReturnType<typeof buildDraftSources> | null>(null);
+  if (!initialSourcesRef.current) {
+    initialSourcesRef.current = buildDraftSources(safeContent);
+  }
+  const lastSourceRef = useRef(initialSourcesRef.current);
+
+  const [heroDraft, setHeroDraft] = useState(() => initialSourcesRef.current!.hero);
+  const [howItWorksVideoUrlDraft, setHowItWorksVideoUrlDraft] = useState(
+    () => initialSourcesRef.current!.howItWorksVideoUrl
+  );
+  const [aboutDraft, setAboutDraft] = useState(() => initialSourcesRef.current!.about);
+  const [contactDraft, setContactDraft] = useState(() => initialSourcesRef.current!.contact);
+  const [careersDraft, setCareersDraft] = useState(() => initialSourcesRef.current!.careers);
+  const [customImagesDraft, setCustomImagesDraft] = useState(() => initialSourcesRef.current!.customImages);
 
   // Newsletter & Illustration state
   const [newsletterSubscribers, setNewsletterSubscribers] = useState<Array<{ id: string; email: string; created_at: string }>>([]);
@@ -145,19 +166,23 @@ export const SiteContentManager: React.FC = () => {
     }
   }, [activeTab]);
 
-  // Keep drafts synchronized with latest cloud state
+  // Keep untouched drafts synchronized with latest cloud state without overwriting unsaved edits
   useEffect(() => {
-    if (siteContent?.hero) setHeroDraft(siteContent.hero);
-    if (siteContent?.about) setAboutDraft(siteContent.about);
-    if (siteContent?.contact) {
-      const resolvedIll = getResolvedContactIllustration(siteContent);
-      setContactDraft({
-        ...siteContent.contact,
-        illustrationUrl: siteContent.contact.illustrationUrl || resolvedIll,
-        formImageUrl: siteContent.contact.formImageUrl || resolvedIll,
-      });
-    }
-    if (siteContent?.customImages) setCustomImagesDraft(siteContent.customImages);
+    if (!siteContent) return;
+    const prevSources = lastSourceRef.current;
+    const nextSources = buildDraftSources(siteContent);
+    lastSourceRef.current = nextSources;
+
+    setHeroDraft((prev) => syncDraft(prev, prevSources.hero, nextSources.hero));
+    setHowItWorksVideoUrlDraft((prev) =>
+      syncDraft(prev, prevSources.howItWorksVideoUrl, nextSources.howItWorksVideoUrl)
+    );
+    setAboutDraft((prev) => syncDraft(prev, prevSources.about, nextSources.about));
+    setContactDraft((prev) => syncDraft(prev, prevSources.contact, nextSources.contact));
+    setCareersDraft((prev) => syncDraft(prev, prevSources.careers, nextSources.careers));
+    setCustomImagesDraft((prev) =>
+      syncDraft(prev, prevSources.customImages, nextSources.customImages)
+    );
   }, [siteContent]);
 
   // New item modal states
