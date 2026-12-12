@@ -14,10 +14,11 @@ import {
 import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
 import { PERMISSIONS } from '../../lib/permissions';
 import { AVAILABLE_SERVICE_ICONS, getServiceIcon } from '../../lib/serviceIcons';
-import { dbService } from '../../lib/dbService';
+import { dbService, type SaveSiteContentResult } from '../../lib/dbService';
 import { compressAvatarFile } from '../../lib/utils';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
+import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
 
 const SERVICE_PATTERN_OPTIONS = [
   { id: 'dotted-grid', label: 'Dotted Grid' },
@@ -68,10 +69,12 @@ export const SiteContentManager: React.FC = () => {
   } = useApp();
 
   const [activeTab, setActiveTab] = useState<
-    'hero' | 'valueProps' | 'caseStudies' | 'work' | 'testimonials' | 'services' | 'packages' | 'team' | 'blog' | 'faqs' | 'about' | 'contact' | 'images' | 'careers' | 'newsletter'
+    CmsTabId | 'packages'
   >('hero');
 
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
+  const [savingAction, setSavingAction] = useState<string | null>(null);
+  const SAVE_ERROR_MSG = 'Could not save. Check your connection or your permissions.';
 
   // Helper to reliably resolve current active contact illustration
   const getResolvedContactIllustration = (content?: SiteContent | null): string => {
@@ -241,27 +244,61 @@ export const SiteContentManager: React.FC = () => {
     );
   }
 
-  const triggerSaved = (msg: string = 'Changes published live successfully!') => {
+  const triggerSaved = (msg: string = 'Changes saved successfully!') => {
     setSavedFeedback(msg);
     showToast(msg, 'success', 'Changes Saved', 4000);
     setTimeout(() => setSavedFeedback(null), 3500);
   };
 
+  const triggerSaveError = () => {
+    setSavedFeedback(null);
+    showToast(SAVE_ERROR_MSG, 'error', 'Save Failed', 6000);
+  };
+
+  const runSaveAction = async (
+    actionKey: string,
+    action: () => Promise<SaveSiteContentResult>,
+    successMsg: string
+  ): Promise<boolean> => {
+    if (savingAction) return false;
+    setSavingAction(actionKey);
+    setSavedFeedback(null);
+    try {
+      const res = await action();
+      if (res.ok) {
+        triggerSaved(successMsg);
+        return true;
+      }
+      triggerSaveError();
+      return false;
+    } finally {
+      setSavingAction(null);
+    }
+  };
+
   // Section Save Handlers
-  const handleSaveHero = (e: React.FormEvent) => {
+  const handleSaveHero = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateSiteContent('hero', heroDraft);
-    updateSiteContent('howItWorksVideoUrl', howItWorksVideoUrlDraft);
-    triggerSaved('Hero section updated live!');
+    await runSaveAction(
+      'hero',
+      () => updateSiteContent({
+        hero: heroDraft,
+        howItWorksVideoUrl: howItWorksVideoUrlDraft,
+      }),
+      'Hero section updated!'
+    );
   };
 
-  const handleSaveAbout = (e: React.FormEvent) => {
+  const handleSaveAbout = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateSiteContent('about', aboutDraft);
-    triggerSaved('Company story & mission updated live!');
+    await runSaveAction(
+      'about',
+      () => updateSiteContent('about', aboutDraft),
+      'Company story & mission updated!'
+    );
   };
 
-  const handleSaveContact = (e: React.FormEvent) => {
+  const handleSaveContact = async (e: React.FormEvent) => {
     e.preventDefault();
     const illUrl = (contactDraft as any).illustrationUrl || (contactDraft as any).formImageUrl || getResolvedContactIllustration(safeContent);
     const updatedContact = {
@@ -269,21 +306,25 @@ export const SiteContentManager: React.FC = () => {
       illustrationUrl: illUrl,
       formImageUrl: illUrl,
     };
-    setContactDraft(updatedContact);
     const updatedCustomImages = {
       ...customImagesDraft,
       contactFormImage: illUrl,
     };
-    setCustomImagesDraft(updatedCustomImages);
 
     // Atomically persist all contact illustration properties in one transaction
-    updateSiteContent({
-      contact: updatedContact,
-      contactIllustrationUrl: illUrl,
-      customImages: updatedCustomImages,
-    } as any);
-
-    triggerSaved('Contact information and illustration updated live!');
+    const ok = await runSaveAction(
+      'contact',
+      () => updateSiteContent({
+        contact: updatedContact,
+        contactIllustrationUrl: illUrl,
+        customImages: updatedCustomImages,
+      } as any),
+      'Contact information and illustration updated!'
+    );
+    if (ok) {
+      setContactDraft(updatedContact);
+      setCustomImagesDraft(updatedCustomImages);
+    }
   };
 
   const handleExportNewsletterCsv = () => {
@@ -335,13 +376,17 @@ export const SiteContentManager: React.FC = () => {
         setCustomImagesDraft(updatedCustomImages);
 
         // Atomically persist all contact illustration properties in one transaction
-        updateSiteContent({
+        const res = await updateSiteContent({
           contact: updatedContact,
           contactIllustrationUrl: finalUrl,
           customImages: updatedCustomImages,
         } as any);
 
-        showToast('Contact form illustration uploaded and saved live!', 'success');
+        if (res.ok) {
+          showToast('Contact form illustration uploaded and saved!', 'success');
+        } else {
+          triggerSaveError();
+        }
       } else {
         showToast('Failed to process image file.', 'error');
       }
@@ -354,7 +399,7 @@ export const SiteContentManager: React.FC = () => {
     }
   };
 
-  const handleSaveCareers = (e: React.FormEvent) => {
+  const handleSaveCareers = async (e: React.FormEvent) => {
     e.preventDefault();
     const openPositions = (careersDraft.openPositions || []).map((pos) => ({
       ...pos,
@@ -365,19 +410,27 @@ export const SiteContentManager: React.FC = () => {
       return;
     }
     const cleaned = { ...careersDraft, openPositions };
-    setCareersDraft(cleaned);
-    updateSiteContent('careers', cleaned);
-    triggerSaved('Careers page updated live!');
+    const ok = await runSaveAction(
+      'careers',
+      () => updateSiteContent('careers', cleaned),
+      'Careers page updated!'
+    );
+    if (ok) {
+      setCareersDraft(cleaned);
+    }
   };
 
-  const handleSaveCustomImages = (e: React.FormEvent) => {
+  const handleSaveCustomImages = async (e: React.FormEvent) => {
     e.preventDefault();
-    updateSiteContent('customImages', customImagesDraft);
-    triggerSaved('Image asset URLs updated live!');
+    await runSaveAction(
+      'images',
+      () => updateSiteContent('customImages', customImagesDraft),
+      'Image asset URLs updated!'
+    );
   };
 
   // Create Handlers
-  const handleCreateCaseStudy = (e: React.FormEvent) => {
+  const handleCreateCaseStudy = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCaseStudy.title || !newCaseStudy.slug) return;
     const item: SiteCaseStudy = {
@@ -394,13 +447,18 @@ export const SiteContentManager: React.FC = () => {
       imageUrl: newCaseStudy.imageUrl || 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
       deliverables: newCaseStudy.deliverables || ['Full Architecture']
     };
-    addItemToSiteContent('caseStudies', item);
-    setShowAddCaseStudy(false);
-    setNewCaseStudy({ title: '', slug: '', category: 'Web Development', client: '', tags: ['React'], summary: '', impactMetric: '+100%', impactLabel: 'Growth', imageUrl: '', deliverables: [] });
-    triggerSaved('New Case Study added!');
+    const ok = await runSaveAction(
+      'addCaseStudy',
+      () => addItemToSiteContent('caseStudies', item),
+      'New Case Study added!'
+    );
+    if (ok) {
+      setShowAddCaseStudy(false);
+      setNewCaseStudy({ title: '', slug: '', category: 'Web Development', client: '', tags: ['React'], summary: '', impactMetric: '+100%', impactLabel: 'Growth', imageUrl: '', deliverables: [] });
+    }
   };
 
-  const handleCreateTestimonial = (e: React.FormEvent) => {
+  const handleCreateTestimonial = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTestimonial.name || !newTestimonial.quote) return;
     const item: SiteTestimonial = {
@@ -412,13 +470,18 @@ export const SiteContentManager: React.FC = () => {
       avatarUrl: newTestimonial.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150',
       rating: newTestimonial.rating || 5
     };
-    addItemToSiteContent('testimonials', item);
-    setShowAddTestimonial(false);
-    setNewTestimonial({ name: '', role: '', company: '', quote: '', avatarUrl: '', rating: 5 });
-    triggerSaved('New Testimonial added!');
+    const ok = await runSaveAction(
+      'addTestimonial',
+      () => addItemToSiteContent('testimonials', item),
+      'New Testimonial added!'
+    );
+    if (ok) {
+      setShowAddTestimonial(false);
+      setNewTestimonial({ name: '', role: '', company: '', quote: '', avatarUrl: '', rating: 5 });
+    }
   };
 
-  const handleCreateService = (e: React.FormEvent) => {
+  const handleCreateService = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newService.title) return;
     const generatedSlug = newService.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
@@ -439,28 +502,33 @@ export const SiteContentManager: React.FC = () => {
       color: newService.color || '#1F7A8C',
       imageUrl: newService.imageUrl || ''
     };
-    addItemToSiteContent('services', item);
-    setShowAddService(false);
-    setNewService({
-      groupId: 'tech',
-      title: '',
-      slug: '',
-      order: (siteContent?.services?.length || 0) + 2,
-      size: 'small',
-      icon: 'terminal',
-      patternVariant: 'dotted-grid',
-      tagline: '',
-      description: '',
-      shortDescription: '',
-      linkTarget: '',
-      features: ['Scalable Architecture'],
-      color: '#1F7A8C',
-      imageUrl: ''
-    });
-    triggerSaved('New Capability Service added!');
+    const ok = await runSaveAction(
+      'addService',
+      () => addItemToSiteContent('services', item),
+      'New Capability Service added!'
+    );
+    if (ok) {
+      setShowAddService(false);
+      setNewService({
+        groupId: 'tech',
+        title: '',
+        slug: '',
+        order: (siteContent?.services?.length || 0) + 2,
+        size: 'small',
+        icon: 'terminal',
+        patternVariant: 'dotted-grid',
+        tagline: '',
+        description: '',
+        shortDescription: '',
+        linkTarget: '',
+        features: ['Scalable Architecture'],
+        color: '#1F7A8C',
+        imageUrl: ''
+      });
+    }
   };
 
-  const handleCreatePackage = (e: React.FormEvent) => {
+  const handleCreatePackage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newPackage.name || !newPackage.price) return;
     const item: SitePackage = {
@@ -473,13 +541,18 @@ export const SiteContentManager: React.FC = () => {
       turnaround: newPackage.turnaround || '2 Weeks',
       ctaText: newPackage.ctaText || 'Get Started'
     };
-    addItemToSiteContent('packages', item);
-    setShowAddPackage(false);
-    setNewPackage({ name: '', price: '', desc: '', popular: false, features: [], turnaround: '', ctaText: '' });
-    triggerSaved('New Pricing Package added!');
+    const ok = await runSaveAction(
+      'addPackage',
+      () => addItemToSiteContent('packages', item),
+      'New Pricing Package added!'
+    );
+    if (ok) {
+      setShowAddPackage(false);
+      setNewPackage({ name: '', price: '', desc: '', popular: false, features: [], turnaround: '', ctaText: '' });
+    }
   };
 
-  const handleCreateTeam = (e: React.FormEvent) => {
+  const handleCreateTeam = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTeam.name) return;
     const item: SiteTeamMember = {
@@ -492,13 +565,18 @@ export const SiteContentManager: React.FC = () => {
       avatarUrl: newTeam.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250',
       tags: newTeam.tags || []
     };
-    addItemToSiteContent('teamMembers', item);
-    setShowAddTeam(false);
-    setNewTeam({ name: '', role: '', squad: 'Engineering', bio: '', avatarUrl: '', tags: [] });
-    triggerSaved('New Team Profile added!');
+    const ok = await runSaveAction(
+      'addTeam',
+      () => addItemToSiteContent('teamMembers', item),
+      'New Team Profile added!'
+    );
+    if (ok) {
+      setShowAddTeam(false);
+      setNewTeam({ name: '', role: '', squad: 'Engineering', bio: '', avatarUrl: '', tags: [] });
+    }
   };
 
-  const handleCreateFAQ = (e: React.FormEvent) => {
+  const handleCreateFAQ = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newFAQ.question || !newFAQ.answer) return;
     const item: SiteFAQ = {
@@ -507,13 +585,18 @@ export const SiteContentManager: React.FC = () => {
       answer: newFAQ.answer,
       category: newFAQ.category || 'General'
     };
-    addItemToSiteContent('faqs', item);
-    setShowAddFAQ(false);
-    setNewFAQ({ question: '', answer: '', category: 'General' });
-    triggerSaved('New FAQ added!');
+    const ok = await runSaveAction(
+      'addFAQ',
+      () => addItemToSiteContent('faqs', item),
+      'New FAQ added!'
+    );
+    if (ok) {
+      setShowAddFAQ(false);
+      setNewFAQ({ question: '', answer: '', category: 'General' });
+    }
   };
 
-  const handleCreateValueProp = (e: React.FormEvent) => {
+  const handleCreateValueProp = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newValueProp.title) return;
     const item: SiteValueProp = {
@@ -522,13 +605,18 @@ export const SiteContentManager: React.FC = () => {
       description: newValueProp.description || '',
       badge: newValueProp.badge || 'Advantage'
     };
-    addItemToSiteContent('valueProps', item);
-    setShowAddValueProp(false);
-    setNewValueProp({ title: '', description: '', badge: '' });
-    triggerSaved('New Value Proposition card added!');
+    const ok = await runSaveAction(
+      'addValueProp',
+      () => addItemToSiteContent('valueProps', item),
+      'New Value Proposition card added!'
+    );
+    if (ok) {
+      setShowAddValueProp(false);
+      setNewValueProp({ title: '', description: '', badge: '' });
+    }
   };
 
-  const handleCreateBlog = (e: React.FormEvent) => {
+  const handleCreateBlog = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newBlog.title || !newBlog.slug) return;
     const item: SiteBlogPost = {
@@ -545,39 +633,54 @@ export const SiteContentManager: React.FC = () => {
       isPublished: newBlog.isPublished !== false,
       tags: newBlog.tags || ['Engineering']
     };
-    addItemToSiteContent('blogPosts', item);
-    setShowAddBlog(false);
-    setNewBlog({
-      title: '', slug: '', excerpt: '', content: '', category: 'Engineering',
-      author: currentUser?.name || 'Haris Asad', readTime: '6 min read',
-      publishedAt: new Date().toISOString().split('T')[0],
-      imageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
-      isPublished: true, tags: ['Engineering']
-    });
-    triggerSaved('New Blog post published live!');
+    const ok = await runSaveAction(
+      'addBlog',
+      () => addItemToSiteContent('blogPosts', item),
+      'New Blog post published!'
+    );
+    if (ok) {
+      setShowAddBlog(false);
+      setNewBlog({
+        title: '', slug: '', excerpt: '', content: '', category: 'Engineering',
+        author: currentUser?.name || 'Haris Asad', readTime: '6 min read',
+        publishedAt: new Date().toISOString().split('T')[0],
+        imageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
+        isPublished: true, tags: ['Engineering']
+      });
+    }
   };
 
-  const handleAddCustomImage = (e: React.FormEvent) => {
+  const handleAddCustomImage = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newImageKey.trim() || !newImageUrl.trim()) return;
     const updated = {
       ...customImagesDraft,
       [newImageKey.trim()]: newImageUrl.trim()
     };
-    setCustomImagesDraft(updated);
-    updateSiteContent('customImages', updated);
-    setNewImageKey('');
-    setNewImageUrl('');
-    triggerSaved(`Added custom image slot '${newImageKey}'!`);
+    const ok = await runSaveAction(
+      'addImage',
+      () => updateSiteContent('customImages', updated),
+      `Added custom image slot '${newImageKey}'!`
+    );
+    if (ok) {
+      setCustomImagesDraft(updated);
+      setNewImageKey('');
+      setNewImageUrl('');
+    }
   };
 
-  const handleRemoveCustomImage = (key: string) => {
+  const handleRemoveCustomImage = async (key: string) => {
     if (confirm(`Remove image slot '${key}'?`)) {
       const updated = { ...customImagesDraft };
       delete updated[key];
-      setCustomImagesDraft(updated);
-      updateSiteContent('customImages', updated);
-      triggerSaved(`Removed image slot '${key}'!`);
+      const ok = await runSaveAction(
+        `removeImage-${key}`,
+        () => updateSiteContent('customImages', updated),
+        `Removed image slot '${key}'!`
+      );
+      if (ok) {
+        setCustomImagesDraft(updated);
+      }
     }
   };
 
@@ -612,21 +715,25 @@ export const SiteContentManager: React.FC = () => {
           </a>
 
           <button
-            onClick={() => {
+            disabled={savingAction !== null}
+            onClick={async () => {
               const confirmText = window.prompt(
                 'DANGER: This action replaces all live website content (services, blogs, case studies, images) with default placeholder templates.\n\nTo confirm, type "RESET" below:'
               );
               if (confirmText === 'RESET') {
-                resetSiteContent();
-                triggerSaved('Website restored to defaults!');
+                await runSaveAction(
+                  'reset',
+                  () => resetSiteContent(),
+                  'Website restored to defaults!'
+                );
               } else if (confirmText !== null) {
                 showToast('Reset cancelled: verification text did not match.', 'info');
               }
             }}
-            className="flex items-center space-x-1 px-4 py-2.5 rounded-xl border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-bold transition-all cursor-pointer"
+            className="flex items-center space-x-1 px-4 py-2.5 rounded-xl border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
           >
             <RotateCcw className="w-3.5 h-3.5" />
-            <span>Reset Defaults</span>
+            <span>{savingAction === 'reset' ? 'Saving...' : 'Reset Defaults'}</span>
           </button>
         </div>
       </div>
@@ -641,67 +748,105 @@ export const SiteContentManager: React.FC = () => {
         </div>
       )}
 
-      {/* Section Guide | helps users understand what each tab does */}
+      {/* Section Guide | honest public-site connection status */}
       <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-muted)] flex flex-wrap gap-4">
         <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-emerald-400 inline-block" />
-          <span><strong className="text-[var(--text-body)]">Live</strong> | changes appear instantly on the public website</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-amber-400 inline-block" />
-          <span><strong className="text-[var(--text-body)]">Fallback Active</strong> | website uses built-in defaults until you add your own content here</span>
-        </div>
-        <div className="flex items-center gap-1.5">
           <span className="w-2 h-2 rounded-full bg-[var(--text-muted)] inline-block" />
-          <span><strong className="text-[var(--text-body)]">Static</strong> | managed by code, not yet connected to CMS</span>
+          <span><strong className="text-[var(--text-body)]">Shown on site</strong> | changes saved here appear on the public website</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="w-2 h-2 rounded-full bg-amber-500/60 inline-block" />
+          <span><strong className="text-[var(--text-body)]">Not shown on the site yet</strong> | changes saved here are stored but do not appear on the website yet</span>
         </div>
       </div>
 
       {/* Tabs */}
       <div className="flex items-center space-x-1.5 border-b border-[var(--border-subtle)] pb-2 overflow-x-auto">
-        {[
-          { id: 'hero' as const,        label: '1. Hero Section',     icon: null, status: 'live',     tip: 'Controls the main headline, subtext, badge, and stat tokens on the homepage' },
-          { id: 'valueProps' as const,  label: '2. Value Props',      icon: null, status: 'live',     tip: 'Key value propositions and advantages on the homepage' },
-          { id: 'services' as const,    label: '3. Services',         icon: null, status: 'live',     tip: 'The capability cards shown on homepage and /services page' },
-          { id: 'work' as const,        label: '4. Work (Portfolio)', icon: null, status: 'live',     tip: 'Manage 16:9 cards, sliding hover panels, and case study detail pages' },
-          { id: 'caseStudies' as const, label: 'Legacy Case Studies', icon: null, status: 'fallback', tip: 'Legacy portfolio items' },
-          { id: 'testimonials' as const,label: '5. Testimonials',     icon: null, status: 'live',     tip: 'Client reviews shown on homepage' },
-          { id: 'team' as const,        label: '6. Team Profiles',    icon: null, status: 'live',     tip: 'Team members shown in the team section of the About page' },
-          { id: 'blog' as const,        label: '7. Blog & Insights',  icon: null, status: 'live',     tip: 'Manage articles and technical guides on /blog and /blog/:slug' },
-          { id: 'faqs' as const,        label: '8. FAQs',             icon: null, status: 'live',     tip: 'Frequently asked questions shown across the platform' },
-          { id: 'about' as const,       label: '9. Company Story',    icon: null, status: 'live',     tip: 'Mission, vision, and company story shown on /about page' },
-          { id: 'contact' as const,     label: '10. Contact Info',    icon: null, status: 'live',     tip: 'Email, phone, and address shown on the /contact page sidebar' },
-          { id: 'careers' as const,     label: '11. Careers',         icon: null, status: 'live',     tip: 'Manage open positions and messaging on /careers' },
-          { id: 'images' as const,      label: '12. Image Studio',    icon: null, status: 'live',     tip: 'Manage image slot overrides and custom assets' },
-          { id: 'newsletter' as const,  label: '13. Newsletter',      icon: null, status: 'live',     tip: 'View newsletter subscribers and export to CSV' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            title={tab.tip}
-            className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-              activeTab === tab.id
-                ? 'bg-[var(--brand-teal)] text-white shadow-sm'
-                : 'text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'
-            }`}
-          >
-            {tab.icon}
-            <span>{tab.label}</span>
-            <span className={`w-1.5 h-1.5 rounded-full ml-0.5 ${
-              tab.status === 'live' ? 'bg-emerald-400' :
-              tab.status === 'fallback' ? 'bg-amber-400' : 'bg-[var(--text-muted)]'
-            }`} />
-          </button>
-        ))}
+        {(
+          [
+            { id: 'hero',         label: '1. Hero Section',      tip: 'Hero headlines, subtext, badge, and stat tokens' },
+            { id: 'valueProps',   label: '2. Value Props',       tip: 'Key value propositions and advantages' },
+            { id: 'services',     label: '3. Services',          tip: 'Service offerings (/services reads this when 6+ items exist; homepage cards are separate)' },
+            { id: 'work',         label: '4. Work (Portfolio)',  tip: 'Manage 16:9 cards, sliding hover panels, and case study detail pages' },
+            { id: 'caseStudies',  label: 'Legacy Case Studies',  tip: 'Legacy portfolio items' },
+            { id: 'testimonials', label: '5. Testimonials',      tip: 'Client reviews shown on homepage' },
+            { id: 'team',         label: '6. Team Profiles',     tip: 'Team profile drafts in CMS' },
+            { id: 'blog',         label: '7. Blog & Insights',   tip: 'Manage articles and technical guides on /blog and /blog/:slug' },
+            { id: 'faqs',         label: '8. FAQs',              tip: 'Frequently asked questions drafts' },
+            { id: 'about',        label: '9. Company Story',     tip: 'Mission (shown on /about), plus vision & story' },
+            { id: 'contact',      label: '10. Contact Info',     tip: 'Contact illustration (shown on /contact) and contact handles' },
+            { id: 'careers',      label: '11. Careers',          tip: 'Manage open positions and messaging on /careers' },
+            { id: 'images',       label: '12. Image Studio',     tip: 'Manage image slot overrides and custom assets' },
+            { id: 'newsletter',   label: '13. Newsletter',       tip: 'View newsletter subscribers and export to CSV' },
+          ] as Array<{ id: CmsTabId; label: string; tip: string }>
+        ).map((tab) => {
+          const entry = CMS_FIELD_STATUS[tab.id];
+          const isConnected = entry.status === 'CONNECTED';
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              title={`${tab.tip} — ${entry.label}`}
+              className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                activeTab === tab.id
+                  ? 'bg-[var(--brand-teal)] text-white shadow-sm'
+                  : 'text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'
+              }`}
+            >
+              <span>{tab.label}</span>
+              <span
+                className={`w-1.5 h-1.5 rounded-full ml-0.5 ${
+                  activeTab === tab.id
+                    ? isConnected
+                      ? 'bg-white/70'
+                      : 'bg-amber-200/80'
+                    : isConnected
+                      ? 'bg-[var(--text-muted)]/60'
+                      : 'bg-amber-500/60'
+                }`}
+              />
+            </button>
+          );
+        })}
       </div>
+
+      {/* Quiet per-tab status label & helper */}
+      {activeTab !== 'packages' && CMS_FIELD_STATUS[activeTab] && (() => {
+        const entry = CMS_FIELD_STATUS[activeTab];
+        const isNotOnSite = entry.status === 'NOT_ON_SITE';
+        return (
+          <div className="flex flex-col gap-0.5 px-1 text-xs text-[var(--text-muted)]">
+            <div className="flex items-center gap-2">
+              <span
+                className={`w-1.5 h-1.5 rounded-full inline-block shrink-0 ${
+                  isNotOnSite ? 'bg-amber-500/70' : 'bg-[var(--text-muted)]/70'
+                }`}
+              />
+              <span className="font-medium">{entry.label}</span>
+              {entry.partialNote && (
+                <span className="opacity-85">— {entry.partialNote}</span>
+              )}
+            </div>
+            {isNotOnSite && entry.helper && (
+              <p className="pl-3.5 text-[11px] text-[var(--text-muted)] opacity-90">
+                {entry.helper}
+              </p>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ── TAB 1: HERO & PITCH ── */}
       {activeTab === 'hero' && (
         <form onSubmit={handleSaveHero} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
             <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Hero Section Headlines & Conversion Tokens</h3>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer">
-              Save Hero Changes
+            <button
+              type="submit"
+              disabled={savingAction !== null}
+              className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50"
+            >
+              {savingAction === 'hero' ? 'Saving...' : 'Save Hero Changes'}
             </button>
           </div>
 
@@ -815,11 +960,12 @@ export const SiteContentManager: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => triggerSaved('All value proposition cards saved live!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all"
+                disabled={savingAction !== null}
+                onClick={() => runSaveAction('valueProps-all', () => updateSiteContent('valueProps', safeContent.valueProps || []), 'All value proposition cards saved!')}
+                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
-                <span>Save All Cards</span>
+                <span>{savingAction === 'valueProps-all' ? 'Saving...' : 'Save All Cards'}</span>
               </button>
               <button
                 onClick={() => setShowAddValueProp(true)}
@@ -839,13 +985,13 @@ export const SiteContentManager: React.FC = () => {
                     {vp.badge || 'Advantage'}
                   </span>
                   <button
+                    disabled={savingAction !== null}
                     onClick={() => {
                       if (confirm(`Delete '${vp.title}'?`)) {
-                        removeItemFromSiteContent('valueProps', vp.id);
-                        triggerSaved('Value card deleted.');
+                        void runSaveAction(`remove-vp-${vp.id}`, () => removeItemFromSiteContent('valueProps', vp.id), 'Value card deleted.');
                       }
                     }}
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -863,17 +1009,17 @@ export const SiteContentManager: React.FC = () => {
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-xs text-[var(--text-body)] focus:border-[var(--brand-teal)] focus:outline-none"
                 />
                 <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
-                  <span className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Auto-saved live</span>
+                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                    Not shown on the site yet
                   </span>
                   <button
                     type="button"
-                    onClick={() => triggerSaved(`Value card '${vp.title}' saved live!`)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    disabled={savingAction !== null}
+                    onClick={() => runSaveAction(`vp-${vp.id}`, () => updateSiteContent('valueProps', safeContent.valueProps || []), `Value card '${vp.title}' saved!`)}
+                    className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Save Card</span>
+                    <span>{savingAction === `vp-${vp.id}` ? 'Saving...' : 'Save Card'}</span>
                   </button>
                 </div>
               </div>
@@ -919,7 +1065,7 @@ export const SiteContentManager: React.FC = () => {
                 </div>
                 <div className="flex justify-end space-x-2 pt-2 border-t border-[var(--border-subtle)]">
                   <button type="button" onClick={() => setShowAddValueProp(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)]">Cancel</button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold">Add Card</button>
+                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50">{savingAction === 'addValueProp' ? 'Saving...' : 'Add Card'}</button>
                 </div>
               </form>
             </div>
@@ -941,11 +1087,12 @@ export const SiteContentManager: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => triggerSaved('All service capabilities saved and synced live!')}
-                  className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all"
+                  disabled={savingAction !== null}
+                  onClick={() => runSaveAction('services-all', () => updateSiteContent('services', safeContent.services || []), 'All service capabilities saved!')}
+                  className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
                 >
                   <Check className="w-4 h-4" />
-                  <span>Save All Services</span>
+                  <span>{savingAction === 'services-all' ? 'Saving...' : 'Save All Services'}</span>
                 </button>
                 <button
                   onClick={() => setShowAddService && setShowAddService(true)}
@@ -993,13 +1140,13 @@ export const SiteContentManager: React.FC = () => {
 
                         <button
                           type="button"
+                          disabled={savingAction !== null}
                           onClick={() => {
                             if (confirm(`Remove service '${service.title}'?`)) {
-                              removeItemFromSiteContent('services', service.id);
-                              triggerSaved('Service removed.');
+                              void runSaveAction(`remove-service-${service.id}`, () => removeItemFromSiteContent('services', service.id), 'Service removed.');
                             }
                           }}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
                           title="Remove service"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -1219,8 +1366,12 @@ export const SiteContentManager: React.FC = () => {
                                       setUploadingTargetId(service.id);
                                       const url = await uploadAssetSafely(file, 'services');
                                       if (url) {
-                                        updateItemInSiteContent('services', service.id, { imageUrl: url });
-                                        showToast('Service image updated successfully!', 'success');
+                                        const res = await updateItemInSiteContent('services', service.id, { imageUrl: url });
+                                        if (res.ok) {
+                                          showToast('Service image updated successfully!', 'success');
+                                        } else {
+                                          triggerSaveError();
+                                        }
                                       } else {
                                         showToast('Failed to process image file.', 'error');
                                       }
@@ -1294,17 +1445,17 @@ export const SiteContentManager: React.FC = () => {
 
                       {/* Card Save Action Bar */}
                       <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                        <span className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Auto-saved live</span>
+                        <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                          Not shown on homepage cards yet
                         </span>
                         <button
                           type="button"
-                          onClick={() => triggerSaved(`Service '${service.title}' saved live!`)}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                          disabled={savingAction !== null}
+                          onClick={() => runSaveAction(`service-${service.id}`, () => updateSiteContent('services', safeContent.services || []), `Service '${service.title}' saved!`)}
+                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                         >
                           <Check className="w-3.5 h-3.5" />
-                          <span>Save Service</span>
+                          <span>{savingAction === `service-${service.id}` ? 'Saving...' : 'Save Service'}</span>
                         </button>
                       </div>
                     </div>
@@ -1579,9 +1730,10 @@ export const SiteContentManager: React.FC = () => {
                     </button>
                     <button
                       type="submit"
-                      className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold"
+                      disabled={savingAction !== null}
+                      className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold disabled:opacity-50"
                     >
-                      Add Service
+                      {savingAction === 'addService' ? 'Saving...' : 'Add Service'}
                     </button>
                   </div>
                 </form>
@@ -1637,11 +1789,12 @@ export const SiteContentManager: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => triggerSaved('All case studies saved live!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all"
+                disabled={savingAction !== null}
+                onClick={() => runSaveAction('caseStudies-all', () => updateSiteContent('caseStudies', safeContent.caseStudies || []), 'All case studies saved!')}
+                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
-                <span>Save All Case Studies</span>
+                <span>{savingAction === 'caseStudies-all' ? 'Saving...' : 'Save All Case Studies'}</span>
               </button>
               <button
                 onClick={() => setShowAddCaseStudy(true)}
@@ -1664,13 +1817,13 @@ export const SiteContentManager: React.FC = () => {
                       <span className="text-[10px] text-[var(--text-muted)]">ID: {csId}</span>
                     </div>
                     <button
+                      disabled={savingAction !== null}
                       onClick={() => {
                         if (confirm(`Are you sure you want to delete case study '${cs.title}'?`)) {
-                          removeItemFromSiteContent('caseStudies', csId, idx);
-                          triggerSaved('Case Study removed.');
+                          void runSaveAction(`remove-cs-${csId}`, () => removeItemFromSiteContent('caseStudies', csId, idx), 'Case Study removed.');
                         }
                       }}
-                      className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition-all cursor-pointer"
+                      className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                       <span>Delete</span>
@@ -1819,8 +1972,12 @@ export const SiteContentManager: React.FC = () => {
                                   setUploadingTargetId(csId);
                                   const url = await uploadAssetSafely(file, 'portfolio');
                                   if (url) {
-                                    updateItemInSiteContent('caseStudies', csId, { imageUrl: url }, idx);
-                                    showToast('Case study image uploaded successfully!', 'success');
+                                    const res = await updateItemInSiteContent('caseStudies', csId, { imageUrl: url }, idx);
+                                    if (res.ok) {
+                                      showToast('Case study image uploaded successfully!', 'success');
+                                    } else {
+                                      triggerSaveError();
+                                    }
                                   } else {
                                     showToast('Failed to process image file.', 'error');
                                   }
@@ -1861,17 +2018,17 @@ export const SiteContentManager: React.FC = () => {
 
                   {/* Card Save Action Bar */}
                   <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                    <span className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-                      <Check className="w-3.5 h-3.5" />
-                      <span>Auto-saved live</span>
+                    <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                      {safeContent.workSource === 'work' ? 'Superseded by Work (Portfolio)' : 'Click Save to persist'}
                     </span>
                     <button
                       type="button"
-                      onClick={() => triggerSaved(`Case Study '${cs.title}' saved live!`)}
-                      className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                      disabled={savingAction !== null}
+                      onClick={() => runSaveAction(`cs-${csId}`, () => updateSiteContent('caseStudies', safeContent.caseStudies || []), `Case Study '${cs.title}' saved!`)}
+                      className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                     >
                       <Check className="w-3.5 h-3.5" />
-                      <span>Save Case Study</span>
+                      <span>{savingAction === `cs-${csId}` ? 'Saving...' : 'Save Case Study'}</span>
                     </button>
                   </div>
                 </div>
@@ -2063,7 +2220,7 @@ export const SiteContentManager: React.FC = () => {
                 </div>
                 <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
                   <button type="button" onClick={() => setShowAddCaseStudy(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)]">Cancel</button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold">Create Case Study</button>
+                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50">{savingAction === 'addCaseStudy' ? 'Saving...' : 'Create Case Study'}</button>
                 </div>
               </form>
             </div>
@@ -2079,11 +2236,12 @@ export const SiteContentManager: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => triggerSaved('All client testimonials saved live!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all"
+                disabled={savingAction !== null}
+                onClick={() => runSaveAction('testimonials-all', () => updateSiteContent('testimonials', safeContent.testimonials || []), 'All client testimonials saved!')}
+                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
-                <span>Save All Testimonials</span>
+                <span>{savingAction === 'testimonials-all' ? 'Saving...' : 'Save All Testimonials'}</span>
               </button>
               <button
                 onClick={() => setShowAddTestimonial(true)}
@@ -2117,13 +2275,13 @@ export const SiteContentManager: React.FC = () => {
                     </div>
                   </div>
                   <button
+                    disabled={savingAction !== null}
                     onClick={() => {
                       if (confirm(`Delete testimonial from ${t.name}?`)) {
-                        removeItemFromSiteContent('testimonials', t.id);
-                        triggerSaved('Testimonial removed.');
+                        void runSaveAction(`remove-testimonial-${t.id}`, () => removeItemFromSiteContent('testimonials', t.id), 'Testimonial removed.');
                       }
                     }}
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer transition-colors"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -2174,17 +2332,17 @@ export const SiteContentManager: React.FC = () => {
 
                 {/* Card Save Action Bar */}
                 <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                  <span className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Auto-saved live</span>
+                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                    Shown on site (rating not shown yet)
                   </span>
                   <button
                     type="button"
-                    onClick={() => triggerSaved(`Testimonial from '${t.name}' saved live!`)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    disabled={savingAction !== null}
+                    onClick={() => runSaveAction(`testimonial-${t.id}`, () => updateSiteContent('testimonials', safeContent.testimonials || []), `Testimonial from '${t.name}' saved!`)}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Save Testimonial</span>
+                    <span>{savingAction === `testimonial-${t.id}` ? 'Saving...' : 'Save Testimonial'}</span>
                   </button>
                 </div>
               </div>
@@ -2267,7 +2425,7 @@ export const SiteContentManager: React.FC = () => {
                 </div>
                 <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
                   <button type="button" onClick={() => setShowAddTestimonial(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer">Cancel</button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold cursor-pointer">Add Testimonial</button>
+                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold cursor-pointer disabled:opacity-50">{savingAction === 'addTestimonial' ? 'Saving...' : 'Add Testimonial'}</button>
                 </div>
               </form>
             </div>
@@ -2290,11 +2448,12 @@ export const SiteContentManager: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => triggerSaved('All team member profiles saved live!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all"
+                disabled={savingAction !== null}
+                onClick={() => runSaveAction('team-all', () => updateSiteContent('teamMembers', safeContent.teamMembers || []), 'All team member profiles saved!')}
+                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
-                <span>Save All Profiles</span>
+                <span>{savingAction === 'team-all' ? 'Saving...' : 'Save All Profiles'}</span>
               </button>
               <button
                 onClick={() => setShowAddTeam(true)}
@@ -2322,13 +2481,13 @@ export const SiteContentManager: React.FC = () => {
                     </div>
                   </div>
                   <button
+                    disabled={savingAction !== null}
                     onClick={() => {
-                      if (confirm(`Remove team profile '${member.name}' from the public website?`)) {
-                        removeItemFromSiteContent('teamMembers', member.id);
-                        triggerSaved('Team member profile removed.');
+                      if (confirm(`Remove team profile '${member.name}' from CMS?`)) {
+                        void runSaveAction(`remove-team-${member.id}`, () => removeItemFromSiteContent('teamMembers', member.id), 'Team member profile removed.');
                       }
                     }}
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
                     title="Delete member profile"
                   >
                     <Trash2 className="w-4 h-4" />
@@ -2413,17 +2572,17 @@ export const SiteContentManager: React.FC = () => {
 
                 {/* Card Save Action Bar */}
                 <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                  <span className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Auto-saved live</span>
+                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                    Not shown on the site yet
                   </span>
                   <button
                     type="button"
-                    onClick={() => triggerSaved(`Team profile '${member.name}' saved live!`)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    disabled={savingAction !== null}
+                    onClick={() => runSaveAction(`team-${member.id}`, () => updateSiteContent('teamMembers', safeContent.teamMembers || []), `Team profile '${member.name}' saved!`)}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Save Member</span>
+                    <span>{savingAction === `team-${member.id}` ? 'Saving...' : 'Save Member'}</span>
                   </button>
                 </div>
               </div>
@@ -2492,7 +2651,7 @@ export const SiteContentManager: React.FC = () => {
                 </div>
                 <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
                   <button type="button" onClick={() => setShowAddTeam(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]">Cancel</button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold">Add Profile</button>
+                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold disabled:opacity-50">{savingAction === 'addTeam' ? 'Saving...' : 'Add Profile'}</button>
                 </div>
               </form>
             </div>
@@ -2515,11 +2674,12 @@ export const SiteContentManager: React.FC = () => {
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <button
                 type="button"
-                onClick={() => triggerSaved('All blog posts saved live!')}
-                className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all"
+                disabled={savingAction !== null}
+                onClick={() => runSaveAction('blog-all', () => updateSiteContent('blogPosts', safeContent.blogPosts || []), 'All blog posts saved!')}
+                className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
-                <span>Save All Posts</span>
+                <span>{savingAction === 'blog-all' ? 'Saving...' : 'Save All Posts'}</span>
               </button>
               <button
                 onClick={() => setShowAddBlog(true)}
@@ -2562,13 +2722,13 @@ export const SiteContentManager: React.FC = () => {
                         <span>View Article</span>
                       </a>
                       <button
+                        disabled={savingAction !== null}
                         onClick={() => {
                           if (confirm(`Permanently delete blog post '${post.title}'?`)) {
-                            removeItemFromSiteContent('blogPosts', post.id);
-                            triggerSaved('Blog post removed.');
+                            void runSaveAction(`remove-blog-${post.id}`, () => removeItemFromSiteContent('blogPosts', post.id), 'Blog post removed.');
                           }
                         }}
-                        className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition-colors cursor-pointer"
+                        className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Delete</span>
@@ -2673,8 +2833,12 @@ export const SiteContentManager: React.FC = () => {
                                       setUploadingTargetId(post.id);
                                       const url = await uploadAssetSafely(file, 'blog');
                                       if (url) {
-                                        updateItemInSiteContent('blogPosts', post.id, { imageUrl: url });
-                                        showToast('Blog cover image uploaded!', 'success');
+                                        const res = await updateItemInSiteContent('blogPosts', post.id, { imageUrl: url });
+                                        if (res.ok) {
+                                          showToast('Blog cover image uploaded!', 'success');
+                                        } else {
+                                          triggerSaveError();
+                                        }
                                       } else {
                                         showToast('Failed to process image file.', 'error');
                                       }
@@ -2726,17 +2890,17 @@ export const SiteContentManager: React.FC = () => {
 
                       {/* Card Save Action Bar */}
                       <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                        <span className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-                          <Check className="w-3.5 h-3.5" />
-                          <span>Auto-saved live</span>
+                        <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                          Shown on site (/blog)
                         </span>
                         <button
                           type="button"
-                          onClick={() => triggerSaved(`Blog post '${post.title}' saved live!`)}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                          disabled={savingAction !== null}
+                          onClick={() => runSaveAction(`blog-${post.id}`, () => updateSiteContent('blogPosts', safeContent.blogPosts || []), `Blog post '${post.title}' saved!`)}
+                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                         >
                           <Check className="w-3.5 h-3.5" />
-                          <span>Save Post</span>
+                          <span>{savingAction === `blog-${post.id}` ? 'Saving...' : 'Save Post'}</span>
                         </button>
                       </div>
                     </div>
@@ -2956,9 +3120,10 @@ export const SiteContentManager: React.FC = () => {
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
+                    disabled={savingAction !== null}
+                    className="px-6 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50"
                   >
-                    Publish Article Live
+                    {savingAction === 'addBlog' ? 'Saving...' : 'Publish Article Live'}
                   </button>
                 </div>
               </form>
@@ -2975,11 +3140,12 @@ export const SiteContentManager: React.FC = () => {
             <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={() => triggerSaved('All FAQ items synced & saved live!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-colors"
+                disabled={savingAction !== null}
+                onClick={() => runSaveAction('faqs-all', () => updateSiteContent('faqs', safeContent.faqs || []), 'All FAQ items saved!')}
+                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
-                <span>Save All FAQs</span>
+                <span>{savingAction === 'faqs-all' ? 'Saving...' : 'Save All FAQs'}</span>
               </button>
               <button
                 type="button"
@@ -2998,13 +3164,13 @@ export const SiteContentManager: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-[var(--brand-teal)] uppercase tracking-wider">{f.category || 'General'}</span>
                   <button
+                    disabled={savingAction !== null}
                     onClick={() => {
                       if (confirm('Delete this FAQ item?')) {
-                        removeItemFromSiteContent('faqs', f.id);
-                        triggerSaved('FAQ removed.');
+                        void runSaveAction(`remove-faq-${f.id}`, () => removeItemFromSiteContent('faqs', f.id), 'FAQ removed.');
                       }
                     }}
-                    className="p-1 text-[var(--text-muted)] hover:text-rose-400"
+                    className="p-1 text-[var(--text-muted)] hover:text-rose-400 disabled:opacity-50"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -3024,17 +3190,17 @@ export const SiteContentManager: React.FC = () => {
 
                 {/* Card Save Action Bar */}
                 <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                  <span className="text-[11px] text-emerald-500 font-semibold flex items-center gap-1">
-                    <Check className="w-3.5 h-3.5" />
-                    <span>Auto-saved live</span>
+                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
+                    Not shown on the site yet
                   </span>
                   <button
                     type="button"
-                    onClick={() => triggerSaved(`FAQ item '${f.question.slice(0, 30)}...' saved live!`)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer"
+                    disabled={savingAction !== null}
+                    onClick={() => runSaveAction(`faq-${f.id}`, () => updateSiteContent('faqs', safeContent.faqs || []), `FAQ item '${f.question.slice(0, 30)}...' saved!`)}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>Save FAQ</span>
+                    <span>{savingAction === `faq-${f.id}` ? 'Saving...' : 'Save FAQ'}</span>
                   </button>
                 </div>
               </div>
@@ -3071,7 +3237,7 @@ export const SiteContentManager: React.FC = () => {
                 </div>
                 <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
                   <button type="button" onClick={() => setShowAddFAQ(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)]">Cancel</button>
-                  <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold">Add FAQ</button>
+                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50">{savingAction === 'addFAQ' ? 'Saving...' : 'Add FAQ'}</button>
                 </div>
               </form>
             </div>
@@ -3084,8 +3250,8 @@ export const SiteContentManager: React.FC = () => {
         <form onSubmit={handleSaveAbout} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
             <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Company Story, Mission & Core Values</h3>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer">
-              Save Story Changes
+            <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50">
+              {savingAction === 'about' ? 'Saving...' : 'Save Story Changes'}
             </button>
           </div>
 
@@ -3127,8 +3293,8 @@ export const SiteContentManager: React.FC = () => {
         <form onSubmit={handleSaveContact} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
             <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Global Contact Information & Social Handles</h3>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-[#1F7A8C] hover:bg-[#186473] text-white text-xs font-bold shadow-md cursor-pointer transition-colors">
-              Save Contact Details
+            <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[#1F7A8C] hover:bg-[#186473] text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50">
+              {savingAction === 'contact' ? 'Saving...' : 'Save Contact Details'}
             </button>
           </div>
 
@@ -3207,26 +3373,32 @@ export const SiteContentManager: React.FC = () => {
                 ((contactDraft as any).formImageUrl && (contactDraft as any).formImageUrl !== '/contact-illustration.png')) && (
                 <button
                   type="button"
-                  onClick={() => {
+                  disabled={savingAction !== null}
+                  onClick={async () => {
                     const updated = {
                       ...contactDraft,
                       illustrationUrl: '/contact-illustration.png',
                       formImageUrl: '/contact-illustration.png',
                     };
-                    setContactDraft(updated);
                     const updatedCustomImages = {
                       ...customImagesDraft,
                       contactFormImage: '/contact-illustration.png',
                     };
-                    setCustomImagesDraft(updatedCustomImages);
-                    updateSiteContent({
-                      contact: updated,
-                      contactIllustrationUrl: '/contact-illustration.png',
-                      customImages: updatedCustomImages,
-                    } as any);
-                    showToast('Reset to default contact illustration.', 'info');
+                    const ok = await runSaveAction(
+                      'resetContactIllustration',
+                      () => updateSiteContent({
+                        contact: updated,
+                        contactIllustrationUrl: '/contact-illustration.png',
+                        customImages: updatedCustomImages,
+                      } as any),
+                      'Reset to default contact illustration.'
+                    );
+                    if (ok) {
+                      setContactDraft(updated);
+                      setCustomImagesDraft(updatedCustomImages);
+                    }
                   }}
-                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-rose-500 transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto"
+                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-rose-500 transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto disabled:opacity-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset to Default</span>
@@ -3309,8 +3481,8 @@ export const SiteContentManager: React.FC = () => {
         <form onSubmit={handleSaveCareers} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
             <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Careers Page Content</h3>
-            <button type="submit" className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer">
-              Save Careers Changes
+            <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50">
+              {savingAction === 'careers' ? 'Saving...' : 'Save Careers Changes'}
             </button>
           </div>
 
@@ -3451,9 +3623,10 @@ export const SiteContentManager: React.FC = () => {
                 />
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold whitespace-nowrap cursor-pointer"
+                  disabled={savingAction !== null}
+                  className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
                 >
-                  Add Slot
+                  {savingAction === 'addImage' ? 'Saving...' : 'Add Slot'}
                 </button>
               </div>
             </div>
@@ -3464,9 +3637,10 @@ export const SiteContentManager: React.FC = () => {
               <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">Active Image Asset Overrides</h3>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
+                disabled={savingAction !== null}
+                className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50"
               >
-                Save All Images
+                {savingAction === 'images' ? 'Saving...' : 'Save All Images'}
               </button>
             </div>
 
@@ -3477,8 +3651,9 @@ export const SiteContentManager: React.FC = () => {
                     <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)]">{key}</span>
                     <button
                       type="button"
+                      disabled={savingAction !== null}
                       onClick={() => handleRemoveCustomImage(key)}
-                      className="p-1 text-[var(--text-muted)] hover:text-rose-400"
+                      className="p-1 text-[var(--text-muted)] hover:text-rose-400 disabled:opacity-50"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>

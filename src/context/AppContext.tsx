@@ -13,7 +13,7 @@ import {
 } from '../services/mockData';
 import { getNextMemberId, syncIdCounter } from '../lib/memberIdGenerator';
 import { getUserRoleTier, PERMISSIONS } from '../lib/permissions';
-import { dbService, setDbPreviewReadOnly } from '../lib/dbService';
+import { dbService, setDbPreviewReadOnly, type SaveSiteContentResult } from '../lib/dbService';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import { realtimeSync } from '../lib/realtimeSync';
 import { isPreviewReadOnlySession } from '../lib/previewAccounts';
@@ -148,11 +148,11 @@ interface AppContextType {
   }>;
   sendBatchCredentials: () => { count: number; memberNames: string[] };
 
-  updateSiteContent: (section: keyof SiteContent | Partial<SiteContent>, data?: any) => void;
-  addItemToSiteContent: <K extends keyof SiteContent>(section: K, item: any) => void;
-  removeItemFromSiteContent: <K extends keyof SiteContent>(section: K, itemId: string, targetIndex?: number) => void;
-  updateItemInSiteContent: <K extends keyof SiteContent>(section: K, itemId: string, updatedItem: any, targetIndex?: number) => void;
-  resetSiteContent: () => void;
+  updateSiteContent: (section: keyof SiteContent | Partial<SiteContent>, data?: any) => Promise<SaveSiteContentResult>;
+  addItemToSiteContent: <K extends keyof SiteContent>(section: K, item: any) => Promise<SaveSiteContentResult>;
+  removeItemFromSiteContent: <K extends keyof SiteContent>(section: K, itemId: string, targetIndex?: number) => Promise<SaveSiteContentResult>;
+  updateItemInSiteContent: <K extends keyof SiteContent>(section: K, itemId: string, updatedItem: any, targetIndex?: number) => Promise<SaveSiteContentResult>;
+  resetSiteContent: () => Promise<SaveSiteContentResult>;
 
   // Applicant Workflow Actions
   submitApplication: (applicantData: Omit<Applicant, 'id' | 'appliedAt' | 'status'>) => void;
@@ -638,22 +638,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const canWriteSiteContent = (): boolean =>
     isAuthenticated && PERMISSIONS.canEditWebsiteContent(currentTier, currentUser);
 
-  const persistSiteContent = (content: SiteContent): boolean => {
+  const persistSiteContent = async (content: SiteContent): Promise<SaveSiteContentResult> => {
     if (!canWriteSiteContent()) {
       console.warn('[CMS] Blocked site_content write: current user is not an admin.');
-      return false;
+      return { ok: false, error: 'Permission denied' };
     }
-    dbService.saveSiteContent(content).then((res) => {
-      if (!res.success) {
-        showToast(
-          `Your changes were not saved to the database (${res.error || 'permission denied'}). Reload and try again, or contact an administrator.`,
-          'error',
-          'Save failed',
-          8000
-        );
-      }
-    });
-    return true;
+    return dbService.saveSiteContent(content);
   };
 
   const loginWithEmail = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
@@ -870,8 +860,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       );
       return updatedTeamMembers.length === team.length ? prev : { ...prev, teamMembers: updatedTeamMembers };
     });
-    if (updatedSiteContent && persistSiteContent(updatedSiteContent)) {
-      realtimeSync.broadcast('CMS_UPDATED', updatedSiteContent);
+    if (updatedSiteContent) {
+      persistSiteContent(updatedSiteContent).then((persistRes) => {
+        if (persistRes.ok) {
+          realtimeSync.broadcast('CMS_UPDATED', updatedSiteContent);
+        }
+      });
     }
 
     const auditEntry: SecurityAuditLog = {
@@ -1958,17 +1952,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // ── FULL-SCOPE LIVE WEBSITE CMS STUDIO ACTIONS (WITH DYNAMIC ADD & REMOVE) ──
 
-  const updateSiteContent = (section: keyof SiteContent | Partial<SiteContent>, data?: any) => {
-    if (!canWriteSiteContent()) return;
+  const updateSiteContent = async (
+    section: keyof SiteContent | Partial<SiteContent>,
+    data?: any
+  ): Promise<SaveSiteContentResult> => {
+    if (!canWriteSiteContent()) return { ok: false, error: 'Permission denied' };
 
     // PERF-003: persist + broadcast outside the updater; the cache effect writes localStorage
     const newContent = commitSiteContent((prev): SiteContent => typeof section === 'string'
       ? { ...prev, [section]: data }
       : { ...prev, ...section });
-    if (newContent) {
-      persistSiteContent(newContent);
-      realtimeSync.broadcast('CMS_UPDATED', newContent);
-    }
+    const contentToPersist = newContent || siteContentRef.current;
+    const res = await persistSiteContent(contentToPersist);
+    if (!res.ok) return res;
+
+    realtimeSync.broadcast('CMS_UPDATED', contentToPersist);
 
     const auditEntry: SecurityAuditLog = {
       id: `audit-${Date.now()}`,
@@ -1981,10 +1979,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setAuditLogs(prev => [auditEntry, ...prev]);
     dbService.insertAuditLog(auditEntry);
+    return res;
   };
 
-  const addItemToSiteContent = <K extends keyof SiteContent>(section: K, item: any) => {
-    if (!canWriteSiteContent()) return;
+  const addItemToSiteContent = async <K extends keyof SiteContent>(
+    section: K,
+    item: any
+  ): Promise<SaveSiteContentResult> => {
+    if (!canWriteSiteContent()) return { ok: false, error: 'Permission denied' };
 
     const guaranteedItem = {
       ...item,
@@ -1998,10 +2000,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         [section]: [...currentList, guaranteedItem]
       };
     });
-    if (newContent) {
-      persistSiteContent(newContent);
-      realtimeSync.broadcast('CMS_UPDATED', newContent);
-    }
+    if (!newContent) return { ok: false, error: 'No changes to save' };
+
+    const res = await persistSiteContent(newContent);
+    if (!res.ok) return res;
+
+    realtimeSync.broadcast('CMS_UPDATED', newContent);
 
     const auditEntry: SecurityAuditLog = {
       id: `audit-${Date.now()}`,
@@ -2014,15 +2018,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setAuditLogs(prev => [auditEntry, ...prev]);
     dbService.insertAuditLog(auditEntry);
+    return res;
   };
 
-  const removeItemFromSiteContent = <K extends keyof SiteContent>(
+  const removeItemFromSiteContent = async <K extends keyof SiteContent>(
     section: K,
     itemId: string,
     targetIndex?: number
-  ) => {
-    if (!canWriteSiteContent()) return;
+  ): Promise<SaveSiteContentResult> => {
+    if (!canWriteSiteContent()) return { ok: false, error: 'Permission denied' };
 
+    const previousContent = siteContentRef.current;
     const newContent = commitSiteContent((prev) => {
       const currentList = Array.isArray(prev[section]) ? ([...prev[section] as any[]]) : [];
       let indexToRemove = -1;
@@ -2040,10 +2046,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         [section]: updatedList
       };
     });
-    if (newContent) {
-      persistSiteContent(newContent);
-      realtimeSync.broadcast('CMS_UPDATED', newContent);
+    if (!newContent) return { ok: false, error: 'Item not found' };
+
+    const res = await persistSiteContent(newContent);
+    if (!res.ok) {
+      siteContentRef.current = previousContent;
+      setSiteContent(previousContent);
+      return res;
     }
+
+    realtimeSync.broadcast('CMS_UPDATED', newContent);
 
     const auditEntry: SecurityAuditLog = {
       id: `audit-${Date.now()}`,
@@ -2056,15 +2068,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setAuditLogs(prev => [auditEntry, ...prev]);
     dbService.insertAuditLog(auditEntry);
+    return res;
   };
 
-  const updateItemInSiteContent = <K extends keyof SiteContent>(
+  const updateItemInSiteContent = async <K extends keyof SiteContent>(
     section: K,
     itemId: string,
     updatedItem: any,
     targetIndex?: number
-  ) => {
-    if (!canWriteSiteContent()) return;
+  ): Promise<SaveSiteContentResult> => {
+    if (!canWriteSiteContent()) return { ok: false, error: 'Permission denied' };
 
     const newContent = commitSiteContent((prev) => {
       const currentList = Array.isArray(prev[section]) ? ([...prev[section] as any[]]) : [];
@@ -2098,17 +2111,22 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         [section]: updatedList
       };
     });
-    if (newContent) {
-      persistSiteContent(newContent);
+    if (!newContent) return { ok: false, error: 'Item not found' };
+
+    const res = await persistSiteContent(newContent);
+    if (res.ok) {
       realtimeSync.broadcast('CMS_UPDATED', newContent);
     }
+    return res;
   };
 
-  const resetSiteContent = () => {
-    if (!canWriteSiteContent()) return;
+  const resetSiteContent = async (): Promise<SaveSiteContentResult> => {
+    if (!canWriteSiteContent()) return { ok: false, error: 'Permission denied' };
     siteContentRef.current = DEFAULT_SITE_CONTENT;
     setSiteContent(DEFAULT_SITE_CONTENT);
-    persistSiteContent(DEFAULT_SITE_CONTENT);
+    const res = await persistSiteContent(DEFAULT_SITE_CONTENT);
+    if (!res.ok) return res;
+
     realtimeSync.broadcast('CMS_UPDATED', DEFAULT_SITE_CONTENT);
 
     const auditEntry: SecurityAuditLog = {
@@ -2122,6 +2140,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setAuditLogs(prev => [auditEntry, ...prev]);
     dbService.insertAuditLog(auditEntry);
+    return res;
   };
 
   // ── PINNED MEMBERS  Persisted to Supabase for cross-device sync ─────────

@@ -34,6 +34,7 @@ import {
 import { SiteContent } from '../../types';
 import { useApp } from '../../context/AppContext';
 import { PERMISSIONS } from '../../lib/permissions';
+import { type SaveSiteContentResult } from '../../lib/dbService';
 
 const CS_INPUT =
   'w-full px-3.5 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm text-[var(--text-heading)] focus:outline-none focus:border-[var(--brand-teal)]';
@@ -45,7 +46,7 @@ const isValidImageSrc = (src: string) => src.startsWith('https://') || src.start
 
 interface WorkContentTabProps {
   siteContent: SiteContent;
-  updateSiteContent: (section: keyof SiteContent | Partial<SiteContent>, data?: any) => void;
+  updateSiteContent: (section: keyof SiteContent | Partial<SiteContent>, data?: any) => Promise<SaveSiteContentResult>;
   showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
   uploadAssetSafely: (file: File, folder?: string) => Promise<string | null>;
 }
@@ -107,6 +108,8 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
   const [uploadingToolIdx, setUploadingToolIdx] = useState<number | null>(null);
   const [toolError, setToolError] = useState<string | null>(null);
 
+  const [isSaving, setIsSaving] = useState(false);
+
   // Sync with prop updates if not actively editing
   React.useEffect(() => {
     if (!editingProject) {
@@ -118,14 +121,27 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     }
   }, [siteContent.workProjects, editingProject]);
 
-  const saveToCMS = (updated: Project[]) => {
+  const SAVE_ERROR_MSG = 'Could not save. Check your connection or your permissions.';
+
+  const saveToCMS = async (updated: Project[]): Promise<SaveSiteContentResult> => {
     if (!isAdmin) {
       showToast('Only management can edit work projects and case studies.', 'error');
-      return;
+      return { ok: false, error: 'Permission denied' };
     }
+    if (isSaving) return { ok: false, error: 'Save already in progress' };
+    const prevList = projectsList;
     const sorted = [...updated].map((p, idx) => ({ ...p, order: idx }));
+    setIsSaving(true);
     setProjectsList(sorted);
-    updateSiteContent('workProjects', sorted);
+    try {
+      const res = await updateSiteContent('workProjects', sorted);
+      if (!res.ok) {
+        setProjectsList(prevList);
+      }
+      return res;
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // ── Import home-page (legacy) projects so everything is edited in one place ──
@@ -133,52 +149,73 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
   const legacyToImport = getLegacyProjectsToImport(siteContent);
   const homeUsesWorkList = siteContent.workSource === 'work';
 
-  const handleImportLegacy = () => {
+  const handleImportLegacy = async () => {
     if (!isAdmin) {
       showToast('Only management can edit work projects and case studies.', 'error');
       return;
     }
-    // Home projects first (same order and links as today), then other saved projects.
-    // Built-in sample projects that were never saved are not added.
+    if (isSaving) return;
+    const prevList = projectsList;
     const { list, added } = buildHomeImportList(siteContent);
+    setIsSaving(true);
     setProjectsList(list);
-    // One save: the list + switch the home page and /portfolio to this list
-    updateSiteContent({ workProjects: list, workSource: 'work' });
-    setImportConfirm(false);
-    showToast(
-      added > 0
-        ? `Imported ${added} home-page project(s). Edit them below; the home page now uses this list.`
-        : 'The home page now uses this list.',
-      'success'
-    );
+    try {
+      const res = await updateSiteContent({ workProjects: list, workSource: 'work' });
+      if (!res.ok) {
+        setProjectsList(prevList);
+        showToast(SAVE_ERROR_MSG, 'error');
+        return;
+      }
+      setImportConfirm(false);
+      showToast(
+        added > 0
+          ? `Imported ${added} home-page project(s). Edit them below; the home page now uses this list.`
+          : 'The home page now uses this list.',
+        'success'
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   // Reordering
-  const moveProject =(index: number, direction: 'up' | 'down') => {
+  const moveProject = async (index: number, direction: 'up' | 'down') => {
     const targetIndex = direction === 'up' ? index - 1 : index + 1;
     if (targetIndex < 0 || targetIndex >= projectsList.length) return;
     const nextList = [...projectsList];
     const [moved] = nextList.splice(index, 1);
     nextList.splice(targetIndex, 0, moved);
-    saveToCMS(nextList);
-    showToast(`Project moved ${direction}`, 'info');
+    const res = await saveToCMS(nextList);
+    if (res.ok) {
+      showToast(`Project moved ${direction}`, 'info');
+    } else {
+      showToast(SAVE_ERROR_MSG, 'error');
+    }
   };
 
   // Published toggle
-  const togglePublished = (projectId: string) => {
+  const togglePublished = async (projectId: string) => {
     const nextList = projectsList.map((p) =>
       p.id === projectId ? { ...p, published: !p.published } : p
     );
-    saveToCMS(nextList);
-    showToast('Project visibility updated', 'success');
+    const res = await saveToCMS(nextList);
+    if (res.ok) {
+      showToast('Project visibility updated', 'success');
+    } else {
+      showToast(SAVE_ERROR_MSG, 'error');
+    }
   };
 
   // Delete
-  const handleDelete = (projectId: string) => {
+  const handleDelete = async (projectId: string) => {
     const nextList = projectsList.filter((p) => p.id !== projectId);
-    saveToCMS(nextList);
-    setDeleteConfirmId(null);
-    showToast('Project deleted successfully', 'success');
+    const res = await saveToCMS(nextList);
+    if (res.ok) {
+      setDeleteConfirmId(null);
+      showToast('Project deleted successfully', 'success');
+    } else {
+      showToast(SAVE_ERROR_MSG, 'error');
+    }
   };
 
   // Start Create
@@ -274,7 +311,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
   };
 
   // Save Project Form
-  const handleSaveForm = (e: React.FormEvent) => {
+  const handleSaveForm = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingProject) return;
     if (!isAdmin) {
@@ -396,7 +433,11 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       );
     }
 
-    saveToCMS(updatedList);
+    const res = await saveToCMS(updatedList);
+    if (!res.ok) {
+      showToast(SAVE_ERROR_MSG, 'error');
+      return;
+    }
     setEditingProject(null);
     showToast(isNewProject ? 'New project added successfully!' : 'Project updated successfully!', 'success');
   };
@@ -1599,7 +1640,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
             </button>
             <button
               type="submit"
-              disabled={isUploadingAny || !isAdmin}
+              disabled={isUploadingAny || isSaving || !isAdmin}
               title={!isAdmin ? 'Only management can save changes' : undefined}
               className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
             >
@@ -1607,6 +1648,11 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
                   <span>Uploading Asset...</span>
+                </>
+              ) : isSaving ? (
+                <>
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  <span>Saving...</span>
                 </>
               ) : (
                 <span>{isNewProject ? 'Create Project' : 'Save Project Changes'}</span>
@@ -1661,10 +1707,11 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
             <div className="flex items-center gap-2 shrink-0">
               <button
                 type="button"
+                disabled={isSaving}
                 onClick={handleImportLegacy}
-                className="px-3.5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold"
+                className="px-3.5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50"
               >
-                Confirm
+                {isSaving ? 'Saving...' : 'Confirm'}
               </button>
               <button
                 type="button"
@@ -1759,7 +1806,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                 <div className="flex items-center space-x-0.5">
                   <button
                     type="button"
-                    disabled={index === 0}
+                    disabled={index === 0 || isSaving}
                     onClick={() => moveProject(index, 'up')}
                     className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] disabled:opacity-20 cursor-pointer"
                     title="Move Up"
@@ -1768,7 +1815,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                   </button>
                   <button
                     type="button"
-                    disabled={index === projectsList.length - 1}
+                    disabled={index === projectsList.length - 1 || isSaving}
                     onClick={() => moveProject(index, 'down')}
                     className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] disabled:opacity-20 cursor-pointer"
                     title="Move Down"
@@ -1780,8 +1827,9 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                 {/* Published Toggle */}
                 <button
                   type="button"
+                  disabled={isSaving}
                   onClick={() => togglePublished(project.id)}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer disabled:opacity-50 ${
                     project.published
                       ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
                       : 'bg-slate-500/10 text-[var(--text-muted)] border border-slate-500/20'
@@ -1807,10 +1855,11 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                   <div className="flex items-center space-x-1">
                     <button
                       type="button"
+                      disabled={isSaving}
                       onClick={() => handleDelete(project.id)}
-                      className="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold"
+                      className="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold disabled:opacity-50"
                     >
-                      Confirm
+                      {isSaving ? 'Saving...' : 'Confirm'}
                     </button>
                     <button
                       type="button"

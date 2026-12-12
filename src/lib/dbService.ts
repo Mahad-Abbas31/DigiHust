@@ -85,6 +85,8 @@ export function isDbPreviewReadOnly(): boolean {
   return previewReadOnlyMode;
 }
 
+export type SaveSiteContentResult = { ok: true } | { ok: false; error: string };
+
 export const dbService = {
   // ── 1. Fetch All Initial Application State ──
   async fetchInitialData(options?: { authenticated?: boolean }) {
@@ -770,26 +772,33 @@ export const dbService = {
   },
 
   // ── 8. Site Content (CMS) ──
-  async saveSiteContent(content: SiteContent): Promise<{ success: boolean; error?: string }> {
-    if (previewReadOnlyMode) return { success: true };
-    // Local/offline mode: nothing to persist remotely, not a failure.
-    if (!isSupabaseConfigured || !supabase || !content) return { success: true };
+  async saveSiteContent(content: SiteContent): Promise<SaveSiteContentResult> {
+    if (previewReadOnlyMode) return { ok: false, error: 'Preview mode is read-only' };
+    if (!isSupabaseConfigured || !supabase || !content) {
+      return { ok: false, error: 'Database unavailable' };
+    }
 
     try {
-      // supabase-js does not throw on RLS/permission errors; it returns { error }.
-      const { error } = await supabase.from('site_content').upsert({
-        id: 'primary_cms',
-        data: content,
-        updated_at: new Date().toISOString()
-      });
+      // supabase-js does not throw on RLS/permission errors; verify exactly one row persisted.
+      const { data, error } = await supabase
+        .from('site_content')
+        .upsert({
+          id: 'primary_cms',
+          data: content,
+          updated_at: new Date().toISOString()
+        })
+        .select('id');
       if (error) {
         console.error('Failed to save CMS site content in Supabase:', error);
-        return { success: false, error: error.message };
+        return { ok: false, error: error.message };
       }
-      return { success: true };
+      if (!Array.isArray(data) || data.length !== 1) {
+        return { ok: false, error: 'Save failed: row not persisted' };
+      }
+      return { ok: true };
     } catch (err: any) {
       console.error('Failed to save CMS site content in Supabase:', err);
-      return { success: false, error: err?.message || 'Network error' };
+      return { ok: false, error: err?.message || 'Network error' };
     }
   },
 
