@@ -1,0 +1,316 @@
+/* Scoped CMS Page Shell Styles (tokens from src/components/portal/ui/tokens.css) */
+
+.dh-cms-shell {
+  max-width: 80rem;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--p-space-5, 20px);
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .dh-cms-shell {
+    grid-template-columns: 232px minmax(0, 1fr);
+    gap: var(--p-space-6, 24px);
+  }
+}
+
+/* ── Desktop Sticky Secondary Navigation Column ── */
+.dh-cms-nav-desktop {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .dh-cms-nav-desktop {
+    display: block;
+    position: sticky;
+    top: calc(var(--p-topbar-h, 48px) + 20px);
+    max-height: calc(100vh - var(--p-topbar-h, 48px) - 40px);
+    overflow-y: auto;
+    padding-inline-end: var(--p-space-2, 8px);
+  }
+}
+
+.dh-cms-nav-groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-space-5, 20px);
+}
+
+.dh-cms-nav-group__label {
+  padding-inline: 10px;
+  margin-bottom: 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--p-text-3);
+}
+
+.dh-cms-nav-group__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dh-cms-nav-item {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 7px;
+  padding-inline: 12px 10px;
+  border: none;
+  border-radius: var(--p-radius-sm, 6px);
+  background-color: transparent;
+  color: var(--p-text-2);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dh-cms-nav-item:hover {
+  background-color: var(--p-row-hover);
+  color: var(--p-text);
+}
+
+.dh-cms-nav-item--active {
+  background-color: var(--p-accent-soft);
+  color: var(--p-accent-text);
+  font-weight: 600;
+}
+
+.dh-cms-nav-item--active:hover {
+  background-color: var(--p-accent-soft);
+  color: var(--p-accent-text);
+}
+
+.dh-cms-nav-item--active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 5px;
+  bottom: 5px;
+  width: 2px;
+  border-radius: 2px;
+  background-color: var(--p-accent);
+}
+
+.dh-cms-nav-item:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+
+.dh-cms-nav-item__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-cms-nav-item__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background-color: var(--p-status-locked);
+  opacity: 0.78;
+}
+
+/* ── Mobile Navigation (< 900px) ── */
+.dh-cms-nav-mobile {
+  display: block;
+}
+
+@media (min-width: 900px) {
+  .dh-cms-nav-mobile {
+    display: none;
+  }
+}
+
+.dh-cms-nav-mobile__select {
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: var(--p-radius-md, 8px);
+  border: 1px solid var(--p-border);
+  background-color: var(--p-input-bg);
+  color: var(--p-text);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.dh-cms-nav-mobile__select:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+
+/* ── Right Column & Slim Content Header ── */
+.dh-cms-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--p-space-5, 20px);
+}
+
+.dh-cms-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px 16px;
+  padding-bottom: var(--p-space-4, 16px);
+  border-bottom: 1px solid var(--p-border);
+}
+
+.dh-cms-header__meta {
+  min-width: 0;
+  flex: 1 1 240px;
+}
+
+.dh-cms-header__title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--p-text);
+}
+
+.dh-cms-header__status {
+  margin: 4px 0 0;
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--p-text-3);
+}
+
+.dh-cms-header__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  transform: translateY(-1px);
+  background-color: var(--p-status-muted);
+}
+
+.dh-cms-header__dot--pending {
+  background-color: var(--p-status-locked);
+  opacity: 0.82;
+}
+
+.dh-cms-header__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.dh-cms-preview-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border-radius: var(--p-radius-sm, 6px);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--p-text-2);
+  text-decoration: none;
+  background-color: transparent;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dh-cms-preview-btn:hover {
+  background-color: var(--p-surface-subtle);
+  color: var(--p-text);
+}
+
+.dh-cms-preview-btn:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+
+.dh-cms-overflow {
+  position: relative;
+}
+
+.dh-cms-overflow__btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--p-radius-sm, 6px);
+  background-color: transparent;
+  color: var(--p-text-3);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+}
+
+.dh-cms-overflow__btn:hover {
+  background-color: var(--p-surface-subtle);
+  color: var(--p-text);
+  border-color: var(--p-border);
+}
+
+.dh-cms-overflow__btn:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+
+.dh-cms-overflow__menu {
+  position: absolute;
+  inset-inline-end: 0;
+  top: calc(100% + 6px);
+  min-width: 176px;
+  padding: 4px;
+  border-radius: var(--p-radius-md, 8px);
+  border: 1px solid var(--p-border);
+  background-color: var(--p-surface);
+  box-shadow: var(--p-shadow-menu);
+  z-index: 40;
+}
+
+.dh-cms-overflow__item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--p-radius-sm, 6px);
+  background-color: transparent;
+  color: var(--p-status-danger);
+  font-size: 12.5px;
+  font-weight: 500;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.dh-cms-overflow__item:hover:not(:disabled) {
+  background-color: var(--p-surface-subtle);
+}
+
+.dh-cms-overflow__item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.dh-cms-overflow__item:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}

@@ -2,9 +2,9 @@ import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FileText, Image as ImageIcon, Check, RotateCcw, 
-  Plus, Trash2, Eye, Layout, Star, Briefcase, Users, Layers, ExternalLink,
+  Plus, Trash2, Eye, Star, Briefcase, Users, Layers, ExternalLink,
   DollarSign, HelpCircle, Info, PhoneCall, ChevronRight, X, ShieldAlert, CheckCircle2,
-  Mail, Download, Upload, Loader2, Award
+  Mail, Download, Upload, Loader2, Award, MoreHorizontal
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { 
@@ -20,6 +20,8 @@ import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
 import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
 import { syncDraft } from './draftSync';
+import { CmsNav, CMS_TAB_LABELS } from './CmsNav';
+import './SiteContentManager.css';
 
 const SERVICE_PATTERN_OPTIONS = [
   { id: 'dotted-grid', label: 'Dotted Grid' },
@@ -135,6 +137,8 @@ export const SiteContentManager: React.FC = () => {
   const [newsletterSearch, setNewsletterSearch] = useState('');
   const [isUploadingIllustration, setIsUploadingIllustration] = useState(false);
   const [uploadingTargetId, setUploadingTargetId] = useState<string | null>(null);
+  const [overflowOpen, setOverflowOpen] = useState(false);
+  const overflowRef = useRef<HTMLDivElement | null>(null);
 
   const uploadAssetSafely = async (file: File, folder = 'site-assets'): Promise<string | null> => {
     let finalUrl: string | null = null;
@@ -155,6 +159,26 @@ export const SiteContentManager: React.FC = () => {
 
     return finalUrl;
   };
+
+  useEffect(() => {
+    if (!overflowOpen) return;
+    const onPointerDown = (event: MouseEvent) => {
+      if (overflowRef.current && !overflowRef.current.contains(event.target as Node)) {
+        setOverflowOpen(false);
+      }
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOverflowOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [overflowOpen]);
 
   useEffect(() => {
     if (activeTab === 'newsletter') {
@@ -709,157 +733,102 @@ export const SiteContentManager: React.FC = () => {
     }
   };
 
+  const activeTabId: CmsTabId = activeTab === 'packages' ? 'hero' : activeTab;
+  const activeTabLabel = CMS_TAB_LABELS[activeTabId] || 'Hero Section';
+  const activeTabStatus = CMS_FIELD_STATUS[activeTabId];
+
+  const handleResetDefaults = async () => {
+    setOverflowOpen(false);
+    const confirmText = window.prompt(
+      'DANGER: This action replaces all live website content (services, blogs, case studies, images) with default placeholder templates.\n\nTo confirm, type "RESET" below:'
+    );
+    if (confirmText === 'RESET') {
+      await runSaveAction(
+        'reset',
+        () => resetSiteContent(),
+        'Website restored to defaults!'
+      );
+    } else if (confirmText !== null) {
+      showToast('Reset cancelled: verification text did not match.', 'info');
+    }
+  };
+
   return (
-    <div className="max-w-7xl mx-auto px-4 lg:px-8 py-8 space-y-8">
-      
-      {/* Top Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <div className="flex items-center space-x-2 text-xs font-bold text-[var(--brand-teal)] uppercase tracking-wider mb-1">
-            <Layout className="w-3.5 h-3.5" />
-            <span>Master Executive CMS Studio</span>
-          </div>
-          <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[var(--text-heading)]">
-            Live Website Content & Asset Studio
-          </h1>
-          <p className="text-xs sm:text-sm text-[var(--text-body)]">
-            Full dynamic control over all 10 areas of the public site with instant add, edit, and delete capabilities.
-          </p>
-        </div>
+    <div className="dh-cms-shell">
+      <CmsNav activeTab={activeTab} onSelectTab={setActiveTab} variant="desktop" />
 
-        <div className="flex items-center space-x-2.5">
-          <a
-            href="/"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-xs font-bold text-[var(--text-heading)] bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] transition-all cursor-pointer shadow-sm"
-          >
-            <Eye className="w-4 h-4 text-[var(--brand-teal)]" />
-            <span>Preview Public Site</span>
-            <ExternalLink className="w-3 h-3 text-[var(--text-muted)]" />
-          </a>
+      <div className="dh-cms-main">
+        <CmsNav activeTab={activeTab} onSelectTab={setActiveTab} variant="mobile" />
 
-          <button
-            disabled={savingAction !== null}
-            onClick={async () => {
-              const confirmText = window.prompt(
-                'DANGER: This action replaces all live website content (services, blogs, case studies, images) with default placeholder templates.\n\nTo confirm, type "RESET" below:'
-              );
-              if (confirmText === 'RESET') {
-                await runSaveAction(
-                  'reset',
-                  () => resetSiteContent(),
-                  'Website restored to defaults!'
-                );
-              } else if (confirmText !== null) {
-                showToast('Reset cancelled: verification text did not match.', 'info');
-              }
-            }}
-            className="flex items-center space-x-1 px-4 py-2.5 rounded-xl border border-rose-500/30 text-rose-400 hover:bg-rose-500/10 text-xs font-bold transition-all cursor-pointer disabled:opacity-50"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            <span>{savingAction === 'reset' ? 'Saving...' : 'Reset Defaults'}</span>
-          </button>
-        </div>
-      </div>
-
-      {savedFeedback && (
-        <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-between animate-in fade-in">
-          <span className="flex items-center gap-2">
-            <Check className="w-4 h-4" />
-            <span>{savedFeedback}</span>
-          </span>
-          <span className="text-[10px] uppercase">Live In Storage</span>
-        </div>
-      )}
-
-      {/* Section Guide | honest public-site connection status */}
-      <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs text-[var(--text-muted)] flex flex-wrap gap-4">
-        <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-[var(--text-muted)] inline-block" />
-          <span><strong className="text-[var(--text-body)]">Shown on site</strong> | changes saved here appear on the public website</span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-amber-500/60 inline-block" />
-          <span><strong className="text-[var(--text-body)]">Not shown on the site yet</strong> | changes saved here are stored but do not appear on the website yet</span>
-        </div>
-      </div>
-
-      {/* Tabs */}
-      <div className="flex items-center space-x-1.5 border-b border-[var(--border-subtle)] pb-2 overflow-x-auto">
-        {(
-          [
-            { id: 'hero',         label: '1. Hero Section',      tip: 'Hero headlines, subtext, badge, and stat tokens' },
-            { id: 'valueProps',   label: '2. Value Props',       tip: 'Key value propositions and advantages' },
-            { id: 'services',     label: '3. Services',          tip: 'Service offerings (/services reads this when 6+ items exist; homepage cards are separate)' },
-            { id: 'work',         label: '4. Work (Portfolio)',  tip: 'Manage 16:9 cards, sliding hover panels, and case study detail pages' },
-            { id: 'caseStudies',  label: 'Legacy Case Studies',  tip: 'Legacy portfolio items' },
-            { id: 'testimonials', label: '5. Testimonials',      tip: 'Client reviews shown on homepage' },
-            { id: 'team',         label: '6. Team Profiles',     tip: 'Team profile drafts in CMS' },
-            { id: 'blog',         label: '7. Blog & Insights',   tip: 'Manage articles and technical guides on /blog and /blog/:slug' },
-            { id: 'faqs',         label: '8. FAQs',              tip: 'Frequently asked questions drafts' },
-            { id: 'about',        label: '9. Company Story',     tip: 'Mission (shown on /about), plus vision & story' },
-            { id: 'contact',      label: '10. Contact Info',     tip: 'Contact illustration (shown on /contact) and contact handles' },
-            { id: 'careers',      label: '11. Careers',          tip: 'Manage open positions and messaging on /careers' },
-            { id: 'images',       label: '12. Image Studio',     tip: 'Manage image slot overrides and custom assets' },
-            { id: 'newsletter',   label: '13. Newsletter',       tip: 'View newsletter subscribers and export to CSV' },
-          ] as Array<{ id: CmsTabId; label: string; tip: string }>
-        ).map((tab) => {
-          const entry = CMS_FIELD_STATUS[tab.id];
-          const isConnected = entry.status === 'CONNECTED';
-          return (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              title={`${tab.tip} — ${entry.label}`}
-              className={`flex items-center space-x-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
-                activeTab === tab.id
-                  ? 'bg-[var(--brand-teal)] text-white shadow-sm'
-                  : 'text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'
-              }`}
-            >
-              <span>{tab.label}</span>
-              <span
-                className={`w-1.5 h-1.5 rounded-full ml-0.5 ${
-                  activeTab === tab.id
-                    ? isConnected
-                      ? 'bg-white/70'
-                      : 'bg-amber-200/80'
-                    : isConnected
-                      ? 'bg-[var(--text-muted)]/60'
-                      : 'bg-amber-500/60'
-                }`}
-              />
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Quiet per-tab status label & helper */}
-      {activeTab !== 'packages' && CMS_FIELD_STATUS[activeTab] && (() => {
-        const entry = CMS_FIELD_STATUS[activeTab];
-        const isNotOnSite = entry.status === 'NOT_ON_SITE';
-        return (
-          <div className="flex flex-col gap-0.5 px-1 text-xs text-[var(--text-muted)]">
-            <div className="flex items-center gap-2">
-              <span
-                className={`w-1.5 h-1.5 rounded-full inline-block shrink-0 ${
-                  isNotOnSite ? 'bg-amber-500/70' : 'bg-[var(--text-muted)]/70'
-                }`}
-              />
-              <span className="font-medium">{entry.label}</span>
-              {entry.partialNote && (
-                <span className="opacity-85">— {entry.partialNote}</span>
-              )}
-            </div>
-            {isNotOnSite && entry.helper && (
-              <p className="pl-3.5 text-[11px] text-[var(--text-muted)] opacity-90">
-                {entry.helper}
+        <header className="dh-cms-header">
+          <div className="dh-cms-header__meta">
+            <h2 className="dh-cms-header__title">{activeTabLabel}</h2>
+            {activeTabStatus && (
+              <p className="dh-cms-header__status">
+                <span
+                  aria-hidden="true"
+                  className={`dh-cms-header__dot ${
+                    activeTabStatus.status === 'NOT_ON_SITE' ? 'dh-cms-header__dot--pending' : ''
+                  }`}
+                />
+                <span>
+                  {activeTabStatus.label}
+                  {activeTabStatus.helper ? ` — ${activeTabStatus.helper}` : ''}
+                  {activeTabStatus.partialNote ? ` (${activeTabStatus.partialNote})` : ''}
+                </span>
               </p>
             )}
           </div>
-        );
-      })()}
+
+          <div className="dh-cms-header__actions">
+            <a
+              href="/"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="dh-cms-preview-btn"
+            >
+              <span>Preview site</span>
+              <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+            </a>
+
+            <div className="dh-cms-overflow" ref={overflowRef}>
+              <button
+                type="button"
+                onClick={() => setOverflowOpen((prev) => !prev)}
+                aria-label="More actions"
+                aria-haspopup="menu"
+                aria-expanded={overflowOpen}
+                className="dh-cms-overflow__btn"
+              >
+                <MoreHorizontal className="w-4 h-4" aria-hidden="true" />
+              </button>
+              {overflowOpen && (
+                <div role="menu" className="dh-cms-overflow__menu">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    disabled={savingAction !== null}
+                    onClick={handleResetDefaults}
+                    className="dh-cms-overflow__item"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{savingAction === 'reset' ? 'Saving...' : 'Reset to defaults'}</span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </div>
+        </header>
+
+        {savedFeedback && (
+          <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-between animate-in fade-in">
+            <span className="flex items-center gap-2">
+              <Check className="w-4 h-4" />
+              <span>{savedFeedback}</span>
+            </span>
+            <span className="text-[10px] uppercase">Live In Storage</span>
+          </div>
+        )}
 
       {/* ── TAB 1: HERO & PITCH ── */}
       {activeTab === 'hero' && (
@@ -3776,6 +3745,7 @@ export const SiteContentManager: React.FC = () => {
       )}
 
       {/* Floating Save Confirmation Notification Bar (always visible even when scrolled down) */}
+      </div>
       <AnimatePresence>
         {savedFeedback && (
           <motion.div
