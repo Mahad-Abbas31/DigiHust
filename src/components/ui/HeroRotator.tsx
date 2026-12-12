@@ -3,11 +3,12 @@ import { useLanguage } from '../../context/LanguageContext';
 import { HERO_MESSAGES, parseHead, HeadLine } from '../../data/heroMessages';
 import './HeroRotator.css';
 
-const DWELL_MS = 3000;
-const START_DELAY_MS = 10;
-const STAGGER_MS = 10;
-const JITTER_MS = 40;
-const FLICKER_MS = 25;
+const DWELL_MS = 3190;
+const START_DELAY_MS = 15;
+const STAGGER_MS = 15;
+const JITTER_MS = 60;
+const FLICKER_MS = 38;
+const SCRAMBLE_CAP_MS = 570;
 const GLYPHS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789#%&@$?!<>/{}[]=+*';
 const GLYPHS_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 const GLYPHS_LOWER = 'abcdefghijklmnopqrstuvwxyz';
@@ -95,7 +96,7 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
     !isIntersecting ||
     isDocHidden;
 
-  // Scramble execution function (compressed to resolve <= 380ms, total change-over <= 500ms)
+  // Scramble execution function (resolve capped at 570ms; +190ms dwell keeps reading time identical)
   const runScramble = useCallback(
     (newIndex: number, oldIndex?: number) => {
       if (prefersReducedMotion) return;
@@ -184,12 +185,12 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
         el.classList.add('dh-ch--scr');
       });
 
-      // Setup character scramble schedules (capped at 380ms)
+      // Setup character scramble schedules (capped at 570ms)
       const charStates: CharState[] = chEls.map((el, i) => {
         const target = el.getAttribute('data-target') || el.textContent || '';
         const rawResolve =
           START_DELAY_MS + i * STAGGER_MS + Math.floor(Math.random() * JITTER_MS);
-        const resolveAt = Math.min(rawResolve, 380);
+        const resolveAt = Math.min(rawResolve, SCRAMBLE_CAP_MS);
 
         return {
           el,
@@ -326,7 +327,7 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
     };
   }, [prefersReducedMotion, runScramble]);
 
-  // Rotate to the next message every 3000ms looping forever
+  // Rotate to the next message every 3190ms (preserving 2620ms readable dwell) looping forever
   const dwellAccRef = useRef(0);
   const lastTickRef = useRef<number | null>(null);
 

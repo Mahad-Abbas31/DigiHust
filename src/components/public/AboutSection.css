@@ -407,6 +407,8 @@ html.dark .dh-about-card1-caption {
 
 /* ── CARD 2: Domain Experts ── */
 .dh-about-card-delivery {
+  --dh-avatar-size: clamp(46px, 11.7cqw, 58px);
+  --dh-spotlight-size: clamp(110px, 26cqw, 128px);
   background-color: var(--dh-surface-alt);
   border: none;
   display: flex;
@@ -454,11 +456,149 @@ html.dark .dh-about-card-delivery .dh-about-statement {
   color: #F3F6FA;
 }
 
-/* Overlapping Avatars Row: 44px (fluid), 2px ring, clean overlap */
+/* ── Middle Reserved Spotlight Stage & Floating FLIP Photo ── */
+.dh-about-spotlight {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-block: clamp(8px, 1.8cqw, 14px);
+  min-width: 0;
+}
+
+.dh-about-spotlight-target {
+  position: relative;
+  width: var(--dh-spotlight-size);
+  height: var(--dh-spotlight-size);
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.dh-about-floating-photo {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--dh-spotlight-size);
+  height: var(--dh-spotlight-size);
+  border-radius: 9999px;
+  object-fit: cover;
+  display: block;
+  border: 3px solid var(--dh-surface-alt);
+  box-shadow: 0 12px 28px -8px rgba(10, 31, 43, 0.25);
+  pointer-events: none;
+  z-index: 4;
+  transform-origin: center center;
+  opacity: 0;
+}
+
+html[data-theme="dark"] .dh-about-floating-photo,
+html.dark .dh-about-floating-photo {
+  border-color: var(--dh-surface-alt);
+  box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.55);
+}
+
+.dh-about-floating-photo--animating {
+  will-change: transform;
+}
+
+@keyframes dhSpotlightFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.dh-about-spotlight-reduced-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 9999px;
+  object-fit: cover;
+  display: block;
+  border: 2px solid var(--brand-teal);
+  animation: dhSpotlightFadeIn 300ms ease-out both;
+}
+
+html[data-theme="dark"] .dh-about-spotlight-reduced-img,
+html.dark .dh-about-spotlight-reduced-img {
+  border-color: var(--dh-highlight);
+}
+
+.dh-about-spotlight-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+
+.dh-about-spotlight-meta--visible {
+  opacity: 1;
+}
+
+.dh-about-spotlight-name {
+  font-family: var(--font-display, 'Montserrat', system-ui, sans-serif);
+  font-size: clamp(15px, 3.6cqw, 17px);
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-heading);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-about-spotlight-cat {
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-size: clamp(12px, 3cqw, 13.5px);
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--text-muted);
+}
+
+.dh-about-spotlight-skeleton {
+  background-color: rgba(10, 31, 43, 0.10);
+}
+
+.dh-about-spotlight-skel-name,
+.dh-about-spotlight-skel-cat {
+  display: block;
+  border-radius: 6px;
+  background-color: rgba(10, 31, 43, 0.10);
+}
+
+.dh-about-spotlight-skel-name {
+  width: 72px;
+  height: 16px;
+}
+
+.dh-about-spotlight-skel-cat {
+  width: 96px;
+  height: 12px;
+  margin-top: 2px;
+}
+
+html[data-theme="dark"] .dh-about-spotlight-skeleton,
+html.dark .dh-about-spotlight-skeleton,
+html[data-theme="dark"] .dh-about-spotlight-skel-name,
+html.dark .dh-about-spotlight-skel-name,
+html[data-theme="dark"] .dh-about-spotlight-skel-cat,
+html.dark .dh-about-spotlight-skel-cat {
+  background-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Overlapping Avatars Row: 58px (fluid, 1.3x), 3px card-surface ring, ~25% overlap */
 .dh-about-avatars-row {
   display: flex;
   align-items: center;
-  margin-top: clamp(0.5rem, 1.2vh, 0.875rem);
+  margin-top: clamp(0.4rem, 1vh, 0.75rem);
   margin-bottom: clamp(6px, 1.8cqw, 12px);
 }
 
@@ -470,18 +610,44 @@ html.dark .dh-about-card-delivery .dh-about-statement {
 }
 
 .dh-about-avatar-item {
-  width: clamp(36px, 9cqw, 44px);
-  height: clamp(36px, 9cqw, 44px);
+  width: var(--dh-avatar-size);
+  height: var(--dh-avatar-size);
   border-radius: 9999px;
-  border: 2px solid var(--bg-surface);
-  margin-inline-start: -10px;
+  border: 3px solid var(--dh-surface-alt);
+  margin-inline-start: calc(var(--dh-avatar-size) * -0.25);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
   flex-shrink: 0;
 }
 
-.dh-about-avatar-img {
+.dh-about-avatar-slot {
+  position: relative;
   display: block;
+  overflow: hidden;
+  background-color: var(--border-subtle);
+}
+
+.dh-about-avatar-slot--away {
+  box-shadow: none;
+}
+
+.dh-about-avatar-slot-img {
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
+}
+
+.dh-about-avatar-overflow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--border-subtle);
+  color: var(--text-heading);
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-size: clamp(13px, 3.2cqw, 15px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 .dh-about-avatar-skeleton {
@@ -499,6 +665,17 @@ html[data-theme="dark"] .dh-about-avatar-item,
 html.dark .dh-about-avatar-item {
   border-color: var(--dh-surface-alt);
   background-color: var(--dh-surface-alt);
+}
+
+html[data-theme="dark"] .dh-about-avatar-slot,
+html.dark .dh-about-avatar-slot {
+  background-color: var(--dh-surface);
+}
+
+html[data-theme="dark"] .dh-about-avatar-overflow,
+html.dark .dh-about-avatar-overflow {
+  background-color: var(--dh-surface);
+  color: var(--text-heading);
 }
 
 .dh-about-avatar-item:first-child {
@@ -695,11 +872,12 @@ html.dark .dh-about-card-contact .dh-about-caption {
   color: #050D14;
 }
 
-/* ── Prefers-reduced-motion: disable transitions and transforms ── */
+/* ── Prefers-reduced-motion: disable transitions and flying zoom ── */
 @media (prefers-reduced-motion: reduce) {
   .dh-about-card,
   .dh-about-square-btn,
-  .dh-about-hero-img {
+  .dh-about-hero-img,
+  .dh-about-spotlight-meta {
     transition: none !important;
     transform: none !important;
   }

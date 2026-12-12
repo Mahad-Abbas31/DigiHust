@@ -4,7 +4,13 @@ import { motion, useInView, type Variants } from 'framer-motion';
 import { ArrowUpRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { fetchPublicTeam, type PublicTeamRow } from '../../lib/dbService';
-import { extractFirstName, isRealAvatar } from '../../lib/publicTeam';
+import {
+  extractFirstName,
+  getTeamMemberCategory,
+  isRealAvatar,
+  TEAM_CATEGORY_I18N_KEY,
+  type TeamCategory,
+} from '../../lib/publicTeam';
 import logo96 from '../../assets/logo-96.webp';
 import logo192 from '../../assets/logo-192.webp';
 import { StarRating } from '../common/StarRating';
@@ -17,8 +23,10 @@ export const ABOUT_IMAGE = {
 };
 
 export interface PublicExpertAvatar {
+  fullName: string;
   firstName: string;
   photoUrl: string;
+  category: TeamCategory;
 }
 
 export interface AboutExpertsSummary {
@@ -30,13 +38,12 @@ export interface AboutExpertsSummary {
     freelancers: number;
     interns: number;
   };
+  specialists: PublicExpertAvatar[];
   avatars: PublicExpertAvatar[];
 }
 
-const ROLE_AVATAR_PRIORITY: Record<string, number> = {
-  management: 0,
-  group_leader: 1,
-};
+const MANAGEMENT_ROLES = new Set(['management', 'ceo', 'manager']);
+const MAX_ROW_AVATARS = 7;
 
 function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary {
   const totals = {
@@ -47,11 +54,13 @@ function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary
     interns: 0,
   };
 
-  const candidates: Array<{ firstName: string; photoUrl: string; priority: number; index: number }> = [];
+  // Ordered as returned by fetchPublicTeam(); excludes interns and management/CEO/manager tiers.
+  const specialistsWithPhotos: PublicExpertAvatar[] = [];
+  let expertCount = 0;
 
-  rows.forEach((row, index) => {
+  for (const row of rows) {
     const status = typeof row.status === 'string' ? row.status.trim().toLowerCase() : '';
-    if (status !== 'active') return;
+    if (status !== 'active') continue;
 
     totals.total += 1;
     const role = typeof row.role === 'string' ? row.role.trim().toLowerCase() : '';
@@ -59,34 +68,36 @@ function buildExpertsSummaryFromTeam(rows: PublicTeamRow[]): AboutExpertsSummary
 
     if (role === 'intern' || roleTier === 'intern') {
       totals.interns += 1;
-      return;
+      continue;
     }
 
-    if (role === 'management') totals.managers += 1;
-    else if (role === 'group_leader') totals.groupLeaders += 1;
+    if (MANAGEMENT_ROLES.has(role) || MANAGEMENT_ROLES.has(roleTier)) {
+      totals.managers += 1;
+      continue;
+    }
+
+    if (role === 'group_leader' || roleTier === 'group_leader') totals.groupLeaders += 1;
     else totals.freelancers += 1;
 
+    expertCount += 1;
+
     if (isRealAvatar(row.avatar_url)) {
-      candidates.push({
-        firstName: extractFirstName(row.name),
+      const firstName = extractFirstName(row.name);
+      const fullName = typeof row.name === 'string' && row.name.trim() ? row.name.trim() : firstName;
+      specialistsWithPhotos.push({
+        fullName,
+        firstName,
         photoUrl: row.avatar_url.trim(),
-        priority: ROLE_AVATAR_PRIORITY[role] ?? 2,
-        index,
+        category: getTeamMemberCategory(row.group_id, row.title),
       });
     }
-  });
-
-  // Sort strictly by role group (management -> group_leader -> freelancer/other),
-  // preserving the exact order returned by the RPC within each group.
-  candidates.sort((a, b) => a.priority - b.priority || a.index - b.index);
+  }
 
   return {
-    expertCount: totals.total - totals.interns,
+    expertCount,
     totals,
-    avatars: candidates.slice(0, 4).map(({ firstName, photoUrl }) => ({
-      firstName,
-      photoUrl,
-    })),
+    specialists: specialistsWithPhotos,
+    avatars: specialistsWithPhotos.slice(0, MAX_ROW_AVATARS),
   };
 }
 
@@ -140,10 +151,36 @@ export const AboutSection: React.FC = () => {
   const isNearViewport = useInView(sectionRef, { once: true, margin: '200px 0px' });
   const isDe = language === 'de';
 
+  const deliveryCardRef = useRef<HTMLElement>(null);
+  const centerTargetRef = useRef<HTMLDivElement>(null);
+  const floatingImgRef = useRef<HTMLImageElement>(null);
+  const slotRefs = useRef<Array<HTMLSpanElement | null>>([]);
+  const cycleIndexRef = useRef(0);
+
+  const [isCardVisible, setIsCardVisible] = useState(false);
+  const [isTabVisible, setIsTabVisible] = useState(() =>
+    typeof document === 'undefined' ? true : !document.hidden
+  );
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(() =>
+    typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const [resizeTick, setResizeTick] = useState(0);
+
   const [heroImgFailed, setHeroImgFailed] = useState(false);
   const [expertsSummary, setExpertsSummary] = useState<AboutExpertsSummary | null>(null);
   const [expertsStatus, setExpertsStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [brokenAvatarUrls, setBrokenAvatarUrls] = useState<Record<string, true>>({});
+  const [imagesReady, setImagesReady] = useState(false);
+
+  // FLIP loop active element state
+  const [flyingIdx, setFlyingIdx] = useState<number | null>(null);
+  const [awayIdx, setAwayIdx] = useState<number | null>(null);
+  const [captionIdx, setCaptionIdx] = useState<number | null>(null);
+  const [captionVisible, setCaptionVisible] = useState(false);
+  const [isAnimating, setIsAnimating] = useState(false);
+
+  // Reduced-motion static/opacity fallback index
+  const [reducedIdx, setReducedIdx] = useState(0);
 
   useEffect(() => {
     if (!isNearViewport) return;
@@ -165,6 +202,344 @@ export const AboutSection: React.FC = () => {
     };
   }, [isNearViewport]);
 
+  // Track card viewport visibility, tab visibility, reduced-motion, and window resize
+  useEffect(() => {
+    const handleVisibility = () => {
+      setIsTabVisible(!document.hidden);
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
+    const handleMotionChange = (e: MediaQueryListEvent) => {
+      setPrefersReducedMotion(e.matches);
+    };
+    mq.addEventListener('change', handleMotionChange);
+
+    let resizeTimer: number | undefined;
+    const handleResize = () => {
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(() => {
+        setResizeTick((n) => n + 1);
+      }, 150);
+    };
+    window.addEventListener('resize', handleResize);
+
+    const cardNode = deliveryCardRef.current;
+    let observer: IntersectionObserver | null = null;
+    if (cardNode && typeof IntersectionObserver !== 'undefined') {
+      observer = new IntersectionObserver(
+        (entries) => {
+          const entry = entries[0];
+          if (entry) {
+            setIsCardVisible(entry.isIntersecting);
+          }
+        },
+        { threshold: 0.1 }
+      );
+      observer.observe(cardNode);
+    } else {
+      setIsCardVisible(true);
+    }
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibility);
+      mq.removeEventListener('change', handleMotionChange);
+      window.removeEventListener('resize', handleResize);
+      if (resizeTimer) window.clearTimeout(resizeTimer);
+      if (observer) observer.disconnect();
+    };
+  }, []);
+
+  const displayAvatars = (expertsSummary?.avatars || []).filter(
+    (avatar) => !brokenAvatarUrls[avatar.photoUrl]
+  );
+  const avatarUrlsSignature = displayAvatars.map((a) => a.photoUrl).join('|');
+
+  // Preload & decode specialist photos before starting the FLIP loop
+  useEffect(() => {
+    if (expertsStatus !== 'success' || displayAvatars.length === 0) {
+      setImagesReady(false);
+      return;
+    }
+
+    let cancelled = false;
+    setImagesReady(false);
+
+    const preloadOne = (src: string) =>
+      new Promise<void>((resolve) => {
+        const img = new Image();
+        img.src = src;
+        if (typeof img.decode === 'function') {
+          img.decode().then(() => resolve()).catch(() => resolve());
+        } else {
+          img.onload = () => resolve();
+          img.onerror = () => resolve();
+        }
+      });
+
+    Promise.all(displayAvatars.map((item) => preloadOne(item.photoUrl))).then(() => {
+      if (!cancelled) setImagesReady(true);
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [expertsStatus, avatarUrlsSignature]);
+
+  // Sequential FLIP loop: Lift-off (650ms w/ arc) -> Hold (3000ms) -> Return (550ms) -> Next
+  useEffect(() => {
+    const canRunFlip =
+      expertsStatus === 'success' &&
+      displayAvatars.length >= 2 &&
+      imagesReady &&
+      isCardVisible &&
+      isTabVisible &&
+      !prefersReducedMotion;
+
+    if (!canRunFlip) {
+      setAwayIdx(null);
+      setFlyingIdx(null);
+      setCaptionIdx(null);
+      setCaptionVisible(false);
+      setIsAnimating(false);
+      return;
+    }
+
+    let cancelled = false;
+    let currentAnimation: Animation | null = null;
+    const timeouts = new Set<number>();
+
+    const sleep = (ms: number) =>
+      new Promise<void>((resolve) => {
+        const id = window.setTimeout(() => {
+          timeouts.delete(id);
+          resolve();
+        }, ms);
+        timeouts.add(id);
+      });
+
+    const nextFrame = () =>
+      new Promise<void>((resolve) => {
+        window.requestAnimationFrame(() => resolve());
+      });
+
+    const measureTransform = (targetRect: DOMRect, cardEl: HTMLElement, largeSize: number) => {
+      const cardRect = cardEl.getBoundingClientRect();
+      const originLeft = cardRect.left + cardEl.clientLeft;
+      const originTop = cardRect.top + cardEl.clientTop;
+      const centerX = targetRect.left - originLeft + targetRect.width / 2;
+      const centerY = targetRect.top - originTop + targetRect.height / 2;
+      const scale = largeSize > 0 ? targetRect.width / largeSize : 1;
+      const tx = centerX - largeSize / 2;
+      const ty = centerY - largeSize / 2;
+      return {
+        tx,
+        ty,
+        scale,
+        transform: `translate3d(${tx}px, ${ty}px, 0) scale(${scale})`,
+      };
+    };
+
+    const runLoop = async () => {
+      const count = displayAvatars.length;
+      if (cycleIndexRef.current >= count) cycleIndexRef.current = 0;
+
+      while (!cancelled) {
+        const idx = cycleIndexRef.current % count;
+        const slotPre = slotRefs.current[idx];
+        const cardPre = deliveryCardRef.current;
+        const centerPre = centerTargetRef.current;
+
+        if (!slotPre || !cardPre || !centerPre) {
+          await sleep(100);
+          continue;
+        }
+
+        // Mount single floating <img> (starts hidden until positioned cleanly in next frame)
+        setFlyingIdx(idx);
+        await nextFrame();
+        if (cancelled) break;
+
+        const floatingEl = floatingImgRef.current;
+        const slotEl = slotRefs.current[idx];
+        const cardEl = deliveryCardRef.current;
+        const centerEl = centerTargetRef.current;
+        if (!floatingEl || !slotEl || !cardEl || !centerEl) {
+          setFlyingIdx(null);
+          await sleep(100);
+          continue;
+        }
+
+        // Fresh bounding rects for lift-off (never cached)
+        const centerRect = centerEl.getBoundingClientRect();
+        const slotRect = slotEl.getBoundingClientRect();
+        const largeSize = centerRect.width || 120;
+        const fromSlot = measureTransform(slotRect, cardEl, largeSize);
+        const toCenter = measureTransform(centerRect, cardEl, largeSize);
+        const arcShiftX = fromSlot.tx <= toCenter.tx ? -20 : 20;
+        const midLift = `translate3d(${(fromSlot.tx + toCenter.tx) / 2 + arcShiftX}px, ${(fromSlot.ty + toCenter.ty) / 2 - 12}px, 0) scale(${(fromSlot.scale + toCenter.scale) / 2})`;
+
+        floatingEl.style.transform = fromSlot.transform;
+        floatingEl.style.visibility = 'visible';
+        floatingEl.style.opacity = '1';
+        setAwayIdx(idx);
+        setCaptionIdx(idx);
+        setCaptionVisible(false);
+        setIsAnimating(true);
+
+        if (typeof floatingEl.animate === 'function') {
+          currentAnimation = floatingEl.animate(
+            [
+              { transform: fromSlot.transform, opacity: 1 },
+              { transform: midLift, opacity: 1, offset: 0.5 },
+              { transform: toCenter.transform, opacity: 1 },
+            ],
+            { duration: 650, easing: 'ease-in-out', fill: 'forwards' }
+          );
+
+          const fadeInId = window.setTimeout(() => {
+            timeouts.delete(fadeInId);
+            if (!cancelled) setCaptionVisible(true);
+          }, 450);
+          timeouts.add(fadeInId);
+
+          try {
+            await currentAnimation.finished;
+          } catch {
+            // Cancelled cleanly
+          }
+          if (cancelled) break;
+
+          floatingEl.style.transform = toCenter.transform;
+          try {
+            currentAnimation.cancel();
+          } catch {}
+          currentAnimation = null;
+        } else {
+          floatingEl.style.transform = toCenter.transform;
+          setCaptionVisible(true);
+        }
+
+        setIsAnimating(false);
+
+        // Hold for 3000ms
+        await sleep(3000);
+        if (cancelled) break;
+
+        // Recompute fresh rects before return flight
+        const slotElRet = slotRefs.current[idx];
+        const cardElRet = deliveryCardRef.current;
+        const centerElRet = centerTargetRef.current;
+        if (!slotElRet || !cardElRet || !centerElRet) break;
+
+        const retCenterRect = centerElRet.getBoundingClientRect();
+        const retSlotRect = slotElRet.getBoundingClientRect();
+        const retLargeSize = retCenterRect.width || 120;
+        const fromCenter = measureTransform(retCenterRect, cardElRet, retLargeSize);
+        const backToSlot = measureTransform(retSlotRect, cardElRet, retLargeSize);
+        const retArcX = backToSlot.tx <= fromCenter.tx ? -20 : 20;
+        const midReturn = `translate3d(${(fromCenter.tx + backToSlot.tx) / 2 + retArcX}px, ${(fromCenter.ty + backToSlot.ty) / 2 - 10}px, 0) scale(${(fromCenter.scale + backToSlot.scale) / 2})`;
+
+        setCaptionVisible(false);
+        setIsAnimating(true);
+
+        if (typeof floatingEl.animate === 'function') {
+          currentAnimation = floatingEl.animate(
+            [
+              { transform: fromCenter.transform, opacity: 1 },
+              { transform: midReturn, opacity: 1, offset: 0.5 },
+              { transform: backToSlot.transform, opacity: 1 },
+            ],
+            { duration: 550, easing: 'ease-in-out', fill: 'forwards' }
+          );
+
+          try {
+            await currentAnimation.finished;
+          } catch {
+            // Cancelled cleanly
+          }
+          if (cancelled) break;
+
+          // Hide floating photo on slot BEFORE cancelling fill: 'forwards', and reveal slot synchronously
+          floatingEl.style.transform = backToSlot.transform;
+          floatingEl.style.opacity = '0';
+          floatingEl.style.visibility = 'hidden';
+          const slotImgRet = slotElRet.querySelector<HTMLImageElement>('.dh-about-avatar-slot-img');
+          if (slotImgRet) slotImgRet.style.visibility = 'visible';
+
+          try {
+            currentAnimation.cancel();
+          } catch {}
+          currentAnimation = null;
+        } else {
+          floatingEl.style.opacity = '0';
+          floatingEl.style.visibility = 'hidden';
+          const slotImgRet = slotElRet.querySelector<HTMLImageElement>('.dh-about-avatar-slot-img');
+          if (slotImgRet) slotImgRet.style.visibility = 'visible';
+        }
+
+        setIsAnimating(false);
+        setAwayIdx(null);
+        setFlyingIdx(null);
+        setCaptionIdx(null);
+
+        cycleIndexRef.current = (idx + 1) % count;
+        await sleep(180);
+      }
+    };
+
+    runLoop();
+
+    return () => {
+      cancelled = true;
+      const floatingElCleanup = floatingImgRef.current;
+      if (floatingElCleanup) {
+        floatingElCleanup.style.opacity = '0';
+        floatingElCleanup.style.visibility = 'hidden';
+      }
+      if (currentAnimation) {
+        try {
+          currentAnimation.cancel();
+        } catch {}
+      }
+      timeouts.forEach((id) => window.clearTimeout(id));
+      timeouts.clear();
+      setAwayIdx(null);
+      setFlyingIdx(null);
+      setCaptionIdx(null);
+      setCaptionVisible(false);
+      setIsAnimating(false);
+    };
+  }, [
+    expertsStatus,
+    avatarUrlsSignature,
+    imagesReady,
+    isCardVisible,
+    isTabVisible,
+    prefersReducedMotion,
+    resizeTick,
+  ]);
+
+  // Reduced-motion loop: simple 3s opacity fade in center while row stays static
+  useEffect(() => {
+    if (
+      !prefersReducedMotion ||
+      expertsStatus !== 'success' ||
+      displayAvatars.length <= 1 ||
+      !isCardVisible ||
+      !isTabVisible
+    ) {
+      return;
+    }
+
+    const id = window.setInterval(() => {
+      setReducedIdx((prev) => (prev + 1) % displayAvatars.length);
+    }, 3000);
+
+    return () => window.clearInterval(id);
+  }, [prefersReducedMotion, expertsStatus, displayAvatars.length, isCardVisible, isTabVisible]);
+
   // Count-up stats: 20 (Card 1), backend expert count (Card 2), 4.8 (Card 3)
   const countCard1 = useCountUp(20, 0, 1200, isInView, isDe);
   const countCard2 = useCountUp(
@@ -176,9 +551,23 @@ export const AboutSection: React.FC = () => {
   );
   const countCard3 = useCountUp(4.8, 1, 1200, isInView, isDe);
 
-  const displayAvatars = (expertsSummary?.avatars || []).filter(
-    (avatar) => !brokenAvatarUrls[avatar.photoUrl]
-  );
+  const overflowCount = expertsSummary
+    ? Math.max(0, expertsSummary.expertCount - displayAvatars.length)
+    : 0;
+  const activeFlyItem =
+    !prefersReducedMotion && flyingIdx !== null && displayAvatars[flyingIdx]
+      ? displayAvatars[flyingIdx]
+      : null;
+  const reducedItem =
+    prefersReducedMotion && displayAvatars.length > 0
+      ? displayAvatars[reducedIdx % displayAvatars.length]
+      : null;
+  const shownMeta = prefersReducedMotion
+    ? reducedItem
+    : captionIdx !== null && displayAvatars[captionIdx]
+      ? displayAvatars[captionIdx]
+      : null;
+  const isMetaVisible = prefersReducedMotion ? Boolean(reducedItem) : captionVisible;
 
   const containerVariants: Variants = {
     hidden: { opacity: 0, y: 16 },
@@ -300,6 +689,7 @@ export const AboutSection: React.FC = () => {
 
           {/* CARD 2: Domain Experts */}
           <motion.article
+            ref={deliveryCardRef}
             className="dh-about-card dh-about-card-delivery"
             variants={cardVariants}
           >
@@ -319,6 +709,70 @@ export const AboutSection: React.FC = () => {
               </div>
             </div>
 
+            {/* MIDDLE: Reserved Center Stage (empty until a specialist lands or reduced-motion active) */}
+            {expertsStatus === 'loading' && (
+              <div className="dh-about-spotlight" aria-hidden="true">
+                <div className="dh-about-spotlight-target dh-about-spotlight-skeleton" />
+                <div className="dh-about-spotlight-meta">
+                  <span className="dh-about-spotlight-skel-name" />
+                  <span className="dh-about-spotlight-skel-cat" />
+                </div>
+              </div>
+            )}
+            {expertsStatus === 'success' && displayAvatars.length > 0 && (
+              <div className="dh-about-spotlight">
+                <div ref={centerTargetRef} className="dh-about-spotlight-target">
+                  {reducedItem && (
+                    <img
+                      key={reducedItem.photoUrl}
+                      src={reducedItem.photoUrl}
+                      alt={reducedItem.fullName}
+                      width={128}
+                      height={128}
+                      decoding="async"
+                      className="dh-about-spotlight-reduced-img"
+                      onError={() =>
+                        setBrokenAvatarUrls((prev) => ({
+                          ...prev,
+                          [reducedItem.photoUrl]: true,
+                        }))
+                      }
+                    />
+                  )}
+                </div>
+                <div
+                  className={`dh-about-spotlight-meta ${
+                    isMetaVisible ? 'dh-about-spotlight-meta--visible' : ''
+                  }`}
+                >
+                  <div
+                    className="dh-about-spotlight-name"
+                    title={shownMeta ? shownMeta.fullName : undefined}
+                  >
+                    {shownMeta ? shownMeta.fullName : '\u00A0'}
+                  </div>
+                  <div className="dh-about-spotlight-cat">
+                    {shownMeta ? t(TEAM_CATEGORY_I18N_KEY[shownMeta.category]) : '\u00A0'}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Single FLIP floating photo element (active only during flight & hold) */}
+            {activeFlyItem && (
+              <img
+                ref={floatingImgRef}
+                src={activeFlyItem.photoUrl}
+                alt={activeFlyItem.fullName}
+                width={128}
+                height={128}
+                decoding="async"
+                className={`dh-about-floating-photo ${
+                  isAnimating ? 'dh-about-floating-photo--animating' : ''
+                }`}
+              />
+            )}
+
             {/* BOTTOM Cluster (pinned with margin-top: auto) */}
             <div className="dh-about-card-bottom">
               {expertsStatus === 'loading' && (
@@ -336,24 +790,45 @@ export const AboutSection: React.FC = () => {
               {expertsStatus === 'success' && displayAvatars.length > 0 && (
                 <div className="dh-about-avatars-row">
                   <div className="dh-about-avatar-cluster">
-                    {displayAvatars.map((avatar, idx) => (
-                      <img
-                        key={`${avatar.firstName}-${idx}`}
-                        src={avatar.photoUrl}
-                        alt={avatar.firstName}
-                        width={44}
-                        height={44}
-                        loading="lazy"
-                        decoding="async"
-                        className="dh-about-avatar-item dh-about-avatar-img"
-                        onError={() =>
-                          setBrokenAvatarUrls((prev) => ({
-                            ...prev,
-                            [avatar.photoUrl]: true,
-                          }))
-                        }
-                      />
-                    ))}
+                    {displayAvatars.map((avatar, idx) => {
+                      const isAway = awayIdx === idx;
+                      return (
+                        <span
+                          key={`${avatar.fullName}-${idx}`}
+                          ref={(el) => {
+                            slotRefs.current[idx] = el;
+                          }}
+                          className={`dh-about-avatar-item dh-about-avatar-slot ${
+                            isAway ? 'dh-about-avatar-slot--away' : ''
+                          }`}
+                        >
+                          <img
+                            src={avatar.photoUrl}
+                            alt={avatar.fullName}
+                            width={58}
+                            height={58}
+                            loading="lazy"
+                            decoding="async"
+                            className="dh-about-avatar-slot-img"
+                            style={{ visibility: isAway ? 'hidden' : 'visible' }}
+                            onError={() =>
+                              setBrokenAvatarUrls((prev) => ({
+                                ...prev,
+                                [avatar.photoUrl]: true,
+                              }))
+                            }
+                          />
+                        </span>
+                      );
+                    })}
+                    {overflowCount > 0 && (
+                      <span
+                        className="dh-about-avatar-item dh-about-avatar-overflow"
+                        aria-label={`+${overflowCount}`}
+                      >
+                        +{overflowCount}
+                      </span>
+                    )}
                   </div>
                 </div>
               )}
