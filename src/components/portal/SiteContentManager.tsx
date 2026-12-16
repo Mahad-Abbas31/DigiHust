@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
   FileText, Image as ImageIcon, Check, RotateCcw, 
@@ -20,7 +21,7 @@ import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
 import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
 import { syncDraft } from './draftSync';
-import { CmsNav, CMS_TAB_LABELS } from './CmsNav';
+import { CMS_TAB_LABELS, parseCmsTab } from './cmsTabs';
 import './SiteContentManager.css';
 
 const SERVICE_PATTERN_OPTIONS = [
@@ -71,9 +72,15 @@ export const SiteContentManager: React.FC = () => {
     resetSiteContent, currentTier, currentUser, showToast, users 
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<
-    CmsTabId | 'packages'
-  >('hero');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const activeTab: CmsTabId = parseCmsTab(searchParams.get('tab'));
+  const setActiveTab = (tab: CmsTabId) => {
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', tab);
+      return next;
+    });
+  };
 
   const [savedFeedback, setSavedFeedback] = useState<string | null>(null);
   const [savingAction, setSavingAction] = useState<string | null>(null);
@@ -733,7 +740,7 @@ export const SiteContentManager: React.FC = () => {
     }
   };
 
-  const activeTabId: CmsTabId = activeTab === 'packages' ? 'hero' : activeTab;
+  const activeTabId: CmsTabId = activeTab;
   const activeTabLabel = CMS_TAB_LABELS[activeTabId] || 'Hero Section';
   const activeTabStatus = CMS_FIELD_STATUS[activeTabId];
 
@@ -755,11 +762,7 @@ export const SiteContentManager: React.FC = () => {
 
   return (
     <div className="dh-cms-shell">
-      <CmsNav activeTab={activeTab} onSelectTab={setActiveTab} variant="desktop" />
-
       <div className="dh-cms-main">
-        <CmsNav activeTab={activeTab} onSelectTab={setActiveTab} variant="mobile" />
-
         <header className="dh-cms-header">
           <div className="dh-cms-header__meta">
             <h2 className="dh-cms-header__title">{activeTabLabel}</h2>

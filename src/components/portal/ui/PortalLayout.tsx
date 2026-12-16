@@ -2,6 +2,8 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  ChevronDown,
+  ChevronRight,
   Search,
   X,
 } from 'lucide-react';
@@ -20,6 +22,8 @@ import {
   isValidPortfolioUrl,
 } from '../PortalNavbar';
 import { CloudSyncBanner } from '../CloudSyncBanner';
+import { CMS_NAV_GROUPS, parseCmsTab } from '../cmsTabs';
+import { CMS_FIELD_STATUS } from '../cmsStatus';
 import logoImg from '../../../assets/logo.png';
 import './tokens.css';
 
@@ -64,8 +68,10 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
   } = useApp();
   const location = useLocation();
   const navigate = useNavigate();
+  const isOnCmsRoute = location.pathname === '/portal/cms';
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [cmsMenuExpanded, setCmsMenuExpanded] = useState<boolean>(isOnCmsRoute);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -134,7 +140,13 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     setMobileSidebarOpen(false);
     setAccountMenuOpen(false);
     setSearchFocused(false);
+    setCmsMenuExpanded(location.pathname === '/portal/cms');
   }, [location.pathname, location.search]);
+
+  const activeCmsTab = useMemo(
+    () => parseCmsTab(new URLSearchParams(location.search).get('tab')),
+    [location.search]
+  );
 
   const sidebarGroups: SidebarGroup[] = useMemo(() => {
     const raw: SidebarGroup[] = [
@@ -358,6 +370,79 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             <ul className="space-y-0.5">
               {group.items.map((item) => {
                 const active = isNavActive(item.href);
+                if (item.href === '/portal/cms') {
+                  return (
+                    <li key={item.href}>
+                      <button
+                        type="button"
+                        aria-expanded={cmsMenuExpanded}
+                        aria-controls="dh-portal-cms-subnav"
+                        onClick={() => {
+                          if (!isOnCmsRoute) {
+                            setCmsMenuExpanded(true);
+                            navigate('/portal/cms');
+                          } else {
+                            setCmsMenuExpanded((prev) => !prev);
+                          }
+                        }}
+                        className="dh-portal-cms-parent"
+                        style={{
+                          backgroundColor: isOnCmsRoute ? 'var(--p-accent-soft)' : 'transparent',
+                          color: isOnCmsRoute ? 'var(--p-accent-text)' : 'var(--p-text-2)',
+                        }}
+                      >
+                        <span className="truncate">{item.label}</span>
+                        {cmsMenuExpanded ? (
+                          <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                        )}
+                      </button>
+
+                      {cmsMenuExpanded && (
+                        <div id="dh-portal-cms-subnav" className="dh-portal-cms-subgroups">
+                          {CMS_NAV_GROUPS.map((cmsGroup) => (
+                            <ul
+                              key={cmsGroup.group}
+                              aria-label={cmsGroup.group}
+                              className="dh-portal-cms-subgroup"
+                            >
+                              {cmsGroup.items.map((cmsItem) => {
+                                const subActive = isOnCmsRoute && activeCmsTab === cmsItem.id;
+                                const isNotOnSite =
+                                  CMS_FIELD_STATUS[cmsItem.id]?.status === 'NOT_ON_SITE';
+                                return (
+                                  <li key={cmsItem.id}>
+                                    <Link
+                                      to={`/portal/cms?tab=${cmsItem.id}`}
+                                      onClick={() => setMobileSidebarOpen(false)}
+                                      aria-current={subActive ? 'page' : undefined}
+                                      className={`dh-portal-cms-subitem ${
+                                        subActive ? 'dh-portal-cms-subitem--active' : ''
+                                      }`}
+                                    >
+                                      <span className="dh-portal-cms-subitem__label">
+                                        {cmsItem.label}
+                                      </span>
+                                      {isNotOnSite && (
+                                        <span
+                                          className="dh-portal-cms-subitem__dot"
+                                          title="Not shown on the site yet"
+                                          aria-label="Not shown on the site yet"
+                                        />
+                                      )}
+                                    </Link>
+                                  </li>
+                                );
+                              })}
+                            </ul>
+                          ))}
+                        </div>
+                      )}
+                    </li>
+                  );
+                }
+
                 return (
                   <li key={item.href}>
                     <Link

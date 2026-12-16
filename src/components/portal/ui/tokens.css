@@ -240,3 +240,114 @@ html.dark .dh-portal-nav-divider {
   .dh-col-id { width: 34%; }
   .dh-col-status { width: 22%; }
 }
+
+/* ── Portal Sidebar Expandable CMS Navigation ── */
+.dh-portal-cms-parent {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: var(--p-radius-sm, 6px);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dh-portal-cms-parent:hover {
+  background-color: var(--p-row-hover);
+  color: var(--p-text);
+}
+
+.dh-portal-cms-parent:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+
+.dh-portal-cms-subgroups {
+  margin-top: 4px;
+  padding-inline-start: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dh-portal-cms-subgroup {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.dh-portal-cms-subitem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block: 5px;
+  padding-inline: 12px 8px;
+  border-radius: var(--p-radius-sm, 6px);
+  background-color: transparent;
+  color: var(--p-text-3);
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dh-portal-cms-subitem:hover {
+  background-color: var(--p-row-hover);
+  color: var(--p-text);
+}
+
+.dh-portal-cms-subitem--active {
+  background-color: var(--p-row-hover);
+  color: var(--p-accent-text);
+  font-weight: 500;
+}
+
+.dh-portal-cms-subitem--active:hover {
+  background-color: var(--p-row-hover);
+  color: var(--p-accent-text);
+}
+
+.dh-portal-cms-subitem--active::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  border-radius: 2px;
+  background-color: var(--p-accent);
+}
+
+.dh-portal-cms-subitem:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}
+
+.dh-portal-cms-subitem__label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-portal-cms-subitem__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background-color: var(--p-status-locked);
+  opacity: 0.78;
+}
