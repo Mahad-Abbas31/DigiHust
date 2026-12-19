@@ -534,3 +534,65 @@
   background-color: var(--p-accent-hover);
   border-color: var(--p-accent-hover);
 }
+
+/* ── FAQs List Editor Helpers (Portal Tokens) ── */
+.dh-cms-hero-textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 10px 12px;
+  border: 1px solid var(--p-border);
+  border-radius: var(--p-radius-sm, 6px);
+  background-color: var(--p-input-bg);
+  color: var(--p-text);
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 150ms ease;
+}
+
+.dh-cms-hero-textarea::placeholder {
+  color: var(--p-text-3);
+  opacity: 0.75;
+}
+
+.dh-cms-hero-textarea:focus {
+  outline: 2px solid var(--p-accent);
+  outline-offset: -1px;
+  border-color: var(--p-accent);
+}
+
+.dh-cms-faq-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.dh-cms-faq-add-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.dh-cms-faq-danger-btn {
+  padding: 4px 8px;
+  border: none;
+  border-radius: var(--p-radius-sm, 6px);
+  background-color: transparent;
+  color: var(--p-status-danger);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.dh-cms-faq-danger-btn:hover {
+  background-color: var(--p-row-hover);
+}
+
+.dh-cms-faq-danger-btn:focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 2px;
+}

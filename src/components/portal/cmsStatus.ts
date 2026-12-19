@@ -55,9 +55,8 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
     label: 'Shown on site',
   },
   faqs: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
+    status: 'CONNECTED',
+    label: 'Shown on site',
   },
   about: {
     status: 'CONNECTED',

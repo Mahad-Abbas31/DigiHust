@@ -4,14 +4,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileText, Image as ImageIcon, Check, RotateCcw,
   Plus, Trash2, Eye, Star, Briefcase, Users, Layers, ExternalLink,
-  DollarSign, HelpCircle, Info, PhoneCall, ChevronDown, ChevronRight, X, ShieldAlert, CheckCircle2,
+  DollarSign, HelpCircle, Info, PhoneCall, ChevronDown, ChevronRight, ArrowUp, ArrowDown, X, ShieldAlert, CheckCircle2,
   Mail, Download, Upload, Loader2, Award, MoreHorizontal
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
   SiteContent, SiteCaseStudy, SiteTestimonial, SiteServiceItem,
-  SiteFAQ, SiteBlogPost, GroupId,
-  type HeroV6CardId, type SiteHeroContent
+  SiteBlogPost, GroupId,
+  type HeroV6CardId, type SiteHeroContent, type SiteHomeFaqItem
 } from '../../types';
 import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
 import { PERMISSIONS } from '../../lib/permissions';
@@ -24,6 +24,7 @@ import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
 import { syncDraft } from './draftSync';
 import { CMS_TAB_LABELS, parseCmsTab } from './cmsTabs';
 import { HERO_FRAMES } from '../../data/heroFrames';
+import { FAQ_LIMITS, normalizeHomeFaqsDraft } from '../../lib/faqContent';
 import {
   HERO_BUILTIN_SLIDES,
   HERO_DEFAULT_LINKS,
@@ -121,6 +122,7 @@ export const SiteContentManager: React.FC = () => {
       heroV6: normalizeHeroV6Draft(content.hero?.v6),
       howItWorksVideoUrl: content.howItWorksVideoUrl || '',
       about: content.about || DEFAULT_SITE_CONTENT.about,
+      homeFaqs: normalizeHomeFaqsDraft(content.homeFaqs),
       contact: {
         ...baseContact,
         illustrationUrl: baseContact.illustrationUrl || resolvedIll,
@@ -152,6 +154,11 @@ export const SiteContentManager: React.FC = () => {
     () => initialSourcesRef.current!.howItWorksVideoUrl
   );
   const [aboutDraft, setAboutDraft] = useState(() => initialSourcesRef.current!.about);
+  const [homeFaqsDraft, setHomeFaqsDraft] = useState<SiteHomeFaqItem[]>(
+    () => initialSourcesRef.current!.homeFaqs
+  );
+  const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
+  const [confirmDeleteFaqId, setConfirmDeleteFaqId] = useState<string | null>(null);
   const [contactDraft, setContactDraft] = useState(() => initialSourcesRef.current!.contact);
   const [careersDraft, setCareersDraft] = useState(() => initialSourcesRef.current!.careers);
   const [customImagesDraft, setCustomImagesDraft] = useState(() => initialSourcesRef.current!.customImages);
@@ -228,6 +235,7 @@ export const SiteContentManager: React.FC = () => {
       syncDraft(prev, prevSources.howItWorksVideoUrl, nextSources.howItWorksVideoUrl)
     );
     setAboutDraft((prev) => syncDraft(prev, prevSources.about, nextSources.about));
+    setHomeFaqsDraft((prev) => syncDraft(prev, prevSources.homeFaqs, nextSources.homeFaqs));
     setContactDraft((prev) => syncDraft(prev, prevSources.contact, nextSources.contact));
     setCareersDraft((prev) => syncDraft(prev, prevSources.careers, nextSources.careers));
     setCustomImagesDraft((prev) =>
@@ -272,11 +280,6 @@ export const SiteContentManager: React.FC = () => {
     features: ['Scalable Architecture'],
     color: '#1F7A8C',
     imageUrl: ''
-  });
-
-  const [showAddFAQ, setShowAddFAQ] = useState(false);
-  const [newFAQ, setNewFAQ] = useState<Partial<SiteFAQ>>({
-    question: '', answer: '', category: 'General'
   });
 
   const canEdit = PERMISSIONS.canEditWebsiteContent(currentTier, currentUser);
@@ -593,23 +596,40 @@ export const SiteContentManager: React.FC = () => {
     }
   };
 
-  const handleCreateFAQ = async (e: React.FormEvent) => {
+  const handleSaveHomeFaqs = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newFAQ.question || !newFAQ.answer) return;
-    const item: SiteFAQ = {
-      id: `faq-${Date.now()}`,
-      question: newFAQ.question,
-      answer: newFAQ.answer,
-      category: newFAQ.category || 'General'
-    };
+    const validItems = homeFaqsDraft
+      .filter((item) => item.question.trim() && item.answer.trim())
+      .map((item) => ({
+        id: item.id,
+        question: item.question.trim(),
+        answer: item.answer.trim(),
+      }));
+    if (validItems.length === 0) return;
+
     const ok = await runSaveAction(
-      'addFAQ',
-      () => addItemToSiteContent('faqs', item),
-      'New FAQ added!'
+      'faqs',
+      () => updateSiteContent('homeFaqs', validItems),
+      'FAQs updated!'
+    );
+    if (ok && validItems.length !== homeFaqsDraft.length) {
+      setHomeFaqsDraft(validItems);
+    }
+  };
+
+  const handleResetHomeFaqs = async () => {
+    if (!window.confirm('Reset FAQs back to the built-in default questions? Any custom FAQs will be cleared.')) {
+      return;
+    }
+    const ok = await runSaveAction(
+      'faqs-reset',
+      () => updateSiteContent('homeFaqs', undefined),
+      'FAQs reset to built-in defaults!'
     );
     if (ok) {
-      setShowAddFAQ(false);
-      setNewFAQ({ question: '', answer: '', category: 'General' });
+      setHomeFaqsDraft(normalizeHomeFaqsDraft(undefined));
+      setOpenFaqIndex(0);
+      setConfirmDeleteFaqId(null);
     }
   };
 
@@ -2999,117 +3019,269 @@ export const SiteContentManager: React.FC = () => {
       )}
 
       {/* ── TAB 8: FAQS ── */}
-      {activeTab === 'faqs' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">Frequently Asked Questions ({(siteContent.faqs || []).length})</h3>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={savingAction !== null}
-                onClick={() => runSaveAction('faqs-all', () => updateSiteContent('faqs', safeContent.faqs || []), 'All FAQ items saved!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                <span>{savingAction === 'faqs-all' ? 'Saving...' : 'Save All FAQs'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowAddFAQ(true)}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add FAQ</span>
-              </button>
-            </div>
-          </div>
+      {activeTab === 'faqs' && (() => {
+        const savedHomeFaqsBaseline = normalizeHomeFaqsDraft(safeContent.homeFaqs);
+        const isFaqsDirty = JSON.stringify(homeFaqsDraft) !== JSON.stringify(savedHomeFaqsBaseline);
+        const hasCustomHomeFaqs = Array.isArray(safeContent.homeFaqs) && safeContent.homeFaqs.length > 0;
+        const incompleteRows = homeFaqsDraft
+          .map((item, idx) => (!item.question.trim() || !item.answer.trim() ? `#${idx + 1}` : null))
+          .filter((label): label is string => label !== null);
+        const validCount = homeFaqsDraft.length - incompleteRows.length;
 
-          <div className="space-y-4">
-            {(siteContent.faqs || []).map((f) => (
-              <div key={f.id} className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-[var(--brand-teal)] uppercase tracking-wider">{f.category || 'General'}</span>
-                  <button
-                    disabled={savingAction !== null}
-                    onClick={() => {
-                      if (confirm('Delete this FAQ item?')) {
-                        void runSaveAction(`remove-faq-${f.id}`, () => removeItemFromSiteContent('faqs', f.id), 'FAQ removed.');
-                      }
-                    }}
-                    className="p-1 text-[var(--text-muted)] hover:text-rose-400 disabled:opacity-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+        const moveFaq = (from: number, to: number) => {
+          if (to < 0 || to >= homeFaqsDraft.length) return;
+          setHomeFaqsDraft((prev) => {
+            const next = [...prev];
+            const [moved] = next.splice(from, 1);
+            next.splice(to, 0, moved);
+            return next;
+          });
+          setOpenFaqIndex((prevOpen) => {
+            if (prevOpen === from) return to;
+            if (prevOpen === to) return from;
+            return prevOpen;
+          });
+        };
+
+        return (
+          <form onSubmit={handleSaveHomeFaqs} className="dh-cms-hero-form">
+            <p className="dh-cms-hero-note">
+              Applies to English and to any language without its own FAQ translation.
+            </p>
+
+            <section className="dh-cms-hero-section" aria-labelledby="dh-faqs-heading">
+              <div className="dh-cms-hero-section__head">
+                <div>
+                  <h3 id="dh-faqs-heading" className="dh-cms-hero-section__title">
+                    Home page FAQs ({homeFaqsDraft.length}/{FAQ_LIMITS.maxItems})
+                  </h3>
+                  <p className="dh-cms-hero-section__desc">
+                    Questions shown in the Frequently Asked Questions section on the home page.
+                  </p>
                 </div>
-                <input
-                  type="text"
-                  value={f.question}
-                  onChange={(e) => updateItemInSiteContent('faqs', f.id, { question: e.target.value })}
-                  className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-heading)]"
-                />
-                <textarea
-                  value={f.answer}
-                  onChange={(e) => updateItemInSiteContent('faqs', f.id, { answer: e.target.value })}
-                  rows={3}
-                  className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-body)]"
-                />
 
-                {/* Card Save Action Bar */}
-                <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                    Not shown on the site yet
-                  </span>
+                {(hasCustomHomeFaqs || isFaqsDirty) && (
                   <button
                     type="button"
                     disabled={savingAction !== null}
-                    onClick={() => runSaveAction(`faq-${f.id}`, () => updateSiteContent('faqs', safeContent.faqs || []), `FAQ item '${f.question.slice(0, 30)}...' saved!`)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
+                    onClick={handleResetHomeFaqs}
+                    className="dh-cms-hero-text-btn"
                   >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{savingAction === `faq-${f.id}` ? 'Saving...' : 'Save FAQ'}</span>
+                    Reset to built-in FAQs
                   </button>
-                </div>
+                )}
               </div>
-            ))}
-          </div>
 
-          {/* Add FAQ Modal */}
-          {showAddFAQ && (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <form onSubmit={handleCreateFAQ} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                  <h3 className="font-bold text-base text-[var(--text-heading)]">Add FAQ Item</h3>
-                  <button type="button" onClick={() => setShowAddFAQ(false)}><X className="w-5 h-5" /></button>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Question</label>
-                  <input
-                    type="text"
-                    required
-                    value={newFAQ.question}
-                    onChange={(e) => setNewFAQ({ ...newFAQ, question: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Answer</label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={newFAQ.answer}
-                    onChange={(e) => setNewFAQ({ ...newFAQ, answer: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs"
-                  />
-                </div>
-                <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
-                  <button type="button" onClick={() => setShowAddFAQ(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)]">Cancel</button>
-                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50">{savingAction === 'addFAQ' ? 'Saving...' : 'Add FAQ'}</button>
-                </div>
-              </form>
+              <div className="dh-cms-hero-accordion">
+                {homeFaqsDraft.map((item, idx) => {
+                  const isOpen = openFaqIndex === idx;
+                  const isIncomplete = !item.question.trim() || !item.answer.trim();
+                  const isConfirmingDelete = confirmDeleteFaqId === item.id;
+
+                  return (
+                    <div key={item.id} className="dh-cms-hero-slide">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={`dh-faq-panel-${idx}`}
+                        onClick={() => {
+                          setConfirmDeleteFaqId(null);
+                          setOpenFaqIndex(isOpen ? null : idx);
+                        }}
+                        className="dh-cms-hero-slide__trigger"
+                      >
+                        <span className="dh-cms-hero-slide__summary">
+                          <span className="dh-cms-hero-slide__num">{idx + 1}</span>
+                          <span className="dh-cms-hero-slide__headline">
+                            {item.question.trim() || 'Untitled question'}
+                          </span>
+                        </span>
+                        <span className="dh-cms-hero-slide__right">
+                          {isIncomplete && (
+                            <span className="dh-cms-hero-error">Incomplete</span>
+                          )}
+                          {isOpen ? (
+                            <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </span>
+                      </button>
+
+                      {isOpen && (
+                        <div id={`dh-faq-panel-${idx}`} className="dh-cms-hero-slide__body">
+                          <div className="dh-cms-hero-field">
+                            <div className="dh-cms-hero-field__top">
+                              <label htmlFor={`faq-q-${idx}`} className="dh-cms-hero-label">
+                                Question
+                              </label>
+                              <span className="dh-cms-hero-counter">
+                                {item.question.length}/{FAQ_LIMITS.question}
+                              </span>
+                            </div>
+                            <input
+                              id={`faq-q-${idx}`}
+                              type="text"
+                              maxLength={FAQ_LIMITS.question}
+                              value={item.question}
+                              placeholder="Enter question"
+                              onChange={(e) => {
+                                const val = e.target.value.replace(/[\r\n]+/g, ' ').slice(0, FAQ_LIMITS.question);
+                                setHomeFaqsDraft((prev) =>
+                                  prev.map((row, i) => (i === idx ? { ...row, question: val } : row))
+                                );
+                              }}
+                              className="dh-cms-hero-input"
+                            />
+                          </div>
+
+                          <div className="dh-cms-hero-field">
+                            <div className="dh-cms-hero-field__top">
+                              <label htmlFor={`faq-a-${idx}`} className="dh-cms-hero-label">
+                                Answer
+                              </label>
+                              <span className="dh-cms-hero-counter">
+                                {item.answer.length}/{FAQ_LIMITS.answer}
+                              </span>
+                            </div>
+                            <textarea
+                              id={`faq-a-${idx}`}
+                              maxLength={FAQ_LIMITS.answer}
+                              rows={4}
+                              value={item.answer}
+                              placeholder="Enter plain-text answer"
+                              onChange={(e) => {
+                                const val = e.target.value.slice(0, FAQ_LIMITS.answer);
+                                setHomeFaqsDraft((prev) =>
+                                  prev.map((row, i) => (i === idx ? { ...row, answer: val } : row))
+                                );
+                              }}
+                              className="dh-cms-hero-textarea"
+                            />
+                          </div>
+
+                          <div className="dh-cms-hero-slide__footer">
+                            <div className="dh-cms-faq-row-actions">
+                              <button
+                                type="button"
+                                disabled={idx === 0}
+                                onClick={() => moveFaq(idx, idx - 1)}
+                                className="dh-cms-hero-text-btn inline-flex items-center gap-1 disabled:opacity-40"
+                              >
+                                <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Move up</span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={idx === homeFaqsDraft.length - 1}
+                                onClick={() => moveFaq(idx, idx + 1)}
+                                className="dh-cms-hero-text-btn inline-flex items-center gap-1 disabled:opacity-40"
+                              >
+                                <ArrowDown className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Move down</span>
+                              </button>
+                            </div>
+
+                            {isConfirmingDelete ? (
+                              <div className="dh-cms-faq-row-actions">
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setHomeFaqsDraft((prev) => prev.filter((_, i) => i !== idx));
+                                    setConfirmDeleteFaqId(null);
+                                    setOpenFaqIndex(null);
+                                  }}
+                                  className="dh-cms-faq-danger-btn"
+                                >
+                                  Confirm delete
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setConfirmDeleteFaqId(null)}
+                                  className="dh-cms-hero-text-btn"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => setConfirmDeleteFaqId(item.id)}
+                                className="dh-cms-faq-danger-btn"
+                              >
+                                Delete
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+
+              {incompleteRows.length > 0 && (
+                <p className="dh-cms-hero-error mt-3">
+                  {incompleteRows.length === 1
+                    ? `Question ${incompleteRows[0]} has an empty question or answer and will not be saved.`
+                    : `Questions ${incompleteRows.join(', ')} have an empty question or answer and will not be saved.`}
+                </p>
+              )}
+
+              <div className="dh-cms-faq-add-row">
+                <button
+                  type="button"
+                  disabled={homeFaqsDraft.length >= FAQ_LIMITS.maxItems}
+                  onClick={() => {
+                    if (homeFaqsDraft.length >= FAQ_LIMITS.maxItems) return;
+                    const newIdx = homeFaqsDraft.length;
+                    setHomeFaqsDraft((prev) => [
+                      ...prev,
+                      { id: `home-faq-${Date.now()}`, question: '', answer: '' },
+                    ]);
+                    setOpenFaqIndex(newIdx);
+                    setConfirmDeleteFaqId(null);
+                  }}
+                  className="dh-cms-hero-btn dh-cms-hero-btn--secondary inline-flex items-center gap-1.5"
+                >
+                  <Plus className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Add question</span>
+                </button>
+                <span className="dh-cms-hero-helper">
+                  Maximum {FAQ_LIMITS.maxItems} items.
+                </span>
+              </div>
+            </section>
+
+            {/* Sticky bottom Save bar */}
+            <div className="dh-cms-hero-savebar">
+              <span className="dh-cms-hero-savebar__status">
+                {isFaqsDirty ? 'Unsaved changes' : 'No unsaved changes'}
+              </span>
+              <div className="dh-cms-hero-savebar__actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHomeFaqsDraft(savedHomeFaqsBaseline);
+                    setConfirmDeleteFaqId(null);
+                  }}
+                  disabled={!isFaqsDirty || savingAction !== null}
+                  className="dh-cms-hero-btn dh-cms-hero-btn--secondary"
+                >
+                  Discard
+                </button>
+                <button
+                  type="submit"
+                  disabled={!isFaqsDirty || validCount === 0 || savingAction !== null}
+                  className="dh-cms-hero-btn dh-cms-hero-btn--primary"
+                >
+                  {savingAction === 'faqs' ? 'Saving...' : 'Save changes'}
+                </button>
+              </div>
             </div>
-          )}
-        </div>
-      )}
+          </form>
+        );
+      })()}
 
       {/* ── TAB 7: COMPANY STORY & ABOUT ── */}
       {activeTab === 'about' && (

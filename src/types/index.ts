@@ -522,6 +522,12 @@ export interface SiteFAQ {
   category?: string;
 }
 
+export interface SiteHomeFaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
 export interface SiteAboutContent {
   mission: string;
   vision: string;
@@ -584,6 +590,7 @@ export interface SiteContent {
   packages: SitePackage[];
   teamMembers: SiteTeamMember[];
   faqs: SiteFAQ[];
+  homeFaqs?: SiteHomeFaqItem[];
   about: SiteAboutContent;
   contact: SiteContactContent;
   customImages: Record<string, string>;
