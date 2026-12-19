@@ -1552,7 +1552,7 @@ export const SiteContentManager: React.FC = () => {
                           </div>
 
                           <p className="dh-cms-hero-helper">
-                            Recommended 996 x 884 px, WebP, under 150 KB. Light and dark each need their own image.
+                            Recommended 996 x 884 px, WebP, under 150 KB. Images with a different shape are cropped to fit. Light and dark each need their own image.
                           </p>
 
                           {hasEdit && (

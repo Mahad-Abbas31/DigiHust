@@ -10,8 +10,6 @@ export const HOME_SERVICES_LIMITS = {
   description: 115, // ceil(longest built-in desc (92) * 1.25)
   maxBytes: 300 * 1024,
   minWidth: 800,
-  minAspect: 1.05,
-  maxAspect: 1.20,
 } as const;
 
 export const ALLOWED_SERVICE_IMAGE_TYPES = [
@@ -201,10 +199,6 @@ export function validateServiceCardDimensions(width: number, height: number): st
   }
   if (width < HOME_SERVICES_LIMITS.minWidth) {
     return `Image width (${width} px) must be at least ${HOME_SERVICES_LIMITS.minWidth} px.`;
-  }
-  const ratio = width / height;
-  if (ratio < HOME_SERVICES_LIMITS.minAspect || ratio > HOME_SERVICES_LIMITS.maxAspect) {
-    return `Aspect ratio (${ratio.toFixed(2)}) must be between ${HOME_SERVICES_LIMITS.minAspect.toFixed(2)} and ${HOME_SERVICES_LIMITS.maxAspect.toFixed(2)} (recommended 996 × 884 px).`;
   }
   return null;
 }
