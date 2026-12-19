@@ -28,9 +28,9 @@ export const CMS_NOT_ON_SITE_HELPER =
 
 export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
   hero: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
+    status: 'CONNECTED',
+    label: 'Shown on site',
+    partialNote: 'Card images are files and are not editable here.',
   },
   valueProps: {
     status: 'NOT_ON_SITE',

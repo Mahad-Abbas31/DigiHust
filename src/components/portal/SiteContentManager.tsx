@@ -1,16 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { 
-  FileText, Image as ImageIcon, Check, RotateCcw, 
+import {
+  FileText, Image as ImageIcon, Check, RotateCcw,
   Plus, Trash2, Eye, Star, Briefcase, Users, Layers, ExternalLink,
-  DollarSign, HelpCircle, Info, PhoneCall, ChevronRight, X, ShieldAlert, CheckCircle2,
+  DollarSign, HelpCircle, Info, PhoneCall, ChevronDown, ChevronRight, X, ShieldAlert, CheckCircle2,
   Mail, Download, Upload, Loader2, Award, MoreHorizontal
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { 
-  SiteContent, SiteCaseStudy, SiteTestimonial, SiteServiceItem, 
-  SiteTeamMember, SitePackage, SiteFAQ, SiteValueProp, SiteBlogPost, GroupId 
+import {
+  SiteContent, SiteCaseStudy, SiteTestimonial, SiteServiceItem,
+  SiteTeamMember, SitePackage, SiteFAQ, SiteValueProp, SiteBlogPost, GroupId,
+  type HeroV6CardId, type SiteHeroContent
 } from '../../types';
 import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
 import { PERMISSIONS } from '../../lib/permissions';
@@ -22,6 +23,17 @@ import { WorkContentTab } from './WorkContentTab';
 import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
 import { syncDraft } from './draftSync';
 import { CMS_TAB_LABELS, parseCmsTab } from './cmsTabs';
+import { HERO_FRAMES } from '../../data/heroFrames';
+import {
+  HERO_BUILTIN_SLIDES,
+  HERO_DEFAULT_LINKS,
+  HERO_V6_LIMITS,
+  compactHeroV6ForSave,
+  isValidHeroLink,
+  normalizeHeroV6Draft,
+  sanitizeHeroTextInput,
+  type NormalizedHeroV6Draft,
+} from '../../lib/heroContent';
 import './SiteContentManager.css';
 
 const SERVICE_PATTERN_OPTIONS = [
@@ -106,6 +118,7 @@ export const SiteContentManager: React.FC = () => {
     const resolvedIll = getResolvedContactIllustration(content);
     return {
       hero: content.hero || DEFAULT_SITE_CONTENT.hero,
+      heroV6: normalizeHeroV6Draft(content.hero?.v6),
       howItWorksVideoUrl: content.howItWorksVideoUrl || '',
       about: content.about || DEFAULT_SITE_CONTENT.about,
       contact: {
@@ -130,6 +143,11 @@ export const SiteContentManager: React.FC = () => {
   const lastSourceRef = useRef(initialSourcesRef.current);
 
   const [heroDraft, setHeroDraft] = useState(() => initialSourcesRef.current!.hero);
+  const [heroV6Draft, setHeroV6Draft] = useState<NormalizedHeroV6Draft>(
+    () => initialSourcesRef.current!.heroV6
+  );
+  const [openSlideIndex, setOpenSlideIndex] = useState<number | null>(0);
+  const [cardLabelsOpen, setCardLabelsOpen] = useState(false);
   const [howItWorksVideoUrlDraft, setHowItWorksVideoUrlDraft] = useState(
     () => initialSourcesRef.current!.howItWorksVideoUrl
   );
@@ -205,6 +223,7 @@ export const SiteContentManager: React.FC = () => {
     lastSourceRef.current = nextSources;
 
     setHeroDraft((prev) => syncDraft(prev, prevSources.hero, nextSources.hero));
+    setHeroV6Draft((prev) => syncDraft(prev, prevSources.heroV6, nextSources.heroV6));
     setHowItWorksVideoUrlDraft((prev) =>
       syncDraft(prev, prevSources.howItWorksVideoUrl, nextSources.howItWorksVideoUrl)
     );
@@ -333,16 +352,33 @@ export const SiteContentManager: React.FC = () => {
   };
 
   // Section Save Handlers
+  const savedHeroV6Baseline = normalizeHeroV6Draft(safeContent.hero?.v6);
+  const isHeroDirty = JSON.stringify(heroV6Draft) !== JSON.stringify(savedHeroV6Baseline);
+  const isPrimaryLinkValid = isValidHeroLink(heroV6Draft.ctaPrimary.link);
+  const isSecondaryLinkValid = isValidHeroLink(heroV6Draft.ctaSecondary.link);
+
   const handleSaveHero = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isPrimaryLinkValid || !isSecondaryLinkValid) return;
+    const compactedV6 = compactHeroV6ForSave(heroV6Draft);
+    const nextHero: SiteHeroContent = { ...heroDraft };
+    if (compactedV6) {
+      nextHero.v6 = compactedV6;
+    } else {
+      delete nextHero.v6;
+    }
     await runSaveAction(
       'hero',
       () => updateSiteContent({
-        hero: heroDraft,
+        hero: nextHero,
         howItWorksVideoUrl: howItWorksVideoUrlDraft,
       }),
       'Hero section updated!'
     );
+  };
+
+  const handleDiscardHero = () => {
+    setHeroV6Draft(savedHeroV6Baseline);
   };
 
   const handleSaveAbout = async (e: React.FormEvent) => {
@@ -835,115 +871,424 @@ export const SiteContentManager: React.FC = () => {
 
       {/* ── TAB 1: HERO & PITCH ── */}
       {activeTab === 'hero' && (
-        <form onSubmit={handleSaveHero} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Hero Section Headlines & Conversion Tokens</h3>
+        <form onSubmit={handleSaveHero} className="dh-cms-hero-form">
+          <p className="dh-cms-hero-note">
+            Text entered here applies to English and to any language without its own translation. Empty fields use the built-in text.
+          </p>
+
+          {/* a) Headline slides */}
+          <section className="dh-cms-hero-section" aria-labelledby="dh-hero-slides-heading">
+            <div className="dh-cms-hero-section__head">
+              <div>
+                <h3 id="dh-hero-slides-heading" className="dh-cms-hero-section__title">
+                  Headline slides
+                </h3>
+                <p className="dh-cms-hero-section__desc">
+                  Five rotating two-line headlines and their supporting sub-lines. Both lines must be filled to override a slide headline.
+                </p>
+              </div>
+            </div>
+
+            <div className="dh-cms-hero-accordion">
+              {HERO_BUILTIN_SLIDES.map((builtin, idx) => {
+                const slide = heroV6Draft.slides[idx] || { line1: '', highlight: '', sub: '' };
+                const isOpen = openSlideIndex === idx;
+                const hasHeadOverride = Boolean(slide.line1.trim() && slide.highlight.trim());
+                const hasAnyEdit = Boolean(slide.line1.trim() || slide.highlight.trim() || slide.sub.trim());
+                const collapsedTitle = hasHeadOverride
+                  ? `${slide.line1.trim()} ${slide.highlight.trim()}`
+                  : `${builtin.line1} ${builtin.highlight}`;
+                const previewLine1 = hasHeadOverride ? slide.line1.trim() : builtin.line1;
+                const previewHighlight = hasHeadOverride ? slide.highlight.trim() : builtin.highlight;
+
+                return (
+                  <div key={builtin.id} className="dh-cms-hero-slide">
+                    <button
+                      type="button"
+                      aria-expanded={isOpen}
+                      aria-controls={`dh-hero-slide-panel-${idx}`}
+                      onClick={() => setOpenSlideIndex(isOpen ? null : idx)}
+                      className="dh-cms-hero-slide__trigger"
+                    >
+                      <span className="dh-cms-hero-slide__summary">
+                        <span className="dh-cms-hero-slide__num">{idx + 1}</span>
+                        <span className="dh-cms-hero-slide__headline">{collapsedTitle}</span>
+                      </span>
+                      <span className="dh-cms-hero-slide__right">
+                        {hasAnyEdit && <span className="dh-cms-hero-slide__edited">Edited</span>}
+                        {isOpen ? (
+                          <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                        ) : (
+                          <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                        )}
+                      </span>
+                    </button>
+
+                    {isOpen && (
+                      <div id={`dh-hero-slide-panel-${idx}`} className="dh-cms-hero-slide__body">
+                        <div className="dh-cms-hero-grid-2">
+                          <div className="dh-cms-hero-field">
+                            <div className="dh-cms-hero-field__top">
+                              <label htmlFor={`hero-slide-${idx}-line1`} className="dh-cms-hero-label">
+                                Line 1
+                              </label>
+                              <span className="dh-cms-hero-counter">
+                                {slide.line1.length}/{HERO_V6_LIMITS.line1}
+                              </span>
+                            </div>
+                            <input
+                              id={`hero-slide-${idx}-line1`}
+                              type="text"
+                              maxLength={HERO_V6_LIMITS.line1}
+                              value={slide.line1}
+                              placeholder={builtin.line1}
+                              onChange={(e) => {
+                                const cleaned = sanitizeHeroTextInput(e.target.value).slice(0, HERO_V6_LIMITS.line1);
+                                setHeroV6Draft((prev) => ({
+                                  ...prev,
+                                  slides: prev.slides.map((item, i) =>
+                                    i === idx ? { ...item, line1: cleaned } : item
+                                  ),
+                                }));
+                              }}
+                              className="dh-cms-hero-input"
+                            />
+                          </div>
+
+                          <div className="dh-cms-hero-field">
+                            <div className="dh-cms-hero-field__top">
+                              <label htmlFor={`hero-slide-${idx}-highlight`} className="dh-cms-hero-label">
+                                Highlighted line 2
+                              </label>
+                              <span className="dh-cms-hero-counter">
+                                {slide.highlight.length}/{HERO_V6_LIMITS.highlight}
+                              </span>
+                            </div>
+                            <input
+                              id={`hero-slide-${idx}-highlight`}
+                              type="text"
+                              maxLength={HERO_V6_LIMITS.highlight}
+                              value={slide.highlight}
+                              placeholder={builtin.highlight}
+                              onChange={(e) => {
+                                const cleaned = sanitizeHeroTextInput(e.target.value).slice(0, HERO_V6_LIMITS.highlight);
+                                setHeroV6Draft((prev) => ({
+                                  ...prev,
+                                  slides: prev.slides.map((item, i) =>
+                                    i === idx ? { ...item, highlight: cleaned } : item
+                                  ),
+                                }));
+                              }}
+                              className="dh-cms-hero-input"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="dh-cms-hero-field">
+                          <div className="dh-cms-hero-field__top">
+                            <label htmlFor={`hero-slide-${idx}-sub`} className="dh-cms-hero-label">
+                              Sub-line
+                            </label>
+                            <span className="dh-cms-hero-counter">
+                              {slide.sub.length}/{HERO_V6_LIMITS.sub}
+                            </span>
+                          </div>
+                          <input
+                            id={`hero-slide-${idx}-sub`}
+                            type="text"
+                            maxLength={HERO_V6_LIMITS.sub}
+                            value={slide.sub}
+                            placeholder={builtin.sub}
+                            onChange={(e) => {
+                              const cleaned = sanitizeHeroTextInput(e.target.value).slice(0, HERO_V6_LIMITS.sub);
+                              setHeroV6Draft((prev) => ({
+                                ...prev,
+                                slides: prev.slides.map((item, i) =>
+                                  i === idx ? { ...item, sub: cleaned } : item
+                                ),
+                              }));
+                            }}
+                            className="dh-cms-hero-input"
+                          />
+                          <p className="dh-cms-hero-helper">
+                            Keep lines concise so the headline fits without clipping or breaking the scramble animation.
+                          </p>
+                        </div>
+
+                        <div className="dh-cms-hero-slide__footer">
+                          <div className="dh-cms-hero-preview" aria-label="Headline preview">
+                            <span>{previewLine1}</span>
+                            <span className="dh-cms-hero-preview__highlight">{previewHighlight}</span>
+                          </div>
+
+                          {hasAnyEdit && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setHeroV6Draft((prev) => ({
+                                  ...prev,
+                                  slides: prev.slides.map((item, i) =>
+                                    i === idx ? { line1: '', highlight: '', sub: '' } : item
+                                  ),
+                                }));
+                              }}
+                              className="dh-cms-hero-text-btn"
+                            >
+                              Use built-in text
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* b) Buttons */}
+          <section className="dh-cms-hero-section" aria-labelledby="dh-hero-buttons-heading">
+            <div className="dh-cms-hero-section__head">
+              <div>
+                <h3 id="dh-hero-buttons-heading" className="dh-cms-hero-section__title">
+                  Buttons
+                </h3>
+                <p className="dh-cms-hero-section__desc">
+                  Primary and secondary call-to-action labels and destinations. Links accept internal /paths or https:// URLs.
+                </p>
+              </div>
+            </div>
+
+            <div className="dh-cms-hero-grid-2">
+              <div className="dh-cms-hero-field">
+                <label htmlFor="hero-cta-primary-label" className="dh-cms-hero-label">
+                  Primary button label
+                </label>
+                <input
+                  id="hero-cta-primary-label"
+                  type="text"
+                  value={heroV6Draft.ctaPrimary.label}
+                  placeholder="Get a Proposal in 24h"
+                  onChange={(e) => {
+                    const cleaned = sanitizeHeroTextInput(e.target.value);
+                    setHeroV6Draft((prev) => ({
+                      ...prev,
+                      ctaPrimary: { ...prev.ctaPrimary, label: cleaned },
+                    }));
+                  }}
+                  className="dh-cms-hero-input"
+                />
+              </div>
+
+              <div className="dh-cms-hero-field">
+                <label htmlFor="hero-cta-primary-link" className="dh-cms-hero-label">
+                  Primary button link
+                </label>
+                <input
+                  id="hero-cta-primary-link"
+                  type="text"
+                  value={heroV6Draft.ctaPrimary.link}
+                  placeholder={HERO_DEFAULT_LINKS.primary}
+                  onChange={(e) => {
+                    const nextLink = e.target.value;
+                    setHeroV6Draft((prev) => ({
+                      ...prev,
+                      ctaPrimary: { ...prev.ctaPrimary, link: nextLink },
+                    }));
+                  }}
+                  className={`dh-cms-hero-input ${!isPrimaryLinkValid ? 'dh-cms-hero-input--invalid' : ''}`}
+                />
+                {!isPrimaryLinkValid && (
+                  <p className="dh-cms-hero-error">
+                    Enter a path starting with / (not //) or an https:// URL.
+                  </p>
+                )}
+              </div>
+
+              <div className="dh-cms-hero-field">
+                <label htmlFor="hero-cta-secondary-label" className="dh-cms-hero-label">
+                  Secondary button label
+                </label>
+                <input
+                  id="hero-cta-secondary-label"
+                  type="text"
+                  value={heroV6Draft.ctaSecondary.label}
+                  placeholder="See Our Work"
+                  onChange={(e) => {
+                    const cleaned = sanitizeHeroTextInput(e.target.value);
+                    setHeroV6Draft((prev) => ({
+                      ...prev,
+                      ctaSecondary: { ...prev.ctaSecondary, label: cleaned },
+                    }));
+                  }}
+                  className="dh-cms-hero-input"
+                />
+              </div>
+
+              <div className="dh-cms-hero-field">
+                <label htmlFor="hero-cta-secondary-link" className="dh-cms-hero-label">
+                  Secondary button link
+                </label>
+                <input
+                  id="hero-cta-secondary-link"
+                  type="text"
+                  value={heroV6Draft.ctaSecondary.link}
+                  placeholder={HERO_DEFAULT_LINKS.secondary}
+                  onChange={(e) => {
+                    const nextLink = e.target.value;
+                    setHeroV6Draft((prev) => ({
+                      ...prev,
+                      ctaSecondary: { ...prev.ctaSecondary, link: nextLink },
+                    }));
+                  }}
+                  className={`dh-cms-hero-input ${!isSecondaryLinkValid ? 'dh-cms-hero-input--invalid' : ''}`}
+                />
+                {!isSecondaryLinkValid && (
+                  <p className="dh-cms-hero-error">
+                    Enter a path starting with / (not //) or an https:// URL.
+                  </p>
+                )}
+              </div>
+            </div>
+          </section>
+
+          {/* c) Trust points */}
+          <section className="dh-cms-hero-section" aria-labelledby="dh-hero-trust-heading">
+            <div className="dh-cms-hero-section__head">
+              <div>
+                <h3 id="dh-hero-trust-heading" className="dh-cms-hero-section__title">
+                  Trust points
+                </h3>
+                <p className="dh-cms-hero-section__desc">
+                  Three short guarantee highlights displayed beneath the hero buttons.
+                </p>
+              </div>
+            </div>
+
+            <div className="dh-cms-hero-grid-3">
+              {[
+                { label: 'Trust point 1', placeholder: 'Milestone guarantee' },
+                { label: 'Trust point 2', placeholder: 'Verified specialists' },
+                { label: 'Trust point 3', placeholder: 'Proposal in 24h' },
+              ].map((meta, idx) => {
+                const val = heroV6Draft.trust[idx] || '';
+                return (
+                  <div key={idx} className="dh-cms-hero-field">
+                    <div className="dh-cms-hero-field__top">
+                      <label htmlFor={`hero-trust-${idx}`} className="dh-cms-hero-label">
+                        {meta.label}
+                      </label>
+                      <span className="dh-cms-hero-counter">
+                        {val.length}/{HERO_V6_LIMITS.trust}
+                      </span>
+                    </div>
+                    <input
+                      id={`hero-trust-${idx}`}
+                      type="text"
+                      maxLength={HERO_V6_LIMITS.trust}
+                      value={val}
+                      placeholder={meta.placeholder}
+                      onChange={(e) => {
+                        const cleaned = sanitizeHeroTextInput(e.target.value).slice(0, HERO_V6_LIMITS.trust);
+                        setHeroV6Draft((prev) => {
+                          const nextTrust: [string, string, string] = [...prev.trust];
+                          nextTrust[idx] = cleaned;
+                          return { ...prev, trust: nextTrust };
+                        });
+                      }}
+                      className="dh-cms-hero-input"
+                    />
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+
+          {/* d) Card labels */}
+          <section className="dh-cms-hero-section" aria-labelledby="dh-hero-cards-heading">
             <button
-              type="submit"
-              disabled={savingAction !== null}
-              className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50"
+              type="button"
+              aria-expanded={cardLabelsOpen}
+              aria-controls="dh-hero-card-labels-panel"
+              onClick={() => setCardLabelsOpen((prev) => !prev)}
+              className="dh-cms-hero-collapse-btn"
             >
-              {savingAction === 'hero' ? 'Saving...' : 'Save Hero Changes'}
+              <div>
+                <h3 id="dh-hero-cards-heading" className="dh-cms-hero-section__title">
+                  Card labels
+                </h3>
+                <p className="dh-cms-hero-section__desc">
+                  Card images are files in public/images/hero and are not editable here.
+                </p>
+              </div>
+              {cardLabelsOpen ? (
+                <ChevronDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+              ) : (
+                <ChevronRight className="w-4 h-4 shrink-0" aria-hidden="true" />
+              )}
             </button>
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Top Pill Badge Text</label>
-              <input
-                type="text"
-                value={heroDraft.badgeText}
-                onChange={(e) => setHeroDraft({ ...heroDraft, badgeText: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Hero Image Preview URL</label>
-              <input
-                type="url"
-                value={heroDraft.heroImage}
-                onChange={(e) => setHeroDraft({ ...heroDraft, heroImage: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-              />
-            </div>
-          </div>
+            {cardLabelsOpen && (
+              <div id="dh-hero-card-labels-panel" className="dh-cms-hero-cards-body dh-cms-hero-grid-2">
+                {HERO_FRAMES.map((frame) => {
+                  const cardId = frame.id as HeroV6CardId;
+                  const val = heroV6Draft.cardLabels[cardId] || '';
+                  return (
+                    <div key={frame.id} className="dh-cms-hero-field">
+                      <div className="dh-cms-hero-field__top">
+                        <label htmlFor={`hero-card-label-${frame.id}`} className="dh-cms-hero-label">
+                          {frame.label}
+                        </label>
+                        <span className="dh-cms-hero-counter">
+                          {val.length}/{HERO_V6_LIMITS.cardLabel}
+                        </span>
+                      </div>
+                      <input
+                        id={`hero-card-label-${frame.id}`}
+                        type="text"
+                        maxLength={HERO_V6_LIMITS.cardLabel}
+                        value={val}
+                        placeholder={frame.shortLabel || frame.label}
+                        onChange={(e) => {
+                          const cleaned = sanitizeHeroTextInput(e.target.value).slice(0, HERO_V6_LIMITS.cardLabel);
+                          setHeroV6Draft((prev) => ({
+                            ...prev,
+                            cardLabels: {
+                              ...prev.cardLabels,
+                              [cardId]: cleaned,
+                            },
+                          }));
+                        }}
+                        className="dh-cms-hero-input"
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Headline Line 1</label>
-              <input
-                type="text"
-                value={heroDraft.headlineLine1}
-                onChange={(e) => setHeroDraft({ ...heroDraft, headlineLine1: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Headline Highlighted Gradient</label>
-              <input
-                type="text"
-                value={heroDraft.headlineHighlight}
-                onChange={(e) => setHeroDraft({ ...heroDraft, headlineHighlight: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none font-bold text-[var(--brand-teal)]"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Headline Line 2</label>
-              <input
-                type="text"
-                value={heroDraft.headlineLine2}
-                onChange={(e) => setHeroDraft({ ...heroDraft, headlineLine2: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Sub-Headline Pitch</label>
-            <textarea
-              value={heroDraft.subheadline}
-              onChange={(e) => setHeroDraft({ ...heroDraft, subheadline: e.target.value })}
-              rows={3}
-              className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none leading-relaxed"
-            />
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Primary CTA Label</label>
-              <input
-                type="text"
-                value={heroDraft.ctaPrimaryText}
-                onChange={(e) => setHeroDraft({ ...heroDraft, ctaPrimaryText: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Secondary CTA Label</label>
-              <input
-                type="text"
-                value={heroDraft.ctaSecondaryText}
-                onChange={(e) => setHeroDraft({ ...heroDraft, ctaSecondaryText: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Metric Value</label>
-              <input
-                type="text"
-                value={heroDraft.metricsBadgeValue}
-                onChange={(e) => setHeroDraft({ ...heroDraft, metricsBadgeValue: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none font-bold"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">Metric Label</label>
-              <input
-                type="text"
-                value={heroDraft.metricsBadgeLabel}
-                onChange={(e) => setHeroDraft({ ...heroDraft, metricsBadgeLabel: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-              />
+          {/* Sticky bottom Save bar */}
+          <div className="dh-cms-hero-savebar">
+            <span className="dh-cms-hero-savebar__status">
+              {isHeroDirty ? 'Unsaved changes' : 'No unsaved changes'}
+            </span>
+            <div className="dh-cms-hero-savebar__actions">
+              <button
+                type="button"
+                onClick={handleDiscardHero}
+                disabled={!isHeroDirty || savingAction !== null}
+                className="dh-cms-hero-btn dh-cms-hero-btn--secondary"
+              >
+                Discard
+              </button>
+              <button
+                type="submit"
+                disabled={!isHeroDirty || !isPrimaryLinkValid || !isSecondaryLinkValid || savingAction !== null}
+                className="dh-cms-hero-btn dh-cms-hero-btn--primary"
+              >
+                {savingAction === 'hero' ? 'Saving...' : 'Save changes'}
+              </button>
             </div>
           </div>
         </form>

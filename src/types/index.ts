@@ -393,6 +393,35 @@ export interface IdCounter {
 
 // ── EXECUTIVE CMS (LIVE SITE CONTENT) TYPES ──────────────────────────────────
 
+export type HeroV6CardId =
+  | 'graphic-design'
+  | 'fullstack'
+  | 'seo'
+  | 'growth'
+  | 'ai'
+  | 'cyber'
+  | 'bi'
+  | 'branding';
+
+export interface HeroV6Slide {
+  line1?: string;
+  highlight?: string;
+  sub?: string;
+}
+
+export interface HeroV6Cta {
+  label?: string;
+  link?: string;
+}
+
+export interface SiteHeroV6Content {
+  slides?: HeroV6Slide[];
+  ctaPrimary?: HeroV6Cta;
+  ctaSecondary?: HeroV6Cta;
+  trust?: (string | undefined)[];
+  cardLabels?: Partial<Record<HeroV6CardId, string>>;
+}
+
 export interface SiteHeroContent {
   badgeText: string;
   headlineLine1: string;
@@ -404,6 +433,7 @@ export interface SiteHeroContent {
   metricsBadgeValue: string;
   metricsBadgeLabel: string;
   heroImage: string;
+  v6?: SiteHeroV6Content;
 }
 
 export interface SiteValueProp {

@@ -1,6 +1,12 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useLanguage } from '../../context/LanguageContext';
+import { useApp } from '../../context/AppContext';
 import { HERO_MESSAGES, parseHead, HeadLine } from '../../data/heroMessages';
+import {
+  getResolvedHeroSlides,
+  hasHeroOwnTranslation,
+  type ResolvedHeroSlide,
+} from '../../lib/heroContent';
 import './HeroRotator.css';
 
 const DWELL_MS = 3190;
@@ -32,7 +38,8 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
   isButtonsHovered = false,
   className = '',
 }) => {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
+  const { siteContent } = useApp();
   const [activeIndex, setActiveIndex] = useState(0);
   const [isRotHovered, setIsRotHovered] = useState(false);
   const [isFocusWithin, setIsFocusWithin] = useState(false);
@@ -50,9 +57,33 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
   const subTimerId = useRef<NodeJS.Timeout | null>(null);
   const isInitialScrambled = useRef(false);
 
-  // Parse messages once or per language change
-  const parsedMessages: HeadLine[][] = HERO_MESSAGES.map((msg) =>
-    parseHead(t(msg.headKey))
+  const latestSlides = getResolvedHeroSlides({
+    siteContent,
+    language,
+    t,
+    hasOwnTranslation: (key) => hasHeroOwnTranslation(language, key),
+  });
+  const [displayedSlides, setDisplayedSlides] = useState<ResolvedHeroSlide[]>(
+    () => latestSlides
+  );
+  const displayedSlidesRef = useRef(displayedSlides);
+  displayedSlidesRef.current = displayedSlides;
+  const latestSlidesRef = useRef(latestSlides);
+  latestSlidesRef.current = latestSlides;
+  const pendingScrambleRef = useRef<{ next: number; prev: number } | null>(null);
+  const prevLanguageRef = useRef(language);
+
+  // Language switch or reduced-motion updates immediately; mid-slide CMS arrivals wait for next transition boundary
+  useEffect(() => {
+    if (prevLanguageRef.current !== language || prefersReducedMotion) {
+      prevLanguageRef.current = language;
+      setDisplayedSlides(latestSlides);
+    }
+  }, [language, prefersReducedMotion, siteContent, t]);
+
+  // Parse messages from the boundary-snapshotted slides list
+  const parsedMessages: HeadLine[][] = displayedSlides.map((slide) =>
+    parseHead(slide.headText)
   );
 
   // Check prefers-reduced-motion
@@ -348,9 +379,24 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
           dwellAccRef.current = 0;
           const prev = activeIndexRef.current;
           const next = (prev + 1) % HERO_MESSAGES.length;
+          const incoming = latestSlidesRef.current;
+          const current = displayedSlidesRef.current;
+          const hasSlideChanges = incoming.some(
+            (s, idx) =>
+              idx !== prev &&
+              (s.headText !== current[idx]?.headText || s.subText !== current[idx]?.subText)
+          );
+
           activeIndexRef.current = next;
-          setActiveIndex(next);
-          runScramble(next, prev);
+          if (hasSlideChanges) {
+            const nextSnapshot = incoming.map((s, idx) => (idx === prev ? current[idx] : s));
+            pendingScrambleRef.current = { next, prev };
+            setDisplayedSlides(nextSnapshot);
+            setActiveIndex(next);
+          } else {
+            setActiveIndex(next);
+            runScramble(next, prev);
+          }
         }
       }
 
@@ -360,6 +406,14 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
     rafId = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(rafId);
   }, [isPaused, prefersReducedMotion, runScramble]);
+
+  useLayoutEffect(() => {
+    const pending = pendingScrambleRef.current;
+    if (pending) {
+      pendingScrambleRef.current = null;
+      runScramble(pending.next, pending.prev);
+    }
+  }, [displayedSlides, runScramble]);
 
   return (
     <div
@@ -461,7 +515,7 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
                 opacity: isActive ? 1 : 0,
               }}
             >
-              {String(t(msg.subKey) || '')}
+              {displayedSlides[i]?.subText || ''}
             </span>
           );
         })}

@@ -41,6 +41,11 @@ import { useApp } from '../../context/AppContext';
 import { Project, getProjectLiveUrl, PROJECTS, getValidProjects, normalizeProject } from '../../data/workProjects';
 import { getServiceIcon } from '../../lib/serviceIcons';
 import { handleCardSpotlightMove, handleCardSpotlightLeave } from '../../lib/cardSpotlight';
+import {
+  getResolvedHeroCtas,
+  getResolvedHeroTrustItems,
+  hasHeroOwnTranslation,
+} from '../../lib/heroContent';
 import { GenerativePattern } from '../ui/ServiceBentoCard';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 
@@ -516,14 +521,25 @@ const HomeTestimonialsSection: React.FC<HomeTestimonialsSectionProps> = ({ testi
 };
 
 export const Home: React.FC = () => {
-  const { t } = useLanguage();
+  const { language, t } = useLanguage();
   const { siteContent } = useApp();
   const [buttonsHovered, setButtonsHovered] = useState(false);
 
   const heroRef = useRef<HTMLElement>(null);
   const shouldReduceMotion = useReducedMotion();
 
-  const hero = siteContent?.hero;
+  const heroCtas = getResolvedHeroCtas({
+    siteContent,
+    language,
+    t,
+    hasOwnTranslation: (key) => hasHeroOwnTranslation(language, key),
+  });
+  const heroTrustItems = getResolvedHeroTrustItems({
+    siteContent,
+    language,
+    t,
+    hasOwnTranslation: (key) => hasHeroOwnTranslation(language, key),
+  });
 
   const testimonials = (siteContent?.testimonials && siteContent.testimonials.length > 0)
     ? siteContent.testimonials
@@ -664,20 +680,49 @@ export const Home: React.FC = () => {
                 onMouseEnter={() => setButtonsHovered(true)}
                 onMouseLeave={() => setButtonsHovered(false)}
               >
-                <GlassCtaButton
-                  to="/contact"
-                  label={t('hero_v5_btn_proposal')}
-                />
+                {heroCtas.primary.isExternal ? (
+                  <a
+                    href={heroCtas.primary.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dh-glass-btn"
+                    aria-label={heroCtas.primary.label}
+                  >
+                    <span className="dh-glass-btn__label">{heroCtas.primary.label}</span>
+                    <span className="dh-glass-btn__chip" aria-hidden="true">
+                      <ArrowRight className="dh-glass-btn__icon" size={18} strokeWidth={2} />
+                    </span>
+                  </a>
+                ) : (
+                  <GlassCtaButton
+                    to={heroCtas.primary.link}
+                    label={heroCtas.primary.label}
+                  />
+                )}
 
-                <Link
-                  to="/portfolio"
-                  className="dh-hero-explore-btn group"
-                >
-                  <span className="dh-hero-explore-content">
-                    <span>{t('hero_v5_btn_work')}</span>
-                    <ArrowUpRight className="dh-hero-explore-icon" />
-                  </span>
-                </Link>
+                {heroCtas.secondary.isExternal ? (
+                  <a
+                    href={heroCtas.secondary.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dh-hero-explore-btn group"
+                  >
+                    <span className="dh-hero-explore-content">
+                      <span>{heroCtas.secondary.label}</span>
+                      <ArrowUpRight className="dh-hero-explore-icon" />
+                    </span>
+                  </a>
+                ) : (
+                  <Link
+                    to={heroCtas.secondary.link}
+                    className="dh-hero-explore-btn group"
+                  >
+                    <span className="dh-hero-explore-content">
+                      <span>{heroCtas.secondary.label}</span>
+                      <ArrowUpRight className="dh-hero-explore-icon" />
+                    </span>
+                  </Link>
+                )}
               </motion.div>
 
               {/* 3. Trust Row (ONE line, 3 items) */}
@@ -688,24 +733,14 @@ export const Home: React.FC = () => {
                   marginTop: 'clamp(16px, 3vh, 28px)',
                 }}
               >
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-[var(--brand-teal-text)] shrink-0" strokeWidth={2} />
-                  <span className="text-[13px] font-semibold text-[var(--text-muted)]">
-                    {t('hero_v6_trust_1') || 'Milestone guarantee'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-[var(--brand-teal-text)] shrink-0" strokeWidth={2} />
-                  <span className="text-[13px] font-semibold text-[var(--text-muted)]">
-                    {t('hero_v6_trust_2') || 'Verified specialists'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-[var(--brand-teal-text)] shrink-0" strokeWidth={2} />
-                  <span className="text-[13px] font-semibold text-[var(--text-muted)]">
-                    {t('hero_v6_trust_3') || 'Proposal in 24h'}
-                  </span>
-                </div>
+                {heroTrustItems.map((itemText, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <CheckCircle2 size={16} className="text-[var(--brand-teal-text)] shrink-0" strokeWidth={2} />
+                    <span className="text-[13px] font-semibold text-[var(--text-muted)]">
+                      {itemText}
+                    </span>
+                  </div>
+                ))}
               </motion.div>
             </motion.div>
 
@@ -727,44 +762,63 @@ export const Home: React.FC = () => {
                 onMouseEnter={() => setButtonsHovered(true)}
                 onMouseLeave={() => setButtonsHovered(false)}
               >
-                <GlassCtaButton
-                  to="/contact"
-                  label={t('hero_v5_btn_proposal')}
-                  className="w-full sm:w-auto"
-                />
-                <Link
-                  to="/portfolio"
-                  className="dh-hero-explore-btn group w-full sm:w-auto"
-                >
-                  <span className="dh-hero-explore-content">
-                    <span>{t('hero_v5_btn_work')}</span>
-                    <ArrowUpRight className="dh-hero-explore-icon" />
-                  </span>
-                </Link>
+                {heroCtas.primary.isExternal ? (
+                  <a
+                    href={heroCtas.primary.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dh-glass-btn w-full sm:w-auto"
+                    aria-label={heroCtas.primary.label}
+                  >
+                    <span className="dh-glass-btn__label">{heroCtas.primary.label}</span>
+                    <span className="dh-glass-btn__chip" aria-hidden="true">
+                      <ArrowRight className="dh-glass-btn__icon" size={18} strokeWidth={2} />
+                    </span>
+                  </a>
+                ) : (
+                  <GlassCtaButton
+                    to={heroCtas.primary.link}
+                    label={heroCtas.primary.label}
+                    className="w-full sm:w-auto"
+                  />
+                )}
+                {heroCtas.secondary.isExternal ? (
+                  <a
+                    href={heroCtas.secondary.link}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dh-hero-explore-btn group w-full sm:w-auto"
+                  >
+                    <span className="dh-hero-explore-content">
+                      <span>{heroCtas.secondary.label}</span>
+                      <ArrowUpRight className="dh-hero-explore-icon" />
+                    </span>
+                  </a>
+                ) : (
+                  <Link
+                    to={heroCtas.secondary.link}
+                    className="dh-hero-explore-btn group w-full sm:w-auto"
+                  >
+                    <span className="dh-hero-explore-content">
+                      <span>{heroCtas.secondary.label}</span>
+                      <ArrowUpRight className="dh-hero-explore-icon" />
+                    </span>
+                  </Link>
+                )}
               </motion.div>
 
               <motion.div
                 variants={itemVariants}
                 className="dh-hero-trust-row flex flex-wrap items-center gap-x-4 gap-y-2 mt-5 select-none"
               >
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-[var(--brand-teal-text)] shrink-0" strokeWidth={2} />
-                  <span className="text-[13px] font-semibold text-[var(--text-muted)]">
-                    {t('hero_v6_trust_1') || 'Milestone guarantee'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-[var(--brand-teal-text)] shrink-0" strokeWidth={2} />
-                  <span className="text-[13px] font-semibold text-[var(--text-muted)]">
-                    {t('hero_v6_trust_2') || 'Verified specialists'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <CheckCircle2 size={16} className="text-[var(--brand-teal-text)] shrink-0" strokeWidth={2} />
-                  <span className="text-[13px] font-semibold text-[var(--text-muted)]">
-                    {t('hero_v6_trust_3') || 'Proposal in 24h'}
-                  </span>
-                </div>
+                {heroTrustItems.map((itemText, idx) => (
+                  <div key={idx} className="flex items-center gap-2">
+                    <CheckCircle2 size={16} className="text-[var(--brand-teal-text)] shrink-0" strokeWidth={2} />
+                    <span className="text-[13px] font-semibold text-[var(--text-muted)]">
+                      {itemText}
+                    </span>
+                  </div>
+                ))}
               </motion.div>
             </motion.div>
 
