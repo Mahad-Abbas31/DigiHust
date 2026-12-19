@@ -1,6 +1,7 @@
 /* ── Services Section Scoped Styles (dh-services) ── */
 
-.dh-services {
+.dh-services,
+.dh-services-grid-scope {
   position: relative;
   width: 100%;
   box-sizing: border-box;
@@ -48,7 +49,9 @@
 
 /* Dark theme overrides (Item 2: Tonal deep navy, no light gradient haze) */
 html[data-theme="dark"] .dh-services,
-html.dark .dh-services {
+html.dark .dh-services,
+html[data-theme="dark"] .dh-services-grid-scope,
+html.dark .dh-services-grid-scope {
   --dh-frame-bg: linear-gradient(180deg, #0A1A24 0%, #081620 100%);
   --dh-frame-border: rgba(255, 255, 255, 0.10);
   --dh-frame-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
@@ -435,12 +438,16 @@ html.dark .dh-services {
 }
 
 html[data-theme="dark"] .dh-services .dh-services-card__img--light,
-html.dark .dh-services .dh-services-card__img--light {
+html.dark .dh-services .dh-services-card__img--light,
+html[data-theme="dark"] .dh-services-grid-scope .dh-services-card__img--light,
+html.dark .dh-services-grid-scope .dh-services-card__img--light {
   display: none;
 }
 
 html[data-theme="dark"] .dh-services .dh-services-card__img--dark,
-html.dark .dh-services .dh-services-card__img--dark {
+html.dark .dh-services .dh-services-card__img--dark,
+html[data-theme="dark"] .dh-services-grid-scope .dh-services-card__img--dark,
+html.dark .dh-services-grid-scope .dh-services-card__img--dark {
   display: block;
 }
 
@@ -595,13 +602,16 @@ html[dir="rtl"] .dh-services__view-all-pill:focus-visible .dh-services__view-all
 
 /* ── Fallback for browsers without backdrop-filter (Item 3) ── */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .dh-services {
+  .dh-services,
+  .dh-services-grid-scope {
     --dh-card-bg: #FFFFFF;
     --dh-card-hover-bg: #F8FAFC;
   }
 
   html[data-theme="dark"] .dh-services,
-  html.dark .dh-services {
+  html.dark .dh-services,
+  html[data-theme="dark"] .dh-services-grid-scope,
+  html.dark .dh-services-grid-scope {
     --dh-card-bg: #0F2431;
     --dh-card-hover-bg: #132C3B;
   }

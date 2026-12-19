@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
-  ArrowRight,
   ChevronDown,
   Layers,
   ShieldCheck,
@@ -10,11 +8,8 @@ import {
   Rocket,
 } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
-import { useApp } from '../../context/AppContext';
-import { ServiceFeatureRow } from '../ui/ServiceFeatureRow';
-import { LavaProposalButton } from '../ui/LavaProposalButton';
-import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
-import { SiteServiceItem } from '../../types';
+import { GlassCtaButton } from '../ui/GlassCtaButton';
+import { HomeServiceCardGrid } from './HomeServiceCardGrid';
 
 // Import Slideshow Images
 import slide1 from '../../assets/slideshow 1.avif';
@@ -110,19 +105,8 @@ function splitTitleTwoTone(title: string): { first: string; accent: string } {
 }
 
 export const Services: React.FC = () => {
-  const { siteContent } = useApp();
   const shouldReduceMotion = useReducedMotion();
-  const [, setActiveTileId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
-
-  const rawServices: SiteServiceItem[] =
-    siteContent?.services && siteContent.services.length >= 6
-      ? siteContent.services
-      : DEFAULT_SITE_CONTENT.services;
-
-  const sortedServices = [...rawServices].sort(
-    (a, b) => (a.order ?? 99) - (b.order ?? 99)
-  );
 
   // ── 3D COVER-FLOW HERO STATE ──
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -252,13 +236,7 @@ export const Services: React.FC = () => {
     setIsDragging(false);
   };
 
-  const handleSelectServiceFromSlide = (targetId: string) => {
-    const matched = sortedServices.find(
-      (s) => s.id === targetId || s.slug === targetId || s.groupId === targetId
-    );
-    if (matched) {
-      setActiveTileId(matched.id || matched.slug || null);
-    }
+  const handleSelectServiceFromSlide = (_targetId: string) => {
     if (servicesSectionRef.current) {
       servicesSectionRef.current.scrollIntoView({
         behavior: 'smooth',
@@ -272,10 +250,13 @@ export const Services: React.FC = () => {
     currentSlide.title
   );
 
-  // Responsive card dimensions (clamp(130px, 12vw, 220px) to comfortably fit arc on wide screens)
+  // Responsive card dimensions (~30% larger on tablet/desktop, mobile <= +15%)
   const maxVisibleDistance =
-    containerWidth >= 1100 ? 3 : containerWidth >= 768 ? 2 : 1;
-  const cardWidth = Math.min(220, Math.max(130, containerWidth * 0.12));
+    containerWidth >= 1100 ? 3 : containerWidth >= 704 ? 2 : 1;
+  const cardWidth =
+    containerWidth >= 704
+      ? Math.min(286, Math.max(175, containerWidth * 0.235))
+      : Math.min(155, Math.max(130, containerWidth * 0.24));
 
   // Horizontal spacing: x = d * cardWidth * 0.85 for |d| = 1, then smaller steps further out
   const getXOffset = (d: number, w: number) => {
@@ -298,7 +279,7 @@ export const Services: React.FC = () => {
       <section
         ref={heroSectionRef}
         data-hero="true"
-        className="w-full h-[100svh] min-h-[100svh] relative overflow-hidden flex flex-col justify-between items-center pt-[calc(var(--dh-nav-bottom,64px)+1.5rem)] pb-4 sm:pb-6 select-none"
+        className="w-full min-h-[100svh] h-auto relative overflow-x-clip flex flex-col justify-between items-center pt-[calc(var(--dh-nav-bottom,64px)+0.85rem)] pb-4 sm:pb-5 select-none"
       >
         {/* ── AMBIENT SKY / CLOUDY BACKGROUND (Edge to Edge, Light & Dark Matching Atmosphere) ── */}
         <div
@@ -390,7 +371,7 @@ export const Services: React.FC = () => {
           {/* ── TOP BLOCK (Title, Subtitle, Buttons - Tag Removed) ── */}
           <div className="w-full max-w-4xl mx-auto flex flex-col items-center text-center flex-none">
             {/* Cross-fade title & subtitle with zero layout shift */}
-            <div className="w-full min-h-[110px] sm:min-h-[125px] md:min-h-[140px] flex flex-col items-center justify-center">
+            <div className="w-full min-h-[104px] sm:min-h-[116px] md:min-h-[126px] flex flex-col items-center justify-center">
               <AnimatePresence mode="wait">
                 <motion.div
                   key={currentSlideIndex}
@@ -421,33 +402,25 @@ export const Services: React.FC = () => {
             </div>
 
             {/* Action Buttons Row */}
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-[clamp(1.25rem,2.8vh,2rem)]">
-              {/* Ghost Pill: Explore Deliverables */}
+            <div className="flex flex-wrap items-center justify-center gap-3 mt-[clamp(0.9rem,2vh,1.5rem)]">
               <button
                 type="button"
                 onClick={() =>
                   handleSelectServiceFromSlide(currentSlide.serviceTargetId)
                 }
-                className="inline-flex items-center space-x-2 px-5 py-2.5 sm:px-6 sm:py-3 rounded-full bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] text-[var(--text-heading)] border border-[var(--border-subtle)] hover:border-[var(--brand-teal)]/50 text-xs font-bold tracking-wider uppercase transition-all shadow-xs cursor-pointer active:scale-95"
+                className="dh-hero-explore-btn dh-hero-explore-btn--down"
               >
-                <span>Explore Deliverables</span>
-                <ChevronDown className="w-4 h-4 text-[var(--brand-teal)]" />
+                <span className="dh-hero-explore-content">
+                  <span>Explore Deliverables</span>
+                  <ChevronDown className="dh-hero-explore-icon" size={18} strokeWidth={2} />
+                </span>
               </button>
 
-              {/* Primary Pill: Start Project with contrasting arrow circle */}
-              <Link
-                to="/contact"
-                className="group inline-flex items-center space-x-3 px-5 py-2 sm:px-6 sm:py-2.5 rounded-full bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs sm:text-sm font-bold shadow-lg shadow-[var(--brand-teal)]/25 transition-all hover:scale-102 active:scale-98"
-              >
-                <span>Start Project</span>
-                <span className="w-7 h-7 rounded-full bg-slate-900/80 dark:bg-black/60 flex items-center justify-center text-white transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5">
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </span>
-              </Link>
+              <GlassCtaButton to="/contact" label="Start Project" />
             </div>
           </div>
 
-          {/* ── CAROUSEL AREA (Fixed-ratio relative box, height clamp(210px, 32vh, 360px), cards inside) ── */}
+          {/* ── CAROUSEL AREA ── */}
           <div
             ref={carouselBoxRef}
             tabIndex={0}
@@ -460,7 +433,7 @@ export const Services: React.FC = () => {
             onPointerCancel={handlePointerCancel}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            className="relative w-full h-[clamp(210px,32vh,360px)] flex-none mt-[clamp(1.5rem,3.8vh,3rem)] flex items-center justify-center overflow-visible focus:outline-none select-none z-10"
+            className="relative w-full h-[clamp(240px,36vh,380px)] md:h-[clamp(300px,41vh,440px)] flex-none mt-[clamp(1rem,2.6vh,2rem)] flex items-center justify-center overflow-visible focus:outline-none select-none z-10"
             style={{
               perspective: '1400px',
               transformStyle: 'preserve-3d',
@@ -513,10 +486,11 @@ export const Services: React.FC = () => {
                         : { type: 'spring', stiffness: 160, damping: 22 }
                     }
                     style={{
+                      width: `${cardWidth}px`,
                       transformStyle: 'preserve-3d',
                       willChange: 'transform',
                     }}
-                    className={`pointer-events-auto w-[clamp(130px,12vw,220px)] aspect-[4/5] rounded-[18px] overflow-hidden cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] transition-shadow duration-300 relative select-none ${
+                    className={`pointer-events-auto aspect-[4/5] rounded-[18px] overflow-hidden cursor-pointer text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] transition-shadow duration-300 relative select-none ${
                       d === 0
                         ? 'ring-2 ring-[var(--brand-teal)]/70 shadow-2xl shadow-black/40 border border-[var(--brand-teal)]/50 dark:shadow-[0_20px_50px_rgba(0,0,0,0.7)]'
                         : 'border border-[var(--border-subtle)] shadow-md hover:border-[var(--brand-teal)]/40'
@@ -627,17 +601,10 @@ export const Services: React.FC = () => {
         </div>
       </section>
 
-      {/* ── CONTIGUOUS CHECKERBOARD SERVICE LISTING ── */}
+      {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
       <section className="bg-[var(--bg-page)] py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-5xl mx-auto border border-[var(--border-subtle)] bg-[var(--bg-page)] shadow-xs overflow-hidden">
-          {sortedServices.map((svc, index) => (
-            <ServiceFeatureRow
-              key={svc.id || svc.slug || index}
-              service={svc}
-              index={index}
-              isFirst={index === 0}
-            />
-          ))}
+        <div className="dh-services-grid-scope max-w-7xl mx-auto">
+          <HomeServiceCardGrid />
         </div>
       </section>
 
@@ -672,7 +639,7 @@ export const Services: React.FC = () => {
               {
                 num: '01',
                 icon: (
-                  <Code2 className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
+                  <Code2 className="w-5 h-5 text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] stroke-[2.2]" />
                 ),
                 title: 'Technical Scoping & Squad Assembly',
                 desc: 'We align on goals, define the scope, and build the right squad for your project.',
@@ -681,7 +648,7 @@ export const Services: React.FC = () => {
               {
                 num: '02',
                 icon: (
-                  <Layers className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
+                  <Layers className="w-5 h-5 text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] stroke-[2.2]" />
                 ),
                 title: 'Parallel Sprint Execution',
                 desc: 'Multiple squads work in sync, delivering faster and more efficiently.',
@@ -690,7 +657,7 @@ export const Services: React.FC = () => {
               {
                 num: '03',
                 icon: (
-                  <ShieldCheck className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
+                  <ShieldCheck className="w-5 h-5 text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] stroke-[2.2]" />
                 ),
                 title: 'Security Hardening & QA Audit',
                 desc: 'We run continuous security scans and automated tests to ensure quality and stability.',
@@ -699,7 +666,7 @@ export const Services: React.FC = () => {
               {
                 num: '04',
                 icon: (
-                  <Rocket className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
+                  <Rocket className="w-5 h-5 text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] stroke-[2.2]" />
                 ),
                 title: 'Clean Handover & SLA Assurance',
                 desc: 'We deliver complete code, documentation, and support  backed by our 30-day warranty.',
@@ -708,28 +675,28 @@ export const Services: React.FC = () => {
             ].map((step) => (
               <div
                 key={step.num}
-                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[#073547] border border-slate-150/80 dark:border-white/10 shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 transition-all duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
+                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
               >
                 {/* Left Column: Specs & Copy */}
                 <div className="w-full sm:w-[50%] flex flex-col justify-between shrink-0">
                   <div>
                     {/* Number Badge */}
-                    <div className="w-fit px-3 py-0.5 rounded-full bg-[#E0F2F1] dark:bg-[#0b4156] text-[#00796B] dark:text-cyan-300 font-display font-extrabold text-xs tracking-wider mb-3.5">
+                    <div className="w-fit px-3 py-0.5 rounded-full bg-[#E0F2F1] dark:bg-[var(--brand-teal-subtle)] text-[#00796B] dark:text-[var(--brand-teal-text)] font-display font-extrabold text-xs tracking-wider mb-3.5">
                       {step.num}
                     </div>
 
                     {/* Step Icon */}
-                    <div className="w-9 h-9 rounded-lg border border-[#1F7A8C]/35 dark:border-cyan-400/35 flex items-center justify-center text-[var(--brand-teal)] mb-3 bg-[#1F7A8C]/5 dark:bg-cyan-400/5">
+                    <div className="w-9 h-9 rounded-lg border border-[#1F7A8C]/35 dark:border-[var(--brand-teal-text)]/35 flex items-center justify-center text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] mb-3 bg-[#1F7A8C]/5 dark:bg-[var(--brand-teal-subtle)]">
                       {step.icon}
                     </div>
 
                     {/* Title */}
-                    <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] transition-colors">
+                    <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] dark:group-hover:text-[var(--brand-teal-text)] transition-colors">
                       {step.title}
                     </h3>
 
                     {/* Description */}
-                    <p className="font-sans text-xs sm:text-[13px] lg:text-sm text-[var(--text-body)] leading-relaxed">
+                    <p className="font-sans text-xs sm:text-[13px] lg:text-sm text-[var(--text-body)] dark:text-[var(--text-muted)] leading-relaxed">
                       {step.desc}
                     </p>
                   </div>
@@ -737,15 +704,17 @@ export const Services: React.FC = () => {
 
                 {/* Right Column: Organic Illustrated Graphic */}
                 <div className="w-full sm:w-[50%] flex items-center justify-center shrink-0">
-                  <img
-                    src={step.img}
-                    alt={step.title}
-                    width={220}
-                    height={220}
-                    loading="lazy"
-                    decoding="async"
-                    className="w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-                  />
+                  <div className="w-full max-w-[240px] sm:max-w-[260px] flex items-center justify-center dark:rounded-2xl dark:bg-[#EBF4F6] dark:border dark:border-white/10 dark:p-3 overflow-hidden">
+                    <img
+                      src={step.img}
+                      alt={step.title}
+                      width={220}
+                      height={220}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+                    />
+                  </div>
                 </div>
               </div>
             ))}
@@ -763,7 +732,7 @@ export const Services: React.FC = () => {
             Most projects require a combination of engineering, branding, and automation. We combine these disciplines seamlessly into one scope.
           </p>
           <div className="inline-block">
-            <LavaProposalButton to="/contact" label="Start a Combined Scope" />
+            <GlassCtaButton to="/contact" label="Start a Combined Scope" />
           </div>
         </div>
       </section>

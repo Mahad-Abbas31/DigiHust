@@ -1,14 +1,9 @@
-import React, { useRef, useState, useEffect } from 'react';
+import React, { useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useInView } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
-import { useApp } from '../../context/AppContext';
-import {
-  HOME_SERVICE_IMAGES,
-  getResolvedHomeServices,
-  hasHomeServiceOwnTranslation,
-} from '../../lib/homeServicesContent';
+import { HOME_SERVICE_IMAGES } from '../../lib/homeServicesContent';
+import { HomeServiceCardGrid } from './HomeServiceCardGrid';
 import { LiquidRing } from './LiquidRing';
 import './ServicesSection.css';
 
@@ -19,85 +14,9 @@ export interface ServiceImagePair {
 
 export const SERVICE_IMAGES = HOME_SERVICE_IMAGES;
 
-interface PreloadedServiceImgProps {
-  src: string;
-  alt: string;
-  className: string;
-}
-
-const PreloadedServiceImg: React.FC<PreloadedServiceImgProps> = ({ src, alt, className }) => {
-  const [displayedSrc, setDisplayedSrc] = useState(src);
-
-  useEffect(() => {
-    if (src === displayedSrc) return;
-    let cancelled = false;
-    const loader = new Image();
-    loader.src = src;
-    const apply = () => {
-      if (!cancelled) setDisplayedSrc(src);
-    };
-    if (typeof loader.decode === 'function') {
-      loader.decode().then(apply, () => {
-        if (!cancelled && loader.complete && loader.naturalWidth > 0) {
-          apply();
-        }
-      });
-    } else {
-      loader.onload = apply;
-    }
-    return () => {
-      cancelled = true;
-    };
-  }, [src, displayedSrc]);
-
-  return (
-    <img
-      src={displayedSrc}
-      alt={alt}
-      width={996}
-      height={884}
-      loading="lazy"
-      decoding="async"
-      className={className}
-    />
-  );
-};
-
-// Motion variants (Item 5)
-const cardMotionVariants = {
-  hidden: { opacity: 0, y: 16 },
-  visible: (customIndex: number) => ({
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.5,
-      ease: [0.22, 1, 0.36, 1],
-      delay: (customIndex % 4) * 0.07,
-    },
-  }),
-};
-
 export const ServicesSection: React.FC = () => {
-  const { language, t } = useLanguage();
-  const { siteContent } = useApp();
+  const { t } = useLanguage();
   const sectionRef = useRef<HTMLElement>(null);
-  const isInView = useInView(sectionRef, { once: true, margin: '-60px' });
-  const [prefersReducedMotion, setPrefersReducedMotion] = React.useState(false);
-
-  React.useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReducedMotion(mql.matches);
-    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mql.addEventListener('change', handler);
-    return () => mql.removeEventListener('change', handler);
-  }, []);
-
-  const resolvedServices = getResolvedHomeServices(
-    siteContent,
-    language,
-    (key) => hasHomeServiceOwnTranslation(language, key)
-  );
 
   // Heading split: "One Company." in Outfit 300, "Every Digital Need." in Fraunces italic 400
   const headingText = t('services_heading') || 'One Company. Every Digital Need.';
@@ -135,71 +54,7 @@ export const ServicesSection: React.FC = () => {
           </div>
 
           {/* 4 Cards per row, 2 rows (desktop >= 1024px) */}
-          <div className="dh-services__grid">
-            {resolvedServices.map((svc, idx) => (
-              <motion.div
-                key={svc.id}
-                custom={idx}
-                variants={prefersReducedMotion ? undefined : cardMotionVariants}
-                initial={prefersReducedMotion ? false : 'hidden'}
-                whileInView="visible"
-                viewport={{ once: true, margin: '-40px' }}
-                className="dh-services-card-wrap"
-              >
-                <Link
-                  to={svc.route}
-                  className="dh-services-card"
-                  data-service={svc.id}
-                  aria-label={`${svc.altTitle} - ${t('services_explore') || 'Explore Service'}`}
-                >
-                  {/* Visually-hidden full title for SEO and screen readers */}
-                  <span className="sr-only">{svc.altTitle}</span>
-
-                  {/* TOP ROW */}
-                  <div className="dh-services-card__top">
-                    <span className="dh-services-card__number" aria-hidden="true">
-                      {svc.number}
-                    </span>
-                    <span className="dh-services-card__pill">
-                      <span className="dh-services-card__pill-label">
-                        {t('services_more_info') || 'More info'}
-                      </span>
-                      <span className="dh-services-card__pill-arrow-wrap">
-                        <ArrowRight className="dh-services-card__pill-arrow" size={14} />
-                      </span>
-                    </span>
-                  </div>
-
-                  {/* FLEXIBLE SPACER */}
-                  <div className="dh-services-card__spacer" />
-
-                  {/* TITLE (Single line, short title) */}
-                  <h3 className="dh-services-card__title">
-                    {svc.title}
-                  </h3>
-
-                  {/* DESCRIPTION BLOCK (reserved 3 lines height) */}
-                  <p className="dh-services-card__desc">
-                    {svc.description}
-                  </p>
-
-                  {/* IMAGE AT BOTTOM */}
-                  <div className="dh-services-card__media">
-                    <PreloadedServiceImg
-                      src={svc.imageLight}
-                      alt={svc.altTitle}
-                      className="dh-services-card__img dh-services-card__img--light"
-                    />
-                    <PreloadedServiceImg
-                      src={svc.imageDark}
-                      alt={svc.altTitle}
-                      className="dh-services-card__img dh-services-card__img--dark"
-                    />
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
+          <HomeServiceCardGrid />
 
           {/* Centered View All Pill */}
           <div className="dh-services__footer">

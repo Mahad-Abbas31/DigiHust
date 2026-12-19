@@ -277,6 +277,10 @@ html.dark .dh-hero-explore-btn:hover .dh-hero-explore-content {
   transform: translate(3px, -3px);
 }
 
+.dh-hero-explore-btn--down:hover .dh-hero-explore-icon {
+  transform: translateY(3px);
+}
+
 /* Reduced motion: no sweep or movement, instant color change */
 @media (prefers-reduced-motion: reduce) {
   .dh-hero-explore-btn {
