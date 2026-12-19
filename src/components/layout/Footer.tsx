@@ -6,6 +6,8 @@ import logo96 from '../../assets/logo-96.webp';
 import logo192 from '../../assets/logo-192.webp';
 import { LAST_UPDATED, LAST_UPDATED_DISPLAY } from '../../config/siteConfig';
 import { dbService } from '../../lib/dbService';
+import { useApp } from '../../context/AppContext';
+import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
 import './Footer.css';
 
 interface SocialLink {
@@ -14,19 +16,20 @@ interface SocialLink {
   icon: React.ComponentType<{ className?: string; style?: React.CSSProperties }>;
   color: string;
   glowColor: string;
+  copyEmail?: string;
 }
 
-const SOCIAL_LINKS: SocialLink[] = [
+const getSocialLinks = (contactInfo: ReturnType<typeof getContactInfo>): SocialLink[] => [
   {
     label: 'LinkedIn',
-    href: 'https://www.linkedin.com/company/digihust/',
+    href: contactInfo.linkedin,
     icon: Linkedin,
     color: '#0A66C2',
     glowColor: 'rgba(10, 102, 194, 0.45)',
   },
   {
     label: 'GitHub',
-    href: 'https://github.com/DigiHust-Official',
+    href: contactInfo.github,
     icon: Github,
     color: 'var(--text-heading)',
     glowColor: 'rgba(31, 122, 140, 0.4)',
@@ -60,11 +63,12 @@ const SOCIAL_LINKS: SocialLink[] = [
     glowColor: 'rgba(31, 122, 140, 0.4)',
   },
   {
-    label: 'Gmail (digihust@gmail.com)',
-    href: 'https://mail.google.com/mail/?view=cm&fs=1&to=digihust@gmail.com',
+    label: `Gmail (${contactInfo.email})`,
+    href: getGmailComposeUrl(contactInfo.email),
     icon: SiGmail,
     color: '#EA4335',
     glowColor: 'rgba(234, 67, 53, 0.45)',
+    copyEmail: contactInfo.email,
   },
 ];
 
@@ -182,6 +186,9 @@ const NewsletterForm: React.FC = () => {
 };
 
 export const Footer: React.FC = () => {
+  const { siteContent } = useApp();
+  const socialLinks = getSocialLinks(getContactInfo(siteContent));
+
   return (
     <footer className="dh-footer" aria-label="Site Footer">
       {/* Subtle top ambient border */}
@@ -223,7 +230,7 @@ export const Footer: React.FC = () => {
               
               {/* Social Vector Icons */}
               <div className="flex flex-wrap gap-2.5 pt-2">
-                {SOCIAL_LINKS.map((s) => {
+                {socialLinks.map((s) => {
                   const IconComponent = s.icon;
                   return (
                     <div key={s.label} className="relative group">
@@ -234,8 +241,8 @@ export const Footer: React.FC = () => {
                         title={s.label}
                         aria-label={s.label}
                         onClick={() => {
-                          if (s.href.includes('digihust@gmail.com') && navigator.clipboard) {
-                            navigator.clipboard.writeText('digihust@gmail.com').catch(() => {});
+                          if (s.copyEmail && navigator.clipboard) {
+                            navigator.clipboard.writeText(s.copyEmail).catch(() => {});
                           }
                         }}
                         className="relative w-8 h-8 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] hover:border-[var(--brand-teal)] hover:bg-[var(--brand-teal-subtle)] flex items-center justify-center transition-all duration-200 cursor-pointer group-hover:-translate-y-0.5 active:translate-y-0 z-10"

@@ -3,8 +3,13 @@ import { motion } from 'framer-motion';
 import { Shield, ArrowLeft, Lock, Eye, Server, RefreshCw, Mail } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SEOHead } from '../seo/SEOHead';
+import { useApp } from '../../context/AppContext';
+import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
 
 export const PrivacyPolicy: React.FC = () => {
+  const { siteContent } = useApp();
+  const contactEmail = getContactInfo(siteContent).email;
+
   return (
     <div className="pt-20 lg:pt-24 min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
       <SEOHead
@@ -108,9 +113,9 @@ export const PrivacyPolicy: React.FC = () => {
                 <p className="text-[var(--text-muted)] leading-relaxed mb-6">
                   If you have additional questions or require more information about our Privacy Policy, do not hesitate to contact our legal and security compliance team.
                 </p>
-                <a href="https://mail.google.com/mail/?view=cm&fs=1&to=digihust@gmail.com" target="_blank" rel="noopener noreferrer" className="inline-flex items-center space-x-2 bg-[var(--brand-teal)] text-white px-6 py-3 rounded-xl font-bold shadow-md hover:bg-[var(--brand-teal-hover)] transition-colors">
+                <a href={getGmailComposeUrl(contactEmail)} target="_blank" rel="noopener noreferrer" className="inline-flex items-center space-x-2 bg-[var(--brand-teal)] text-white px-6 py-3 rounded-xl font-bold shadow-md hover:bg-[var(--brand-teal-hover)] transition-colors">
                   <Mail className="w-5 h-5" />
-                  <span>digihust@gmail.com</span>
+                  <span>{contactEmail}</span>
                 </a>
               </div>
             </div>

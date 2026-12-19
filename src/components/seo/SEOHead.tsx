@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { useApp } from '../../context/AppContext';
+import { getContactInfo } from '../../lib/contactInfo';
 
 export interface SEOProps {
   title?: string;
@@ -23,6 +25,8 @@ export const SEOHead: React.FC<SEOProps> = ({
   ogImage = DEFAULT_IMAGE,
   schema,
 }) => {
+  const { siteContent } = useApp();
+  const contactInfo = getContactInfo(siteContent);
   const currentOrigin = typeof window !== 'undefined' ? window.location.origin : '';
   const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
   const effectiveCanonical = canonical || currentUrl;
@@ -101,8 +105,8 @@ export const SEOHead: React.FC<SEOProps> = ({
         closes: '20:00',
       },
       sameAs: [
-        'https://linkedin.com/company/digihust',
-        'https://github.com/Haris-Rindh/DigiHustler',
+        contactInfo.linkedin,
+        contactInfo.github,
       ],
       founder: [
         {
@@ -129,7 +133,7 @@ export const SEOHead: React.FC<SEOProps> = ({
       const s = document.getElementById('seo-jsonld');
       if (s) s.remove();
     };
-  }, [title, description, keywords, effectiveCanonical, ogType, ogImage, schema, currentOrigin]);
+  }, [title, description, keywords, effectiveCanonical, ogType, ogImage, schema, currentOrigin, contactInfo.linkedin, contactInfo.github]);
 
   return null;
 };

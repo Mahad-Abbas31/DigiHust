@@ -4,19 +4,19 @@ import { Briefcase, ArrowRight } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { CareerJob, SiteCareersContent } from '../../types';
-
-const CAREERS_EMAIL = 'digihust@gmail.com';
+import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
 
 // Admin-set Google Form link if it is a safe https URL; otherwise a Gmail compose link with the role in the subject.
-const getApplyLink = (job: CareerJob): { href: string; isForm: boolean } => {
+const getApplyLink = (job: CareerJob, careersEmail: string): { href: string; isForm: boolean } => {
   const url = job.applyUrl?.trim();
   if (url && url.startsWith('https://')) return { href: url, isForm: true };
   const subject = encodeURIComponent(`Application: ${job.title}`);
-  return { href: `https://mail.google.com/mail/?view=cm&fs=1&to=${CAREERS_EMAIL}&su=${subject}`, isForm: false };
+  return { href: getGmailComposeUrl(careersEmail, subject), isForm: false };
 };
 
 export const Careers: React.FC = () => {
   const { siteContent } = useApp();
+  const careersEmail = getContactInfo(siteContent).email;
 
   // Extract career data from CMS if available, otherwise fallback
   const careersData: SiteCareersContent = siteContent?.careers || {
@@ -67,7 +67,7 @@ export const Careers: React.FC = () => {
               <h2 className="text-2xl font-bold text-[var(--text-heading)]">Open Roles</h2>
               <div className="grid grid-cols-1 gap-4">
                 {openPositions.map((job, index) => {
-                  const apply = getApplyLink(job);
+                  const apply = getApplyLink(job, careersEmail);
                   return (
                   <div key={index} className="p-6 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--brand-teal)]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
@@ -106,7 +106,7 @@ export const Careers: React.FC = () => {
 
               <div className="mt-8 pt-8 border-t border-[var(--border-subtle)]">
                 <p className="text-sm text-[var(--text-muted)]">
-                  Think you'd be a great fit anyway? Send your resume to <a href="https://mail.google.com/mail/?view=cm&fs=1&to=digihust@gmail.com" target="_blank" rel="noopener noreferrer" className="text-[var(--brand-teal)] hover:underline font-medium">digihust@gmail.com</a>
+                  Think you'd be a great fit anyway? Send your resume to <a href={getGmailComposeUrl(careersEmail)} target="_blank" rel="noopener noreferrer" className="text-[var(--brand-teal)] hover:underline font-medium">{careersEmail}</a>
                 </p>
               </div>
             </motion.div>

@@ -65,11 +65,9 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
     partialNote: 'Mission is shown on /about; vision and story are not shown on the site yet.',
   },
   contact: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
-    partialNote:
-      'Contact form image is shown on /contact; email, phone, WhatsApp, Calendly, LinkedIn, and GitHub are not shown on the site yet.',
+    status: 'CONNECTED',
+    label: 'Shown on site',
+    partialNote: 'Address, Facebook, X, Instagram and Threads have no editor yet.',
   },
   careers: {
     status: 'CONNECTED',

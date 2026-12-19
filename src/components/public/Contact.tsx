@@ -29,6 +29,7 @@ import { useApp } from '../../context/AppContext';
 import { GroupId } from '../../types';
 import { notificationService } from '../../lib/notificationService';
 import { dbService } from '../../lib/dbService';
+import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
 import {
   validateEmailFormat,
   verifyEmailDomainDns,
@@ -360,6 +361,8 @@ export const Contact: React.FC = () => {
   const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
 
   const { submitLead, siteContent, showToast } = useApp();
+  const contactInfo = getContactInfo(siteContent);
+  const emailComposeUrl = getGmailComposeUrl(contactInfo.email);
 
   const resolvedContactIllustration = (() => {
     const custom = siteContent?.customImages?.contactFormImage;
@@ -1744,26 +1747,26 @@ export const Contact: React.FC = () => {
               <div className="space-y-1.5 text-xs">
                 <div className="flex items-center justify-between gap-1.5">
                   <a
-                    href="https://mail.google.com/mail/?view=cm&fs=1&to=digihust@gmail.com"
+                    href={emailComposeUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     title="Open in Gmail (browser)"
                     onClick={() => {
                       if (navigator.clipboard) {
-                        navigator.clipboard.writeText('digihust@gmail.com').catch(() => {});
+                        navigator.clipboard.writeText(contactInfo.email).catch(() => {});
                       }
                     }}
                     className="flex items-center gap-1.5 text-[#EA4335] dark:text-[#FF7B72] hover:text-[#D93025] dark:hover:text-[#FFA39E] font-semibold hover:underline group"
                   >
                     <SiGmail className="w-3.5 h-3.5 shrink-0 text-[#EA4335] dark:text-[#FF7B72]" />
-                    <span>digihust@gmail.com</span>
+                    <span>{contactInfo.email}</span>
                   </a>
                   <button
                     type="button"
                     onClick={(e) => {
                       e.preventDefault();
                       if (navigator.clipboard) {
-                        navigator.clipboard.writeText('digihust@gmail.com');
+                        navigator.clipboard.writeText(contactInfo.email);
                         setCopiedEmail(true);
                         setTimeout(() => setCopiedEmail(false), 2000);
                       }
@@ -1784,11 +1787,11 @@ export const Contact: React.FC = () => {
                   </button>
                 </div>
                 <a
-                  href="tel:+923226806396"
+                  href={`tel:${contactInfo.phoneTel}`}
                   className="flex items-center gap-1.5 text-[#64748B] dark:text-[var(--text-muted)] hover:text-[#1F7A8C] font-medium"
                 >
                   <Phone className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" />
-                  <span>+92 322 6806396</span>
+                  <span>{contactInfo.phone}</span>
                 </a>
                 <div className="flex items-center gap-1.5 text-[#64748B] dark:text-[var(--text-muted)]">
                   <MapPin className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" />

@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import { ArrowRight, ExternalLink } from 'lucide-react';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
+import { useApp } from '../../context/AppContext';
+import { getContactInfo } from '../../lib/contactInfo';
 
 export interface ProjectCardData {
   id: string;
@@ -26,8 +28,9 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
   className = '',
   showDescription = false,
 }) => {
+  const { siteContent } = useApp();
   const [imageLoaded, setImageLoaded] = useState(false);
-  const liveUrl = project.projectUrl || 'https://github.com/DigiHust-Official';
+  const liveUrl = project.projectUrl || getContactInfo(siteContent).github;
   const resolvedImg = formatImageUrl(project.img, project.category);
 
   return (

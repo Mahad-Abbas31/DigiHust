@@ -9,6 +9,7 @@ import {
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { PipelineStage } from '../../types';
+import { getContactInfo } from '../../lib/contactInfo';
 
 const STAGE_ORDER: { key: PipelineStage; label: string; desc: string }[] = [
   { key: 'lead', label: '1. Scoping & Intake', desc: 'Requirements analysis and squad assembly' },
@@ -25,7 +26,8 @@ export const ClientProjectTracker: React.FC = () => {
   const queryToken = searchParams.get('token');
   const token = paramToken || queryToken || '';
 
-  const { projects, groups } = useApp();
+  const { projects, groups, siteContent } = useApp();
+  const whatsappDigits = getContactInfo(siteContent).whatsappDigits;
 
   // Find project by token or matching project ID (safe fallback)
   const project = projects.find(p => 
@@ -313,7 +315,7 @@ export const ClientProjectTracker: React.FC = () => {
 
               <div className="pt-2 space-y-2.5">
                 <a
-                  href={`https://wa.me/923001234567?text=${encodeURIComponent(`Hello, I am checking the live project tracker for ${displayProject.title} (${displayProject.id}).`)}`}
+                  href={`https://wa.me/${whatsappDigits}?text=${encodeURIComponent(`Hello, I am checking the live project tracker for ${displayProject.title} (${displayProject.id}).`)}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="w-full flex items-center justify-center space-x-2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow transition-all"
