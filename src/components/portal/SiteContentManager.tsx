@@ -11,7 +11,7 @@ import { useApp } from '../../context/AppContext';
 import {
   SiteContent, SiteCaseStudy, SiteTestimonial, SiteServiceItem,
   SiteBlogPost, GroupId,
-  type HeroV6CardId, type SiteHeroContent, type SiteHomeFaqItem
+  type HeroV6CardId, type HomeServiceCardKey, type SiteHeroContent, type SiteHomeFaqItem
 } from '../../types';
 import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
 import { PERMISSIONS } from '../../lib/permissions';
@@ -25,6 +25,15 @@ import { syncDraft } from './draftSync';
 import { CMS_TAB_LABELS, parseCmsTab } from './cmsTabs';
 import { HERO_FRAMES } from '../../data/heroFrames';
 import { FAQ_LIMITS, normalizeHomeFaqsDraft } from '../../lib/faqContent';
+import {
+  HOME_SERVICE_CARDS,
+  HOME_SERVICES_LIMITS,
+  compactHomeServicesForSave,
+  normalizeHomeServicesDraft,
+  validateServiceCardImageFile,
+  type NormalizedHomeServicesDraft,
+} from '../../lib/homeServicesContent';
+import { TRANSLATIONS } from '../../lib/i18n';
 import {
   HERO_BUILTIN_SLIDES,
   HERO_DEFAULT_LINKS,
@@ -122,6 +131,7 @@ export const SiteContentManager: React.FC = () => {
       heroV6: normalizeHeroV6Draft(content.hero?.v6),
       howItWorksVideoUrl: content.howItWorksVideoUrl || '',
       about: content.about || DEFAULT_SITE_CONTENT.about,
+      homeServices: normalizeHomeServicesDraft(content.homeServices),
       homeFaqs: normalizeHomeFaqsDraft(content.homeFaqs),
       contact: {
         ...baseContact,
@@ -154,6 +164,13 @@ export const SiteContentManager: React.FC = () => {
     () => initialSourcesRef.current!.howItWorksVideoUrl
   );
   const [aboutDraft, setAboutDraft] = useState(() => initialSourcesRef.current!.about);
+  const [homeServicesDraft, setHomeServicesDraft] = useState<NormalizedHomeServicesDraft>(
+    () => initialSourcesRef.current!.homeServices
+  );
+  const [openHomeServiceKey, setOpenHomeServiceKey] = useState<HomeServiceCardKey | null>('s-web');
+  const [uploadingServiceSlot, setUploadingServiceSlot] = useState<string | null>(null);
+  const [serviceUploadErrors, setServiceUploadErrors] = useState<Record<string, string>>({});
+  const serviceFileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [homeFaqsDraft, setHomeFaqsDraft] = useState<SiteHomeFaqItem[]>(
     () => initialSourcesRef.current!.homeFaqs
   );
@@ -235,6 +252,9 @@ export const SiteContentManager: React.FC = () => {
       syncDraft(prev, prevSources.howItWorksVideoUrl, nextSources.howItWorksVideoUrl)
     );
     setAboutDraft((prev) => syncDraft(prev, prevSources.about, nextSources.about));
+    setHomeServicesDraft((prev) =>
+      syncDraft(prev, prevSources.homeServices, nextSources.homeServices)
+    );
     setHomeFaqsDraft((prev) => syncDraft(prev, prevSources.homeFaqs, nextSources.homeFaqs));
     setContactDraft((prev) => syncDraft(prev, prevSources.contact, nextSources.contact));
     setCareersDraft((prev) => syncDraft(prev, prevSources.careers, nextSources.careers));
@@ -593,6 +613,64 @@ export const SiteContentManager: React.FC = () => {
         color: '#1F7A8C',
         imageUrl: ''
       });
+    }
+  };
+
+  const handleSaveHomeServices = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const compacted = compactHomeServicesForSave(homeServicesDraft);
+    await runSaveAction(
+      'homeServices',
+      () => updateSiteContent('homeServices', compacted),
+      'Services cards updated!'
+    );
+  };
+
+  const handleServiceCardImageUpload = async (
+    cardId: HomeServiceCardKey,
+    theme: 'light' | 'dark',
+    file: File
+  ) => {
+    const slotKey = `${cardId}-${theme}`;
+    setServiceUploadErrors((prev) => {
+      const next = { ...prev };
+      delete next[slotKey];
+      return next;
+    });
+
+    const validationError = await validateServiceCardImageFile(file);
+    if (validationError) {
+      setServiceUploadErrors((prev) => ({ ...prev, [slotKey]: validationError }));
+      return;
+    }
+
+    setUploadingServiceSlot(slotKey);
+    try {
+      // Upload directly via dbService.uploadSiteAsset (never uploadAssetSafely / never base64 fallback)
+      const publicUrl = await dbService.uploadSiteAsset(file, `service-cards/${cardId}-${theme}`);
+      if (!publicUrl) {
+        setServiceUploadErrors((prev) => ({
+          ...prev,
+          [slotKey]: 'Storage upload failed. Draft left unchanged (base64 embedding is disabled).',
+        }));
+        return;
+      }
+
+      const field = theme === 'light' ? 'imageLight' : 'imageDark';
+      setHomeServicesDraft((prev) => ({
+        ...prev,
+        [cardId]: {
+          ...prev[cardId],
+          [field]: publicUrl,
+        },
+      }));
+    } catch {
+      setServiceUploadErrors((prev) => ({
+        ...prev,
+        [slotKey]: 'Storage upload failed. Draft left unchanged.',
+      }));
+    } finally {
+      setUploadingServiceSlot(null);
     }
   };
 
@@ -1184,6 +1262,278 @@ export const SiteContentManager: React.FC = () => {
           </div>
         </form>
       )}
+
+      {/* ── TAB: HOME SERVICES CARDS ── */}
+      {activeTab === 'homeServices' && (() => {
+        const savedHomeServicesBaseline = normalizeHomeServicesDraft(safeContent.homeServices);
+        const isHomeServicesDirty =
+          JSON.stringify(homeServicesDraft) !== JSON.stringify(savedHomeServicesBaseline);
+
+        return (
+          <form onSubmit={handleSaveHomeServices} className="dh-cms-hero-form">
+            <p className="dh-cms-hero-note">
+              Text applies to English and to any language without its own translation. Empty fields use the built-in text and images. Card order and links are not editable.
+            </p>
+
+            <section className="dh-cms-hero-section" aria-labelledby="dh-home-services-heading">
+              <div className="dh-cms-hero-section__head">
+                <div>
+                  <h3 id="dh-home-services-heading" className="dh-cms-hero-section__title">
+                    Home page service cards
+                  </h3>
+                  <p className="dh-cms-hero-section__desc">
+                    Eight capability cards displayed in the Services section on the home page.
+                  </p>
+                </div>
+              </div>
+
+              <div className="dh-cms-hero-accordion">
+                {HOME_SERVICE_CARDS.map((card) => {
+                  const draft = homeServicesDraft[card.id];
+                  const builtinTitle =
+                    TRANSLATIONS.en[card.shortTitleKey] || TRANSLATIONS.en[card.titleKey] || '';
+                  const builtinDesc = TRANSLATIONS.en[card.descKey] || '';
+                  const isOpen = openHomeServiceKey === card.id;
+                  const hasEdit = Boolean(
+                    draft.title.trim() ||
+                      draft.description.trim() ||
+                      draft.imageLight.trim() ||
+                      draft.imageDark.trim()
+                  );
+                  const previewThumb = draft.imageLight.trim() || card.image.light;
+                  const currentLight = draft.imageLight.trim() || card.image.light;
+                  const currentDark = draft.imageDark.trim() || card.image.dark;
+                  const lightSlotKey = `${card.id}-light`;
+                  const darkSlotKey = `${card.id}-dark`;
+
+                  return (
+                    <div key={card.id} className="dh-cms-hero-slide">
+                      <button
+                        type="button"
+                        aria-expanded={isOpen}
+                        aria-controls={`dh-home-svc-panel-${card.id}`}
+                        onClick={() => setOpenHomeServiceKey(isOpen ? null : card.id)}
+                        className="dh-cms-hero-slide__trigger"
+                      >
+                        <span className="dh-cms-hero-slide__summary">
+                          <img
+                            src={previewThumb}
+                            alt=""
+                            className="dh-cms-svc-thumb"
+                            aria-hidden="true"
+                          />
+                          <span className="dh-cms-hero-slide__num">{card.number}</span>
+                          <span className="dh-cms-hero-slide__headline">
+                            {draft.title.trim() || builtinTitle}
+                          </span>
+                        </span>
+                        <span className="dh-cms-hero-slide__right">
+                          {hasEdit && <span className="dh-cms-hero-slide__edited">Edited</span>}
+                          {isOpen ? (
+                            <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                          ) : (
+                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
+                          )}
+                        </span>
+                      </button>
+
+                      {isOpen && (
+                        <div id={`dh-home-svc-panel-${card.id}`} className="dh-cms-hero-slide__body">
+                          <div className="dh-cms-hero-field">
+                            <div className="dh-cms-hero-field__top">
+                              <label htmlFor={`svc-title-${card.id}`} className="dh-cms-hero-label">
+                                Title
+                              </label>
+                              <span className="dh-cms-hero-counter">
+                                {draft.title.length}/{HOME_SERVICES_LIMITS.title}
+                              </span>
+                            </div>
+                            <input
+                              id={`svc-title-${card.id}`}
+                              type="text"
+                              maxLength={HOME_SERVICES_LIMITS.title}
+                              value={draft.title}
+                              placeholder={builtinTitle}
+                              onChange={(e) => {
+                                const val = e.target.value.slice(0, HOME_SERVICES_LIMITS.title);
+                                setHomeServicesDraft((prev) => ({
+                                  ...prev,
+                                  [card.id]: { ...prev[card.id], title: val },
+                                }));
+                              }}
+                              className="dh-cms-hero-input"
+                            />
+                          </div>
+
+                          <div className="dh-cms-hero-field">
+                            <div className="dh-cms-hero-field__top">
+                              <label htmlFor={`svc-desc-${card.id}`} className="dh-cms-hero-label">
+                                Description
+                              </label>
+                              <span className="dh-cms-hero-counter">
+                                {draft.description.length}/{HOME_SERVICES_LIMITS.description}
+                              </span>
+                            </div>
+                            <textarea
+                              id={`svc-desc-${card.id}`}
+                              rows={3}
+                              maxLength={HOME_SERVICES_LIMITS.description}
+                              value={draft.description}
+                              placeholder={builtinDesc}
+                              onChange={(e) => {
+                                const val = e.target.value.slice(0, HOME_SERVICES_LIMITS.description);
+                                setHomeServicesDraft((prev) => ({
+                                  ...prev,
+                                  [card.id]: { ...prev[card.id], description: val },
+                                }));
+                              }}
+                              className="dh-cms-hero-textarea"
+                            />
+                          </div>
+
+                          <div className="dh-cms-hero-grid-2">
+                            {([
+                              { theme: 'light' as const, label: 'Light theme image', src: currentLight, hasOverride: Boolean(draft.imageLight.trim()), slotKey: lightSlotKey, field: 'imageLight' as const },
+                              { theme: 'dark' as const, label: 'Dark theme image', src: currentDark, hasOverride: Boolean(draft.imageDark.trim()), slotKey: darkSlotKey, field: 'imageDark' as const },
+                            ]).map((slot) => {
+                              const isUploading = uploadingServiceSlot === slot.slotKey;
+                              const err = serviceUploadErrors[slot.slotKey];
+                              return (
+                                <div key={slot.slotKey} className="dh-cms-svc-slot">
+                                  <span className="dh-cms-hero-label">{slot.label}</span>
+                                  <div className="dh-cms-svc-preview">
+                                    <img
+                                      src={slot.src}
+                                      alt={`${builtinTitle} ${slot.label}`}
+                                    />
+                                  </div>
+                                  <input
+                                    ref={(el) => {
+                                      serviceFileInputRefs.current[slot.slotKey] = el;
+                                    }}
+                                    type="file"
+                                    accept="image/webp,image/png,image/jpeg"
+                                    className="hidden"
+                                    onChange={(e) => {
+                                      const file = e.target.files?.[0];
+                                      e.target.value = '';
+                                      if (file) {
+                                        void handleServiceCardImageUpload(card.id, slot.theme, file);
+                                      }
+                                    }}
+                                  />
+                                  <div className="dh-cms-svc-slot-actions">
+                                    <button
+                                      type="button"
+                                      disabled={uploadingServiceSlot !== null || savingAction !== null}
+                                      onClick={() => serviceFileInputRefs.current[slot.slotKey]?.click()}
+                                      className="dh-cms-hero-btn dh-cms-hero-btn--secondary inline-flex items-center gap-1.5"
+                                    >
+                                      {isUploading ? (
+                                        <>
+                                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
+                                          <span>Uploading...</span>
+                                        </>
+                                      ) : (
+                                        <span>Replace image</span>
+                                      )}
+                                    </button>
+                                    {slot.hasOverride && (
+                                      <button
+                                        type="button"
+                                        disabled={uploadingServiceSlot !== null || savingAction !== null}
+                                        onClick={() => {
+                                          setServiceUploadErrors((prev) => {
+                                            const next = { ...prev };
+                                            delete next[slot.slotKey];
+                                            return next;
+                                          });
+                                          setHomeServicesDraft((prev) => ({
+                                            ...prev,
+                                            [card.id]: { ...prev[card.id], [slot.field]: '' },
+                                          }));
+                                        }}
+                                        className="dh-cms-hero-text-btn"
+                                      >
+                                        Use built-in image
+                                      </button>
+                                    )}
+                                  </div>
+                                  {err && <p className="dh-cms-hero-error">{err}</p>}
+                                </div>
+                              );
+                            })}
+                          </div>
+
+                          <p className="dh-cms-hero-helper">
+                            Recommended 996 x 884 px, WebP, under 150 KB. Light and dark each need their own image.
+                          </p>
+
+                          {hasEdit && (
+                            <div className="dh-cms-hero-slide__footer">
+                              <span />
+                              <button
+                                type="button"
+                                disabled={uploadingServiceSlot !== null || savingAction !== null}
+                                onClick={() => {
+                                  setServiceUploadErrors((prev) => {
+                                    const next = { ...prev };
+                                    delete next[lightSlotKey];
+                                    delete next[darkSlotKey];
+                                    return next;
+                                  });
+                                  setHomeServicesDraft((prev) => ({
+                                    ...prev,
+                                    [card.id]: {
+                                      title: '',
+                                      description: '',
+                                      imageLight: '',
+                                      imageDark: '',
+                                    },
+                                  }));
+                                }}
+                                className="dh-cms-hero-text-btn"
+                              >
+                                Use built-in text and images
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+
+            <div className="dh-cms-hero-savebar">
+              <span className="dh-cms-hero-savebar__status">
+                {isHomeServicesDirty ? 'Unsaved changes' : 'No unsaved changes'}
+              </span>
+              <div className="dh-cms-hero-savebar__actions">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHomeServicesDraft(savedHomeServicesBaseline);
+                    setServiceUploadErrors({});
+                  }}
+                  disabled={!isHomeServicesDirty || uploadingServiceSlot !== null || savingAction !== null}
+                  className="dh-cms-hero-btn dh-cms-hero-btn--secondary"
+                >
+                  Discard
+                </button>
+                <button
+                  type="submit"
+                  disabled={!isHomeServicesDirty || uploadingServiceSlot !== null || savingAction !== null}
+                  className="dh-cms-hero-btn dh-cms-hero-btn--primary"
+                >
+                  {savingAction === 'homeServices' ? 'Saving...' : 'Save changes'}
+                </button>
+              </div>
+            </div>
+          </form>
+        );
+      })()}
 
       
         {/* ── TAB 2: SERVICES ── */}

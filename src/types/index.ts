@@ -490,6 +490,23 @@ export interface SiteServiceItem {
   linkTarget?: string;
 }
 
+export type HomeServiceCardKey =
+  | 's-web'
+  | 's-creative'
+  | 's-ai'
+  | 's-marketing'
+  | 's-cybersecurity'
+  | 's-data-intelligence'
+  | 's-strategy'
+  | 's-cloud-devops';
+
+export interface HomeServiceCardOverride {
+  title?: string;
+  description?: string;
+  imageLight?: string;
+  imageDark?: string;
+}
+
 export interface SitePackage {
   id: string;
   name: string;
@@ -587,6 +604,7 @@ export interface SiteContent {
   caseStudies: SiteCaseStudy[];
   testimonials: SiteTestimonial[];
   services: SiteServiceItem[];
+  homeServices?: Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>>;
   packages: SitePackage[];
   teamMembers: SiteTeamMember[];
   faqs: SiteFAQ[];

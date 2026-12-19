@@ -15,7 +15,8 @@ export const CMS_NAV_GROUPS: CmsNavGroup[] = [
     group: 'Home page',
     items: [
       { id: 'hero', label: 'Hero Section' },
-      { id: 'services', label: 'Services' },
+      { id: 'homeServices', label: 'Services cards' },
+      { id: 'services', label: 'Services page' },
     ],
   },
   {

@@ -1,5 +1,6 @@
 export type CmsTabId =
   | 'hero'
+  | 'homeServices'
   | 'services'
   | 'work'
   | 'caseStudies'
@@ -28,6 +29,10 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
     status: 'CONNECTED',
     label: 'Shown on site',
     partialNote: 'Card images are files and are not editable here.',
+  },
+  homeServices: {
+    status: 'CONNECTED',
+    label: 'Shown on site',
   },
   services: {
     status: 'NOT_ON_SITE',
