@@ -168,21 +168,7 @@ export type NormalizedHomeServicesDraft = Record<
   NormalizedHomeServiceCardDraft
 >;
 
-function getDefaultSupabaseHost(): string {
-  try {
-    const meta = import.meta as unknown as { env?: Record<string, string | undefined> };
-    const url = meta?.env?.VITE_SUPABASE_URL;
-    if (url) return new URL(url).host;
-  } catch {
-    // ignore outside Vite environment
-  }
-  return '';
-}
-
-export function isValidHomeServiceImageUrl(
-  raw: unknown,
-  allowedStorageHost = getDefaultSupabaseHost()
-): boolean {
+export function isValidHomeServiceImageUrl(raw: unknown): boolean {
   if (typeof raw !== 'string') return false;
   const trimmed = raw.trim();
   if (!trimmed || /[\r\n\t]/.test(trimmed)) return false;
@@ -192,10 +178,9 @@ export function isValidHomeServiceImageUrl(
   }
 
   if (/^https:\/\//i.test(trimmed)) {
-    if (!allowedStorageHost) return false;
     try {
       const parsed = new URL(trimmed);
-      return parsed.protocol === 'https:' && parsed.host === allowedStorageHost;
+      return parsed.protocol === 'https:' && parsed.hostname.length > 0;
     } catch {
       return false;
     }
@@ -204,14 +189,69 @@ export function isValidHomeServiceImageUrl(
   return false;
 }
 
-export function sanitizeHomeServiceImageUrl(
-  raw: unknown,
-  fallback: string,
-  allowedStorageHost = getDefaultSupabaseHost()
-): string {
+export function sanitizeHomeServiceImageUrl(raw: unknown, fallback: string): string {
   if (typeof raw !== 'string') return fallback;
   const trimmed = raw.trim();
-  return isValidHomeServiceImageUrl(trimmed, allowedStorageHost) ? trimmed : fallback;
+  return isValidHomeServiceImageUrl(trimmed) ? trimmed : fallback;
+}
+
+export function validateServiceCardDimensions(width: number, height: number): string | null {
+  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
+    return 'Could not read image dimensions.';
+  }
+  if (width < HOME_SERVICES_LIMITS.minWidth) {
+    return `Image width (${width} px) must be at least ${HOME_SERVICES_LIMITS.minWidth} px.`;
+  }
+  const ratio = width / height;
+  if (ratio < HOME_SERVICES_LIMITS.minAspect || ratio > HOME_SERVICES_LIMITS.maxAspect) {
+    return `Aspect ratio (${ratio.toFixed(2)}) must be between ${HOME_SERVICES_LIMITS.minAspect.toFixed(2)} and ${HOME_SERVICES_LIMITS.maxAspect.toFixed(2)} (recommended 996 × 884 px).`;
+  }
+  return null;
+}
+
+export function validateServiceCardPastedUrlSyntax(raw: unknown): string | null {
+  if (typeof raw !== 'string') return 'Enter an https:// image link.';
+  const trimmed = raw.trim();
+  if (!trimmed) return 'Enter an https:// image link.';
+  if (/[\r\n\t]/.test(trimmed) || !/^https:\/\//i.test(trimmed)) {
+    return 'Link must start with https:// (http://, data:, javascript:, and relative links are not allowed).';
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'https:' || parsed.hostname.length === 0) {
+      return 'Link must be a valid https:// URL.';
+    }
+  } catch {
+    return 'Link must be a valid https:// URL.';
+  }
+  return null;
+}
+
+export async function validateServiceCardPastedImageUrl(
+  raw: string
+): Promise<{ validUrl?: string; error?: string }> {
+  const syntaxError = validateServiceCardPastedUrlSyntax(raw);
+  if (syntaxError) return { error: syntaxError };
+
+  const trimmed = raw.trim();
+  try {
+    const dims = await new Promise<{ width: number; height: number }>((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => {
+        resolve({ width: img.naturalWidth, height: img.naturalHeight });
+      };
+      img.onerror = () => {
+        reject(new Error('Could not load an image from this link'));
+      };
+      img.src = trimmed;
+    });
+
+    const dimError = validateServiceCardDimensions(dims.width, dims.height);
+    if (dimError) return { error: dimError };
+    return { validUrl: trimmed };
+  } catch {
+    return { error: 'Could not load an image from this link' };
+  }
 }
 
 export function hasHomeServiceOwnTranslation(language: LanguageCode, key: string): boolean {
@@ -228,8 +268,7 @@ export function getResolvedHomeServices(
   siteContent: Pick<SiteContent, 'homeServices'> | null | undefined,
   language: LanguageCode | string,
   hasOwnTranslation: (key: string) => boolean = (key) =>
-    hasHomeServiceOwnTranslation(language as LanguageCode, key),
-  allowedStorageHost = getDefaultSupabaseHost()
+    hasHomeServiceOwnTranslation(language as LanguageCode, key)
 ): ResolvedHomeServiceCard[] {
   const overrides = siteContent?.homeServices;
 
@@ -251,16 +290,8 @@ export function getResolvedHomeServices(
       rawDesc.length > 0 && (language === 'en' || !hasOwnTranslation(card.descKey));
     const description = canOverrideDesc ? rawDesc : builtinDesc;
 
-    const imageLight = sanitizeHomeServiceImageUrl(
-      ov?.imageLight,
-      card.image.light,
-      allowedStorageHost
-    );
-    const imageDark = sanitizeHomeServiceImageUrl(
-      ov?.imageDark,
-      card.image.dark,
-      allowedStorageHost
-    );
+    const imageLight = sanitizeHomeServiceImageUrl(ov?.imageLight, card.image.light);
+    const imageDark = sanitizeHomeServiceImageUrl(ov?.imageDark, card.image.dark);
 
     return {
       id: card.id,
@@ -287,17 +318,7 @@ export function validateServiceCardImageMeta(meta: {
   if (meta.size > HOME_SERVICES_LIMITS.maxBytes) {
     return 'File is too large. Maximum size is 300 KB.';
   }
-  if (!Number.isFinite(meta.width) || !Number.isFinite(meta.height) || meta.width <= 0 || meta.height <= 0) {
-    return 'Could not read image dimensions.';
-  }
-  if (meta.width < HOME_SERVICES_LIMITS.minWidth) {
-    return `Image width (${meta.width} px) must be at least ${HOME_SERVICES_LIMITS.minWidth} px.`;
-  }
-  const ratio = meta.width / meta.height;
-  if (ratio < HOME_SERVICES_LIMITS.minAspect || ratio > HOME_SERVICES_LIMITS.maxAspect) {
-    return `Aspect ratio (${ratio.toFixed(2)}) must be between ${HOME_SERVICES_LIMITS.minAspect.toFixed(2)} and ${HOME_SERVICES_LIMITS.maxAspect.toFixed(2)} (recommended 996 × 884 px).`;
-  }
-  return null;
+  return validateServiceCardDimensions(meta.width, meta.height);
 }
 
 export async function validateServiceCardImageFile(file: File): Promise<string | null> {

@@ -31,6 +31,7 @@ import {
   compactHomeServicesForSave,
   normalizeHomeServicesDraft,
   validateServiceCardImageFile,
+  validateServiceCardPastedImageUrl,
   type NormalizedHomeServicesDraft,
 } from '../../lib/homeServicesContent';
 import { TRANSLATIONS } from '../../lib/i18n';
@@ -169,6 +170,8 @@ export const SiteContentManager: React.FC = () => {
   );
   const [openHomeServiceKey, setOpenHomeServiceKey] = useState<HomeServiceCardKey | null>('s-web');
   const [uploadingServiceSlot, setUploadingServiceSlot] = useState<string | null>(null);
+  const [checkingServiceLinkSlot, setCheckingServiceLinkSlot] = useState<string | null>(null);
+  const [pastedServiceLinks, setPastedServiceLinks] = useState<Record<string, string>>({});
   const [serviceUploadErrors, setServiceUploadErrors] = useState<Record<string, string>>({});
   const serviceFileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [homeFaqsDraft, setHomeFaqsDraft] = useState<SiteHomeFaqItem[]>(
@@ -671,6 +674,43 @@ export const SiteContentManager: React.FC = () => {
       }));
     } finally {
       setUploadingServiceSlot(null);
+    }
+  };
+
+  const handleServiceCardPastedLink = async (
+    cardId: HomeServiceCardKey,
+    theme: 'light' | 'dark'
+  ) => {
+    const slotKey = `${cardId}-${theme}`;
+    const rawLink = pastedServiceLinks[slotKey] || '';
+    setServiceUploadErrors((prev) => {
+      const next = { ...prev };
+      delete next[slotKey];
+      return next;
+    });
+
+    setCheckingServiceLinkSlot(slotKey);
+    try {
+      const res = await validateServiceCardPastedImageUrl(rawLink);
+      if (res.error || !res.validUrl) {
+        setServiceUploadErrors((prev) => ({
+          ...prev,
+          [slotKey]: res.error || 'Could not load an image from this link',
+        }));
+        return;
+      }
+
+      const field = theme === 'light' ? 'imageLight' : 'imageDark';
+      setHomeServicesDraft((prev) => ({
+        ...prev,
+        [cardId]: {
+          ...prev[cardId],
+          [field]: res.validUrl!,
+        },
+      }));
+      setPastedServiceLinks((prev) => ({ ...prev, [slotKey]: '' }));
+    } finally {
+      setCheckingServiceLinkSlot(null);
     }
   };
 
@@ -1397,7 +1437,13 @@ export const SiteContentManager: React.FC = () => {
                               { theme: 'dark' as const, label: 'Dark theme image', src: currentDark, hasOverride: Boolean(draft.imageDark.trim()), slotKey: darkSlotKey, field: 'imageDark' as const },
                             ]).map((slot) => {
                               const isUploading = uploadingServiceSlot === slot.slotKey;
+                              const isCheckingLink = checkingServiceLinkSlot === slot.slotKey;
+                              const isSlotBusy =
+                                uploadingServiceSlot !== null ||
+                                checkingServiceLinkSlot !== null ||
+                                savingAction !== null;
                               const err = serviceUploadErrors[slot.slotKey];
+                              const linkVal = pastedServiceLinks[slot.slotKey] ?? '';
                               return (
                                 <div key={slot.slotKey} className="dh-cms-svc-slot">
                                   <span className="dh-cms-hero-label">{slot.label}</span>
@@ -1425,7 +1471,7 @@ export const SiteContentManager: React.FC = () => {
                                   <div className="dh-cms-svc-slot-actions">
                                     <button
                                       type="button"
-                                      disabled={uploadingServiceSlot !== null || savingAction !== null}
+                                      disabled={isSlotBusy}
                                       onClick={() => serviceFileInputRefs.current[slot.slotKey]?.click()}
                                       className="dh-cms-hero-btn dh-cms-hero-btn--secondary inline-flex items-center gap-1.5"
                                     >
@@ -1441,13 +1487,17 @@ export const SiteContentManager: React.FC = () => {
                                     {slot.hasOverride && (
                                       <button
                                         type="button"
-                                        disabled={uploadingServiceSlot !== null || savingAction !== null}
+                                        disabled={isSlotBusy}
                                         onClick={() => {
                                           setServiceUploadErrors((prev) => {
                                             const next = { ...prev };
                                             delete next[slot.slotKey];
                                             return next;
                                           });
+                                          setPastedServiceLinks((prev) => ({
+                                            ...prev,
+                                            [slot.slotKey]: '',
+                                          }));
                                           setHomeServicesDraft((prev) => ({
                                             ...prev,
                                             [card.id]: { ...prev[card.id], [slot.field]: '' },
@@ -1458,6 +1508,42 @@ export const SiteContentManager: React.FC = () => {
                                         Use built-in image
                                       </button>
                                     )}
+                                  </div>
+                                  <div className="dh-cms-hero-field">
+                                    <label
+                                      htmlFor={`svc-link-${slot.slotKey}`}
+                                      className="dh-cms-hero-label"
+                                    >
+                                      Paste image link
+                                    </label>
+                                    <div className="dh-cms-svc-link-row">
+                                      <input
+                                        id={`svc-link-${slot.slotKey}`}
+                                        type="url"
+                                        value={linkVal}
+                                        placeholder="https://..."
+                                        disabled={isSlotBusy}
+                                        onChange={(e) => {
+                                          const v = e.target.value;
+                                          setPastedServiceLinks((prev) => ({
+                                            ...prev,
+                                            [slot.slotKey]: v,
+                                          }));
+                                        }}
+                                        className="dh-cms-hero-input"
+                                      />
+                                      <button
+                                        type="button"
+                                        disabled={isSlotBusy}
+                                        onClick={() => void handleServiceCardPastedLink(card.id, slot.theme)}
+                                        className="dh-cms-hero-btn dh-cms-hero-btn--secondary shrink-0"
+                                      >
+                                        {isCheckingLink ? 'Checking...' : 'Apply'}
+                                      </button>
+                                    </div>
+                                    <p className="dh-cms-hero-helper">
+                                      Links to other websites may load slowly or stop working if that site removes the file. Uploading is more reliable.
+                                    </p>
                                   </div>
                                   {err && <p className="dh-cms-hero-error">{err}</p>}
                                 </div>
@@ -1474,7 +1560,11 @@ export const SiteContentManager: React.FC = () => {
                               <span />
                               <button
                                 type="button"
-                                disabled={uploadingServiceSlot !== null || savingAction !== null}
+                                disabled={
+                                  uploadingServiceSlot !== null ||
+                                  checkingServiceLinkSlot !== null ||
+                                  savingAction !== null
+                                }
                                 onClick={() => {
                                   setServiceUploadErrors((prev) => {
                                     const next = { ...prev };
@@ -1482,6 +1572,11 @@ export const SiteContentManager: React.FC = () => {
                                     delete next[darkSlotKey];
                                     return next;
                                   });
+                                  setPastedServiceLinks((prev) => ({
+                                    ...prev,
+                                    [lightSlotKey]: '',
+                                    [darkSlotKey]: '',
+                                  }));
                                   setHomeServicesDraft((prev) => ({
                                     ...prev,
                                     [card.id]: {
@@ -1516,15 +1611,26 @@ export const SiteContentManager: React.FC = () => {
                   onClick={() => {
                     setHomeServicesDraft(savedHomeServicesBaseline);
                     setServiceUploadErrors({});
+                    setPastedServiceLinks({});
                   }}
-                  disabled={!isHomeServicesDirty || uploadingServiceSlot !== null || savingAction !== null}
+                  disabled={
+                    !isHomeServicesDirty ||
+                    uploadingServiceSlot !== null ||
+                    checkingServiceLinkSlot !== null ||
+                    savingAction !== null
+                  }
                   className="dh-cms-hero-btn dh-cms-hero-btn--secondary"
                 >
                   Discard
                 </button>
                 <button
                   type="submit"
-                  disabled={!isHomeServicesDirty || uploadingServiceSlot !== null || savingAction !== null}
+                  disabled={
+                    !isHomeServicesDirty ||
+                    uploadingServiceSlot !== null ||
+                    checkingServiceLinkSlot !== null ||
+                    savingAction !== null
+                  }
                   className="dh-cms-hero-btn dh-cms-hero-btn--primary"
                 >
                   {savingAction === 'homeServices' ? 'Saving...' : 'Save changes'}

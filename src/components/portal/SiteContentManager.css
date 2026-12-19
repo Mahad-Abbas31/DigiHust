@@ -640,3 +640,14 @@
   align-items: center;
   gap: 8px;
 }
+
+.dh-cms-svc-link-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dh-cms-svc-link-row .dh-cms-hero-input {
+  min-width: 0;
+  flex: 1 1 auto;
+}
