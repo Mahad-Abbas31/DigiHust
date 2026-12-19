@@ -10,7 +10,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import {
   SiteContent, SiteCaseStudy, SiteTestimonial, SiteServiceItem,
-  SiteTeamMember, SitePackage, SiteFAQ, SiteValueProp, SiteBlogPost, GroupId,
+  SiteFAQ, SiteBlogPost, GroupId,
   type HeroV6CardId, type SiteHeroContent
 } from '../../types';
 import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
@@ -81,7 +81,7 @@ export const SiteContentManager: React.FC = () => {
   const { 
     siteContent, updateSiteContent, addItemToSiteContent, 
     removeItemFromSiteContent, updateItemInSiteContent, 
-    resetSiteContent, currentTier, currentUser, showToast, users 
+    resetSiteContent, currentTier, currentUser, showToast 
   } = useApp();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -274,28 +274,10 @@ export const SiteContentManager: React.FC = () => {
     imageUrl: ''
   });
 
-  const [showAddPackage, setShowAddPackage] = useState(false);
-  const [newPackage, setNewPackage] = useState<Partial<SitePackage>>({
-    name: '', price: '$2,500', desc: '', popular: false, features: ['Full Source Code', 'SLA Warranty'], turnaround: '2 Weeks', ctaText: 'Select Package'
-  });
-
-  const [showAddTeam, setShowAddTeam] = useState(false);
-  const [newTeam, setNewTeam] = useState<Partial<SiteTeamMember>>({
-    name: '', role: '', squad: 'Engineering', bio: '', avatarUrl: '', tags: ['Specialist']
-  });
-
   const [showAddFAQ, setShowAddFAQ] = useState(false);
   const [newFAQ, setNewFAQ] = useState<Partial<SiteFAQ>>({
     question: '', answer: '', category: 'General'
   });
-
-  const [showAddValueProp, setShowAddValueProp] = useState(false);
-  const [newValueProp, setNewValueProp] = useState<Partial<SiteValueProp>>({
-    title: '', description: '', badge: 'Core Advantage'
-  });
-
-  const [newImageKey, setNewImageKey] = useState('');
-  const [newImageUrl, setNewImageUrl] = useState('');
 
   const canEdit = PERMISSIONS.canEditWebsiteContent(currentTier, currentUser);
 
@@ -512,15 +494,6 @@ export const SiteContentManager: React.FC = () => {
     }
   };
 
-  const handleSaveCustomImages = async (e: React.FormEvent) => {
-    e.preventDefault();
-    await runSaveAction(
-      'images',
-      () => updateSiteContent('customImages', customImagesDraft),
-      'Image asset URLs updated!'
-    );
-  };
-
   // Create Handlers
   const handleCreateCaseStudy = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -620,54 +593,6 @@ export const SiteContentManager: React.FC = () => {
     }
   };
 
-  const handleCreatePackage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newPackage.name || !newPackage.price) return;
-    const item: SitePackage = {
-      id: `pkg-${Date.now()}`,
-      name: newPackage.name,
-      price: newPackage.price,
-      desc: newPackage.desc || '',
-      popular: newPackage.popular || false,
-      features: newPackage.features || [],
-      turnaround: newPackage.turnaround || '2 Weeks',
-      ctaText: newPackage.ctaText || 'Get Started'
-    };
-    const ok = await runSaveAction(
-      'addPackage',
-      () => addItemToSiteContent('packages', item),
-      'New Pricing Package added!'
-    );
-    if (ok) {
-      setShowAddPackage(false);
-      setNewPackage({ name: '', price: '', desc: '', popular: false, features: [], turnaround: '', ctaText: '' });
-    }
-  };
-
-  const handleCreateTeam = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTeam.name) return;
-    const item: SiteTeamMember = {
-      id: `tm-${Date.now()}`,
-      name: newTeam.name,
-      role: newTeam.role || 'Specialist',
-        roleTier: newTeam.roleTier,
-      squad: newTeam.squad || 'Engineering',
-      bio: newTeam.bio || '',
-      avatarUrl: newTeam.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=250',
-      tags: newTeam.tags || []
-    };
-    const ok = await runSaveAction(
-      'addTeam',
-      () => addItemToSiteContent('teamMembers', item),
-      'New Team Profile added!'
-    );
-    if (ok) {
-      setShowAddTeam(false);
-      setNewTeam({ name: '', role: '', squad: 'Engineering', bio: '', avatarUrl: '', tags: [] });
-    }
-  };
-
   const handleCreateFAQ = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newFAQ.question || !newFAQ.answer) return;
@@ -685,26 +610,6 @@ export const SiteContentManager: React.FC = () => {
     if (ok) {
       setShowAddFAQ(false);
       setNewFAQ({ question: '', answer: '', category: 'General' });
-    }
-  };
-
-  const handleCreateValueProp = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newValueProp.title) return;
-    const item: SiteValueProp = {
-      id: `vp-${Date.now()}`,
-      title: newValueProp.title,
-      description: newValueProp.description || '',
-      badge: newValueProp.badge || 'Advantage'
-    };
-    const ok = await runSaveAction(
-      'addValueProp',
-      () => addItemToSiteContent('valueProps', item),
-      'New Value Proposition card added!'
-    );
-    if (ok) {
-      setShowAddValueProp(false);
-      setNewValueProp({ title: '', description: '', badge: '' });
     }
   };
 
@@ -739,40 +644,6 @@ export const SiteContentManager: React.FC = () => {
         imageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
         isPublished: true, tags: ['Engineering']
       });
-    }
-  };
-
-  const handleAddCustomImage = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newImageKey.trim() || !newImageUrl.trim()) return;
-    const updated = {
-      ...customImagesDraft,
-      [newImageKey.trim()]: newImageUrl.trim()
-    };
-    const ok = await runSaveAction(
-      'addImage',
-      () => updateSiteContent('customImages', updated),
-      `Added custom image slot '${newImageKey}'!`
-    );
-    if (ok) {
-      setCustomImagesDraft(updated);
-      setNewImageKey('');
-      setNewImageUrl('');
-    }
-  };
-
-  const handleRemoveCustomImage = async (key: string) => {
-    if (confirm(`Remove image slot '${key}'?`)) {
-      const updated = { ...customImagesDraft };
-      delete updated[key];
-      const ok = await runSaveAction(
-        `removeImage-${key}`,
-        () => updateSiteContent('customImages', updated),
-        `Removed image slot '${key}'!`
-      );
-      if (ok) {
-        setCustomImagesDraft(updated);
-      }
     }
   };
 
@@ -1292,127 +1163,6 @@ export const SiteContentManager: React.FC = () => {
             </div>
           </div>
         </form>
-      )}
-
-      {/* ── TAB 2: VALUE PROPOSITIONS (WHY US) ── */}
-      {activeTab === 'valueProps' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">Value Proposition Cards ("Why DigiHust")</h3>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={savingAction !== null}
-                onClick={() => runSaveAction('valueProps-all', () => updateSiteContent('valueProps', safeContent.valueProps || []), 'All value proposition cards saved!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                <span>{savingAction === 'valueProps-all' ? 'Saving...' : 'Save All Cards'}</span>
-              </button>
-              <button
-                onClick={() => setShowAddValueProp(true)}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Value Card</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            {(siteContent.valueProps || []).map((vp) => (
-              <div key={vp.id} className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-3 relative group">
-                <div className="flex items-center justify-between">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-md bg-[var(--brand-teal-subtle)] text-[var(--brand-teal)]">
-                    {vp.badge || 'Advantage'}
-                  </span>
-                  <button
-                    disabled={savingAction !== null}
-                    onClick={() => {
-                      if (confirm(`Delete '${vp.title}'?`)) {
-                        void runSaveAction(`remove-vp-${vp.id}`, () => removeItemFromSiteContent('valueProps', vp.id), 'Value card deleted.');
-                      }
-                    }}
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 transition-colors disabled:opacity-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-                <input
-                  type="text"
-                  value={vp.title}
-                  onChange={(e) => updateItemInSiteContent('valueProps', vp.id, { title: e.target.value })}
-                  className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                />
-                <textarea
-                  value={vp.description}
-                  onChange={(e) => updateItemInSiteContent('valueProps', vp.id, { description: e.target.value })}
-                  rows={2}
-                  className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-xs text-[var(--text-body)] focus:border-[var(--brand-teal)] focus:outline-none"
-                />
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--border-subtle)]">
-                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                    Not shown on the site yet
-                  </span>
-                  <button
-                    type="button"
-                    disabled={savingAction !== null}
-                    onClick={() => runSaveAction(`vp-${vp.id}`, () => updateSiteContent('valueProps', safeContent.valueProps || []), `Value card '${vp.title}' saved!`)}
-                    className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{savingAction === `vp-${vp.id}` ? 'Saving...' : 'Save Card'}</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Add Value Prop Modal */}
-          {showAddValueProp && (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <form onSubmit={handleCreateValueProp} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                  <h3 className="font-bold text-base text-[var(--text-heading)]">Add Value Proposition Card</h3>
-                  <button type="button" onClick={() => setShowAddValueProp(false)}><X className="w-5 h-5" /></button>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Badge Tag</label>
-                  <input
-                    type="text"
-                    value={newValueProp.badge}
-                    onChange={(e) => setNewValueProp({ ...newValueProp, badge: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Title</label>
-                  <input
-                    type="text"
-                    required
-                    value={newValueProp.title}
-                    onChange={(e) => setNewValueProp({ ...newValueProp, title: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Description</label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={newValueProp.description}
-                    onChange={(e) => setNewValueProp({ ...newValueProp, description: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-                <div className="flex justify-end space-x-2 pt-2 border-t border-[var(--border-subtle)]">
-                  <button type="button" onClick={() => setShowAddValueProp(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)]">Cancel</button>
-                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50">{savingAction === 'addValueProp' ? 'Saving...' : 'Add Card'}</button>
-                </div>
-              </form>
-            </div>
-          )}
-        </div>
       )}
 
       
@@ -2775,232 +2525,6 @@ export const SiteContentManager: React.FC = () => {
         </div>
       )}
 
-      {/* ── TAB 5: TEAM MEMBERS & SPECIALISTS ── */}
-      {activeTab === 'team' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-            <div>
-              <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                Public Team Specialists & Domain Leads ({(siteContent.teamMembers || []).length})
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Manage the specialist profiles showcased on the team section of the About page.
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={savingAction !== null}
-                onClick={() => runSaveAction('team-all', () => updateSiteContent('teamMembers', safeContent.teamMembers || []), 'All team member profiles saved!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                <span>{savingAction === 'team-all' ? 'Saving...' : 'Save All Profiles'}</span>
-              </button>
-              <button
-                onClick={() => setShowAddTeam(true)}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Team Profile</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {(siteContent.teamMembers || []).map((member) => (
-              <div key={member.id} className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                  <div className="flex items-center space-x-3">
-                    <img
-                      src={member.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(member.name)}&background=1F7A8C&color=fff`}
-                      alt={member.name}
-                      className="w-10 h-10 rounded-xl object-cover ring-1 ring-[var(--brand-teal)]"
-                    />
-                    <div>
-                      <span className="font-bold text-xs text-[var(--text-heading)] block">{member.name}</span>
-                      <span className="text-[10px] text-[var(--brand-teal)] font-semibold uppercase">{member.squad}</span>
-                    </div>
-                  </div>
-                  <button
-                    disabled={savingAction !== null}
-                    onClick={() => {
-                      if (confirm(`Remove team profile '${member.name}' from CMS?`)) {
-                        void runSaveAction(`remove-team-${member.id}`, () => removeItemFromSiteContent('teamMembers', member.id), 'Team member profile removed.');
-                      }
-                    }}
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
-                    title="Delete member profile"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Link Backend User (Optional)</label>
-                      <select
-                        onChange={(e) => {
-                          const selectedUser = users.find(u => u.id === e.target.value);
-                          if (selectedUser) {
-                            setNewTeam({ 
-                              ...newTeam, 
-                              name: selectedUser.name,
-                              roleTier: selectedUser.roleTier
-                            });
-                          }
-                        }}
-                        className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      >
-                        <option value="">-- Select a User --</option>
-                        {users.map(u => (
-                          <option key={u.id} value={u.id}>{u.name} ({u.roleTier})</option>
-                        ))}
-                      </select>
-                      <p className="text-[10px] text-[var(--text-muted)] mt-1">Linking a user will auto-pull their name and Role Tier.</p>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Full Name</label>
-
-                    <input
-                      type="text"
-                      value={member.name}
-                      onChange={(e) => updateItemInSiteContent('teamMembers', member.id, { name: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Role Title</label>
-                    <input
-                      type="text"
-                      value={member.role}
-                      onChange={(e) => updateItemInSiteContent('teamMembers', member.id, { role: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Squad Category</label>
-                    <input
-                      type="text"
-                      value={member.squad}
-                      onChange={(e) => updateItemInSiteContent('teamMembers', member.id, { squad: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Avatar Image URL</label>
-                    <input
-                      type="url"
-                      value={member.avatarUrl}
-                      onChange={(e) => updateItemInSiteContent('teamMembers', member.id, { avatarUrl: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Biography</label>
-                  <textarea
-                    value={member.bio}
-                    onChange={(e) => updateItemInSiteContent('teamMembers', member.id, { bio: e.target.value })}
-                    rows={2}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-xs text-[var(--text-body)]"
-                  />
-                </div>
-
-                {/* Card Save Action Bar */}
-                <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                    Not shown on the site yet
-                  </span>
-                  <button
-                    type="button"
-                    disabled={savingAction !== null}
-                    onClick={() => runSaveAction(`team-${member.id}`, () => updateSiteContent('teamMembers', safeContent.teamMembers || []), `Team profile '${member.name}' saved!`)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{savingAction === `team-${member.id}` ? 'Saving...' : 'Save Member'}</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Add Team Modal */}
-          {showAddTeam && (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <form onSubmit={handleCreateTeam} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                  <h3 className="font-bold text-base text-[var(--text-heading)]">Add Team Member Profile</h3>
-                  <button type="button" onClick={() => setShowAddTeam(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)]"><X className="w-5 h-5" /></button>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Full Name</label>
-                    <input
-                      type="text"
-                      required
-                      value={newTeam.name}
-                      onChange={(e) => setNewTeam({ ...newTeam, name: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Role Title</label>
-                    <input
-                      type="text"
-                      required
-                      value={newTeam.role}
-                      onChange={(e) => setNewTeam({ ...newTeam, role: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Squad Name</label>
-                    <input
-                      type="text"
-                      value={newTeam.squad}
-                      onChange={(e) => setNewTeam({ ...newTeam, squad: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Avatar Image URL</label>
-                    <input
-                      type="url"
-                      value={newTeam.avatarUrl}
-                      onChange={(e) => setNewTeam({ ...newTeam, avatarUrl: e.target.value })}
-                      placeholder="https://images.unsplash.com/..."
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Bio</label>
-                  <textarea
-                    rows={3}
-                    value={newTeam.bio}
-                    onChange={(e) => setNewTeam({ ...newTeam, bio: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-                <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
-                  <button type="button" onClick={() => setShowAddTeam(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]">Cancel</button>
-                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold disabled:opacity-50">{savingAction === 'addTeam' ? 'Saving...' : 'Add Profile'}</button>
-                </div>
-              </form>
-            </div>
-          )}
-        </div>
-      )}
-
       {/* ── TAB 7: BLOG & TECHNICAL INSIGHTS STUDIO ── */}
       {activeTab === 'blog' && (
         <div className="space-y-6">
@@ -3939,82 +3463,6 @@ export const SiteContentManager: React.FC = () => {
         </form>
       )}
 
-
-      {/* ── TAB 11: IMAGE ASSET STUDIO ── */}
-      {activeTab === 'images' && (
-        <div className="space-y-6">
-          <form onSubmit={handleAddCustomImage} className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-4">
-            <h3 className="font-bold text-sm text-[var(--text-heading)]">Add New Image Slot</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-              <div>
-                <input
-                  type="text"
-                  placeholder="Slot Key (e.g. founderSignature)"
-                  value={newImageKey}
-                  onChange={(e) => setNewImageKey(e.target.value)}
-                  className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
-                />
-              </div>
-              <div className="sm:col-span-2 flex gap-2">
-                <input
-                  type="url"
-                  placeholder="Image URL (https://images.unsplash.com/...)"
-                  value={newImageUrl}
-                  onChange={(e) => setNewImageUrl(e.target.value)}
-                  className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
-                />
-                <button
-                  type="submit"
-                  disabled={savingAction !== null}
-                  className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold whitespace-nowrap cursor-pointer disabled:opacity-50"
-                >
-                  {savingAction === 'addImage' ? 'Saving...' : 'Add Slot'}
-                </button>
-              </div>
-            </div>
-          </form>
-
-          <form onSubmit={handleSaveCustomImages} className="space-y-6">
-            <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-              <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">Active Image Asset Overrides</h3>
-              <button
-                type="submit"
-                disabled={savingAction !== null}
-                className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50"
-              >
-                {savingAction === 'images' ? 'Saving...' : 'Save All Images'}
-              </button>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-              {Object.entries(customImagesDraft).map(([key, url]) => (
-                <div key={key} className="p-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)]">{key}</span>
-                    <button
-                      type="button"
-                      disabled={savingAction !== null}
-                      onClick={() => handleRemoveCustomImage(key)}
-                      className="p-1 text-[var(--text-muted)] hover:text-rose-400 disabled:opacity-50"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <div className="w-full h-36 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center">
-                    <img src={url} alt={key} className="w-full h-full object-cover" />
-                  </div>
-                  <input
-                    type="url"
-                    value={url}
-                    onChange={(e) => setCustomImagesDraft({ ...customImagesDraft, [key]: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-              ))}
-            </div>
-          </form>
-        </div>
-      )}
 
       {/* ── TAB 10: NEWSLETTER SUBSCRIBERS ── */}
       {activeTab === 'newsletter' && (

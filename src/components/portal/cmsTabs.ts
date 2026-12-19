@@ -15,7 +15,6 @@ export const CMS_NAV_GROUPS: CmsNavGroup[] = [
     group: 'Home page',
     items: [
       { id: 'hero', label: 'Hero Section' },
-      { id: 'valueProps', label: 'Value Props' },
       { id: 'services', label: 'Services' },
     ],
   },
@@ -33,7 +32,6 @@ export const CMS_NAV_GROUPS: CmsNavGroup[] = [
     group: 'Company',
     items: [
       { id: 'about', label: 'Company Story' },
-      { id: 'team', label: 'Team Profiles' },
       { id: 'careers', label: 'Careers' },
       { id: 'contact', label: 'Contact Info' },
     ],
@@ -41,7 +39,6 @@ export const CMS_NAV_GROUPS: CmsNavGroup[] = [
   {
     group: 'Media & inbox',
     items: [
-      { id: 'images', label: 'Image Studio' },
       { id: 'newsletter', label: 'Newsletter' },
     ],
   },

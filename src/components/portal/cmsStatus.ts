@@ -1,17 +1,14 @@
 export type CmsTabId =
   | 'hero'
-  | 'valueProps'
   | 'services'
   | 'work'
   | 'caseStudies'
   | 'testimonials'
-  | 'team'
   | 'blog'
   | 'faqs'
   | 'about'
   | 'contact'
   | 'careers'
-  | 'images'
   | 'newsletter';
 
 export type CmsFieldStatusKind = 'CONNECTED' | 'NOT_ON_SITE';
@@ -31,11 +28,6 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
     status: 'CONNECTED',
     label: 'Shown on site',
     partialNote: 'Card images are files and are not editable here.',
-  },
-  valueProps: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
   },
   services: {
     status: 'NOT_ON_SITE',
@@ -57,11 +49,6 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
     status: 'CONNECTED',
     label: 'Shown on site',
     partialNote: 'Star rating is not shown on the site yet.',
-  },
-  team: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
   },
   blog: {
     status: 'CONNECTED',
@@ -87,12 +74,6 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
   careers: {
     status: 'CONNECTED',
     label: 'Shown on site',
-  },
-  images: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
-    partialNote: 'Only contactFormImage is shown on /contact; other slots are not shown on the site yet.',
   },
   newsletter: {
     status: 'CONNECTED',
