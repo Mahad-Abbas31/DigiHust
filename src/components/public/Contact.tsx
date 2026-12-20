@@ -22,7 +22,6 @@ import {
   Loader2,
   Check,
   Copy,
-  Lock,
 } from 'lucide-react';
 import { SiGmail } from 'react-icons/si';
 import './Contact.css';
@@ -1032,10 +1031,10 @@ export const Contact: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch">
                 {/* ── LEFT COLUMN: ILLUSTRATION BANNER ── */}
                 <div className="lg:col-span-4 flex">
-                  <div className="w-full rounded-2xl sm:rounded-[22px] overflow-hidden bg-[#E8F5F6] dark:bg-[#032533] border border-[#D5E9EC] dark:border-[#0a3a4d] flex flex-col justify-end relative h-[220px] sm:h-[260px] lg:h-full lg:min-h-full">
+                  <div className="w-full overflow-hidden bg-[#E8F5F6] dark:bg-[#032533] flex flex-col justify-end relative h-[220px] sm:h-[260px] lg:h-full lg:min-h-full">
                     <img
                       src={resolvedContactIllustration}
                       alt="Let's build something great"
@@ -1048,7 +1047,7 @@ export const Contact: React.FC = () => {
                 </div>
 
                 {/* ── RIGHT COLUMN: INTERACTIVE FORM ── */}
-                <div className="lg:col-span-8 flex flex-col justify-between">
+                <div className="dh-contact-right lg:col-span-8 flex flex-col justify-between">
                   <div>
                     {/* Step Indicator Badge */}
                     <div className="flex items-center justify-between mb-2">
@@ -1124,16 +1123,16 @@ export const Contact: React.FC = () => {
 
                             <div>
                               <div className="dh-contact-label-row">
-                                <label htmlFor="contact-email" className="block text-xs font-bold text-[#1E293B] dark:text-white">
+                                <label htmlFor="contact-email" className="block whitespace-nowrap text-xs font-bold text-[#1E293B] dark:text-white">
                                   Work Email Address <span className="text-rose-500">*</span>
                                 </label>
                                 {isValidatingEmail ? (
-                                  <span className="text-[10px] text-[#1F7A8C] dark:text-cyan-400 font-semibold flex items-center gap-1">
-                                    <Loader2 className="w-3 h-3 animate-spin" /> Verifying email on the internet...
+                                  <span className="text-[10px] text-[#1F7A8C] dark:text-cyan-400 font-semibold flex items-center gap-1 min-w-0 truncate">
+                                    <Loader2 className="w-3 h-3 animate-spin shrink-0" /> <span className="truncate">Verifying email on the internet...</span>
                                   </span>
                                 ) : verifiedEmail === form.email.trim() && form.email && !errors.email ? (
-                                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1">
-                                    <CheckCircle2 className="w-3 h-3" /> Email verified & active
+                                  <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-1 min-w-0 truncate">
+                                    <CheckCircle2 className="w-3 h-3 shrink-0" /> <span className="truncate">Email verified & active</span>
                                   </span>
                                 ) : null}
                               </div>
@@ -1651,12 +1650,7 @@ export const Contact: React.FC = () => {
 
                   {/* ── ACTION FOOTER BUTTON ── */}
                   <div className="dh-contact-footer">
-                    <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] hidden sm:inline-flex items-center gap-1.5">
-                      <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>100% Milestone Guaranteed · Strict NDA Protected</span>
-                    </p>
-
-                    <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
+                    <div className="flex items-center gap-2.5 sm:gap-3">
                       {step > 1 && (
                         <button
                           type="button"

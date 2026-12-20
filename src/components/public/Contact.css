@@ -12,11 +12,16 @@
   --f-placeholder: #64748B;
   --f-dropzone-border: #B9CAD5;
 
+  padding: 0;
+  overflow: hidden;
+}
+
+.dh-contact-right {
   padding: 24px;
 }
 
 @media (min-width: 640px) {
-  .dh-contact-card {
+  .dh-contact-right {
     padding: 32px;
   }
 }
@@ -79,7 +84,11 @@ html.dark .dh-contact-card {
 }
 
 .dh-contact-label {
-  display: block;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  min-height: 24px;
   margin-bottom: var(--f-label-gap);
 }
 
@@ -108,7 +117,7 @@ html.dark .dh-contact-card {
 }
 
 .dh-contact-field--with-icon {
-  padding-inline-start: 40px;
+  padding-inline: 38px 10px;
 }
 
 .dh-contact-field--select {
@@ -138,6 +147,7 @@ html.dark .dh-contact-card {
 .dh-contact-textarea::placeholder {
   color: var(--f-placeholder);
   opacity: 1;
+  text-overflow: ellipsis;
 }
 
 .dh-contact-field:hover:not(:focus),
@@ -271,7 +281,7 @@ html.dark .dh-contact-card {
 .dh-contact-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: var(--f-section-gap);
   padding-top: var(--f-section-gap);
   border-top: 1px solid var(--f-field-border);
