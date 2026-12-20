@@ -105,7 +105,7 @@
   overflow: visible;
 }
 
-/* ── /work Hover Panel: Manila File Folder (both dark and light themes; non-hover unchanged) ── */
+/* ── /work Hover Panel: Manila File Folder (light theme base; dark theme swapped below; non-hover unchanged) ── */
 .dh-work-page .dh-card-v2 {
   --folder-manila: #E6C98B;
   --folder-tab: #3A2A10;
@@ -117,8 +117,28 @@
   /* Darkened from #7A5212 (4.30:1) to meet WCAG AA 4.5:1 on #E6C98B (5.38:1) */
   --folder-accent: #69440D;
   --folder-outline-border: rgba(58, 42, 16, 0.55);
+  --folder-outline-text: var(--folder-tab);
   --folder-outline-hover-bg: rgba(58, 42, 16, 0.10);
+  --folder-primary-focus: var(--folder-tab-text);
+  --folder-primary-focus-backdrop: 0 0 0 5px rgba(43, 29, 8, 0.55);
   --dh-work-card-shadow-hover: 0 24px 36px rgba(0, 0, 0, 0.22);
+}
+
+html[data-theme="dark"] .dh-work-page .dh-card-v2,
+html.dark .dh-work-page .dh-card-v2 {
+  --folder-manila: #3A2A10;
+  --folder-tab: #E6C98B;
+  --folder-tab-hover: #F0D9A3;
+  --folder-tab-text: #2B1D08;
+  --folder-border: rgba(230, 201, 139, 0.30);
+  --folder-ink: #F6E7C4;
+  --folder-ink-muted: rgba(246, 231, 196, 0.80);
+  --folder-accent: #E6C98B;
+  --folder-outline-border: rgba(246, 231, 196, 0.50);
+  --folder-outline-text: #F6E7C4;
+  --folder-outline-hover-bg: rgba(246, 231, 196, 0.10);
+  --folder-primary-focus: #F6E7C4;
+  --folder-primary-focus-backdrop: none;
 }
 
 .dh-work-page .dh-card-v2__back {
@@ -165,21 +185,21 @@
 }
 
 .dh-work-page .dh-card-v2__btn--primary:focus-visible {
-  outline: 2px solid var(--folder-tab-text);
+  outline: 2px solid var(--folder-primary-focus);
   outline-offset: 2px;
-  box-shadow: 0 0 0 5px rgba(43, 29, 8, 0.55);
+  box-shadow: var(--folder-primary-focus-backdrop);
 }
 
 .dh-work-page .dh-card-v2__btn--outline {
   background-color: transparent;
   border-color: var(--folder-outline-border);
-  color: var(--folder-tab);
+  color: var(--folder-outline-text);
 }
 
 .dh-work-page .dh-card-v2__btn--outline:hover {
   background-color: var(--folder-outline-hover-bg);
-  border-color: var(--folder-tab);
-  color: var(--folder-tab);
+  border-color: var(--folder-outline-text);
+  color: var(--folder-outline-text);
 }
 
 @media (hover: hover) {
