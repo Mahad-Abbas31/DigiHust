@@ -614,11 +614,13 @@ export const Services: React.FC = () => {
       {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
       <section
         ref={servicesGridSectionRef}
-        className="dh-services-showcase bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0 px-4 sm:px-6 lg:px-8"
+        className="dh-services-showcase w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0"
       >
-        <HeroBackdrop heroRef={servicesGridSectionRef} />
-        <div className="dh-services-grid-scope dh-services-grid-scope--glass max-w-7xl mx-auto">
-          <HomeServiceCardGrid />
+        <HeroBackdrop heroRef={servicesGridSectionRef} className="dh-services-wave" />
+        <div className="relative z-[1] w-full px-4 sm:px-6 lg:px-8">
+          <div className="dh-services-grid-scope dh-services-grid-scope--glass max-w-7xl mx-auto">
+            <HomeServiceCardGrid />
+          </div>
         </div>
       </section>
 
