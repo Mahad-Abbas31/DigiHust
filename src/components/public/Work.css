@@ -1,0 +1,101 @@
+/* ── Work Page Scoped Filter Control ── */
+
+.dh-work-filter {
+  width: fit-content;
+  max-width: 100%;
+  margin-inline: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: x proximity;
+  border-radius: 9999px;
+}
+
+.dh-work-filter::-webkit-scrollbar {
+  display: none;
+}
+
+.dh-work-filter__track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  box-sizing: border-box;
+}
+
+.dh-work-filter__indicator {
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 0;
+  border-radius: 9999px;
+  background-color: var(--brand-teal);
+  pointer-events: none;
+  z-index: 0;
+  transition: none;
+}
+
+.dh-work-filter__indicator--animated {
+  transition: transform 220ms ease-out, width 220ms ease-out;
+  will-change: transform;
+}
+
+.dh-work-filter__tab {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  scroll-snap-align: center;
+  transition: color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.dh-work-filter__tab:not([aria-selected="true"]):hover {
+  color: var(--text-heading);
+  background-color: var(--bg-subtle);
+}
+
+.dh-work-filter__tab[aria-selected="true"] {
+  color: #FFFFFF;
+}
+
+.dh-work-filter__tab:focus-visible {
+  outline: 2px solid var(--dh-focus-ring);
+  outline-offset: 2px;
+}
+
+.dh-work-filter__count {
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.dh-work-filter__tab[aria-selected="true"] .dh-work-filter__count {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-work-filter__indicator--animated,
+  .dh-work-filter__tab {
+    transition: none !important;
+  }
+}
