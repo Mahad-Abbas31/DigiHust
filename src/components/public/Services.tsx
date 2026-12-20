@@ -1,12 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import {
-  ChevronDown,
-  Layers,
-  ShieldCheck,
-  Code2,
-  Rocket,
-} from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
@@ -609,7 +603,7 @@ export const Services: React.FC = () => {
       </section>
 
       {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
-      <section className="dh-services-grid-section w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0 px-4 sm:px-6 lg:px-8">
+      <section className="dh-services-grid-section w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-7 md:pb-10 px-4 sm:px-6 lg:px-8">
         <div className="dh-services-grid-scope max-w-7xl mx-auto">
           <HomeServiceCardGrid />
         </div>
@@ -644,69 +638,41 @@ export const Services: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7 max-w-6xl mx-auto">
             {[
               {
-                num: '01',
-                icon: (
-                  <Code2 className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
-                ),
                 title: 'Technical Scoping & Squad Assembly',
                 desc: 'We align on goals, define the scope, and build the right squad for your project.',
                 img: modelStep1,
               },
               {
-                num: '02',
-                icon: (
-                  <Layers className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
-                ),
                 title: 'Parallel Sprint Execution',
                 desc: 'Multiple squads work in sync, delivering faster and more efficiently.',
                 img: modelStep2,
               },
               {
-                num: '03',
-                icon: (
-                  <ShieldCheck className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
-                ),
                 title: 'Security Hardening & QA Audit',
                 desc: 'We run continuous security scans and automated tests to ensure quality and stability.',
                 img: modelStep3,
               },
               {
-                num: '04',
-                icon: (
-                  <Rocket className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
-                ),
                 title: 'Clean Handover & SLA Assurance',
                 desc: 'We deliver complete code, documentation, and support  backed by our 30-day warranty.',
                 img: modelStep4,
               },
             ].map((step) => (
               <div
-                key={step.num}
-                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[#073547] border border-slate-150/80 dark:border-white/10 shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 transition-all duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
+                key={step.title}
+                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[rgba(15,36,49,0.86)] dark:hover:bg-[rgba(19,44,59,0.88)] border border-slate-150/80 dark:border-0 shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.30)] hover:shadow-xl hover:border-[var(--brand-teal)]/40 transition-[transform,box-shadow,border-color,background-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
               >
                 {/* Left Column: Specs & Copy */}
-                <div className="w-full sm:w-[50%] flex flex-col justify-between shrink-0">
-                  <div>
-                    {/* Number Badge */}
-                    <div className="w-fit px-3 py-0.5 rounded-full bg-[#E0F2F1] dark:bg-[#0b4156] text-[#00796B] dark:text-cyan-300 font-display font-extrabold text-xs tracking-wider mb-3.5">
-                      {step.num}
-                    </div>
+                <div className="w-full sm:w-[50%] flex flex-col justify-center shrink-0">
+                  {/* Title */}
+                  <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] dark:group-hover:text-[var(--brand-teal-text)] transition-colors">
+                    {step.title}
+                  </h3>
 
-                    {/* Step Icon */}
-                    <div className="w-9 h-9 rounded-lg border border-[#1F7A8C]/35 dark:border-cyan-400/35 flex items-center justify-center text-[var(--brand-teal)] mb-3 bg-[#1F7A8C]/5 dark:bg-cyan-400/5">
-                      {step.icon}
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] transition-colors">
-                      {step.title}
-                    </h3>
-
-                    {/* Description */}
-                    <p className="font-sans text-xs sm:text-[13px] lg:text-sm text-[var(--text-body)] leading-relaxed">
-                      {step.desc}
-                    </p>
-                  </div>
+                  {/* Description */}
+                  <p className="font-sans text-xs sm:text-[13px] lg:text-sm text-[var(--text-body)] dark:text-[var(--text-muted)] leading-relaxed">
+                    {step.desc}
+                  </p>
                 </div>
 
                 {/* Right Column: Organic Illustrated Graphic */}
