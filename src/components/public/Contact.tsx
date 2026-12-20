@@ -54,18 +54,30 @@ import {
 } from '../../lib/emailVerification';
 export { validateEmailFormat, verifyEmailDomainDns, verifyEmailExistence, DISPOSABLE_EMAIL_DOMAINS };
 
-const SERVICES = [
-  'Website / Full-Stack App',
-  'UI/UX Design & Wireframing',
-  'Graphic Design & Brand Identity',
-  'AI & Workflow Automation',
-  'Lead Generation & Funnel Building',
-  'Video Editing & Motion Graphics',
-  'Digital Marketing & SEO',
-  'Cybersecurity Audit',
-  'BI & Data Intelligence',
-  'Other Custom Scope',
+const CUSTOM_SCOPE_SERVICE_ID = 'other_custom_scope' as const;
+
+interface ServiceOption {
+  id: string;
+  label: string;
+}
+
+const SERVICE_OPTIONS: readonly ServiceOption[] = [
+  { id: 'website_fullstack', label: 'Website / Full-Stack App' },
+  { id: 'ui_ux_design', label: 'UI/UX Design & Wireframing' },
+  { id: 'graphic_brand', label: 'Graphic Design & Brand Identity' },
+  { id: 'ai_automation', label: 'AI & Workflow Automation' },
+  { id: 'lead_gen_funnel', label: 'Lead Generation & Funnel Building' },
+  { id: 'video_motion', label: 'Video Editing & Motion Graphics' },
+  { id: 'digital_marketing_seo', label: 'Digital Marketing & SEO' },
+  { id: 'cybersecurity_audit', label: 'Cybersecurity Audit' },
+  { id: 'bi_data_intelligence', label: 'BI & Data Intelligence' },
+  { id: CUSTOM_SCOPE_SERVICE_ID, label: 'Other Custom Scope' },
 ];
+
+const CUSTOM_SCOPE_SERVICE_LABEL =
+  SERVICE_OPTIONS.find((opt) => opt.id === CUSTOM_SCOPE_SERVICE_ID)?.label || 'Other Custom Scope';
+
+const SERVICES = SERVICE_OPTIONS.map((opt) => opt.label);
 
 const STEP_HEADERS: Record<number, { title: string; subtitle: string }> = {
   1: {
@@ -269,6 +281,8 @@ type FieldCheck = { isValid: boolean; error?: string };
 
 const DESCRIPTION_MIN = 20;
 const DESCRIPTION_MAX = 500;
+const CUSTOM_SCOPE_MIN = 10;
+const CUSTOM_SCOPE_MAX = 300;
 const ATTACHMENT_MAX_MB = 15;
 const ATTACHMENT_EXTENSIONS = ['pdf', 'zip', 'png', 'jpg', 'jpeg', 'docx'];
 const ATTACHMENT_MIME_TYPES = [
@@ -335,6 +349,22 @@ const validateCustomBudget = (
   };
 };
 
+const validateCustomScope = (
+  value: string,
+  selected: boolean,
+  minError = 'Please describe your custom scope (at least 10 characters).'
+): FieldCheck => {
+  if (!selected) return { isValid: true };
+  const trimmedLength = value.trim().length;
+  if (trimmedLength < CUSTOM_SCOPE_MIN) {
+    return { isValid: false, error: minError };
+  }
+  if (trimmedLength > CUSTOM_SCOPE_MAX) {
+    return { isValid: false, error: `Custom scope cannot exceed ${CUSTOM_SCOPE_MAX} characters` };
+  }
+  return { isValid: true };
+};
+
 const validateAttachment = (file: File | null): FieldCheck => {
   if (!file) return { isValid: true };
   const ext = file.name.includes('.') ? file.name.split('.').pop()!.toLowerCase() : '';
@@ -362,6 +392,8 @@ export const Contact: React.FC = () => {
 
   const [step, setStep] = useState<number>(1);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const customScopeTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const shouldFocusCustomScopeRef = useRef<boolean>(false);
 
   const [form, setForm] = useState({
     name: '',
@@ -372,6 +404,7 @@ export const Contact: React.FC = () => {
     budget: '',
     timeline: '',
     services: ['Website / Full-Stack App'],
+    customScope: '',
     stage: 'New Idea / Exploration',
     ndaRequired: false,
     file: null as File | null,
@@ -517,12 +550,48 @@ export const Contact: React.FC = () => {
     }
   }, [projectParam, serviceParam, servicesFlowParam, deliverablesParam, stageParam, timelineParam, mapServiceToContactOption]);
 
-  const toggleService = (svc: string) => {
+  const isCustomScopeSelected = form.services.includes(CUSTOM_SCOPE_SERVICE_LABEL);
+
+  useEffect(() => {
+    if (isCustomScopeSelected && shouldFocusCustomScopeRef.current) {
+      shouldFocusCustomScopeRef.current = false;
+      requestAnimationFrame(() => {
+        customScopeTextareaRef.current?.focus();
+      });
+    }
+  }, [isCustomScopeSelected]);
+
+  const toggleService = (option: ServiceOption) => {
+    const isCustomOption = option.id === CUSTOM_SCOPE_SERVICE_ID;
+    const currentlySelected = form.services.includes(option.label);
+
+    if (currentlySelected && form.services.length === 1) return;
+
+    if (isCustomOption) {
+      if (currentlySelected) {
+        shouldFocusCustomScopeRef.current = false;
+        setErrors((prev) => {
+          if (!('customScope' in prev)) return prev;
+          const copy = { ...prev };
+          delete copy.customScope;
+          return copy;
+        });
+      } else {
+        shouldFocusCustomScopeRef.current = true;
+      }
+    }
+
     setForm((prev) => {
-      const exists = prev.services.includes(svc);
+      const exists = prev.services.includes(option.label);
       if (exists && prev.services.length === 1) return prev;
-      const updated = exists ? prev.services.filter((s) => s !== svc) : [...prev.services, svc];
-      return { ...prev, services: updated };
+      const updated = exists
+        ? prev.services.filter((s) => s !== option.label)
+        : [...prev.services, option.label];
+      return {
+        ...prev,
+        services: updated,
+        customScope: isCustomOption && exists ? '' : prev.customScope,
+      };
     });
   };
 
@@ -657,12 +726,23 @@ export const Contact: React.FC = () => {
     if (form.services.length === 0) {
       errs.services = 'Please select at least one capability';
     }
+    const customScopeCheck = validateCustomScope(
+      form.customScope,
+      isCustomScopeSelected,
+      t('contact_custom_scope_error')
+    );
+    if (!customScopeCheck.isValid) {
+      errs.customScope = customScopeCheck.error!;
+    }
     const fileCheck = validateAttachment(form.file);
     if (!fileCheck.isValid) {
       errs.file = fileCheck.error!;
     }
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
+      if (errs.customScope) {
+        requestAnimationFrame(() => customScopeTextareaRef.current?.focus());
+      }
       return false;
     }
     return true;
@@ -849,6 +929,10 @@ export const Contact: React.FC = () => {
 
       const parsedPhone = parseAndValidatePhone(form.phone, phoneCountry);
       const cleanPhone = parsedPhone.isValid ? parsedPhone.e164 : form.phone.trim();
+      const trimmedCustomScope = isCustomScopeSelected ? form.customScope.trim() : '';
+      const submittedScopeDescription = trimmedCustomScope
+        ? `${form.description}\nCustom scope: ${trimmedCustomScope}`
+        : form.description;
 
       const newLeadData = {
         title: `${form.company || form.name} | ${form.services[0]}`,
@@ -857,7 +941,7 @@ export const Contact: React.FC = () => {
         clientEmail: form.email,
         clientPhone: cleanPhone,
         phone: cleanPhone,
-        brief: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${form.description}\n\nClient Phone / WhatsApp: ${cleanPhone}\nServices: ${form.services.join(', ')}\nTimeline: ${form.timeline}\nBudget: ${effectiveBudget} (${selectedCurrency})\nStage: ${form.stage}\nNDA Requested: ${form.ndaRequired ? 'Yes' : 'No'}${uploadedAttachmentUrl ? `\nAttached Document: ${uploadedAttachmentName} (${uploadedAttachmentUrl})` : form.file ? `\nAttached: ${form.file.name}` : ''}`,
+        brief: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${submittedScopeDescription}\n\nClient Phone / WhatsApp: ${cleanPhone}\nServices: ${form.services.join(', ')}\nTimeline: ${form.timeline}\nBudget: ${effectiveBudget} (${selectedCurrency})\nStage: ${form.stage}\nNDA Requested: ${form.ndaRequired ? 'Yes' : 'No'}${uploadedAttachmentUrl ? `\nAttached Document: ${uploadedAttachmentName} (${uploadedAttachmentUrl})` : form.file ? `\nAttached: ${form.file.name}` : ''}`,
         budgetEstimate: rawBudget,
         budgetRange: effectiveBudget,
         timeline: form.timeline,
@@ -868,7 +952,7 @@ export const Contact: React.FC = () => {
         suggestedGroupId: targetGroupId,
         targetGroupId: targetGroupId,
         groupId: targetGroupId,
-        scopeDescription: form.description,
+        scopeDescription: submittedScopeDescription,
         assignedSpecialistIds: [],
         rating: 5.0,
       };
@@ -894,7 +978,7 @@ export const Contact: React.FC = () => {
           currency: selectedCurrency,
           budget: effectiveBudget,
           timeline: form.timeline,
-          description: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${form.description}\nStage: ${form.stage}`,
+          description: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${submittedScopeDescription}\nStage: ${form.stage}`,
           attachmentName: uploadedAttachmentName || form.file?.name,
           attachmentUrl: uploadedAttachmentUrl,
         });
@@ -914,7 +998,7 @@ export const Contact: React.FC = () => {
           currency: selectedCurrency,
           budget: effectiveBudget,
           timeline: form.timeline,
-          description: form.description,
+          description: submittedScopeDescription,
           attachmentName: uploadedAttachmentName || form.file?.name,
           attachmentUrl: uploadedAttachmentUrl,
         });
@@ -934,7 +1018,7 @@ export const Contact: React.FC = () => {
           currency: selectedCurrency,
           budget: effectiveBudget,
           timeline: form.timeline,
-          description: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${form.description}\nStage: ${form.stage}`,
+          description: `${projectParam ? `[Referenced Case Study: ${projectParam}]\n\n` : ''}${submittedScopeDescription}\nStage: ${form.stage}`,
           attachmentName: uploadedAttachmentName || form.file?.name,
           attachmentUrl: uploadedAttachmentUrl,
         });
@@ -1015,6 +1099,9 @@ export const Contact: React.FC = () => {
               <dl className="mt-8 rounded-2xl bg-[var(--bg-subtle)] px-4 text-left text-sm divide-y divide-[var(--border-subtle)]">
                 {[
                   { label: 'Services', value: form.services.join(', ') },
+                  ...(isCustomScopeSelected && form.customScope.trim()
+                    ? [{ label: 'Custom Scope', value: form.customScope.trim() }]
+                    : []),
                   { label: 'Timeline', value: form.timeline },
                   { label: 'Budget', value: getEffectiveBudget() },
                 ].map((row) => (
@@ -1040,6 +1127,7 @@ export const Contact: React.FC = () => {
                       budget: '',
                       timeline: '',
                       services: ['Website / Full-Stack App'],
+                      customScope: '',
                       stage: 'New Idea / Exploration',
                       ndaRequired: false,
                       file: null,
@@ -1560,20 +1648,20 @@ export const Contact: React.FC = () => {
                               aria-describedby={errors.services ? 'contact-services-error' : undefined}
                               className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
                             >
-                              {SERVICES.map((s) => {
-                                const selected = form.services.includes(s);
+                              {SERVICE_OPTIONS.map((option) => {
+                                const selected = form.services.includes(option.label);
                                 return (
                                   <button
-                                    key={s}
+                                    key={option.id}
                                     type="button"
                                     aria-pressed={selected}
-                                    onClick={() => toggleService(s)}
+                                    onClick={() => toggleService(option)}
                                     className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors ${selected
                                         ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white shadow-xs'
                                         : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#1E293B] dark:text-white/80 hover:border-[#1F7A8C]/50'
                                       }`}
                                   >
-                                    <span className="text-xs sm:text-sm font-semibold">{s}</span>
+                                    <span className="text-xs sm:text-sm font-semibold">{option.label}</span>
                                     <div
                                       className={`w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${selected
                                           ? 'bg-[#1F7A8C] border-[#1F7A8C] text-white'
@@ -1588,6 +1676,60 @@ export const Contact: React.FC = () => {
                             </div>
                             {errors.services && <p id="contact-services-error" role="alert" className="text-xs text-rose-500 font-medium mt-3">{errors.services}</p>}
                           </div>
+
+                          {isCustomScopeSelected && (
+                            <motion.div
+                              initial={prefersReducedMotion ? false : { opacity: 0, y: -6 }}
+                              animate={{ opacity: 1, y: 0 }}
+                              transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: 'easeOut' }}
+                            >
+                              <label htmlFor="contact-custom-scope" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
+                                {t('contact_custom_scope_label')} <span className="text-rose-500">*</span>
+                              </label>
+                              <textarea
+                                id="contact-custom-scope"
+                                ref={customScopeTextareaRef}
+                                rows={3}
+                                maxLength={CUSTOM_SCOPE_MAX}
+                                {...fieldErrorProps('customScope')}
+                                value={form.customScope}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setForm({ ...form, customScope: val });
+                                  if (errors.customScope) {
+                                    const check = validateCustomScope(val, true, t('contact_custom_scope_error'));
+                                    if (check.isValid) {
+                                      setErrors((prev) => {
+                                        const copy = { ...prev };
+                                        delete copy.customScope;
+                                        return copy;
+                                      });
+                                    }
+                                  }
+                                }}
+                                onBlur={() =>
+                                  applyFieldCheck(
+                                    'customScope',
+                                    validateCustomScope(form.customScope, true, t('contact_custom_scope_error'))
+                                  )
+                                }
+                                placeholder={t('contact_custom_scope_placeholder')}
+                                className={`dh-contact-textarea dh-contact-textarea--custom-scope ${
+                                  errors.customScope ? 'dh-contact-field--error' : ''
+                                }`}
+                              />
+                              <div className="dh-contact-counter-row">
+                                {errors.customScope ? (
+                                  <p id="contact-customScope-error" className="text-[11px] text-rose-500 font-medium">
+                                    {errors.customScope}
+                                  </p>
+                                ) : <span />}
+                                <span className="text-[11px] text-[#94A3B8] font-medium">
+                                  {form.customScope.length}/{CUSTOM_SCOPE_MAX}
+                                </span>
+                              </div>
+                            </motion.div>
+                          )}
 
                           {/* Attach a Brief / Document */}
                           <div className="dh-contact-upload">
@@ -1742,9 +1884,16 @@ export const Contact: React.FC = () => {
                               <span className="font-bold text-[#022B3A] dark:text-white">{form.company}</span>
                             </div>
                           )}
-                          <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
-                            <span className="text-[#64748B]">Services:</span>
-                            <span className="font-bold text-[#1F7A8C] dark:text-cyan-400">{form.services.join(', ')}</span>
+                          <div className="flex justify-between gap-4 py-1 border-b border-[#E2ECEF] dark:border-slate-800">
+                            <span className="text-[#64748B] shrink-0">Services:</span>
+                            <div className="text-right">
+                              <span className="font-bold text-[#1F7A8C] dark:text-cyan-400">{form.services.join(', ')}</span>
+                              {isCustomScopeSelected && form.customScope.trim() && (
+                                <p className="mt-1 text-[11px] text-[#022B3A] dark:text-white font-medium break-words">
+                                  Custom scope: {form.customScope.trim()}
+                                </p>
+                              )}
+                            </div>
                           </div>
                           <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
                             <span className="text-[#64748B]">Budget / Window:</span>

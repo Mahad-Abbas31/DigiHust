@@ -281,6 +281,9 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_phone_invalid: 'Enter a valid phone number for {country}.',
     contact_budget_min_hint: 'Minimum {currency} {amount}',
     contact_budget_below_min: 'Minimum budget is {currency} {amount}.',
+    contact_custom_scope_label: 'Describe your custom scope',
+    contact_custom_scope_placeholder: 'e.g. A mobile app for ...',
+    contact_custom_scope_error: 'Please describe your custom scope (at least 10 characters).',
   },
 
   de: {

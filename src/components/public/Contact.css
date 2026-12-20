@@ -46,7 +46,7 @@
   .dh-contact-card {
     display: flex;
     flex-direction: column;
-    min-height: 672px;
+    min-height: 780px;
   }
 
   .dh-contact-grid {
@@ -65,7 +65,15 @@
   .dh-contact-panel__img {
     position: absolute;
     inset: 0;
-    object-position: 50% 75%;
+    object-position: 50% 80%;
+  }
+
+  .dh-contact-right > div:first-child {
+    margin-bottom: var(--f-section-gap);
+  }
+
+  .dh-contact-footer {
+    margin-top: auto;
   }
 }
 
@@ -264,6 +272,11 @@ html.dark .dh-contact-card {
   font-size: 0.875rem;
   line-height: 1.5;
   transition: border-color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.dh-contact-textarea--custom-scope {
+  min-height: 88px;
+  padding-inline: 14px;
 }
 
 .dh-contact-field::placeholder,
