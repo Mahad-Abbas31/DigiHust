@@ -36,7 +36,7 @@ export const Careers: React.FC = () => {
       {/* Hero Section */}
       <section
         data-hero="true"
-        className="relative py-20 px-6 lg:px-8 border-b border-[var(--border-subtle)] overflow-hidden bg-gradient-to-b from-[var(--bg-subtle)] to-[var(--bg-page)]"
+        className="relative py-20 px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-[var(--bg-subtle)] to-[var(--bg-page)]"
       >
         <div className="max-w-4xl mx-auto text-center space-y-6">
           <motion.h1
