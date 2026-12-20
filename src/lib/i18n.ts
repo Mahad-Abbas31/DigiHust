@@ -276,6 +276,11 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     footer_tagline: 'Hustle. Create. Deliver.',
     footer_desc: 'One company. Specialized digital talent. Providing end-to-end web engineering, brand identity, AI workflows, and cybersecurity.',
     footer_rights: 'DigiHust. All rights reserved. Sourced on Digiskill talent.',
+
+    // Contact form validation & hints
+    contact_phone_invalid: 'Enter a valid phone number for {country}.',
+    contact_budget_min_hint: 'Minimum {currency} {amount}',
+    contact_budget_below_min: 'Minimum budget is {currency} {amount}.',
   },
 
   de: {

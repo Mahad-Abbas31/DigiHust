@@ -46,7 +46,7 @@
   .dh-contact-card {
     display: flex;
     flex-direction: column;
-    min-height: 754px;
+    min-height: 672px;
   }
 
   .dh-contact-grid {
@@ -168,6 +168,88 @@ html.dark .dh-contact-card {
 .dh-contact-field--currency {
   padding-inline: 10px 28px;
   font-weight: 600;
+}
+
+.dh-contact-phone-group {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  border: 1px solid var(--f-field-border);
+  background-color: var(--f-field-bg);
+  overflow: hidden;
+  transition: border-color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.dh-contact-phone-group:hover:not(:focus-within) {
+  border-color: var(--f-field-border-hover);
+}
+
+.dh-contact-phone-group:focus-within {
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+  border-color: var(--brand-teal);
+}
+
+.dh-contact-phone-group--error {
+  border-color: #FB7185;
+  background-color: rgba(244, 63, 94, 0.06);
+}
+
+.dh-contact-phone-country {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  border-right: 1px solid var(--f-field-border);
+}
+
+.dh-contact-phone-country__display {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding-inline: 11px 9px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-heading);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.dh-contact-phone-country__select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  background-color: var(--f-field-bg);
+  color: var(--text-heading);
+}
+
+.dh-contact-phone-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding-block: 0;
+  padding-inline: 12px;
+  border: 0;
+  background: transparent;
+  color: var(--text-heading);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  outline: none;
+  overflow: hidden;
+}
+
+.dh-contact-phone-input::placeholder {
+  color: var(--f-placeholder);
+  opacity: 1;
+  font-size: 14px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .dh-contact-textarea {
@@ -384,6 +466,7 @@ html.dark .dh-contact-card {
 
 @media (prefers-reduced-motion: reduce) {
   .dh-contact-field,
+  .dh-contact-phone-group,
   .dh-contact-textarea,
   .dh-contact-toggle__btn,
   .dh-contact-dropzone,

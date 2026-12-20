@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useSearchParams, Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import {
@@ -27,10 +27,25 @@ import { SiGmail } from 'react-icons/si';
 import './Contact.css';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { GroupId } from '../../types';
 import { notificationService } from '../../lib/notificationService';
 import { dbService } from '../../lib/dbService';
 import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
+import {
+  CountryCode,
+  DEFAULT_PHONE_COUNTRY,
+  getPhoneCountries,
+  getPhonePlaceholder,
+  parseAndValidatePhone,
+  sanitizePhoneInput,
+} from '../../lib/phoneValidation';
+import {
+  checkCustomBudgetMinimum,
+  filterBudgetRangesByMinimum,
+  formatBudgetMinimum,
+  getBudgetMinimum,
+} from '../../config/budgetMinimums';
 import {
   validateEmailFormat,
   verifyEmailDomainDns,
@@ -239,20 +254,13 @@ export const validateFullName = (name: string): { isValid: boolean; error?: stri
   return { isValid: true };
 };
 
-export const validatePhoneNumber = (phone: string): { isValid: boolean; error?: string } => {
-  const trimmed = phone.trim();
-  if (!trimmed) {
-    return { isValid: false, error: 'Please enter your phone or WhatsApp number' };
-  }
-  if (/[a-zA-Z]/.test(trimmed)) {
-    return { isValid: false, error: 'Phone number cannot contain letters' };
-  }
-  const digitsOnly = trimmed.replace(/[^0-9]/g, '');
-  if (digitsOnly.length < 8) {
-    return { isValid: false, error: 'Please enter a valid international phone number (at least 8 digits)' };
-  }
-  if (digitsOnly.length > 16) {
-    return { isValid: false, error: 'Phone number cannot exceed 16 digits' };
+export const validatePhoneNumber = (
+  phone: string,
+  country: CountryCode = DEFAULT_PHONE_COUNTRY
+): { isValid: boolean; error?: string } => {
+  const result = parseAndValidatePhone(phone, country);
+  if (!result.isValid) {
+    return { isValid: false, error: `Enter a valid phone number for ${country}.` };
   }
   return { isValid: true };
 };
@@ -306,16 +314,25 @@ const validateDescription = (description: string, prefill: string): FieldCheck =
   return { isValid: true };
 };
 
-const validateCustomBudget = (amount: string): FieldCheck => {
-  const trimmed = amount.trim();
-  if (!trimmed) {
+const validateCustomBudget = (
+  amount: string,
+  currency = 'USD',
+  belowMinTemplate = 'Minimum budget is {currency} {amount}.'
+): FieldCheck => {
+  const check = checkCustomBudgetMinimum(amount, currency);
+  if (check.isValid) return { isValid: true };
+  if (check.reason === 'empty') {
     return { isValid: false, error: 'Please specify your target budget amount' };
   }
-  const normalized = trimmed.replace(/,/g, '');
-  if (!/^\d+(\.\d+)?$/.test(normalized) || !(parseFloat(normalized) > 0)) {
+  if (check.reason === 'invalid_number') {
     return { isValid: false, error: 'Budget must be a number greater than 0' };
   }
-  return { isValid: true };
+  return {
+    isValid: false,
+    error: belowMinTemplate
+      .replace('{currency}', currency)
+      .replace('{amount}', formatBudgetMinimum(check.minimum)),
+  };
 };
 
 const validateAttachment = (file: File | null): FieldCheck => {
@@ -374,6 +391,7 @@ export const Contact: React.FC = () => {
   }, []);
 
   const [selectedCurrency, setSelectedCurrency] = useState<string>('USD');
+  const [phoneCountry, setPhoneCountry] = useState<CountryCode>(DEFAULT_PHONE_COUNTRY);
   const [budgetMode, setBudgetMode] = useState<'range' | 'custom'>('range');
   const [customBudgetAmount, setCustomBudgetAmount] = useState<string>('');
   const [isValidatingEmail, setIsValidatingEmail] = useState<boolean>(false);
@@ -381,6 +399,35 @@ export const Contact: React.FC = () => {
   const [emailSuggestion, setEmailSuggestion] = useState<string | null>(null);
 
   const { submitLead, siteContent, showToast } = useApp();
+  const { language, t } = useLanguage();
+  const phoneCountries = useMemo(() => getPhoneCountries(language), [language]);
+  const selectedPhoneCountryOption = useMemo(
+    () => phoneCountries.find((c) => c.iso === phoneCountry) || phoneCountries[0],
+    [phoneCountries, phoneCountry]
+  );
+  const eligibleBudgetRanges = useMemo(
+    () =>
+      filterBudgetRangesByMinimum(
+        (CURRENCY_CONFIGS[selectedCurrency] || CURRENCY_CONFIGS.USD).ranges,
+        selectedCurrency
+      ),
+    [selectedCurrency]
+  );
+  const currentBudgetMinimum = getBudgetMinimum(selectedCurrency);
+
+  const validatePhoneForCountry = useCallback(
+    (rawPhone: string, country: CountryCode): FieldCheck => {
+      const result = parseAndValidatePhone(rawPhone, country);
+      if (result.isValid) return { isValid: true };
+      const countryName =
+        phoneCountries.find((c) => c.iso === country)?.name || country;
+      return {
+        isValid: false,
+        error: t('contact_phone_invalid').replace('{country}', countryName),
+      };
+    },
+    [phoneCountries, t]
+  );
   const contactInfo = getContactInfo(siteContent);
   const emailComposeUrl = getGmailComposeUrl(contactInfo.email);
 
@@ -566,8 +613,8 @@ export const Contact: React.FC = () => {
       setEmailSuggestion(null);
     }
 
-    // 3. Strict Phone / WhatsApp Validation
-    const phoneCheck = validatePhoneNumber(form.phone);
+    // 3. Strict Phone / WhatsApp Validation (per selected country)
+    const phoneCheck = validatePhoneForCountry(form.phone, phoneCountry);
     if (!phoneCheck.isValid) {
       errs.phone = phoneCheck.error!;
     }
@@ -583,11 +630,15 @@ export const Contact: React.FC = () => {
     }
 
     if (budgetMode === 'range') {
-      if (!form.budget || form.budget === 'Select a range') {
+      if (!form.budget || form.budget === 'Select a range' || !eligibleBudgetRanges.includes(form.budget)) {
         errs.budget = 'Please select a target budget range';
       }
     } else {
-      const budgetCheck = validateCustomBudget(customBudgetAmount);
+      const budgetCheck = validateCustomBudget(
+        customBudgetAmount,
+        selectedCurrency,
+        t('contact_budget_below_min')
+      );
       if (!budgetCheck.isValid) {
         errs.budget = budgetCheck.error!;
       }
@@ -597,18 +648,21 @@ export const Contact: React.FC = () => {
       errs.timeline = 'Please select a completion window';
     }
 
-    const fileCheck = validateAttachment(form.file);
-    if (!fileCheck.isValid) {
-      errs.file = fileCheck.error!;
-    }
-
     setErrors(errs);
     return { isValid: Object.keys(errs).length === 0, domain: emailCheck.domain };
   };
 
   const validateStep2Sync = (): boolean => {
+    const errs: Record<string, string> = {};
     if (form.services.length === 0) {
-      setErrors({ services: 'Please select at least one capability' });
+      errs.services = 'Please select at least one capability';
+    }
+    const fileCheck = validateAttachment(form.file);
+    if (!fileCheck.isValid) {
+      errs.file = fileCheck.error!;
+    }
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
       return false;
     }
     return true;
@@ -793,7 +847,8 @@ export const Contact: React.FC = () => {
         rawBudget = budgetMap[form.budget] || 3000;
       }
 
-      const cleanPhone = form.phone.trim();
+      const parsedPhone = parseAndValidatePhone(form.phone, phoneCountry);
+      const cleanPhone = parsedPhone.isValid ? parsedPhone.e164 : form.phone.trim();
 
       const newLeadData = {
         title: `${form.company || form.name} | ${form.services[0]}`,
@@ -991,6 +1046,7 @@ export const Contact: React.FC = () => {
                       honeypot: '',
                     });
                     setSelectedCurrency('USD');
+                    setPhoneCountry(DEFAULT_PHONE_COUNTRY);
                     setBudgetMode('range');
                     setCustomBudgetAmount('');
                     setErrors({});
@@ -1221,32 +1277,55 @@ export const Contact: React.FC = () => {
                               <label htmlFor="contact-phone" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
                                 Phone / WhatsApp Number <span className="text-rose-500">*</span>
                               </label>
-                              <div className="relative">
-                                <Phone className="dh-contact-field-icon" aria-hidden="true" />
+                              <div className={`dh-contact-phone-group ${errors.phone ? 'dh-contact-phone-group--error' : ''}`}>
+                                <div className="dh-contact-phone-country">
+                                  <span aria-hidden="true" className="dh-contact-phone-country__display">
+                                    <span>{phoneCountry} +{selectedPhoneCountryOption?.dialCode}</span>
+                                    <ChevronDown className="w-3.5 h-3.5 text-[#94A3B8] shrink-0" />
+                                  </span>
+                                  <select
+                                    aria-label="Country calling code"
+                                    value={phoneCountry}
+                                    onChange={(e) => {
+                                      const nextCountry = e.target.value as CountryCode;
+                                      setPhoneCountry(nextCountry);
+                                      if (errors.phone) {
+                                        applyFieldCheck('phone', validatePhoneForCountry(form.phone, nextCountry));
+                                      }
+                                    }}
+                                    className="dh-contact-phone-country__select"
+                                  >
+                                    {phoneCountries.map((c) => (
+                                      <option key={c.iso} value={c.iso}>
+                                        {c.name} (+{c.dialCode})
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
                                 <input
                                   id="contact-phone"
                                   type="tel"
-                                  autoComplete="tel"
+                                  inputMode="tel"
+                                  autoComplete="tel-national"
                                   {...fieldErrorProps('phone')}
-                                  onBlur={() => applyFieldCheck('phone', validatePhoneNumber(form.phone))}
+                                  onBlur={() => applyFieldCheck('phone', validatePhoneForCountry(form.phone, phoneCountry))}
                                   value={form.phone}
                                   onChange={(e) => {
-                                    const val = e.target.value;
+                                    const val = sanitizePhoneInput(e.target.value);
                                     setForm({ ...form, phone: val });
-                                    if (/[a-zA-Z]/.test(val)) {
-                                      setErrors((prev) => ({ ...prev, phone: 'Phone number cannot contain letters.' }));
-                                    } else if (errors.phone) {
-                                      setErrors((prev) => {
-                                        const copy = { ...prev };
-                                        delete copy.phone;
-                                        return copy;
-                                      });
+                                    if (errors.phone) {
+                                      const check = validatePhoneForCountry(val, phoneCountry);
+                                      if (check.isValid) {
+                                        setErrors((prev) => {
+                                          const copy = { ...prev };
+                                          delete copy.phone;
+                                          return copy;
+                                        });
+                                      }
                                     }
                                   }}
-                                  placeholder="e.g. +92 300 1234567 or +1 415 555 2671"
-                                  className={`dh-contact-field dh-contact-field--with-icon ${
-                                    errors.phone ? 'dh-contact-field--error' : ''
-                                  }`}
+                                  placeholder={getPhonePlaceholder(phoneCountry)}
+                                  className="dh-contact-phone-input"
                                 />
                               </div>
                               {errors.phone && <p id="contact-phone-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.phone}</p>}
@@ -1332,9 +1411,29 @@ export const Contact: React.FC = () => {
                                     value={selectedCurrency}
                                     onChange={(e) => {
                                       const newCurr = e.target.value;
+                                      const nextRanges = filterBudgetRangesByMinimum(
+                                        (CURRENCY_CONFIGS[newCurr] || CURRENCY_CONFIGS.USD).ranges,
+                                        newCurr
+                                      );
                                       setSelectedCurrency(newCurr);
-                                      setForm((prev) => ({ ...prev, budget: '' }));
-                                      if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                      if (budgetMode === 'range') {
+                                        setForm((prev) => ({
+                                          ...prev,
+                                          budget: nextRanges.includes(prev.budget) ? prev.budget : '',
+                                        }));
+                                        if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                      } else {
+                                        setForm((prev) => ({
+                                          ...prev,
+                                          budget: customBudgetAmount.trim() ? `${newCurr} ${customBudgetAmount.trim()}` : '',
+                                        }));
+                                        if (customBudgetAmount.trim() || errors.budget) {
+                                          applyFieldCheck(
+                                            'budget',
+                                            validateCustomBudget(customBudgetAmount, newCurr, t('contact_budget_below_min'))
+                                          );
+                                        }
+                                      }
                                     }}
                                     className="dh-contact-field dh-contact-field--currency appearance-none"
                                   >
@@ -1363,7 +1462,7 @@ export const Contact: React.FC = () => {
                                           errors.budget ? 'dh-contact-field--error' : ''
                                         }`}
                                       >
-                                        {(CURRENCY_CONFIGS[selectedCurrency] || CURRENCY_CONFIGS.USD).ranges.map((opt) => (
+                                        {eligibleBudgetRanges.map((opt) => (
                                           <option key={opt} value={opt === 'Select a range' ? '' : opt} disabled={opt === 'Select a range'}>
                                             {opt}
                                           </option>
@@ -1377,13 +1476,23 @@ export const Contact: React.FC = () => {
                                       type="text"
                                       inputMode="decimal"
                                       {...fieldErrorProps('budget')}
-                                      onBlur={() => applyFieldCheck('budget', validateCustomBudget(customBudgetAmount))}
+                                      onBlur={() =>
+                                        applyFieldCheck(
+                                          'budget',
+                                          validateCustomBudget(customBudgetAmount, selectedCurrency, t('contact_budget_below_min'))
+                                        )
+                                      }
                                       value={customBudgetAmount}
                                       onChange={(e) => {
                                         const val = e.target.value.replace(/[^0-9.,]/g, '');
                                         setCustomBudgetAmount(val);
                                         setForm((prev) => ({ ...prev, budget: val ? `${selectedCurrency} ${val}` : '' }));
-                                        if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                        if (errors.budget) {
+                                          const check = validateCustomBudget(val, selectedCurrency, t('contact_budget_below_min'));
+                                          if (check.isValid) {
+                                            setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
+                                          }
+                                        }
                                       }}
                                       placeholder={`e.g. ${selectedCurrency === 'PKR' ? '500,000' : selectedCurrency === 'EUR' ? '3,500' : '5,000'}`}
                                       className={`dh-contact-field ${
@@ -1393,6 +1502,11 @@ export const Contact: React.FC = () => {
                                   )}
                                 </div>
                               </div>
+                              <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] mt-1">
+                                {t('contact_budget_min_hint')
+                                  .replace('{currency}', selectedCurrency)
+                                  .replace('{amount}', formatBudgetMinimum(currentBudgetMinimum))}
+                              </p>
                               {errors.budget && <p id="contact-budget-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.budget}</p>}
                             </div>
 
@@ -1426,8 +1540,56 @@ export const Contact: React.FC = () => {
                               {errors.timeline && <p id="contact-timeline-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.timeline}</p>}
                             </div>
                           </div>
+                        </div>
+                      </motion.div>
+                    )}
 
-                          {/* Row 5: Attach a Brief / Document */}
+                    {/* Step 2: Select Capabilities */}
+                    {step === 2 && (
+                      <motion.div
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <div className="dh-contact-form-rows">
+                          <div>
+                            <div
+                              role="group"
+                              aria-label="Services"
+                              aria-describedby={errors.services ? 'contact-services-error' : undefined}
+                              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                            >
+                              {SERVICES.map((s) => {
+                                const selected = form.services.includes(s);
+                                return (
+                                  <button
+                                    key={s}
+                                    type="button"
+                                    aria-pressed={selected}
+                                    onClick={() => toggleService(s)}
+                                    className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors ${selected
+                                        ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white shadow-xs'
+                                        : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#1E293B] dark:text-white/80 hover:border-[#1F7A8C]/50'
+                                      }`}
+                                  >
+                                    <span className="text-xs sm:text-sm font-semibold">{s}</span>
+                                    <div
+                                      className={`w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${selected
+                                          ? 'bg-[#1F7A8C] border-[#1F7A8C] text-white'
+                                          : 'border-[#CBD5E1] dark:border-slate-600'
+                                        }`}
+                                    >
+                                      {selected && <CheckCircle2 className="w-3.5 h-3.5" />}
+                                    </div>
+                                  </button>
+                                );
+                              })}
+                            </div>
+                            {errors.services && <p id="contact-services-error" role="alert" className="text-xs text-rose-500 font-medium mt-3">{errors.services}</p>}
+                          </div>
+
+                          {/* Attach a Brief / Document */}
                           <div className="dh-contact-upload">
                             <div className="dh-contact-upload__header">
                               <div className="flex items-center gap-2">
@@ -1492,50 +1654,6 @@ export const Contact: React.FC = () => {
                             {errors.file && <p id="contact-file-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.file}</p>}
                           </div>
                         </div>
-                      </motion.div>
-                    )}
-
-                    {/* Step 2: Select Capabilities */}
-                    {step === 2 && (
-                      <motion.div
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -10 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <div
-                          role="group"
-                          aria-label="Services"
-                          aria-describedby={errors.services ? 'contact-services-error' : undefined}
-                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
-                        >
-                          {SERVICES.map((s) => {
-                            const selected = form.services.includes(s);
-                            return (
-                              <button
-                                key={s}
-                                type="button"
-                                aria-pressed={selected}
-                                onClick={() => toggleService(s)}
-                                className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors ${selected
-                                    ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white shadow-xs'
-                                    : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#1E293B] dark:text-white/80 hover:border-[#1F7A8C]/50'
-                                  }`}
-                              >
-                                <span className="text-xs sm:text-sm font-semibold">{s}</span>
-                                <div
-                                  className={`w-4 h-4 rounded-md border flex items-center justify-center transition-colors ${selected
-                                      ? 'bg-[#1F7A8C] border-[#1F7A8C] text-white'
-                                      : 'border-[#CBD5E1] dark:border-slate-600'
-                                    }`}
-                                >
-                                  {selected && <CheckCircle2 className="w-3.5 h-3.5" />}
-                                </div>
-                              </button>
-                            );
-                          })}
-                        </div>
-                        {errors.services && <p id="contact-services-error" role="alert" className="text-xs text-rose-500 font-medium mt-3">{errors.services}</p>}
                       </motion.div>
                     )}
 
@@ -1611,6 +1729,12 @@ export const Contact: React.FC = () => {
                           <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
                             <span className="text-[#64748B]">Contact:</span>
                             <span className="font-bold text-[#022B3A] dark:text-white">{form.name} ({form.email})</span>
+                          </div>
+                          <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
+                            <span className="text-[#64748B]">Phone:</span>
+                            <span className="font-bold text-[#022B3A] dark:text-white">
+                              {parseAndValidatePhone(form.phone, phoneCountry).formattedInternational || form.phone}
+                            </span>
                           </div>
                           {form.company && (
                             <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
