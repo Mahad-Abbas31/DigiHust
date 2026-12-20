@@ -1431,7 +1431,7 @@ export const Contact: React.FC = () => {
                           <div className="dh-contact-upload">
                             <div className="dh-contact-upload__header">
                               <div className="flex items-center gap-2">
-                                <span className="w-6 h-6 rounded-full bg-[#E0F2F5] dark:bg-cyan-950 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0">
+                                <span className="w-7 h-7 rounded-full bg-[#E0F2F5] dark:bg-cyan-950 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0">
                                   <Paperclip className="w-3.5 h-3.5" />
                                 </span>
                                 <span className="text-xs font-bold text-[#1E293B] dark:text-white">
@@ -1443,8 +1443,33 @@ export const Contact: React.FC = () => {
                               </p>
                             </div>
 
-                            {form.file ? (
-                              <div className="flex items-center justify-between p-3 rounded-xl border border-[#D1E5E8] dark:border-cyan-800 bg-[#E8F5F6]/50 dark:bg-cyan-950/40">
+                            <input
+                              id="contact-file"
+                              type="file"
+                              ref={fileInputRef}
+                              onChange={handleFileChange}
+                              accept=".pdf,.zip,.png,.jpg,.jpeg,.docx"
+                              className="hidden"
+                              tabIndex={-1}
+                              aria-hidden="true"
+                            />
+                            <button
+                              type="button"
+                              onClick={() => fileInputRef.current?.click()}
+                              {...fieldErrorProps('file')}
+                              className={`dh-contact-dropzone ${errors.file ? 'dh-contact-dropzone--error' : ''}`}
+                            >
+                              <span className="dh-contact-dropzone__primary">
+                                <UploadCloud className="dh-contact-dropzone__icon" aria-hidden="true" />
+                                <span>Click to upload</span>
+                              </span>
+                              <span className="dh-contact-dropzone__formats">
+                                PDF, ZIP, PNG, JPG, DOCX (Max {ATTACHMENT_MAX_MB}MB)
+                              </span>
+                            </button>
+
+                            {form.file && (
+                              <div className="dh-contact-upload__file flex items-center justify-between p-3 rounded-xl border border-[#D1E5E8] dark:border-cyan-800 bg-[#E8F5F6]/50 dark:bg-cyan-950/40">
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <FileText className="w-4 h-4 text-[#1F7A8C] dark:text-cyan-400 shrink-0" />
                                   <span className="text-xs font-semibold text-[#022B3A] dark:text-white truncate">
@@ -1463,33 +1488,6 @@ export const Contact: React.FC = () => {
                                   <X className="w-3.5 h-3.5" aria-hidden="true" />
                                 </button>
                               </div>
-                            ) : (
-                              <>
-                                <input
-                                  id="contact-file"
-                                  type="file"
-                                  ref={fileInputRef}
-                                  onChange={handleFileChange}
-                                  accept=".pdf,.zip,.png,.jpg,.jpeg,.docx"
-                                  className="hidden"
-                                  tabIndex={-1}
-                                  aria-hidden="true"
-                                />
-                                <button
-                                  type="button"
-                                  onClick={() => fileInputRef.current?.click()}
-                                  {...fieldErrorProps('file')}
-                                  className={`dh-contact-dropzone ${errors.file ? 'dh-contact-dropzone--error' : ''}`}
-                                >
-                                  <span className="dh-contact-dropzone__primary text-xs sm:text-sm font-semibold text-[#1E293B] dark:text-white">
-                                    <UploadCloud className="dh-contact-dropzone__icon" aria-hidden="true" />
-                                    <span>Click to upload</span>
-                                  </span>
-                                  <span className="block text-[11px] text-[#94A3B8]">
-                                    PDF, ZIP, PNG, JPG, DOCX (Max {ATTACHMENT_MAX_MB}MB)
-                                  </span>
-                                </button>
-                              </>
                             )}
                             {errors.file && <p id="contact-file-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.file}</p>}
                           </div>
