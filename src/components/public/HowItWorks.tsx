@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect, useLayoutEffect } from 'react';
-import { Link } from 'react-router-dom';
 import {
   motion,
   AnimatePresence,
@@ -8,7 +7,6 @@ import {
   useSpring,
 } from 'framer-motion';
 import {
-  ArrowRight,
   CheckCircle2,
   ChevronDown,
   HelpCircle,
@@ -29,6 +27,7 @@ import {
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { TechLogo } from './TechLogo';
+import { LavaProposalButton } from '../ui/LavaProposalButton';
 
 const TOOL_CATEGORIES = [
   {
@@ -561,7 +560,7 @@ export const HowItWorks: React.FC = () => {
       {/* ── Centered Header Section (Above Roadmap) ── */}
       <section
         data-hero="true"
-        className="bg-[var(--bg-page)] pt-20 sm:pt-24 pb-12 sm:pb-16 px-6 lg:px-8 border-b border-[var(--border-subtle)] text-center relative z-10"
+        className="bg-[var(--bg-page)] pt-20 sm:pt-24 pb-12 sm:pb-16 px-6 lg:px-8 text-center relative z-10"
       >
         <div className="max-w-4xl mx-auto">
           <div>
@@ -1309,13 +1308,7 @@ export const HowItWorks: React.FC = () => {
         <p className="text-[var(--text-body)] mb-8 max-w-md mx-auto">
           Submit your scope to receive a formal proposal and timeline within 24 hours.
         </p>
-        <Link
-          to="/contact"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[#1F7A8C] hover:bg-[#186473] text-white font-bold shadow-md hover:shadow-lg transition-all"
-        >
-          <span>Get a Quote</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
+        <LavaProposalButton to="/contact" label="Get a Quote" />
       </section>
     </div>
   );
