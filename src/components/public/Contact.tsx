@@ -1594,7 +1594,7 @@ export const Contact: React.FC = () => {
                                   )}
                                 </div>
                               </div>
-                              <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] mt-1">
+                              <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] mt-1.5">
                                 {t('contact_budget_min_hint')
                                   .replace('{currency}', selectedCurrency)
                                   .replace('{amount}', formatBudgetMinimum(currentBudgetMinimum))}

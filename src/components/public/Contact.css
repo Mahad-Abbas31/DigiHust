@@ -1,10 +1,10 @@
 /* ── Contact Multi-Step Form Card Scoped Design System ── */
 
 .dh-contact-card {
-  --f-gap-row: 16px;
+  --f-gap-row: 14px;
   --f-gap-col: 16px;
   --f-label-gap: 6px;
-  --f-section-gap: 20px;
+  --f-section-gap: 16px;
 
   --f-field-bg: #F2F6F9;
   --f-field-border: #D8E2E9;
@@ -29,7 +29,7 @@
 }
 
 .dh-contact-right {
-  padding: 24px;
+  padding: 24px 24px 20px;
 }
 
 @media (min-width: 640px) {
@@ -38,7 +38,7 @@
   }
 
   .dh-contact-right {
-    padding: 32px;
+    padding: 28px 32px 24px;
   }
 }
 
@@ -46,7 +46,7 @@
   .dh-contact-card {
     display: flex;
     flex-direction: column;
-    min-height: 736px;
+    min-height: 628px;
   }
 
   .dh-contact-grid {
@@ -65,7 +65,7 @@
   .dh-contact-panel__img {
     position: absolute;
     inset: 0;
-    object-position: 50% 80%;
+    object-position: 50% 65%;
   }
 }
 
@@ -84,7 +84,7 @@ html.dark .dh-contact-card {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
   margin-top: 16px;
-  margin-bottom: 24px;
+  margin-bottom: 20px;
 }
 
 .dh-contact-progress__seg {
@@ -254,7 +254,8 @@ html.dark .dh-contact-card {
 
 .dh-contact-textarea {
   width: 100%;
-  min-height: 96px;
+  height: 80px;
+  min-height: 80px;
   resize: vertical;
   padding: 12px 14px 12px 40px;
   border-radius: 12px;
@@ -267,6 +268,7 @@ html.dark .dh-contact-card {
 }
 
 .dh-contact-textarea--custom-scope {
+  height: 88px;
   min-height: 88px;
   padding-inline: 14px;
 }
