@@ -76,209 +76,11 @@ html.dark .dh-process-card--no-dark-img .dh-process-card__copy {
   width: 100%;
 }
 
-/* ── /services Capability Grid: Animated Ambient Orbs & Frosted Glass Cards ── */
+/* ── /services Capability Grid: Wave Backdrop & Frosted Glass Cards ── */
 .dh-services-showcase {
   position: relative;
   overflow: clip;
   contain: paint;
-}
-
-.dh-services-orbs {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-}
-
-.dh-services-orb {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  animation-play-state: paused;
-  will-change: auto;
-}
-
-.dh-services-orbs--active .dh-services-orb {
-  animation-play-state: running;
-  will-change: transform;
-}
-
-/* Light theme soft orb tints (20-30% peak opacity) */
-.dh-services-orb--1 {
-  width: 680px;
-  height: 680px;
-  top: 2%;
-  left: 4%;
-  background: radial-gradient(
-    circle at center,
-    rgba(31, 122, 140, 0.28) 0%,
-    rgba(31, 122, 140, 0.12) 42%,
-    transparent 70%
-  );
-  animation: dhOrbDrift1 22s ease-in-out -4s infinite alternate;
-}
-
-.dh-services-orb--2 {
-  width: 740px;
-  height: 740px;
-  top: 10%;
-  right: 2%;
-  background: radial-gradient(
-    circle at center,
-    rgba(20, 83, 105, 0.25) 0%,
-    rgba(20, 83, 105, 0.10) 44%,
-    transparent 72%
-  );
-  animation: dhOrbDrift2 28s ease-in-out -11s infinite alternate;
-}
-
-.dh-services-orb--3 {
-  width: 620px;
-  height: 620px;
-  bottom: 8%;
-  right: 14%;
-  background: radial-gradient(
-    circle at center,
-    rgba(46, 196, 214, 0.22) 0%,
-    rgba(46, 196, 214, 0.09) 42%,
-    transparent 70%
-  );
-  animation: dhOrbDrift3 34s ease-in-out -17s infinite alternate;
-}
-
-.dh-services-orb--4 {
-  width: 540px;
-  height: 540px;
-  bottom: 12%;
-  left: 10%;
-  background: radial-gradient(
-    circle at center,
-    rgba(255, 148, 108, 0.24) 0%,
-    rgba(255, 148, 108, 0.10) 42%,
-    transparent 70%
-  );
-  animation: dhOrbDrift4 26s ease-in-out -7s infinite alternate;
-}
-
-/* Dark theme orb intensities (35-50% peak opacity) */
-:root .dh-services-orb--1,
-html[data-theme="dark"] .dh-services-orb--1,
-html.dark .dh-services-orb--1 {
-  background: radial-gradient(
-    circle at center,
-    rgba(46, 196, 214, 0.45) 0%,
-    rgba(46, 196, 214, 0.18) 42%,
-    transparent 70%
-  );
-}
-
-:root .dh-services-orb--2,
-html[data-theme="dark"] .dh-services-orb--2,
-html.dark .dh-services-orb--2 {
-  background: radial-gradient(
-    circle at center,
-    rgba(31, 122, 140, 0.48) 0%,
-    rgba(31, 122, 140, 0.20) 44%,
-    transparent 72%
-  );
-}
-
-:root .dh-services-orb--3,
-html[data-theme="dark"] .dh-services-orb--3,
-html.dark .dh-services-orb--3 {
-  background: radial-gradient(
-    circle at center,
-    rgba(25, 149, 168, 0.40) 0%,
-    rgba(25, 149, 168, 0.16) 42%,
-    transparent 70%
-  );
-}
-
-:root .dh-services-orb--4,
-html[data-theme="dark"] .dh-services-orb--4,
-html.dark .dh-services-orb--4 {
-  background: radial-gradient(
-    circle at center,
-    rgba(255, 140, 97, 0.36) 0%,
-    rgba(255, 140, 97, 0.14) 42%,
-    transparent 70%
-  );
-}
-
-html[data-theme="light"] .dh-services-orb--1,
-html.light .dh-services-orb--1 {
-  background: radial-gradient(
-    circle at center,
-    rgba(31, 122, 140, 0.28) 0%,
-    rgba(31, 122, 140, 0.12) 42%,
-    transparent 70%
-  );
-}
-
-html[data-theme="light"] .dh-services-orb--2,
-html.light .dh-services-orb--2 {
-  background: radial-gradient(
-    circle at center,
-    rgba(20, 83, 105, 0.25) 0%,
-    rgba(20, 83, 105, 0.10) 44%,
-    transparent 72%
-  );
-}
-
-html[data-theme="light"] .dh-services-orb--3,
-html.light .dh-services-orb--3 {
-  background: radial-gradient(
-    circle at center,
-    rgba(46, 196, 214, 0.22) 0%,
-    rgba(46, 196, 214, 0.09) 42%,
-    transparent 70%
-  );
-}
-
-html[data-theme="light"] .dh-services-orb--4,
-html.light .dh-services-orb--4 {
-  background: radial-gradient(
-    circle at center,
-    rgba(255, 148, 108, 0.24) 0%,
-    rgba(255, 148, 108, 0.10) 42%,
-    transparent 70%
-  );
-}
-
-@keyframes dhOrbDrift1 {
-  0% {
-    transform: translate3d(-5vw, -4vh, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(6vw, 5vh, 0) scale(1.14);
-  }
-}
-
-@keyframes dhOrbDrift2 {
-  0% {
-    transform: translate3d(5vw, -5vh, 0) scale(1.02);
-  }
-  100% {
-    transform: translate3d(-6vw, 4vh, 0) scale(1.15);
-  }
-}
-
-@keyframes dhOrbDrift3 {
-  0% {
-    transform: translate3d(-5vw, 5vh, 0) scale(1.12);
-  }
-  100% {
-    transform: translate3d(6vw, -4vh, 0) scale(1);
-  }
-}
-
-@keyframes dhOrbDrift4 {
-  0% {
-    transform: translate3d(4vw, 4vh, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(-5vw, -5vh, 0) scale(1.13);
-  }
 }
 
 /* Glass card overrides scoped ONLY to /services (.dh-services-grid-scope--glass) */
@@ -301,13 +103,13 @@ html.light .dh-services-orb--4 {
 :root .dh-services-grid-scope--glass,
 html[data-theme="dark"] .dh-services-grid-scope--glass,
 html.dark .dh-services-grid-scope--glass {
-  --dh-glass-bg: rgba(14, 38, 52, 0.55);
-  --dh-glass-hover-bg: rgba(19, 49, 66, 0.64);
+  --dh-glass-bg: rgba(10, 26, 36, 0.70);
+  --dh-glass-hover-bg: rgba(15, 36, 49, 0.76);
   --dh-glass-border: rgba(255, 255, 255, 0.10);
   --dh-glass-outer-ring: transparent;
   --dh-glass-highlight: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.10),
     rgba(255, 255, 255, 0) 40%
   );
   --dh-card-bg: var(--dh-glass-bg);
@@ -347,12 +149,4 @@ html.light .dh-services-grid-scope--glass {
 .dh-services-grid-scope--glass .dh-services-card > *:not(.sr-only) {
   position: relative;
   z-index: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .dh-services-orb {
-    animation: none !important;
-    transform: none !important;
-    will-change: auto !important;
-  }
 }
