@@ -9,7 +9,9 @@ import {
 } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
+import { LavaProposalButton } from '../ui/LavaProposalButton';
 import { HomeServiceCardGrid } from './HomeServiceCardGrid';
+import './Services.css';
 
 // Import Slideshow Images
 import slide1 from '../../assets/slideshow 1.avif';
@@ -115,25 +117,23 @@ export const Services: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [isTabHidden, setIsTabHidden] = useState(false);
   const [isOffScreen, setIsOffScreen] = useState(false);
-  const [containerWidth, setContainerWidth] = useState(1200);
+  const [viewportWidth, setViewportWidth] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth : 1440
+  );
 
   const heroSectionRef = useRef<HTMLElement>(null);
   const carouselBoxRef = useRef<HTMLDivElement>(null);
   const servicesSectionRef = useRef<HTMLDivElement>(null);
   const dragStartX = useRef<number | null>(null);
 
-  // Measure carousel container width for responsive 3D card layout
+  // Measure viewport width so slider scaling, offsets, and container height stay coupled
   useEffect(() => {
-    if (!carouselBoxRef.current) return;
-    const observer = new ResizeObserver((entries) => {
-      for (const entry of entries) {
-        if (entry.contentRect.width > 0) {
-          setContainerWidth(entry.contentRect.width);
-        }
-      }
-    });
-    observer.observe(carouselBoxRef.current);
-    return () => observer.disconnect();
+    const updateViewportWidth = () => {
+      setViewportWidth(window.innerWidth);
+    };
+    updateViewportWidth();
+    window.addEventListener('resize', updateViewportWidth);
+    return () => window.removeEventListener('resize', updateViewportWidth);
   }, []);
 
   // Track tab visibility
@@ -250,13 +250,15 @@ export const Services: React.FC = () => {
     currentSlide.title
   );
 
-  // Responsive card dimensions (~30% larger on tablet/desktop, mobile <= +15%)
+  // Single scale variable: 1.35x on tablet/desktop (>= 768px), 1x on mobile (< 768px)
+  const sliderScale = viewportWidth >= 768 ? 1.35 : 1;
+  const baseCardWidth = Math.min(220, Math.max(130, viewportWidth * 0.12));
+  const cardWidth = Math.round(baseCardWidth * sliderScale);
+  const centerCardScale = 1.12;
+  const cardBaseHeight = Math.round(cardWidth * (5 / 4));
+  const carouselHeight = Math.ceil(cardBaseHeight * centerCardScale) + 8;
   const maxVisibleDistance =
-    containerWidth >= 1100 ? 3 : containerWidth >= 704 ? 2 : 1;
-  const cardWidth =
-    containerWidth >= 704
-      ? Math.min(286, Math.max(175, containerWidth * 0.235))
-      : Math.min(155, Math.max(130, containerWidth * 0.24));
+    viewportWidth >= 1100 ? 3 : viewportWidth >= 768 ? 2 : 1;
 
   // Horizontal spacing: x = d * cardWidth * 0.85 for |d| = 1, then smaller steps further out
   const getXOffset = (d: number, w: number) => {
@@ -366,8 +368,8 @@ export const Services: React.FC = () => {
           <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[var(--bg-page)] dark:from-[var(--bg-page)] via-[var(--bg-page)]/70 dark:via-[var(--bg-page)]/70 to-transparent pointer-events-none" />
         </div>
 
-        {/* ── HERO CONTENT WRAPPER (Single flex column with paced gaps) ── */}
-        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 flex flex-col items-center justify-between z-10 min-h-0">
+        {/* ── HERO CONTENT WRAPPER (Single flex column with normal-flow gaps) ── */}
+        <div className="w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex-1 flex flex-col items-center justify-center z-10 min-h-0">
           {/* ── TOP BLOCK (Title, Subtitle, Buttons - Tag Removed) ── */}
           <div className="w-full max-w-4xl mx-auto flex flex-col items-center text-center flex-none">
             {/* Cross-fade title & subtitle with zero layout shift */}
@@ -420,7 +422,7 @@ export const Services: React.FC = () => {
             </div>
           </div>
 
-          {/* ── CAROUSEL AREA ── */}
+          {/* ── CAROUSEL AREA (Height derived strictly from scaled card size so cards never overlap buttons or dots) ── */}
           <div
             ref={carouselBoxRef}
             tabIndex={0}
@@ -433,8 +435,9 @@ export const Services: React.FC = () => {
             onPointerCancel={handlePointerCancel}
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
-            className="relative w-full h-[clamp(240px,36vh,380px)] md:h-[clamp(300px,41vh,440px)] flex-none mt-[clamp(1rem,2.6vh,2rem)] flex items-center justify-center overflow-visible focus:outline-none select-none z-10"
+            className="relative w-full flex-none mt-9 flex items-center justify-center overflow-visible focus:outline-none select-none z-10"
             style={{
+              height: `${carouselHeight}px`,
               perspective: '1400px',
               transformStyle: 'preserve-3d',
             }}
@@ -451,7 +454,7 @@ export const Services: React.FC = () => {
               // About 20deg rotateY per step
               const rotateY = Math.max(-55, Math.min(55, -d * 20));
               // Center card is 12% larger than the sides (1.12 vs 1.0)
-              const scale = d === 0 ? 1.12 : Math.max(0.72, 1.0 - 0.1 * Math.abs(d));
+              const scale = d === 0 ? centerCardScale : Math.max(0.72, 1.0 - 0.1 * Math.abs(d));
               const opacity = isHidden ? 0 : 1 - 0.2 * Math.abs(d);
               const zIndex = 10 - Math.abs(d);
 
@@ -519,8 +522,8 @@ export const Services: React.FC = () => {
             })}
           </div>
 
-          {/* ── PAGINATION DOTS (Centered row below the carousel box, pause button removed) ── */}
-          <div className="flex items-center justify-center space-x-2.5 mt-4 sm:mt-5 mb-1 z-20">
+          {/* ── PAGINATION DOTS (Centered row strictly below the carousel box) ── */}
+          <div className="flex items-center justify-center space-x-2.5 mt-6 mb-1 z-20">
             {SLIDESHOW_ITEMS.map((item, idx) => {
               const isActive = idx === currentSlideIndex;
               return (
@@ -558,7 +561,7 @@ export const Services: React.FC = () => {
       {/* ── CHANGE 2: CENTERED HEADER AFTER THE HERO ── */}
       <section
         ref={servicesSectionRef}
-        className="bg-[var(--bg-page)] pt-14 sm:pt-18 pb-6 px-4 sm:px-6 lg:px-8 border-b border-[var(--border-subtle)]"
+        className="bg-[var(--bg-page)] pt-12 sm:pt-16 pb-0 px-4 sm:px-6 lg:px-8"
       >
         <div className="max-w-7xl mx-auto text-center">
           <motion.div
@@ -570,7 +573,7 @@ export const Services: React.FC = () => {
             <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[var(--text-heading)] mb-4 text-center">
               Services Built for Execution.
             </h1>
-            <p className="text-base sm:text-lg text-[var(--text-body)] max-w-2xl leading-relaxed mb-4 text-center mx-auto">
+            <p className="text-base sm:text-lg text-[var(--text-body)] max-w-2xl leading-relaxed mb-0 text-center mx-auto">
               Specialized domain squads delivered as one cohesive digital engine. Select any capability domain or expand specs to inspect dedicated rosters.
             </p>
 
@@ -602,14 +605,14 @@ export const Services: React.FC = () => {
       </section>
 
       {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
-      <section className="bg-[var(--bg-page)] py-12 sm:py-16 px-4 sm:px-6 lg:px-8">
+      <section className="bg-[var(--bg-page)] pt-10 sm:pt-16 pb-0 px-4 sm:px-6 lg:px-8">
         <div className="dh-services-grid-scope max-w-7xl mx-auto">
           <HomeServiceCardGrid />
         </div>
       </section>
 
       {/* ── SECTION: SQUAD ORCHESTRATION ARCHITECTURE ── */}
-      <section className="bg-[var(--bg-page)] py-18 sm:py-24 px-4 sm:px-6 lg:px-8 border-t border-[var(--border-subtle)] relative overflow-hidden">
+      <section className="bg-[var(--bg-page)] pt-14 sm:pt-20 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
         {/* Soft Ambient Corner Glows */}
         <div
           className="absolute top-0 left-0 w-[450px] h-[450px] bg-gradient-to-br from-[#1F7A8C]/10 via-[#1F7A8C]/5 to-transparent rounded-full blur-3xl pointer-events-none -translate-x-1/3 -translate-y-1/3"
@@ -643,7 +646,8 @@ export const Services: React.FC = () => {
                 ),
                 title: 'Technical Scoping & Squad Assembly',
                 desc: 'We align on goals, define the scope, and build the right squad for your project.',
-                img: modelStep1,
+                imgLight: modelStep1,
+                imgDark: '/images/process/dark/step-1.png',
               },
               {
                 num: '02',
@@ -652,7 +656,8 @@ export const Services: React.FC = () => {
                 ),
                 title: 'Parallel Sprint Execution',
                 desc: 'Multiple squads work in sync, delivering faster and more efficiently.',
-                img: modelStep2,
+                imgLight: modelStep2,
+                imgDark: '/images/process/dark/step-2.png',
               },
               {
                 num: '03',
@@ -661,7 +666,8 @@ export const Services: React.FC = () => {
                 ),
                 title: 'Security Hardening & QA Audit',
                 desc: 'We run continuous security scans and automated tests to ensure quality and stability.',
-                img: modelStep3,
+                imgLight: modelStep3,
+                imgDark: '/images/process/dark/step-3.png',
               },
               {
                 num: '04',
@@ -670,7 +676,8 @@ export const Services: React.FC = () => {
                 ),
                 title: 'Clean Handover & SLA Assurance',
                 desc: 'We deliver complete code, documentation, and support  backed by our 30-day warranty.',
-                img: modelStep4,
+                imgLight: modelStep4,
+                imgDark: '/images/process/dark/step-4.png',
               },
             ].map((step) => (
               <div
@@ -704,17 +711,24 @@ export const Services: React.FC = () => {
 
                 {/* Right Column: Organic Illustrated Graphic */}
                 <div className="w-full sm:w-[50%] flex items-center justify-center shrink-0">
-                  <div className="w-full max-w-[240px] sm:max-w-[260px] flex items-center justify-center dark:rounded-2xl dark:bg-[#EBF4F6] dark:border dark:border-white/10 dark:p-3 overflow-hidden">
-                    <img
-                      src={step.img}
-                      alt={step.title}
-                      width={220}
-                      height={220}
-                      loading="lazy"
-                      decoding="async"
-                      className="w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-                    />
-                  </div>
+                  <img
+                    src={step.imgLight}
+                    alt={step.title}
+                    width={220}
+                    height={220}
+                    loading="lazy"
+                    decoding="async"
+                    className="dh-process-card__img dh-process-card__img--light w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+                  />
+                  <img
+                    src={step.imgDark}
+                    alt={step.title}
+                    width={220}
+                    height={220}
+                    loading="lazy"
+                    decoding="async"
+                    className="dh-process-card__img dh-process-card__img--dark w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+                  />
                 </div>
               </div>
             ))}
@@ -732,7 +746,7 @@ export const Services: React.FC = () => {
             Most projects require a combination of engineering, branding, and automation. We combine these disciplines seamlessly into one scope.
           </p>
           <div className="inline-block">
-            <GlassCtaButton to="/contact" label="Start a Combined Scope" />
+            <LavaProposalButton to="/contact" label="Start a Combined Scope" />
           </div>
         </div>
       </section>
