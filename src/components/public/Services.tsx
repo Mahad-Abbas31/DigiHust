@@ -1,12 +1,16 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
+import {
+  ChevronDown,
+  Layers,
+  ShieldCheck,
+  Code2,
+  Rocket,
+} from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
-import { LiquidRing } from './LiquidRing';
 import { HomeServiceCardGrid } from './HomeServiceCardGrid';
-import { DARK_PROCESS_IMAGES } from '../../config/processImages';
 import './Services.css';
 
 // Import Slideshow Images
@@ -605,14 +609,9 @@ export const Services: React.FC = () => {
       </section>
 
       {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
-      <section className="dh-services-showcase w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0">
-        <div className="dh-services-showcase__ring-bg" aria-hidden="true">
-          <LiquidRing className="dh-services-showcase__ring" />
-        </div>
-        <div className="relative z-[1] w-full px-4 sm:px-6 lg:px-8">
-          <div className="dh-services-grid-scope dh-services-grid-scope--glass max-w-7xl mx-auto">
-            <HomeServiceCardGrid />
-          </div>
+      <section className="dh-services-grid-section w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0 px-4 sm:px-6 lg:px-8">
+        <div className="dh-services-grid-scope max-w-7xl mx-auto">
+          <HomeServiceCardGrid />
         </div>
       </section>
 
@@ -645,71 +644,85 @@ export const Services: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7 max-w-6xl mx-auto">
             {[
               {
+                num: '01',
+                icon: (
+                  <Code2 className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
+                ),
                 title: 'Technical Scoping & Squad Assembly',
                 desc: 'We align on goals, define the scope, and build the right squad for your project.',
-                imgLight: modelStep1,
+                img: modelStep1,
               },
               {
+                num: '02',
+                icon: (
+                  <Layers className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
+                ),
                 title: 'Parallel Sprint Execution',
                 desc: 'Multiple squads work in sync, delivering faster and more efficiently.',
-                imgLight: modelStep2,
+                img: modelStep2,
               },
               {
+                num: '03',
+                icon: (
+                  <ShieldCheck className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
+                ),
                 title: 'Security Hardening & QA Audit',
                 desc: 'We run continuous security scans and automated tests to ensure quality and stability.',
-                imgLight: modelStep3,
+                img: modelStep3,
               },
               {
+                num: '04',
+                icon: (
+                  <Rocket className="w-5 h-5 text-[var(--brand-teal)] stroke-[2.2]" />
+                ),
                 title: 'Clean Handover & SLA Assurance',
                 desc: 'We deliver complete code, documentation, and support  backed by our 30-day warranty.',
-                imgLight: modelStep4,
+                img: modelStep4,
               },
-            ].map((step, index) => {
-              const darkImgSrc = DARK_PROCESS_IMAGES[index]?.trim() || '';
-              const hasDarkImg = Boolean(darkImgSrc);
-              return (
+            ].map((step) => (
               <div
-                key={step.title}
-                className={`dh-process-card ${!hasDarkImg ? 'dh-process-card--no-dark-img' : ''} rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none`}
+                key={step.num}
+                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[#073547] border border-slate-150/80 dark:border-white/10 shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 transition-all duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
               >
-                {/* Left Column: Title & Description */}
-                <div className="dh-process-card__copy">
-                  <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] dark:group-hover:text-[var(--brand-teal-text)] transition-colors">
-                    {step.title}
-                  </h3>
-                  <p className="font-sans text-xs sm:text-[13px] lg:text-sm text-[var(--text-body)] dark:text-[var(--text-muted)] leading-relaxed">
-                    {step.desc}
-                  </p>
+                {/* Left Column: Specs & Copy */}
+                <div className="w-full sm:w-[50%] flex flex-col justify-between shrink-0">
+                  <div>
+                    {/* Number Badge */}
+                    <div className="w-fit px-3 py-0.5 rounded-full bg-[#E0F2F1] dark:bg-[#0b4156] text-[#00796B] dark:text-cyan-300 font-display font-extrabold text-xs tracking-wider mb-3.5">
+                      {step.num}
+                    </div>
+
+                    {/* Step Icon */}
+                    <div className="w-9 h-9 rounded-lg border border-[#1F7A8C]/35 dark:border-cyan-400/35 flex items-center justify-center text-[var(--brand-teal)] mb-3 bg-[#1F7A8C]/5 dark:bg-cyan-400/5">
+                      {step.icon}
+                    </div>
+
+                    {/* Title */}
+                    <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] transition-colors">
+                      {step.title}
+                    </h3>
+
+                    {/* Description */}
+                    <p className="font-sans text-xs sm:text-[13px] lg:text-sm text-[var(--text-body)] leading-relaxed">
+                      {step.desc}
+                    </p>
+                  </div>
                 </div>
 
                 {/* Right Column: Organic Illustrated Graphic */}
-                <div className="dh-process-card__media-col">
-                  <div className="dh-process-card__frame">
-                    <img
-                      src={step.imgLight}
-                      alt={step.title}
-                      width={238}
-                      height={186}
-                      loading="lazy"
-                      decoding="async"
-                      className="dh-process-card__img dh-process-card__img--light transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-                    />
-                    {hasDarkImg && (
-                      <img
-                        src={darkImgSrc}
-                        alt={step.title}
-                        width={238}
-                        height={186}
-                        loading="lazy"
-                        decoding="async"
-                        className="dh-process-card__img dh-process-card__img--dark transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-                      />
-                    )}
-                  </div>
+                <div className="w-full sm:w-[50%] flex items-center justify-center shrink-0">
+                  <img
+                    src={step.img}
+                    alt={step.title}
+                    width={220}
+                    height={220}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+                  />
                 </div>
               </div>
-              );
-            })}
+            ))}
           </div>
         </div>
       </section>

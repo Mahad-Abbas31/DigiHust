@@ -1,1 +1,0 @@
-Right now the dark theme borrows 4 images from /images/services/dark/. To use dedicated images, add step-1.webp ... step-4.webp here and ask to switch the list in src/config/processImages.ts to these files.
