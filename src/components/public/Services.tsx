@@ -118,6 +118,7 @@ export const Services: React.FC = () => {
   const [isDragging, setIsDragging] = useState(false);
   const [isTabHidden, setIsTabHidden] = useState(false);
   const [isOffScreen, setIsOffScreen] = useState(false);
+  const [isGridInView, setIsGridInView] = useState(false);
   const [viewportWidth, setViewportWidth] = useState(() =>
     typeof window !== 'undefined' ? window.innerWidth : 1440
   );
@@ -125,6 +126,7 @@ export const Services: React.FC = () => {
   const heroSectionRef = useRef<HTMLElement>(null);
   const carouselBoxRef = useRef<HTMLDivElement>(null);
   const servicesSectionRef = useRef<HTMLDivElement>(null);
+  const servicesGridSectionRef = useRef<HTMLElement>(null);
   const dragStartX = useRef<number | null>(null);
 
   // Measure viewport width so slider scaling, offsets, and container height stay coupled
@@ -157,6 +159,23 @@ export const Services: React.FC = () => {
     return () => observer.disconnect();
   }, []);
 
+  // IntersectionObserver to pause ambient orbs when capability grid is off-screen
+  useEffect(() => {
+    const target = servicesGridSectionRef.current;
+    if (!target || typeof IntersectionObserver === 'undefined') {
+      setIsGridInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setIsGridInView(entry.isIntersecting);
+      },
+      { threshold: 0.05 }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
+
   // Pause conditions: reduced motion, active drag, keyboard focus, tab hidden, or off-screen.
   // Hovering over cards NEVER pauses, resets, or touches the timer!
   const isAutoplayPaused =
@@ -165,6 +184,9 @@ export const Services: React.FC = () => {
     isDragging ||
     isTabHidden ||
     isOffScreen;
+
+  const shouldAnimateGridOrbs =
+    isGridInView && !isTabHidden && !shouldReduceMotion;
 
   const resetAutoplayTimer = useCallback(() => {
     setSlideTimerKey((k) => k + 1);
@@ -610,8 +632,22 @@ export const Services: React.FC = () => {
       </section>
 
       {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
-      <section className="bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0 px-4 sm:px-6 lg:px-8">
-        <div className="dh-services-grid-scope max-w-7xl mx-auto">
+      <section
+        ref={servicesGridSectionRef}
+        className="dh-services-showcase bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0 px-4 sm:px-6 lg:px-8"
+      >
+        <div
+          className={`dh-services-orbs ${
+            shouldAnimateGridOrbs ? 'dh-services-orbs--active' : ''
+          }`}
+          aria-hidden="true"
+        >
+          <div className="dh-services-orb dh-services-orb--1" />
+          <div className="dh-services-orb dh-services-orb--2" />
+          <div className="dh-services-orb dh-services-orb--3" />
+          <div className="dh-services-orb dh-services-orb--4" />
+        </div>
+        <div className="dh-services-grid-scope dh-services-grid-scope--glass max-w-7xl mx-auto">
           <HomeServiceCardGrid />
         </div>
       </section>
