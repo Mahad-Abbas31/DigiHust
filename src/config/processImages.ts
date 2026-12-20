@@ -1,9 +1,13 @@
 /**
- * Controls whether the dark-theme process cards (01-04) on /services render
- * dedicated dark-mode WebP images from public/images/process/dark/step-1..4.webp.
+ * Dark-theme illustration paths for the 4 process cards (01-04) on /services.
  *
- * Keep false until all 4 full-bleed dark-theme WebP images are provided; dark
- * cards will render full-width text without an image slot. Set to true once
- * step-1.webp through step-4.webp are added in public/images/process/dark/.
+ * Interim setup borrows 4 dark illustrations from /images/services/dark/.
+ * Set any entry to '' to render that card as text-only in dark theme.
+ * Replace with /images/process/dark/step-1..4.webp when dedicated assets are added.
  */
-export const HAS_DARK_PROCESS_IMAGES = false;
+export const DARK_PROCESS_IMAGES: readonly string[] = [
+  '/images/services/dark/ai-automation.webp',
+  '/images/services/dark/cloud-devops.webp',
+  '/images/services/dark/cybersecurity.webp',
+  '/images/services/dark/data-analytics.webp',
+];

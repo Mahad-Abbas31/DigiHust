@@ -12,7 +12,7 @@ import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
 import { LiquidRing } from './LiquidRing';
 import { HomeServiceCardGrid } from './HomeServiceCardGrid';
-import { HAS_DARK_PROCESS_IMAGES } from '../../config/processImages';
+import { DARK_PROCESS_IMAGES } from '../../config/processImages';
 import './Services.css';
 
 // Import Slideshow Images
@@ -623,7 +623,7 @@ export const Services: React.FC = () => {
       </section>
 
       {/* ── SECTION: SQUAD ORCHESTRATION ARCHITECTURE ── */}
-      <section className="bg-[var(--bg-page)] pt-14 sm:pt-20 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+      <section className="bg-[var(--bg-page)] border-t border-[var(--border-subtle)] pt-14 sm:pt-20 pb-16 sm:pb-24 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
         {/* Soft Ambient Corner Glows */}
         <div
           className="absolute top-0 left-0 w-[450px] h-[450px] bg-gradient-to-br from-[#1F7A8C]/10 via-[#1F7A8C]/5 to-transparent rounded-full blur-3xl pointer-events-none -translate-x-1/3 -translate-y-1/3"
@@ -658,7 +658,6 @@ export const Services: React.FC = () => {
                 title: 'Technical Scoping & Squad Assembly',
                 desc: 'We align on goals, define the scope, and build the right squad for your project.',
                 imgLight: modelStep1,
-                imgDark: '/images/process/dark/step-1.webp',
               },
               {
                 num: '02',
@@ -668,7 +667,6 @@ export const Services: React.FC = () => {
                 title: 'Parallel Sprint Execution',
                 desc: 'Multiple squads work in sync, delivering faster and more efficiently.',
                 imgLight: modelStep2,
-                imgDark: '/images/process/dark/step-2.webp',
               },
               {
                 num: '03',
@@ -678,7 +676,6 @@ export const Services: React.FC = () => {
                 title: 'Security Hardening & QA Audit',
                 desc: 'We run continuous security scans and automated tests to ensure quality and stability.',
                 imgLight: modelStep3,
-                imgDark: '/images/process/dark/step-3.webp',
               },
               {
                 num: '04',
@@ -688,12 +685,14 @@ export const Services: React.FC = () => {
                 title: 'Clean Handover & SLA Assurance',
                 desc: 'We deliver complete code, documentation, and support  backed by our 30-day warranty.',
                 imgLight: modelStep4,
-                imgDark: '/images/process/dark/step-4.webp',
               },
-            ].map((step) => (
+            ].map((step, index) => {
+              const darkImgSrc = DARK_PROCESS_IMAGES[index]?.trim() || '';
+              const hasDarkImg = Boolean(darkImgSrc);
+              return (
               <div
                 key={step.num}
-                className={`dh-process-card ${!HAS_DARK_PROCESS_IMAGES ? 'dh-process-card--no-dark-img dark:items-start' : ''} rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none`}
+                className={`dh-process-card ${!hasDarkImg ? 'dh-process-card--no-dark-img dark:items-start' : ''} rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none`}
               >
                 {/* Left Column: Specs & Copy */}
                 <div className="dh-process-card__copy w-full sm:w-[50%] flex flex-col justify-between shrink-0">
@@ -731,9 +730,9 @@ export const Services: React.FC = () => {
                     decoding="async"
                     className="dh-process-card__img dh-process-card__img--light w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
                   />
-                  {HAS_DARK_PROCESS_IMAGES && (
+                  {hasDarkImg && (
                     <img
-                      src={step.imgDark}
+                      src={darkImgSrc}
                       alt={step.title}
                       width={240}
                       height={180}
@@ -744,7 +743,8 @@ export const Services: React.FC = () => {
                   )}
                 </div>
               </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       </section>
