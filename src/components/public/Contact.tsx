@@ -1031,14 +1031,14 @@ export const Contact: React.FC = () => {
                 />
               </div>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch">
+              <div className="dh-contact-grid grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch">
                 {/* ── LEFT COLUMN: ILLUSTRATION BANNER ── */}
-                <div className="lg:col-span-4 flex">
-                  <div className="w-full overflow-hidden bg-[#E8F5F6] dark:bg-[#032533] flex flex-col justify-end relative h-[220px] sm:h-[260px] lg:h-full lg:min-h-full">
+                <div className="dh-contact-panel-col lg:col-span-4 flex">
+                  <div className="dh-contact-panel w-full overflow-hidden bg-[#E8F5F6] dark:bg-[#032533] relative">
                     <img
                       src={resolvedContactIllustration}
                       alt="Let's build something great"
-                      className="w-full h-full object-cover object-bottom lg:object-center"
+                      className="dh-contact-panel__img"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = '/contact-illustration.png';
                       }}
@@ -1047,7 +1047,7 @@ export const Contact: React.FC = () => {
                 </div>
 
                 {/* ── RIGHT COLUMN: INTERACTIVE FORM ── */}
-                <div className="dh-contact-right lg:col-span-8 flex flex-col justify-between">
+                <div className="dh-contact-right lg:col-span-8 flex flex-col">
                   <div>
                     <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white tracking-tight">
                       {(STEP_HEADERS[step] || STEP_HEADERS[1]).title}

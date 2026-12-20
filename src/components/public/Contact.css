@@ -16,13 +16,56 @@
   overflow: hidden;
 }
 
+.dh-contact-panel {
+  height: 220px;
+}
+
+.dh-contact-panel__img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 100%;
+}
+
 .dh-contact-right {
   padding: 24px;
 }
 
 @media (min-width: 640px) {
+  .dh-contact-panel {
+    height: 260px;
+  }
+
   .dh-contact-right {
     padding: 32px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dh-contact-card {
+    display: flex;
+    flex-direction: column;
+    min-height: 796px;
+  }
+
+  .dh-contact-grid {
+    flex: 1 1 auto;
+  }
+
+  .dh-contact-panel-col,
+  .dh-contact-panel {
+    align-self: stretch;
+  }
+
+  .dh-contact-panel {
+    height: auto;
+  }
+
+  .dh-contact-panel__img {
+    position: absolute;
+    inset: 0;
+    object-position: 50% 75%;
   }
 }
 
