@@ -1,16 +1,237 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { ArrowRight, CheckCircle2, ShieldCheck, Target, Zap, Rocket } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { TeamSection } from './TeamSection';
 import { useApp } from '../../context/AppContext';
 import './About.css';
 
+function renderTwoToneHeading(text: string, mode: 'lastWord' | 'sentenceOrHalf'): React.ReactNode {
+  if (!text) return text;
+
+  let head = '';
+  let tail = '';
+
+  if (mode === 'lastWord') {
+    const idx = text.lastIndexOf(' ');
+    if (idx <= 0 || idx === text.length - 1) return text;
+    head = text.slice(0, idx + 1);
+    tail = text.slice(idx + 1);
+  } else {
+    const sentenceMatch = text.match(/^([^.!?]+[.!?]\s+)(.+)$/);
+    if (sentenceMatch) {
+      head = sentenceMatch[1];
+      tail = sentenceMatch[2];
+    } else {
+      const tokens = text.split(/(\s+)/);
+      const wordIndices: number[] = [];
+      tokens.forEach((token, idx) => {
+        if (token.trim().length > 0) wordIndices.push(idx);
+      });
+      if (wordIndices.length < 2) return text;
+      const splitAfterWord = Math.ceil(wordIndices.length / 2) - 1;
+      const sepIdx = wordIndices[splitAfterWord] + 1;
+      head = tokens.slice(0, sepIdx).join('') + (tokens[sepIdx] || '');
+      tail = tokens.slice(sepIdx + (tokens[sepIdx] ? 1 : 0)).join('');
+    }
+  }
+
+  if (!tail) return text;
+  return (
+    <>
+      {head}
+      <span className="text-[var(--brand-teal)]">{tail}</span>
+    </>
+  );
+}
+
+interface ParsedStatValue {
+  target: number;
+  suffix: string;
+  hasCommas: boolean;
+}
+
+function parseStatValue(raw: string): ParsedStatValue | null {
+  const match = raw.match(/^([\d,]+)(.*)$/);
+  if (!match) return null;
+  const digitsOnly = match[1].replace(/,/g, '');
+  if (!/^\d+$/.test(digitsOnly)) return null;
+  const target = Number.parseInt(digitsOnly, 10);
+  if (!Number.isFinite(target)) return null;
+  return {
+    target,
+    suffix: match[2],
+    hasCommas: match[1].includes(','),
+  };
+}
+
+function formatStatAtProgress(raw: string, progress: number): string {
+  const parsed = parseStatValue(raw);
+  if (!parsed || progress >= 1) return raw;
+  const current = Math.round(parsed.target * progress);
+  const formatted = parsed.hasCommas ? current.toLocaleString('en-US') : String(current);
+  return `${formatted}${parsed.suffix}`;
+}
+
+function usePrefersReducedMotion(): boolean {
+  const [reduced, setReduced] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setReduced(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setReduced(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  return reduced;
+}
+
+function useSectionReveal(ref: React.RefObject<HTMLElement | null>, prefersReduced: boolean): boolean {
+  const [revealed, setRevealed] = useState<boolean>(
+    () => typeof window === 'undefined' || typeof IntersectionObserver === 'undefined' || prefersReduced
+  );
+
+  useEffect(() => {
+    if (prefersReduced || revealed) {
+      setRevealed(true);
+      return;
+    }
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref, prefersReduced, revealed]);
+
+  return revealed;
+}
+
+function useStatsCountUp(ref: React.RefObject<HTMLElement | null>, prefersReduced: boolean): number {
+  const [progress, setProgress] = useState<number>(() =>
+    typeof window === 'undefined' || typeof IntersectionObserver === 'undefined' || prefersReduced ? 1 : 0
+  );
+  const elapsedRef = useRef(0);
+  const doneRef = useRef(progress >= 1);
+
+  useEffect(() => {
+    if (prefersReduced || typeof IntersectionObserver === 'undefined') {
+      doneRef.current = true;
+      setProgress(1);
+      return;
+    }
+    if (doneRef.current) return;
+
+    const node = ref.current;
+    if (!node) {
+      doneRef.current = true;
+      setProgress(1);
+      return;
+    }
+
+    const durationMs = 1400;
+    let rafId: number | null = null;
+    let lastTs: number | null = null;
+    let active = false;
+
+    const stopRaf = () => {
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      lastTs = null;
+    };
+
+    const tick = (now: number) => {
+      if (!active || doneRef.current) {
+        stopRaf();
+        return;
+      }
+      if (lastTs !== null) {
+        elapsedRef.current += now - lastTs;
+      }
+      lastTs = now;
+      const t = Math.min(1, elapsedRef.current / durationMs);
+      const eased = 1 - Math.pow(1 - t, 3);
+      setProgress(eased);
+      if (t >= 1) {
+        doneRef.current = true;
+        stopRaf();
+        observer.disconnect();
+        return;
+      }
+      rafId = requestAnimationFrame(tick);
+    };
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        active = entry.isIntersecting;
+        if (active && !doneRef.current && rafId === null) {
+          lastTs = null;
+          rafId = requestAnimationFrame(tick);
+        } else if (!active) {
+          stopRaf();
+        }
+      },
+      { threshold: 0.2 }
+    );
+
+    observer.observe(node);
+
+    return () => {
+      active = false;
+      stopRaf();
+      observer.disconnect();
+    };
+  }, [ref, prefersReduced]);
+
+  return progress;
+}
+
+function revealProps(isRevealed: boolean, index: number, extraClass = '') {
+  return {
+    className: `${extraClass ? `${extraClass} ` : ''}dh-about-reveal ${
+      isRevealed ? 'dh-about-reveal--visible' : 'dh-about-reveal--hidden'
+    }`,
+    style: { '--reveal-index': index } as React.CSSProperties,
+  };
+}
+
 export const About: React.FC = () => {
   const { siteContent } = useApp();
   const aboutData = siteContent?.about;
-  const prefersReduced = useReducedMotion();
+  const prefersReduced = usePrefersReducedMotion();
+
+  const missionRef = useRef<HTMLElement>(null);
+  const problemRef = useRef<HTMLElement>(null);
+  const solutionRef = useRef<HTMLElement>(null);
+  const statsStripRef = useRef<HTMLDivElement>(null);
+
+  const missionVisible = useSectionReveal(missionRef, prefersReduced);
+  const problemVisible = useSectionReveal(problemRef, prefersReduced);
+  const solutionVisible = useSectionReveal(solutionRef, prefersReduced);
+  const statsProgress = useStatsCountUp(statsStripRef, prefersReduced);
 
   return (
     <div className="dh-about-page pt-16">
@@ -32,112 +253,115 @@ export const About: React.FC = () => {
       />
 
       {/* Header */}
-      <section data-hero="true" className="dh-about-page__section dh-about-page__section--band-page dh-about-mission px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto dh-about-mission__inner">
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: prefersReduced ? 0 : 0.4 }}
-            className="text-center"
-          >
+      <section
+        ref={missionRef}
+        data-hero="true"
+        className="dh-about-page__section dh-about-page__section--band-page dh-about-mission px-6 lg:px-8"
+      >
+        <div className="max-w-7xl mx-auto dh-about-mission__inner text-center">
+          <div {...revealProps(missionVisible, 0)}>
             <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] mb-6 dh-about-page__heading">
-              The DigiHust Mission.
+              {renderTwoToneHeading('The DigiHust Mission.', 'lastWord')}
             </h1>
+          </div>
+          <div {...revealProps(missionVisible, 1)}>
             <p className="text-lg text-[var(--text-body)] dh-about-page__copy">
               {aboutData?.mission || "Founded inside Pakistan's Digiskill community to replace isolated freelance hustling with managed, world-class project delivery."}
             </p>
+          </div>
+          <div {...revealProps(missionVisible, 2)}>
             <div className="dh-about-mission__accent" aria-hidden="true" />
-          </motion.div>
+          </div>
         </div>
       </section>
 
       {/* The Problem Section */}
-      <section className="dh-about-page__section dh-about-page__section--band-page px-6 lg:px-8">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: prefersReduced ? 0 : 0.5 }}
-            className="text-center"
-          >
+      <section ref={problemRef} className="dh-about-page__section dh-about-page__section--band-page px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto text-center">
+          <div {...revealProps(problemVisible, 0)}>
             <h2 className="font-display font-extrabold text-[var(--text-heading)] dh-about-page__heading dh-about-page__heading--section">
-              Exceptional Talent. Broken Freelance Marketplaces.
+              {renderTwoToneHeading('Exceptional Talent. Broken Freelance Marketplaces.', 'sentenceOrHalf')}
             </h2>
-            <div className="dh-about-page__copy dh-about-page__copy--stack">
+          </div>
+          <div className="dh-about-page__copy dh-about-page__copy--stack">
+            <div {...revealProps(problemVisible, 1)}>
               <p className="dh-about-page__lead">
                 Pakistan produces thousands of skilled software engineers, brand designers, and AI practitioners every year. Yet, on traditional gig marketplaces, individual freelancers are trapped in races to the bottom on price, working in isolated silos without project management support.
               </p>
+            </div>
+            <div {...revealProps(problemVisible, 2)}>
               <p className="dh-about-page__subcopy">
                 Simultaneously, international companies waste dozens of hours vetting unverified profiles, struggling through communication barriers, and trying to orchestrate multiple uncoordinated freelancers.
               </p>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: prefersReduced ? 0 : 0.5 }}
-            className="dh-about-stats-strip"
-          >
-            {[
-              {
-                stat: '10,000+',
-                title: 'Digiskill Graduates Sourced',
-                sub: 'Vetted domain specialists ready for enterprise delivery',
-              },
-              {
-                stat: '78%',
-                title: 'Client Time Saved',
-                sub: 'By interacting with one lead rather than five disparate freelancers',
-              },
-              {
-                stat: '100%',
-                title: 'Accountability Guaranteed',
-                sub: 'Under single SLA contract with dedicated quality checkpoints',
-              },
-            ].map((s) => (
-              <div key={s.title} className="dh-about-stats-strip__item">
-                <div className="font-display dh-about-stats-strip__num">{s.stat}</div>
-                <h3 className="dh-about-stats-strip__title">{s.title}</h3>
-                <p className="dh-about-stats-strip__sub">{s.sub}</p>
-              </div>
-            ))}
-          </motion.div>
+          <div {...revealProps(problemVisible, 3, 'dh-about-stats-wrap')}>
+            <div ref={statsStripRef} className="dh-about-stats-strip">
+              {[
+                {
+                  stat: '10,000+',
+                  title: 'Digiskill Graduates Sourced',
+                  sub: 'Vetted domain specialists ready for enterprise delivery',
+                },
+                {
+                  stat: '78%',
+                  title: 'Client Time Saved',
+                  sub: 'By interacting with one lead rather than five disparate freelancers',
+                },
+                {
+                  stat: '100%',
+                  title: 'Accountability Guaranteed',
+                  sub: 'Under single SLA contract with dedicated quality checkpoints',
+                },
+              ].map((s, idx) => (
+                <div
+                  key={s.title}
+                  className={`dh-about-stats-strip__item dh-about-reveal ${
+                    problemVisible ? 'dh-about-reveal--visible' : 'dh-about-reveal--hidden'
+                  }`}
+                  style={{ '--reveal-index': 3 + idx } as React.CSSProperties}
+                >
+                  <div
+                    className="font-display dh-about-stats-strip__num"
+                    style={{ minWidth: `${s.stat.length}ch` }}
+                  >
+                    {formatStatAtProgress(s.stat, statsProgress)}
+                  </div>
+                  <h3 className="dh-about-stats-strip__title">{s.title}</h3>
+                  <p className="dh-about-stats-strip__sub">{s.sub}</p>
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
       </section>
 
       {/* The Solution Section */}
-      <section className="dh-about-page__section dh-about-page__section--band-tinted px-6 lg:px-8 border-b border-[var(--border-subtle)]">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, x: -20 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: prefersReduced ? 0 : 0.5 }}
-            className="text-center"
-          >
+      <section
+        ref={solutionRef}
+        className="dh-about-page__section dh-about-page__section--band-tinted px-6 lg:px-8 border-b border-[var(--border-subtle)]"
+      >
+        <div className="max-w-7xl mx-auto text-center">
+          <div {...revealProps(solutionVisible, 0)}>
             <h2 className="font-display font-extrabold text-[var(--text-heading)] dh-about-page__heading dh-about-page__heading--section">
-              A Sustainable Bridge Between Talent & Enterprise Demand.
+              {renderTwoToneHeading('A Sustainable Bridge Between Talent & Enterprise Demand.', 'sentenceOrHalf')}
             </h2>
-            <div className="dh-about-page__copy dh-about-page__copy--stack">
+          </div>
+          <div className="dh-about-page__copy dh-about-page__copy--stack">
+            <div {...revealProps(solutionVisible, 1)}>
               <p className="dh-about-page__lead">
                 DigiHust operates as a centralized management and delivery engine. We acquire clients centrally, architect technical solutions, and route development directly to specialized squads.
               </p>
+            </div>
+            <div {...revealProps(solutionVisible, 2)}>
               <p className="dh-about-page__subcopy">
                 Clients receive agency-grade reliability, transparent communication, and structured delivery. Our specialists receive continuous growth, mentorship, and a collaborative team environment.
               </p>
             </div>
-          </motion.div>
+          </div>
 
-          <motion.div
-            initial={prefersReduced ? false : { opacity: 0, scale: 0.95 }}
-            whileInView={{ opacity: 1, scale: 1 }}
-            viewport={{ once: true }}
-            transition={{ duration: prefersReduced ? 0 : 0.5 }}
-            className="dh-about-features-grid"
-          >
+          <div className="dh-about-features-grid">
             {[
               {
                 icon: <Target className="w-6 h-6 text-[var(--text-heading)]" />,
@@ -154,14 +378,16 @@ export const About: React.FC = () => {
                 title: 'Verified Quality Standards',
                 desc: 'Structured code reviews, strict staging QA passes, and verifiable credentials.',
               },
-            ].map((item) => (
-              <div key={item.title} className="dh-about-feature-card">
-                <div className="dh-about-feature-card__icon">{item.icon}</div>
-                <h3 className="font-bold text-[var(--text-heading)] text-base mb-2">{item.title}</h3>
-                <p className="text-sm text-[var(--text-muted)] leading-relaxed">{item.desc}</p>
+            ].map((item, idx) => (
+              <div key={item.title} {...revealProps(solutionVisible, 3 + idx)}>
+                <div className="dh-about-feature-card">
+                  <div className="dh-about-feature-card__icon">{item.icon}</div>
+                  <h3 className="font-bold text-[var(--text-heading)] text-base mb-2">{item.title}</h3>
+                  <p className="text-sm text-[var(--text-muted)] leading-relaxed">{item.desc}</p>
+                </div>
               </div>
             ))}
-          </motion.div>
+          </div>
         </div>
       </section>
 

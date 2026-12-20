@@ -32,6 +32,24 @@ html.light .dh-about-page__section--band-tinted {
 .dh-about-mission::before {
   content: "";
   position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
+  background-size: 24px 24px;
+  background-position: center;
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 70%);
+  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 70%);
+}
+
+html[data-theme="light"] .dh-about-mission::before,
+html.light .dh-about-mission::before {
+  background-image: radial-gradient(circle, rgba(10, 40, 55, 0.08) 1px, transparent 1px);
+}
+
+.dh-about-mission::after {
+  content: "";
+  position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
@@ -47,8 +65,8 @@ html.light .dh-about-page__section--band-tinted {
   );
 }
 
-html[data-theme="light"] .dh-about-mission::before,
-html.light .dh-about-mission::before {
+html[data-theme="light"] .dh-about-mission::after,
+html.light .dh-about-mission::after {
   background: radial-gradient(
     ellipse at center,
     rgba(31, 122, 140, 0.08) 0%,
@@ -67,6 +85,31 @@ html.light .dh-about-mission::before {
   border-radius: 9999px;
   background-color: var(--brand-teal);
   margin: 28px auto 0;
+}
+
+/* ── Staggered Scroll Entrance (once at 20% view; visible without JS/IO) ── */
+.dh-about-reveal {
+  transition: opacity 600ms ease-out calc(var(--reveal-index, 0) * 80ms),
+              transform 600ms ease-out calc(var(--reveal-index, 0) * 80ms);
+}
+
+.dh-about-reveal--hidden {
+  opacity: 0;
+  transform: translateY(20px);
+}
+
+.dh-about-reveal--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-about-reveal,
+  .dh-about-reveal--hidden {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
 }
 
 /* ── Reading Width & Typography Hierarchy ── */
@@ -109,15 +152,23 @@ html.light .dh-about-mission::before {
 }
 
 /* ── Section 2: Unified Stats Strip ── */
-.dh-about-stats-strip {
+.dh-about-stats-wrap {
   max-width: 1000px;
   margin: 56px auto 0;
+}
+
+.dh-about-stats-strip {
   border-radius: 24px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
+  border: 1px solid transparent;
+  background-clip: padding-box, border-box;
+  background-origin: padding-box, border-box;
+  background-image:
+    linear-gradient(var(--bg-surface), var(--bg-surface)),
+    linear-gradient(135deg, color-mix(in srgb, var(--brand-teal) 35%, transparent) 0%, var(--border-subtle) 65%);
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   overflow: hidden;
+  transition: transform 250ms ease-out, box-shadow 250ms ease-out, border-color 250ms ease-out;
 }
 
 .dh-about-stats-strip__item {
@@ -147,6 +198,7 @@ html.light .dh-about-mission::before {
   font-size: clamp(2.5rem, 5vw, 3.75rem);
   font-weight: 900;
   line-height: 1.05;
+  font-variant-numeric: tabular-nums;
   color: var(--brand-teal);
   margin-bottom: 12px;
 }
@@ -185,19 +237,52 @@ html.light .dh-about-mission::before {
   height: 100%;
   padding: 32px;
   border-radius: 16px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-surface);
+  border: 1px solid transparent;
+  background-clip: padding-box, border-box;
+  background-origin: padding-box, border-box;
+  background-image:
+    linear-gradient(var(--bg-surface), var(--bg-surface)),
+    linear-gradient(135deg, color-mix(in srgb, var(--brand-teal) 35%, transparent) 0%, var(--border-subtle) 65%);
   display: flex;
   flex-direction: column;
   align-items: center;
   text-align: center;
+  transition: transform 250ms ease-out, box-shadow 250ms ease-out, border-color 250ms ease-out;
+}
+
+@media (hover: hover) {
+  .dh-about-stats-strip:hover,
+  .dh-about-feature-card:hover {
+    transform: translateY(-6px);
+    border-color: color-mix(in srgb, var(--brand-teal) 60%, transparent);
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+  }
+
+  html[data-theme="light"] .dh-about-stats-strip:hover,
+  html.light .dh-about-stats-strip:hover,
+  html[data-theme="light"] .dh-about-feature-card:hover,
+  html.light .dh-about-feature-card:hover {
+    box-shadow: 0 18px 40px rgba(10, 40, 55, 0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-about-stats-strip,
+  .dh-about-feature-card {
+    transition: none;
+  }
+
+  .dh-about-stats-strip:hover,
+  .dh-about-feature-card:hover {
+    transform: none;
+  }
 }
 
 .dh-about-feature-card__icon {
   width: 56px;
   height: 56px;
-  border-radius: 14px;
-  background-color: var(--bg-page);
+  border-radius: 16px;
+  background-color: color-mix(in srgb, var(--brand-teal) 12%, transparent);
   border: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
