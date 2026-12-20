@@ -10,7 +10,7 @@ import {
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
-import { HeroBackdrop } from '../ui/HeroBackdrop';
+import { LiquidRing } from './LiquidRing';
 import { HomeServiceCardGrid } from './HomeServiceCardGrid';
 import { HAS_DARK_PROCESS_IMAGES } from '../../config/processImages';
 import './Services.css';
@@ -126,7 +126,6 @@ export const Services: React.FC = () => {
   const heroSectionRef = useRef<HTMLElement>(null);
   const carouselBoxRef = useRef<HTMLDivElement>(null);
   const servicesSectionRef = useRef<HTMLDivElement>(null);
-  const servicesGridSectionRef = useRef<HTMLElement>(null);
   const dragStartX = useRef<number | null>(null);
 
   // Measure viewport width so slider scaling, offsets, and container height stay coupled
@@ -612,16 +611,11 @@ export const Services: React.FC = () => {
       </section>
 
       {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
-      <section
-        ref={servicesGridSectionRef}
-        className="dh-services-showcase w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0"
-      >
-        <HeroBackdrop
-          heroRef={servicesGridSectionRef}
-          className="dh-services-wave"
-          strokeScale={1.4}
-        />
-        <div className="relative z-[2] w-full px-4 sm:px-6 lg:px-8">
+      <section className="dh-services-showcase w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0">
+        <div className="dh-services-showcase__ring-bg" aria-hidden="true">
+          <LiquidRing className="dh-services-showcase__ring" />
+        </div>
+        <div className="relative z-[1] w-full px-4 sm:px-6 lg:px-8">
           <div className="dh-services-grid-scope dh-services-grid-scope--glass max-w-7xl mx-auto">
             <HomeServiceCardGrid />
           </div>
