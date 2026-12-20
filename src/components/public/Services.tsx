@@ -1,12 +1,6 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import {
-  ChevronDown,
-  Layers,
-  ShieldCheck,
-  Code2,
-  Rocket,
-} from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
@@ -651,37 +645,21 @@ export const Services: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6 lg:gap-7 max-w-6xl mx-auto">
             {[
               {
-                num: '01',
-                icon: (
-                  <Code2 className="w-5 h-5 text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] stroke-[2.2]" />
-                ),
                 title: 'Technical Scoping & Squad Assembly',
                 desc: 'We align on goals, define the scope, and build the right squad for your project.',
                 imgLight: modelStep1,
               },
               {
-                num: '02',
-                icon: (
-                  <Layers className="w-5 h-5 text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] stroke-[2.2]" />
-                ),
                 title: 'Parallel Sprint Execution',
                 desc: 'Multiple squads work in sync, delivering faster and more efficiently.',
                 imgLight: modelStep2,
               },
               {
-                num: '03',
-                icon: (
-                  <ShieldCheck className="w-5 h-5 text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] stroke-[2.2]" />
-                ),
                 title: 'Security Hardening & QA Audit',
                 desc: 'We run continuous security scans and automated tests to ensure quality and stability.',
                 imgLight: modelStep3,
               },
               {
-                num: '04',
-                icon: (
-                  <Rocket className="w-5 h-5 text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] stroke-[2.2]" />
-                ),
                 title: 'Clean Handover & SLA Assurance',
                 desc: 'We deliver complete code, documentation, and support  backed by our 30-day warranty.',
                 imgLight: modelStep4,
@@ -691,32 +669,17 @@ export const Services: React.FC = () => {
               const hasDarkImg = Boolean(darkImgSrc);
               return (
               <div
-                key={step.num}
-                className={`dh-process-card ${!hasDarkImg ? 'dh-process-card--no-dark-img dark:items-start' : ''} rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none`}
+                key={step.title}
+                className={`dh-process-card ${!hasDarkImg ? 'dh-process-card--no-dark-img' : ''} rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none`}
               >
-                {/* Left Column: Specs & Copy */}
-                <div className="dh-process-card__copy w-full sm:w-[50%] flex flex-col justify-between shrink-0">
-                  <div>
-                    {/* Number Badge */}
-                    <div className="w-fit px-3 py-0.5 rounded-full bg-[#E0F2F1] dark:bg-[var(--brand-teal-subtle)] text-[#00796B] dark:text-[var(--brand-teal-text)] font-display font-extrabold text-xs tracking-wider mb-3.5">
-                      {step.num}
-                    </div>
-
-                    {/* Step Icon */}
-                    <div className="w-9 h-9 rounded-lg border border-[#1F7A8C]/35 dark:border-[var(--brand-teal-text)]/35 flex items-center justify-center text-[var(--brand-teal)] dark:text-[var(--brand-teal-text)] mb-3 bg-[#1F7A8C]/5 dark:bg-[var(--brand-teal-subtle)]">
-                      {step.icon}
-                    </div>
-
-                    {/* Title */}
-                    <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] dark:group-hover:text-[var(--brand-teal-text)] transition-colors">
-                      {step.title}
-                    </h3>
-
-                    {/* Description */}
-                    <p className="font-sans text-xs sm:text-[13px] lg:text-sm text-[var(--text-body)] dark:text-[var(--text-muted)] leading-relaxed">
-                      {step.desc}
-                    </p>
-                  </div>
+                {/* Left Column: Title & Description */}
+                <div className="dh-process-card__copy w-full sm:w-[50%] flex flex-col justify-center shrink-0">
+                  <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] dark:group-hover:text-[var(--brand-teal-text)] transition-colors">
+                    {step.title}
+                  </h3>
+                  <p className="font-sans text-xs sm:text-[13px] lg:text-sm text-[var(--text-body)] dark:text-[var(--text-muted)] leading-relaxed">
+                    {step.desc}
+                  </p>
                 </div>
 
                 {/* Right Column: Organic Illustrated Graphic */}
@@ -731,15 +694,17 @@ export const Services: React.FC = () => {
                     className="dh-process-card__img dh-process-card__img--light w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
                   />
                   {hasDarkImg && (
-                    <img
-                      src={darkImgSrc}
-                      alt={step.title}
-                      width={240}
-                      height={180}
-                      loading="lazy"
-                      decoding="async"
-                      className="dh-process-card__img dh-process-card__img--dark pointer-events-none"
-                    />
+                    <div className="dh-process-card__dark-blob">
+                      <img
+                        src={darkImgSrc}
+                        alt={step.title}
+                        width={240}
+                        height={180}
+                        loading="lazy"
+                        decoding="async"
+                        className="dh-process-card__img dh-process-card__img--dark pointer-events-none"
+                      />
+                    </div>
                   )}
                 </div>
               </div>
