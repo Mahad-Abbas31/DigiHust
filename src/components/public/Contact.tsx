@@ -22,8 +22,10 @@ import {
   Loader2,
   Check,
   Copy,
+  Lock,
 } from 'lucide-react';
 import { SiGmail } from 'react-icons/si';
+import './Contact.css';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { GroupId } from '../../types';
@@ -50,6 +52,25 @@ const SERVICES = [
   'BI & Data Intelligence',
   'Other Custom Scope',
 ];
+
+const STEP_HEADERS: Record<number, { title: string; subtitle: string }> = {
+  1: {
+    title: 'Tell us about yourself',
+    subtitle: "We'll get back to you with the right team and next steps  usually within 24 hours.",
+  },
+  2: {
+    title: 'Select Squad Capabilities',
+    subtitle: 'Choose the specialized disciplines and engineering services your solution needs.',
+  },
+  3: {
+    title: 'Execution & Delivery Stage',
+    subtitle: 'Specify your current product milestone and operational preferences.',
+  },
+  4: {
+    title: 'Review Your Request',
+    subtitle: 'Verify your requirements before dispatching to our engineering leads.',
+  },
+};
 
 export interface CurrencyConfig {
   code: string;
@@ -997,7 +1018,7 @@ export const Contact: React.FC = () => {
               initial={{ opacity: 0, y: 15 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.35 }}
-              className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-[#E2ECEF] dark:border-[var(--border-subtle)] shadow-[0_12px_45px_rgba(2,43,58,0.06)] p-4 sm:p-6 lg:p-7 relative z-10 mb-6"
+              className="dh-contact-card rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-[#E2ECEF] dark:border-[var(--border-subtle)] shadow-[0_12px_45px_rgba(2,43,58,0.06)] relative z-10 mb-6"
             >
               {/* Anti-spam honeypot */}
               <div className="hidden" aria-hidden="true">
@@ -1014,11 +1035,11 @@ export const Contact: React.FC = () => {
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch">
                 {/* ── LEFT COLUMN: ILLUSTRATION BANNER ── */}
                 <div className="lg:col-span-4 flex">
-                  <div className="w-full rounded-2xl sm:rounded-[22px] overflow-hidden bg-[#E8F5F6] dark:bg-[#032533] border border-[#D5E9EC] dark:border-[#0a3a4d] flex flex-col justify-between relative min-h-[380px] sm:min-h-[460px] lg:min-h-full">
+                  <div className="w-full rounded-2xl sm:rounded-[22px] overflow-hidden bg-[#E8F5F6] dark:bg-[#032533] border border-[#D5E9EC] dark:border-[#0a3a4d] flex flex-col justify-end relative h-[220px] sm:h-[260px] lg:h-full lg:min-h-full">
                     <img
                       src={resolvedContactIllustration}
                       alt="Let's build something great"
-                      className="w-full h-full object-cover object-center"
+                      className="w-full h-full object-cover object-bottom lg:object-center"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = '/contact-illustration.png';
                       }}
@@ -1027,13 +1048,30 @@ export const Contact: React.FC = () => {
                 </div>
 
                 {/* ── RIGHT COLUMN: INTERACTIVE FORM ── */}
-                <div className="lg:col-span-8 flex flex-col justify-between py-1 sm:py-2">
+                <div className="lg:col-span-8 flex flex-col justify-between">
                   <div>
                     {/* Step Indicator Badge */}
                     <div className="flex items-center justify-between mb-2">
                       <span className="px-3 py-1 rounded-full text-xs font-bold text-[#1F7A8C] dark:text-cyan-400 bg-[#E0F2F5] dark:bg-cyan-950/80 border border-[#CEE9ED] dark:border-cyan-800/40 w-fit">
                         Step {step} of 4
                       </span>
+                    </div>
+
+                    <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
+                      {(STEP_HEADERS[step] || STEP_HEADERS[1]).title}
+                    </h2>
+                    <p className="dh-contact-step-sub text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed">
+                      {(STEP_HEADERS[step] || STEP_HEADERS[1]).subtitle}
+                    </p>
+                    <div className="dh-contact-progress" aria-hidden="true">
+                      {[1, 2, 3, 4].map((seg) => (
+                        <span
+                          key={seg}
+                          className={`dh-contact-progress__seg ${
+                            seg <= step ? 'dh-contact-progress__seg--active' : ''
+                          }`}
+                        />
+                      ))}
                     </div>
 
                     {/* Step 1: Tell us about yourself */}
@@ -1044,22 +1082,15 @@ export const Contact: React.FC = () => {
                         exit={{ opacity: 0, x: -10 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
-                          Tell us about yourself
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed mb-6">
-                          We'll get back to you with the right team and next steps  usually within 24 hours.
-                        </p>
-
-                        <div className="space-y-4">
+                        <div className="dh-contact-form-rows">
                           {/* Row 1: Full Name & Work Email Address */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="dh-contact-form-cols">
                             <div>
-                              <label htmlFor="contact-name" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                              <label htmlFor="contact-name" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
                                 Full Name <span className="text-rose-500">*</span>
                               </label>
                               <div className="relative">
-                                <User className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <User className="dh-contact-field-icon" aria-hidden="true" />
                                 <input
                                   id="contact-name"
                                   type="text"
@@ -1083,15 +1114,16 @@ export const Contact: React.FC = () => {
                                     }
                                   }}
                                   placeholder="e.g. Sarah Jenkins"
-                                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.name ? 'border-rose-400 bg-rose-50/20' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
-                                    }`}
+                                  className={`dh-contact-field dh-contact-field--with-icon ${
+                                    errors.name ? 'dh-contact-field--error' : ''
+                                  }`}
                                 />
                               </div>
                               {errors.name && <p id="contact-name-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.name}</p>}
                             </div>
 
                             <div>
-                              <div className="flex items-center justify-between mb-1.5">
+                              <div className="dh-contact-label-row">
                                 <label htmlFor="contact-email" className="block text-xs font-bold text-[#1E293B] dark:text-white">
                                   Work Email Address <span className="text-rose-500">*</span>
                                 </label>
@@ -1106,7 +1138,7 @@ export const Contact: React.FC = () => {
                                 ) : null}
                               </div>
                               <div className="relative">
-                                <Mail className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <Mail className="dh-contact-field-icon" aria-hidden="true" />
                                 <input
                                   id="contact-email"
                                   type="email"
@@ -1129,12 +1161,13 @@ export const Contact: React.FC = () => {
                                     }
                                   }}
                                   placeholder="you@company.com"
-                                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.email
-                                      ? 'border-rose-400 bg-rose-50/20'
+                                  className={`dh-contact-field dh-contact-field--with-icon ${
+                                    errors.email
+                                      ? 'dh-contact-field--error'
                                       : verifiedEmail === form.email.trim() && form.email
-                                        ? 'border-emerald-500/70 dark:border-emerald-400/70 bg-emerald-50/10'
-                                        : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
-                                    }`}
+                                        ? 'dh-contact-field--verified'
+                                        : ''
+                                  }`}
                                 />
                               </div>
                               {errors.email && (
@@ -1158,13 +1191,13 @@ export const Contact: React.FC = () => {
                           </div>
 
                           {/* Row 2: Company / Organization Name & Phone / WhatsApp Number */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="dh-contact-form-cols">
                             <div>
-                              <label htmlFor="contact-company" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                              <label htmlFor="contact-company" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
                                 Company / Organization Name <span className="text-[#94A3B8] font-normal">(optional)</span>
                               </label>
                               <div className="relative">
-                                <Building2 className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <Building2 className="dh-contact-field-icon" aria-hidden="true" />
                                 <input
                                   id="contact-company"
                                   type="text"
@@ -1178,19 +1211,20 @@ export const Contact: React.FC = () => {
                                   }}
                                   onBlur={() => applyFieldCheck('company', validateCompany(form.company))}
                                   placeholder="e.g. Acme Innovations Ltd."
-                                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.company ? 'border-rose-400 bg-rose-50/20' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
-                                    }`}
+                                  className={`dh-contact-field dh-contact-field--with-icon ${
+                                    errors.company ? 'dh-contact-field--error' : ''
+                                  }`}
                                 />
                               </div>
                               {errors.company && <p id="contact-company-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.company}</p>}
                             </div>
 
                             <div>
-                              <label htmlFor="contact-phone" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                              <label htmlFor="contact-phone" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
                                 Phone / WhatsApp Number <span className="text-rose-500">*</span>
                               </label>
                               <div className="relative">
-                                <Phone className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                                <Phone className="dh-contact-field-icon" aria-hidden="true" />
                                 <input
                                   id="contact-phone"
                                   type="tel"
@@ -1212,8 +1246,9 @@ export const Contact: React.FC = () => {
                                     }
                                   }}
                                   placeholder="e.g. +92 300 1234567 or +1 415 555 2671"
-                                  className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.phone ? 'border-rose-400 bg-rose-50/20' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
-                                    }`}
+                                  className={`dh-contact-field dh-contact-field--with-icon ${
+                                    errors.phone ? 'dh-contact-field--error' : ''
+                                  }`}
                                 />
                               </div>
                               {errors.phone && <p id="contact-phone-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.phone}</p>}
@@ -1222,11 +1257,11 @@ export const Contact: React.FC = () => {
 
                           {/* Row 3: Project Overview */}
                           <div>
-                            <label htmlFor="contact-description" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
+                            <label htmlFor="contact-description" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
                               Project Overview <span className="text-rose-500">*</span>
                             </label>
                             <div className="relative">
-                              <FileText className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-3 pointer-events-none" />
+                              <FileText className="dh-contact-textarea-icon" aria-hidden="true" />
                               <textarea
                                 id="contact-description"
                                 rows={3}
@@ -1239,11 +1274,12 @@ export const Contact: React.FC = () => {
                                 }}
                                 onBlur={() => applyFieldCheck('description', validateDescription(form.description, descriptionPrefillRef.current))}
                                 placeholder="Tell us what you are looking to build or solve. Include target audience, desired features, deadlines, or existing tech stack..."
-                                className={`w-full pl-10 pr-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors resize-none ${errors.description ? 'border-rose-400 bg-rose-50/20' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
-                                  }`}
+                                className={`dh-contact-textarea ${
+                                  errors.description ? 'dh-contact-field--error' : ''
+                                }`}
                               />
                             </div>
-                            <div className="flex items-center justify-between mt-1">
+                            <div className="dh-contact-counter-row">
                               {errors.description ? (
                                 <p id="contact-description-error" className="text-[11px] text-rose-500 font-medium">{errors.description}</p>
                               ) : <span />}
@@ -1254,9 +1290,9 @@ export const Contact: React.FC = () => {
                           </div>
 
                           {/* Row 4: Budget & Timeline Dropdowns */}
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                          <div className="dh-contact-form-cols">
                             <div>
-                              <div className="flex items-center justify-between mb-1.5">
+                              <div className="dh-contact-label-row">
                                 <label htmlFor="contact-budget" className="block text-xs font-bold text-[#1E293B] dark:text-white">
                                   Target Budget <span className="text-rose-500">*</span>
                                 </label>
@@ -1267,7 +1303,7 @@ export const Contact: React.FC = () => {
                                       setBudgetMode('range');
                                       if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
                                     }}
-                                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${budgetMode === 'range'
+                                    className={`dh-contact-toggle__btn ${budgetMode === 'range'
                                         ? 'bg-white dark:bg-[#024959] text-[#022B3A] dark:text-white shadow-xs'
                                         : 'text-[#64748B] hover:text-[#022B3A] dark:hover:text-white'
                                       }`}
@@ -1280,7 +1316,7 @@ export const Contact: React.FC = () => {
                                       setBudgetMode('custom');
                                       if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
                                     }}
-                                    className={`px-2 py-0.5 rounded-md transition-all cursor-pointer ${budgetMode === 'custom'
+                                    className={`dh-contact-toggle__btn ${budgetMode === 'custom'
                                         ? 'bg-white dark:bg-[#024959] text-[#022B3A] dark:text-white shadow-xs'
                                         : 'text-[#64748B] hover:text-[#022B3A] dark:hover:text-white'
                                       }`}
@@ -1302,7 +1338,7 @@ export const Contact: React.FC = () => {
                                       setForm((prev) => ({ ...prev, budget: '' }));
                                       if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
                                     }}
-                                    className="w-full appearance-none pl-2.5 pr-7 py-2.5 rounded-xl border border-[#E2ECEF] dark:border-[var(--border-subtle)] text-xs sm:text-sm font-semibold text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors"
+                                    className="dh-contact-field dh-contact-field--currency appearance-none"
                                   >
                                     {Object.values(CURRENCY_CONFIGS).map((c) => (
                                       <option key={c.code} value={c.code}>
@@ -1325,8 +1361,9 @@ export const Contact: React.FC = () => {
                                           setForm({ ...form, budget: e.target.value });
                                           if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
                                         }}
-                                        className={`w-full appearance-none px-3 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors pr-7 truncate ${errors.budget ? 'border-rose-400' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
-                                          }`}
+                                        className={`dh-contact-field dh-contact-field--select appearance-none truncate ${
+                                          errors.budget ? 'dh-contact-field--error' : ''
+                                        }`}
                                       >
                                         {(CURRENCY_CONFIGS[selectedCurrency] || CURRENCY_CONFIGS.USD).ranges.map((opt) => (
                                           <option key={opt} value={opt === 'Select a range' ? '' : opt} disabled={opt === 'Select a range'}>
@@ -1351,8 +1388,9 @@ export const Contact: React.FC = () => {
                                         if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
                                       }}
                                       placeholder={`e.g. ${selectedCurrency === 'PKR' ? '500,000' : selectedCurrency === 'EUR' ? '3,500' : '5,000'}`}
-                                      className={`w-full px-3 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 placeholder:text-[#94A3B8] focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors ${errors.budget ? 'border-rose-400' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
-                                        }`}
+                                      className={`dh-contact-field ${
+                                        errors.budget ? 'dh-contact-field--error' : ''
+                                      }`}
                                     />
                                   )}
                                 </div>
@@ -1361,9 +1399,11 @@ export const Contact: React.FC = () => {
                             </div>
 
                             <div>
-                              <label htmlFor="contact-timeline" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-1.5">
-                                Target Completion Window <span className="text-rose-500">*</span>
-                              </label>
+                              <div className="dh-contact-label-row">
+                                <label htmlFor="contact-timeline" className="block text-xs font-bold text-[#1E293B] dark:text-white">
+                                  Target Completion Window <span className="text-rose-500">*</span>
+                                </label>
+                              </div>
                               <div className="relative">
                                 <select
                                   id="contact-timeline"
@@ -1373,8 +1413,9 @@ export const Contact: React.FC = () => {
                                     setForm({ ...form, timeline: e.target.value });
                                     if (errors.timeline) setErrors((prev) => { const copy = { ...prev }; delete copy.timeline; return copy; });
                                   }}
-                                  className={`w-full appearance-none px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm text-[var(--text-heading)] bg-[#F8FAFC]/70 dark:bg-black/20 focus:outline-none focus:border-[#1F7A8C] focus:ring-1 focus:ring-[#1F7A8C] transition-colors pr-9 ${errors.timeline ? 'border-rose-400' : 'border-[#E2ECEF] dark:border-[var(--border-subtle)]'
-                                    }`}
+                                  className={`dh-contact-field dh-contact-field--select appearance-none ${
+                                    errors.timeline ? 'dh-contact-field--error' : ''
+                                  }`}
                                 >
                                   {TIMELINE_OPTIONS.map((opt) => (
                                     <option key={opt} value={opt === 'Select a timeframe' ? '' : opt} disabled={opt === 'Select a timeframe'}>
@@ -1389,18 +1430,20 @@ export const Contact: React.FC = () => {
                           </div>
 
                           {/* Row 5: Attach a Brief / Document */}
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="w-6 h-6 rounded-full bg-[#E0F2F5] dark:bg-cyan-950 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0">
-                                <Paperclip className="w-3.5 h-3.5" />
-                              </span>
-                              <span className="text-xs font-bold text-[#1E293B] dark:text-white">
-                                Attach a Brief / Document <span className="text-[#94A3B8] font-normal">(optional)</span>
-                              </span>
+                          <div className="dh-contact-upload">
+                            <div className="dh-contact-upload__header">
+                              <div className="flex items-center gap-2">
+                                <span className="w-6 h-6 rounded-full bg-[#E0F2F5] dark:bg-cyan-950 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0">
+                                  <Paperclip className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="text-xs font-bold text-[#1E293B] dark:text-white">
+                                  Attach a Brief / Document <span className="text-[#94A3B8] font-normal">(optional)</span>
+                                </span>
+                              </div>
+                              <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)]">
+                                Share any reference, wireframes, or files (PDF, ZIP, PNG, DOCX).
+                              </p>
                             </div>
-                            <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] ml-8 mb-2">
-                              Share any reference, wireframes, or files (PDF, ZIP, PNG, DOCX).
-                            </p>
 
                             {form.file ? (
                               <div className="flex items-center justify-between p-3 rounded-xl border border-[#D1E5E8] dark:border-cyan-800 bg-[#E8F5F6]/50 dark:bg-cyan-950/40">
@@ -1438,13 +1481,13 @@ export const Contact: React.FC = () => {
                                   type="button"
                                   onClick={() => fileInputRef.current?.click()}
                                   {...fieldErrorProps('file')}
-                                  className={`w-full border-2 border-dashed hover:border-[#1F7A8C] dark:hover:border-cyan-500 rounded-2xl p-5 text-center transition-colors cursor-pointer bg-[#F8FAFC]/50 dark:bg-black/20 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] ${errors.file ? 'border-rose-400' : 'border-[#CBD5E1] dark:border-slate-700'}`}
+                                  className={`dh-contact-dropzone ${errors.file ? 'dh-contact-dropzone--error' : ''}`}
                                 >
-                                  <UploadCloud className="w-7 h-7 text-[#1F7A8C] dark:text-cyan-400 mx-auto mb-1.5 group-hover:scale-105 transition-transform" aria-hidden="true" />
-                                  <span className="block text-xs sm:text-sm font-semibold text-[#1E293B] dark:text-white">
-                                    Click to upload
+                                  <span className="dh-contact-dropzone__primary text-xs sm:text-sm font-semibold text-[#1E293B] dark:text-white">
+                                    <UploadCloud className="dh-contact-dropzone__icon" aria-hidden="true" />
+                                    <span>Click to upload</span>
                                   </span>
-                                  <span className="block text-[11px] text-[#94A3B8] mt-0.5">
+                                  <span className="block text-[11px] text-[#94A3B8]">
                                     PDF, ZIP, PNG, JPG, DOCX (Max {ATTACHMENT_MAX_MB}MB)
                                   </span>
                                 </button>
@@ -1464,18 +1507,11 @@ export const Contact: React.FC = () => {
                         exit={{ opacity: 0, x: -10 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
-                          Select Squad Capabilities
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed mb-6">
-                          Choose the specialized disciplines and engineering services your solution needs.
-                        </p>
-
                         <div
                           role="group"
                           aria-label="Services"
                           aria-describedby={errors.services ? 'contact-services-error' : undefined}
-                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4"
+                          className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
                         >
                           {SERVICES.map((s) => {
                             const selected = form.services.includes(s);
@@ -1485,7 +1521,7 @@ export const Contact: React.FC = () => {
                                 type="button"
                                 aria-pressed={selected}
                                 onClick={() => toggleService(s)}
-                                className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-all ${selected
+                                className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors ${selected
                                     ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white shadow-xs'
                                     : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#1E293B] dark:text-white/80 hover:border-[#1F7A8C]/50'
                                   }`}
@@ -1503,7 +1539,7 @@ export const Contact: React.FC = () => {
                             );
                           })}
                         </div>
-                        {errors.services && <p id="contact-services-error" role="alert" className="text-xs text-rose-500 font-medium mb-3">{errors.services}</p>}
+                        {errors.services && <p id="contact-services-error" role="alert" className="text-xs text-rose-500 font-medium mt-3">{errors.services}</p>}
                       </motion.div>
                     )}
 
@@ -1515,16 +1551,9 @@ export const Contact: React.FC = () => {
                         exit={{ opacity: 0, x: -10 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
-                          Execution & Delivery Stage
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed mb-6">
-                          Specify your current product milestone and operational preferences.
-                        </p>
-
-                        <div className="space-y-4 mb-4">
+                        <div className="dh-contact-form-rows">
                           <div>
-                            <p id="contact-stage-label" className="block text-xs font-bold text-[#1E293B] dark:text-white mb-2">
+                            <p id="contact-stage-label" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
                               Current Project Stage <span className="text-rose-500">*</span>
                             </p>
                             <div
@@ -1542,7 +1571,7 @@ export const Contact: React.FC = () => {
                                     setForm({ ...form, stage: stg });
                                     if (errors.stage) applyFieldCheck('stage', { isValid: true });
                                   }}
-                                  className={`p-3 rounded-xl border text-xs sm:text-sm font-medium text-left transition-all ${form.stage === stg
+                                  className={`p-3 rounded-xl border text-xs sm:text-sm font-medium text-left transition-colors ${form.stage === stg
                                       ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white'
                                       : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#64748B] dark:text-slate-300'
                                     }`}
@@ -1554,7 +1583,7 @@ export const Contact: React.FC = () => {
                             {errors.stage && <p id="contact-stage-error" role="alert" className="text-xs text-rose-500 font-medium mt-2">{errors.stage}</p>}
                           </div>
 
-                          <div className="pt-2">
+                          <div>
                             <label className="flex items-center gap-3 p-3.5 rounded-xl border border-[#E2ECEF] dark:border-[var(--border-subtle)] bg-[#F8FAFC]/70 dark:bg-black/20 cursor-pointer">
                               <input
                                 type="checkbox"
@@ -1582,14 +1611,7 @@ export const Contact: React.FC = () => {
                         exit={{ opacity: 0, x: -10 }}
                         transition={{ duration: 0.2 }}
                       >
-                        <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
-                          Review Your Request
-                        </h2>
-                        <p className="text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed mb-6">
-                          Verify your requirements before dispatching to our engineering leads.
-                        </p>
-
-                        <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-black/25 border border-[#E2ECEF] dark:border-[var(--border-subtle)] space-y-3 text-xs mb-4">
+                        <div className="p-4 rounded-2xl bg-[#F8FAFC] dark:bg-black/25 border border-[#E2ECEF] dark:border-[var(--border-subtle)] space-y-3 text-xs">
                           <div className="flex justify-between py-1 border-b border-[#E2ECEF] dark:border-slate-800">
                             <span className="text-[#64748B]">Contact:</span>
                             <span className="font-bold text-[#022B3A] dark:text-white">{form.name} ({form.email})</span>
@@ -1628,9 +1650,10 @@ export const Contact: React.FC = () => {
                   </div>
 
                   {/* ── ACTION FOOTER BUTTON ── */}
-                  <div className="flex items-center justify-between pt-5 mt-4 border-t border-[#E2ECEF] dark:border-[var(--border-subtle)]">
-                    <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] hidden sm:block">
-                      100% Milestone Guaranteed · Strict NDA Protected
+                  <div className="dh-contact-footer">
+                    <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] hidden sm:inline-flex items-center gap-1.5">
+                      <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>100% Milestone Guaranteed · Strict NDA Protected</span>
                     </p>
 
                     <div className="ml-auto flex items-center gap-2.5 sm:gap-3">

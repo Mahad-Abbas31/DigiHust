@@ -1,0 +1,288 @@
+/* ── Contact Multi-Step Form Card Scoped Design System ── */
+
+.dh-contact-card {
+  --f-gap-row: 16px;
+  --f-gap-col: 16px;
+  --f-label-gap: 6px;
+  --f-section-gap: 20px;
+
+  --f-field-bg: #F2F6F9;
+  --f-field-border: #D8E2E9;
+  --f-field-border-hover: #B9CAD5;
+  --f-placeholder: #64748B;
+  --f-dropzone-border: #B9CAD5;
+
+  padding: 24px;
+}
+
+@media (min-width: 640px) {
+  .dh-contact-card {
+    padding: 32px;
+  }
+}
+
+html[data-theme="dark"] .dh-contact-card,
+html.dark .dh-contact-card {
+  --f-field-bg: #07131B;
+  --f-field-border: rgba(255, 255, 255, 0.10);
+  --f-field-border-hover: rgba(255, 255, 255, 0.22);
+  --f-placeholder: #7C90A0;
+  --f-dropzone-border: rgba(255, 255, 255, 0.18);
+}
+
+/* ── Step Header & 4-Segment Progress Bar ── */
+.dh-contact-step-sub {
+  margin-bottom: 14px;
+}
+
+.dh-contact-progress {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  margin-bottom: var(--f-section-gap);
+}
+
+.dh-contact-progress__seg {
+  height: 4px;
+  border-radius: 9999px;
+  background-color: var(--f-field-border);
+  transition: background-color 200ms ease-out;
+}
+
+.dh-contact-progress__seg--active {
+  background-color: var(--brand-teal);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-contact-progress__seg {
+    transition: none;
+  }
+}
+
+/* ── Unified Form Grid & Labels ── */
+.dh-contact-form-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--f-gap-row);
+}
+
+.dh-contact-form-cols {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--f-gap-row) var(--f-gap-col);
+}
+
+@media (min-width: 640px) {
+  .dh-contact-form-cols {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dh-contact-label {
+  display: block;
+  margin-bottom: var(--f-label-gap);
+}
+
+.dh-contact-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  margin-bottom: var(--f-label-gap);
+}
+
+/* ── Inputs, Selects & Textarea ── */
+.dh-contact-field {
+  width: 100%;
+  height: 46px;
+  padding-block: 0;
+  padding-inline: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--f-field-border);
+  background-color: var(--f-field-bg);
+  color: var(--text-heading);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  transition: border-color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.dh-contact-field--with-icon {
+  padding-inline-start: 40px;
+}
+
+.dh-contact-field--select {
+  padding-inline-end: 34px;
+}
+
+.dh-contact-field--currency {
+  padding-inline: 10px 28px;
+  font-weight: 600;
+}
+
+.dh-contact-textarea {
+  width: 100%;
+  min-height: 96px;
+  resize: vertical;
+  padding: 12px 14px 12px 40px;
+  border-radius: 12px;
+  border: 1px solid var(--f-field-border);
+  background-color: var(--f-field-bg);
+  color: var(--text-heading);
+  font-size: 0.875rem;
+  line-height: 1.5;
+  transition: border-color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.dh-contact-field::placeholder,
+.dh-contact-textarea::placeholder {
+  color: var(--f-placeholder);
+  opacity: 1;
+}
+
+.dh-contact-field:hover:not(:focus),
+.dh-contact-textarea:hover:not(:focus) {
+  border-color: var(--f-field-border-hover);
+}
+
+.dh-contact-field:focus,
+.dh-contact-field:focus-visible,
+.dh-contact-textarea:focus,
+.dh-contact-textarea:focus-visible,
+.dh-contact-toggle__btn:focus-visible {
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+  border-color: var(--brand-teal);
+}
+
+.dh-contact-field--error {
+  border-color: #FB7185;
+  background-color: rgba(244, 63, 94, 0.06);
+}
+
+.dh-contact-field--verified {
+  border-color: rgba(16, 185, 129, 0.7);
+  background-color: rgba(16, 185, 129, 0.06);
+}
+
+.dh-contact-field-icon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px;
+  height: 18px;
+  color: var(--f-placeholder);
+  pointer-events: none;
+}
+
+.dh-contact-textarea-icon {
+  position: absolute;
+  left: 14px;
+  top: 14px;
+  width: 18px;
+  height: 18px;
+  color: var(--f-placeholder);
+  pointer-events: none;
+}
+
+.dh-contact-counter-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+}
+
+.dh-contact-toggle__btn {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid transparent;
+  transition: background-color 180ms ease-out, color 180ms ease-out, border-color 180ms ease-out;
+  cursor: pointer;
+}
+
+/* ── Upload Block & Dropzone ── */
+.dh-contact-upload {
+  margin-top: calc(var(--f-section-gap) - var(--f-gap-row));
+}
+
+.dh-contact-upload__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 10px;
+  margin-bottom: var(--f-label-gap);
+}
+
+.dh-contact-dropzone {
+  width: 100%;
+  height: 96px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  border: 1.5px dashed var(--f-dropzone-border);
+  background-color: var(--f-field-bg);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.dh-contact-dropzone--error {
+  border-color: #FB7185;
+}
+
+.dh-contact-dropzone__icon {
+  width: 16px;
+  height: 16px;
+  color: var(--f-placeholder);
+  flex-shrink: 0;
+  transition: color 180ms ease-out;
+}
+
+.dh-contact-dropzone__primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+@media (hover: hover) {
+  .dh-contact-dropzone:hover {
+    border-color: var(--brand-teal);
+    background-color: color-mix(in srgb, var(--brand-teal) 6%, transparent);
+  }
+
+  .dh-contact-dropzone:hover .dh-contact-dropzone__icon {
+    color: var(--brand-teal);
+  }
+}
+
+.dh-contact-dropzone:focus-visible {
+  outline: 2px solid var(--brand-teal);
+  outline-offset: 2px;
+  border-color: var(--brand-teal);
+}
+
+/* ── Footer Row ── */
+.dh-contact-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: var(--f-section-gap);
+  padding-top: var(--f-section-gap);
+  border-top: 1px solid var(--f-field-border);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-contact-field,
+  .dh-contact-textarea,
+  .dh-contact-toggle__btn,
+  .dh-contact-dropzone,
+  .dh-contact-dropzone__icon {
+    transition: none;
+  }
+}
