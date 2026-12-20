@@ -1,5 +1,45 @@
 /* ── Services Page Scoped Styles ── */
 
+/* Scaled hero buttons (~15% smaller than Home hero, /services hero only) */
+.dh-services-hero-actions {
+  gap: 10px;
+}
+
+.dh-glass-btn.dh-services-hero-btn {
+  --btn-h: 46px;
+  height: 46px;
+  padding-left: clamp(20px, 1.7vw, 26px);
+  padding-right: 5px;
+  gap: 14px;
+  font-size: clamp(0.8125rem, 0.94vw, 0.9rem);
+}
+
+.dh-glass-btn.dh-services-hero-btn .dh-glass-btn__chip {
+  height: calc(var(--btn-h) - 10px);
+  width: calc(var(--btn-h) - 10px);
+}
+
+.dh-glass-btn.dh-services-hero-btn .dh-glass-btn__icon {
+  width: 15px;
+  height: 15px;
+}
+
+.dh-hero-explore-btn.dh-services-hero-btn {
+  height: 46px;
+  padding-inline: clamp(20px, 1.85vw, 27px);
+  font-size: clamp(0.8125rem, 0.94vw, 0.9rem);
+}
+
+.dh-hero-explore-btn.dh-services-hero-btn .dh-hero-explore-content {
+  gap: 10px;
+}
+
+.dh-hero-explore-btn.dh-services-hero-btn .dh-hero-explore-icon {
+  width: 15px;
+  height: 15px;
+}
+
+/* Process cards 01-04 image theme switching */
 .dh-process-card__img--light {
   display: block;
 }
@@ -16,16 +56,22 @@ html.dark .dh-process-card__img--light {
 html[data-theme="dark"] .dh-process-card__img--dark,
 html.dark .dh-process-card__img--dark {
   display: block;
-  -webkit-mask-image: radial-gradient(
-    ellipse closest-side at 52% 52%,
-    #000 66%,
-    rgba(0, 0, 0, 0.65) 84%,
-    transparent 98%
-  );
-  mask-image: radial-gradient(
-    ellipse closest-side at 52% 52%,
-    #000 66%,
-    rgba(0, 0, 0, 0.65) 84%,
-    transparent 98%
-  );
+  width: 100%;
+  max-width: 240px;
+  aspect-ratio: 4 / 3;
+  height: auto;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+}
+
+/* Dark theme text-only layout while dark process images are pending */
+html[data-theme="dark"] .dh-process-card--no-dark-img .dh-process-card__media-col,
+html.dark .dh-process-card--no-dark-img .dh-process-card__media-col {
+  display: none;
+}
+
+html[data-theme="dark"] .dh-process-card--no-dark-img .dh-process-card__copy,
+html.dark .dh-process-card--no-dark-img .dh-process-card__copy {
+  width: 100%;
 }

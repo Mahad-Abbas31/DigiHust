@@ -11,6 +11,7 @@ import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
 import { HomeServiceCardGrid } from './HomeServiceCardGrid';
+import { HAS_DARK_PROCESS_IMAGES } from '../../config/processImages';
 import './Services.css';
 
 // Import Slideshow Images
@@ -404,13 +405,13 @@ export const Services: React.FC = () => {
             </div>
 
             {/* Action Buttons Row */}
-            <div className="flex flex-wrap items-center justify-center gap-3 mt-[clamp(0.9rem,2vh,1.5rem)]">
+            <div className="dh-services-hero-actions flex flex-wrap items-center justify-center mt-[clamp(0.9rem,2vh,1.5rem)]">
               <button
                 type="button"
                 onClick={() =>
                   handleSelectServiceFromSlide(currentSlide.serviceTargetId)
                 }
-                className="dh-hero-explore-btn dh-hero-explore-btn--down"
+                className="dh-hero-explore-btn dh-hero-explore-btn--down dh-services-hero-btn"
               >
                 <span className="dh-hero-explore-content">
                   <span>Explore Deliverables</span>
@@ -418,7 +419,11 @@ export const Services: React.FC = () => {
                 </span>
               </button>
 
-              <GlassCtaButton to="/contact" label="Start Project" />
+              <GlassCtaButton
+                to="/contact"
+                label="Start Project"
+                className="dh-services-hero-btn"
+              />
             </div>
           </div>
 
@@ -605,7 +610,7 @@ export const Services: React.FC = () => {
       </section>
 
       {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
-      <section className="bg-[var(--bg-page)] pt-10 sm:pt-16 pb-0 px-4 sm:px-6 lg:px-8">
+      <section className="bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0 px-4 sm:px-6 lg:px-8">
         <div className="dh-services-grid-scope max-w-7xl mx-auto">
           <HomeServiceCardGrid />
         </div>
@@ -647,7 +652,7 @@ export const Services: React.FC = () => {
                 title: 'Technical Scoping & Squad Assembly',
                 desc: 'We align on goals, define the scope, and build the right squad for your project.',
                 imgLight: modelStep1,
-                imgDark: '/images/process/dark/step-1.png',
+                imgDark: '/images/process/dark/step-1.webp',
               },
               {
                 num: '02',
@@ -657,7 +662,7 @@ export const Services: React.FC = () => {
                 title: 'Parallel Sprint Execution',
                 desc: 'Multiple squads work in sync, delivering faster and more efficiently.',
                 imgLight: modelStep2,
-                imgDark: '/images/process/dark/step-2.png',
+                imgDark: '/images/process/dark/step-2.webp',
               },
               {
                 num: '03',
@@ -667,7 +672,7 @@ export const Services: React.FC = () => {
                 title: 'Security Hardening & QA Audit',
                 desc: 'We run continuous security scans and automated tests to ensure quality and stability.',
                 imgLight: modelStep3,
-                imgDark: '/images/process/dark/step-3.png',
+                imgDark: '/images/process/dark/step-3.webp',
               },
               {
                 num: '04',
@@ -677,15 +682,15 @@ export const Services: React.FC = () => {
                 title: 'Clean Handover & SLA Assurance',
                 desc: 'We deliver complete code, documentation, and support  backed by our 30-day warranty.',
                 imgLight: modelStep4,
-                imgDark: '/images/process/dark/step-4.png',
+                imgDark: '/images/process/dark/step-4.webp',
               },
             ].map((step) => (
               <div
                 key={step.num}
-                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
+                className={`dh-process-card ${!HAS_DARK_PROCESS_IMAGES ? 'dh-process-card--no-dark-img dark:items-start' : ''} rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none`}
               >
                 {/* Left Column: Specs & Copy */}
-                <div className="w-full sm:w-[50%] flex flex-col justify-between shrink-0">
+                <div className="dh-process-card__copy w-full sm:w-[50%] flex flex-col justify-between shrink-0">
                   <div>
                     {/* Number Badge */}
                     <div className="w-fit px-3 py-0.5 rounded-full bg-[#E0F2F1] dark:bg-[var(--brand-teal-subtle)] text-[#00796B] dark:text-[var(--brand-teal-text)] font-display font-extrabold text-xs tracking-wider mb-3.5">
@@ -710,7 +715,7 @@ export const Services: React.FC = () => {
                 </div>
 
                 {/* Right Column: Organic Illustrated Graphic */}
-                <div className="w-full sm:w-[50%] flex items-center justify-center shrink-0">
+                <div className="dh-process-card__media-col w-full sm:w-[50%] flex items-center justify-center shrink-0">
                   <img
                     src={step.imgLight}
                     alt={step.title}
@@ -720,15 +725,17 @@ export const Services: React.FC = () => {
                     decoding="async"
                     className="dh-process-card__img dh-process-card__img--light w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
                   />
-                  <img
-                    src={step.imgDark}
-                    alt={step.title}
-                    width={220}
-                    height={220}
-                    loading="lazy"
-                    decoding="async"
-                    className="dh-process-card__img dh-process-card__img--dark w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-                  />
+                  {HAS_DARK_PROCESS_IMAGES && (
+                    <img
+                      src={step.imgDark}
+                      alt={step.title}
+                      width={240}
+                      height={180}
+                      loading="lazy"
+                      decoding="async"
+                      className="dh-process-card__img dh-process-card__img--dark pointer-events-none"
+                    />
+                  )}
                 </div>
               </div>
             ))}
