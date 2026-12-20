@@ -1090,13 +1090,19 @@ export const Contact: React.FC = () => {
                 id="contact-success-heading"
                 ref={successHeadingRef}
                 tabIndex={-1}
-                className="font-display font-semibold text-2xl sm:text-[1.75rem] leading-tight tracking-tight text-[var(--text-heading)] focus:outline-none"
+                className="dh-contact-success-heading font-display font-semibold leading-tight tracking-tight text-[var(--text-heading)] focus:outline-none"
               >
-                Thanks, {form.name.trim().split(/\s+/)[0]}.
+                Thanks, {form.name.trim().replace(/\s+/g, ' ')}.
               </h2>
-              <p className="mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
+              <p className="dh-contact-success-sub mt-2 text-[15px] leading-relaxed text-[var(--text-muted)]">
                 We got your brief and will reply to{' '}
-                <span className="font-medium text-[var(--text-heading)] break-all">{form.email.trim()}</span>{' '}
+                <span
+                  className={`dh-contact-success-email font-medium text-[var(--text-heading)]${
+                    form.email.trim().length > 36 ? ' dh-contact-success-email--long' : ''
+                  }`}
+                >
+                  {form.email.trim()}
+                </span>{' '}
                 within 24 hours.
               </p>
 

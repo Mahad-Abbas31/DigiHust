@@ -487,6 +487,39 @@ html.dark .dh-contact-card {
   }
 }
 
+/* ── Success Confirmation Typography & Email Wrapping ── */
+.dh-contact-success-heading {
+  font-size: clamp(1.25rem, 5.5vw, 1.5rem);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 640px) {
+  .dh-contact-success-heading {
+    font-size: 1.75rem;
+  }
+}
+
+.dh-contact-success-sub {
+  text-wrap: balance;
+}
+
+.dh-contact-success-email {
+  white-space: nowrap;
+}
+
+.dh-contact-success-email--long {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 479px) {
+  .dh-contact-success-email {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dh-contact-field,
   .dh-contact-phone-group,
