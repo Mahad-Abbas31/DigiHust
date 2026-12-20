@@ -99,3 +99,40 @@
     transition: none !important;
   }
 }
+
+/* ── Unclipped Grid Lift on /work ── */
+.dh-work-page .dh-work-grid {
+  overflow: visible;
+}
+
+/* ── /work Dark-Theme Hover Card Surface (matches dark service cards) ── */
+html[data-theme="dark"] .dh-work-page .dh-card-v2__back,
+html.dark .dh-work-page .dh-card-v2__back {
+  background-color: var(--dh-surface, #0A1A24);
+  background-image: linear-gradient(rgba(15, 36, 49, 0.86), rgba(15, 36, 49, 0.86));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-teal) 30%, transparent);
+  color: var(--text-heading, #F3F6FA);
+}
+
+html[data-theme="dark"] .dh-work-page .dh-card-v2__back-title,
+html.dark .dh-work-page .dh-card-v2__back-title {
+  color: var(--text-heading, #F3F6FA);
+}
+
+html[data-theme="dark"] .dh-work-page .dh-card-v2__back-desc,
+html.dark .dh-work-page .dh-card-v2__back-desc {
+  color: var(--text-muted, #A9B8C6);
+}
+
+html[data-theme="dark"] .dh-work-page .dh-card-v2__btn--outline,
+html.dark .dh-work-page .dh-card-v2__btn--outline {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: var(--text-heading, #F3F6FA);
+}
+
+html[data-theme="dark"] .dh-work-page .dh-card-v2__btn--outline:hover,
+html.dark .dh-work-page .dh-card-v2__btn--outline:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  border-color: rgba(46, 196, 214, 0.55);
+  color: var(--text-heading, #F3F6FA);
+}

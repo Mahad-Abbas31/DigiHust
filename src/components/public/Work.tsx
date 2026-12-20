@@ -117,7 +117,7 @@ export const Work: React.FC = () => {
   };
 
   return (
-    <div className="dh-work-page pt-16 overflow-x-hidden">
+    <div className="dh-work-page pt-16 overflow-x-clip">
       <SEOHead
         title="Our Work & Case Studies | DigiHust"
         description="Explore DigiHust's portfolio of delivered projects across full-stack development, brand identity systems, AI automation, and business intelligence."
@@ -194,7 +194,7 @@ export const Work: React.FC = () => {
       </section>
 
       {/* Projects Grid */}
-      <section className="bg-[var(--bg-page)] pt-0 pb-16 px-6 lg:px-8">
+      <section className="bg-[var(--bg-page)] pt-4 md:pt-7 pb-16 px-6 lg:px-8 relative z-20">
         <div className="max-w-7xl mx-auto">
           {filtered.length > 0 ? (
             <WorkGrid projects={filtered} />
