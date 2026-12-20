@@ -17,6 +17,7 @@ import { realtimeSync } from '../../lib/realtimeSync';
 import { safeUrl } from '../../lib/safeUrl';
 import type { GroupId, User, UserRole, UserRoleTier } from '../../types';
 import { FounderBrainsShowcase } from './FounderBrainsShowcase';
+import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import './TeamSection.css';
 
 export type TeamTier = 'executive' | 'specialist' | 'intern';
@@ -569,6 +570,16 @@ export const TeamSection: React.FC = () => {
   const interns = sortWithPinnedFirst(teamMembers.filter((m) => m.tier === 'intern'));
   const filteredInterns = sortWithPinnedFirst(interns.filter(matchCat));
 
+  const filterableMembers = [...specialists, ...interns];
+  const filterOptions = CATS.map((cat) => ({
+    value: cat,
+    label: cat,
+    count:
+      cat === 'All'
+        ? filterableMembers.length
+        : filterableMembers.filter((m) => m.category === cat).length,
+  }));
+
   // Executive members instances (CEO and Co-Founder)
   const ceoMember = executives.find((m) => m.isCeoMaster || m.role.toLowerCase().includes('ceo') || m.id === 'usr-ceo-1') || executives[0];
   const coFounderMember = executives.find((m) => (m.role.toLowerCase().includes('co-founder') || m.role.toLowerCase().includes('cofounder') || m.id === 'usr-1788019490206') && m.id !== ceoMember?.id) || executives[1];
@@ -582,18 +593,19 @@ export const TeamSection: React.FC = () => {
       />
 
       {/* ── 2. SECTION HEADING ── */}
-      <div className="bg-[var(--bg-page)] py-14 sm:py-16 px-6 lg:px-8 border-b border-[var(--border-subtle)]">
+      <div className="bg-[var(--bg-page)] pt-14 sm:pt-16 pb-8 sm:pb-10 px-6 lg:px-8">
         <div className="max-w-7xl mx-auto">
           <motion.div
             initial={{ opacity: 0, y: 15 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             transition={{ duration: 0.4 }}
+            className="text-center"
           >
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[var(--text-heading)] mb-4">
+            <h2 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[var(--text-heading)] mb-4 max-w-[860px] mx-auto [text-wrap:balance]">
               Meet the Minds Behind DigiHust.
             </h2>
-            <p className="text-base sm:text-lg text-[var(--text-body)] max-w-2xl leading-relaxed">
+            <p className="text-base sm:text-lg text-[var(--text-body)] max-w-[640px] mx-auto leading-relaxed">
               Explore our core team: specialized engineers, designers, and emerging talent driving digital delivery.
             </p>
           </motion.div>
@@ -601,28 +613,14 @@ export const TeamSection: React.FC = () => {
       </div>
 
       {/* ── 3. CATEGORY FILTER ── */}
-      <div className="bg-[var(--bg-page)] border-b border-[var(--border-subtle)] relative z-10">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="flex items-center space-x-2 py-4 overflow-x-auto no-scrollbar" role="group" aria-label="Filter team by category">
-            {CATS.map((cat) => {
-              const active = filter === cat;
-              return (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setFilter(cat)}
-                  aria-pressed={active}
-                  className={`px-5 py-2.5 rounded-xl text-sm font-bold transition-all whitespace-nowrap cursor-pointer ${
-                    active
-                      ? 'bg-[var(--brand-teal)] text-white shadow-md shadow-[var(--brand-teal)]/20'
-                      : 'text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              );
-            })}
-          </div>
+      <div className="bg-[var(--bg-page)] py-4 px-6 lg:px-8 relative z-10">
+        <div className="max-w-7xl mx-auto">
+          <SegmentedPillFilter
+            options={filterOptions}
+            value={filter}
+            onChange={setFilter}
+            ariaLabel="Filter team by category"
+          />
         </div>
       </div>
 
@@ -630,16 +628,14 @@ export const TeamSection: React.FC = () => {
       {filteredSpecialists.length > 0 && (
         <div className="bg-[var(--bg-page)] py-16 px-6 lg:px-8 border-b border-[var(--border-subtle)]">
           <div className="max-w-7xl mx-auto">
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-              <div>
-                <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[var(--text-heading)]">
-                  Specialists & Engineers
-                </h3>
-                <p className="text-sm text-[var(--text-body)] mt-1">
-                  Experienced specialists driving production web architecture, UI/UX design, and client sprints.
-                </p>
-              </div>
-              <span className="text-xs font-bold text-[var(--text-muted)] bg-[var(--bg-subtle)] px-3 py-1.5 rounded-full border border-[var(--border-subtle)] self-start sm:self-auto">
+            <div className="mb-10 flex flex-col items-center text-center">
+              <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[var(--text-heading)]">
+                Specialists & Engineers
+              </h3>
+              <p className="text-sm text-[var(--text-body)] mt-2 max-w-[640px] mx-auto leading-relaxed">
+                Experienced specialists driving production web architecture, UI/UX design, and client sprints.
+              </p>
+              <span className="mt-4 inline-flex text-xs font-bold text-[var(--text-muted)] bg-[var(--bg-subtle)] px-3 py-1.5 rounded-full border border-[var(--border-subtle)]">
                 {filteredSpecialists.length} Specialists Available
               </span>
             </div>
