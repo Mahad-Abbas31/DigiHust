@@ -653,16 +653,14 @@ export const TeamSection: React.FC = () => {
       {filteredInterns.length > 0 && (
         <div className="bg-[var(--bg-subtle)] py-16 px-6 lg:px-8 border-b border-[var(--border-subtle)]">
           <div className="max-w-7xl mx-auto">
-            <div className="mb-6 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-              <div>
-                <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[var(--text-heading)]">
-                  Interns & Apprentices
-                </h3>
-                <p className="text-sm text-[var(--text-body)] mt-1">
-                  Active interns and graduates contributing to sprints across web, AI, design, and marketing.
-                </p>
-              </div>
-              <span className="text-xs font-bold text-[var(--text-muted)] bg-[var(--bg-surface)] px-3 py-1.5 rounded-full border border-[var(--border-subtle)] self-start sm:self-auto">
+            <div className="mb-10 flex flex-col items-center text-center">
+              <h3 className="font-display font-extrabold text-2xl sm:text-3xl text-[var(--text-heading)]">
+                Interns & Apprentices
+              </h3>
+              <p className="text-sm text-[var(--text-body)] mt-2 max-w-[640px] mx-auto leading-relaxed">
+                Active interns and graduates contributing to sprints across web, AI, design, and marketing.
+              </p>
+              <span className="mt-4 inline-flex text-xs font-bold text-[var(--text-muted)] bg-[var(--bg-surface)] px-3 py-1.5 rounded-full border border-[var(--border-subtle)]">
                 {filteredInterns.length} Interns Active
               </span>
             </div>
