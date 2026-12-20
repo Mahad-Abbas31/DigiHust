@@ -1,10 +1,61 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Briefcase, ArrowRight } from 'lucide-react';
+import { Briefcase, ArrowRight, Mail } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { CareerJob, SiteCareersContent } from '../../types';
 import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
+import './Careers.css';
+
+function useEmptyCardReveal(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [prefersReduced, setPrefersReduced] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const [revealed, setRevealed] = useState<boolean>(
+    () =>
+      typeof window === 'undefined' ||
+      typeof IntersectionObserver === 'undefined' ||
+      prefersReduced
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReduced(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setPrefersReduced(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReduced || revealed) {
+      setRevealed(true);
+      return;
+    }
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref, prefersReduced, revealed]);
+
+  return prefersReduced || revealed;
+}
 
 // Admin-set Google Form link if it is a safe https URL; otherwise a Gmail compose link with the role in the subject.
 const getApplyLink = (job: CareerJob, careersEmail: string): { href: string; isForm: boolean } => {
@@ -17,6 +68,8 @@ const getApplyLink = (job: CareerJob, careersEmail: string): { href: string; isF
 export const Careers: React.FC = () => {
   const { siteContent } = useApp();
   const careersEmail = getContactInfo(siteContent).email;
+  const emptyCardRef = useRef<HTMLDivElement>(null);
+  const emptyCardVisible = useEmptyCardReveal(emptyCardRef);
 
   // Extract career data from CMS if available, otherwise fallback
   const careersData: SiteCareersContent = siteContent?.careers || {
@@ -90,26 +143,35 @@ export const Careers: React.FC = () => {
               </div>
             </div>
           ) : (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="text-center py-16 px-6 rounded-3xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]"
+            <div
+              ref={emptyCardRef}
+              className={`dh-careers-empty dh-careers-reveal ${
+                emptyCardVisible ? 'dh-careers-reveal--visible' : 'dh-careers-reveal--hidden'
+              }`}
             >
-              <div className="w-16 h-16 rounded-full bg-[var(--brand-teal-subtle)] text-[var(--brand-teal)] flex items-center justify-center mx-auto mb-6">
-                <Briefcase className="w-8 h-8" />
-              </div>
-              <h3 className="text-2xl font-bold text-[var(--text-heading)] mb-3">No open positions currently available</h3>
-              <p className="text-[var(--text-muted)] max-w-lg mx-auto">
-                {careersData.noPositionsMessage}
-              </p>
-
-              <div className="mt-8 pt-8 border-t border-[var(--border-subtle)]">
-                <p className="text-sm text-[var(--text-muted)]">
-                  Think you'd be a great fit anyway? Send your resume to <a href={getGmailComposeUrl(careersEmail)} target="_blank" rel="noopener noreferrer" className="text-[var(--brand-teal)] hover:underline font-medium">{careersEmail}</a>
+              <div className="dh-careers-empty__content">
+                <div className="dh-careers-empty__icon">
+                  <Briefcase className="w-9 h-9" aria-hidden="true" />
+                </div>
+                <h3 className="dh-careers-empty__title">No open positions currently available</h3>
+                <p className="dh-careers-empty__desc">
+                  {careersData.noPositionsMessage}
                 </p>
+
+                <div className="dh-careers-empty__resume">
+                  <span>Think you&apos;d be a great fit anyway? Send your resume to</span>
+                  <a
+                    href={getGmailComposeUrl(careersEmail)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="dh-careers-empty__pill"
+                  >
+                    <Mail className="w-4 h-4 flex-shrink-0" aria-hidden="true" />
+                    <span>{careersEmail}</span>
+                  </a>
+                </div>
               </div>
-            </motion.div>
+            </div>
           )}
         </div>
       </section>

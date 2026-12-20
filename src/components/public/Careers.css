@@ -1,0 +1,176 @@
+/* ── Careers Empty-State Card ── */
+
+.dh-careers-empty {
+  position: relative;
+  overflow: hidden;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: 32px 24px;
+  border-radius: 28px;
+  border: 1px solid transparent;
+  background-clip: padding-box, border-box;
+  background-origin: padding-box, border-box;
+  background-image:
+    linear-gradient(var(--bg-surface), var(--bg-surface)),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--brand-teal) 35%, transparent) 0%,
+      var(--border-subtle) 100%
+    );
+  text-align: center;
+}
+
+@media (min-width: 640px) {
+  .dh-careers-empty {
+    padding: 64px 48px;
+  }
+}
+
+.dh-careers-empty::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 70%;
+  height: 220px;
+  pointer-events: none;
+  z-index: 0;
+  background: radial-gradient(
+    ellipse at top center,
+    rgba(46, 196, 214, 0.10) 0%,
+    transparent 70%
+  );
+}
+
+html[data-theme="light"] .dh-careers-empty::before,
+html.light .dh-careers-empty::before {
+  background: radial-gradient(
+    ellipse at top center,
+    rgba(31, 122, 140, 0.08) 0%,
+    transparent 70%
+  );
+}
+
+.dh-careers-empty__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.dh-careers-empty__icon {
+  width: 88px;
+  height: 88px;
+  border-radius: 9999px;
+  background-color: var(--brand-teal-subtle);
+  color: var(--brand-teal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 8px;
+  margin-bottom: 30px;
+  box-shadow:
+    0 0 0 10px color-mix(in srgb, var(--brand-teal) 10%, transparent),
+    0 0 0 22px color-mix(in srgb, var(--brand-teal) 5%, transparent);
+}
+
+.dh-careers-empty__title {
+  font-size: clamp(1.5rem, 2.4vw, 2rem);
+  font-weight: 600;
+  line-height: 1.25;
+  text-wrap: balance;
+  color: var(--text-heading);
+  margin: 0 0 12px;
+}
+
+.dh-careers-empty__desc {
+  color: var(--text-muted);
+  max-width: 46ch;
+  margin: 0 auto;
+  line-height: 1.65;
+  font-size: 1rem;
+}
+
+.dh-careers-empty__resume {
+  margin-top: 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 100%;
+  font-size: 0.875rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+@media (min-width: 640px) {
+  .dh-careers-empty__resume {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px 10px;
+  }
+}
+
+.dh-careers-empty__pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 9999px;
+  border: 1px solid color-mix(in srgb, var(--brand-teal) 45%, transparent);
+  background-color: color-mix(in srgb, var(--brand-teal) 8%, transparent);
+  color: var(--brand-teal-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+  max-width: 100%;
+  word-break: break-word;
+  transition: background-color 200ms ease-out, border-color 200ms ease-out;
+}
+
+html[data-theme="light"] .dh-careers-empty__pill,
+html.light .dh-careers-empty__pill {
+  color: var(--dh-primary-hover);
+}
+
+.dh-careers-empty__pill:hover {
+  background-color: color-mix(in srgb, var(--brand-teal) 14%, transparent);
+  border-color: var(--brand-teal);
+}
+
+.dh-careers-empty__pill:focus-visible {
+  outline: 2px solid var(--dh-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ── Reveal Entrance (20% in view, once; visible without JS/IO) ── */
+.dh-careers-reveal {
+  transition: opacity 500ms ease-out, transform 500ms ease-out;
+}
+
+.dh-careers-reveal--hidden {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.dh-careers-reveal--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-careers-reveal,
+  .dh-careers-reveal--hidden,
+  .dh-careers-empty__pill {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
