@@ -108,13 +108,16 @@
 /* ── /work Hover Panel: Manila File Folder (both dark and light themes; non-hover unchanged) ── */
 .dh-work-page .dh-card-v2 {
   --folder-manila: #E6C98B;
+  --folder-tab: #3A2A10;
+  --folder-tab-hover: #4D3818;
+  --folder-tab-text: #F6E7C4;
   --folder-border: rgba(120, 82, 24, 0.35);
   --folder-ink: #2B1D08;
   --folder-ink-muted: rgba(43, 29, 8, 0.85);
   /* Darkened from #7A5212 (4.30:1) to meet WCAG AA 4.5:1 on #E6C98B (5.38:1) */
   --folder-accent: #69440D;
-  --folder-outline-border: rgba(43, 29, 8, 0.45);
-  --folder-outline-hover-bg: rgba(43, 29, 8, 0.08);
+  --folder-outline-border: rgba(58, 42, 16, 0.55);
+  --folder-outline-hover-bg: rgba(58, 42, 16, 0.10);
   --dh-work-card-shadow-hover: 0 24px 36px rgba(0, 0, 0, 0.22);
 }
 
@@ -148,44 +151,57 @@
   outline-color: var(--folder-ink);
 }
 
+.dh-work-page .dh-card-v2__btn--primary {
+  background-color: var(--folder-tab);
+  border-color: var(--folder-tab);
+  color: var(--folder-tab-text);
+  box-shadow: 0 1px 2px rgba(58, 42, 16, 0.25);
+}
+
 .dh-work-page .dh-card-v2__btn--primary:hover {
-  background-color: #186070;
-  border-color: #186070;
-  color: var(--dh-primary-contrast);
+  background-color: var(--folder-tab-hover);
+  border-color: var(--folder-tab-hover);
+  color: var(--folder-tab-text);
+}
+
+.dh-work-page .dh-card-v2__btn--primary:focus-visible {
+  outline: 2px solid var(--folder-tab-text);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(43, 29, 8, 0.55);
 }
 
 .dh-work-page .dh-card-v2__btn--outline {
   background-color: transparent;
   border-color: var(--folder-outline-border);
-  color: var(--folder-ink);
+  color: var(--folder-tab);
 }
 
 .dh-work-page .dh-card-v2__btn--outline:hover {
   background-color: var(--folder-outline-hover-bg);
-  border-color: var(--folder-ink);
-  color: var(--folder-ink);
+  border-color: var(--folder-tab);
+  color: var(--folder-tab);
 }
 
 @media (hover: hover) {
   .dh-work-page .dh-card-v2:hover .dh-card-v2__strip {
-    background: var(--folder-manila);
-    border-color: var(--folder-border);
+    background: var(--folder-tab);
+    border-color: var(--folder-tab);
     box-shadow: none;
   }
 
   .dh-work-page .dh-card-v2:hover .dh-card-v2__strip-text {
-    color: var(--folder-ink);
+    color: var(--folder-tab-text);
   }
 }
 
 .dh-work-page .dh-card-v2.is-revealed .dh-card-v2__strip,
 .dh-work-page .dh-card-v2:focus-within .dh-card-v2__strip {
-  background: var(--folder-manila);
-  border-color: var(--folder-border);
+  background: var(--folder-tab);
+  border-color: var(--folder-tab);
   box-shadow: none;
 }
 
 .dh-work-page .dh-card-v2.is-revealed .dh-card-v2__strip-text,
 .dh-work-page .dh-card-v2:focus-within .dh-card-v2__strip-text {
-  color: var(--folder-ink);
+  color: var(--folder-tab-text);
 }
