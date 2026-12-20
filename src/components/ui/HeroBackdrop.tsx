@@ -30,11 +30,13 @@ for (let i = 1; i <= 16; i++) {
 interface HeroBackdropProps {
   heroRef?: React.RefObject<HTMLElement | null>;
   className?: string;
+  strokeScale?: number;
 }
 
 export const HeroBackdrop: React.FC<HeroBackdropProps> = ({
   heroRef,
   className = '',
+  strokeScale = 1,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const parallaxLayerRef = useRef<HTMLDivElement>(null);
@@ -359,7 +361,7 @@ export const HeroBackdrop: React.FC<HeroBackdropProps> = ({
             <path
               d={CURVE}
               stroke="url(#dh-wave-g)"
-              strokeWidth="150"
+              strokeWidth={150 * strokeScale}
               fill="none"
               strokeLinecap="round"
             />
@@ -369,7 +371,7 @@ export const HeroBackdrop: React.FC<HeroBackdropProps> = ({
           <path
             d={CURVE}
             stroke="url(#dh-wave-g)"
-            strokeWidth="10"
+            strokeWidth={10 * strokeScale}
             fill="none"
             strokeLinecap="round"
             filter="url(#dh-wave-blur-6)"
@@ -380,7 +382,7 @@ export const HeroBackdrop: React.FC<HeroBackdropProps> = ({
           <path
             d={CURVE}
             stroke="url(#dh-wave-g)"
-            strokeWidth="1.5"
+            strokeWidth={1.5 * strokeScale}
             fill="none"
             strokeLinecap="round"
             transform="translate(0, -46)"
@@ -389,7 +391,7 @@ export const HeroBackdrop: React.FC<HeroBackdropProps> = ({
           <path
             d={CURVE}
             stroke="url(#dh-wave-g)"
-            strokeWidth="1.5"
+            strokeWidth={1.5 * strokeScale}
             fill="none"
             strokeLinecap="round"
             transform="translate(0, 52)"
