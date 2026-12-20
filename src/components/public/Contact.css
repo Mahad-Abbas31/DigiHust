@@ -46,7 +46,7 @@
   .dh-contact-card {
     display: flex;
     flex-direction: column;
-    min-height: 780px;
+    min-height: 736px;
   }
 
   .dh-contact-grid {
@@ -66,14 +66,6 @@
     position: absolute;
     inset: 0;
     object-position: 50% 80%;
-  }
-
-  .dh-contact-right > div:first-child {
-    margin-bottom: var(--f-section-gap);
-  }
-
-  .dh-contact-footer {
-    margin-top: auto;
   }
 }
 
@@ -475,6 +467,22 @@ html.dark .dh-contact-card {
   margin-top: var(--f-section-gap);
   padding-top: var(--f-section-gap);
   border-top: 1px solid var(--f-field-border);
+}
+
+@media (min-width: 1024px) {
+  .dh-contact-right {
+    align-self: stretch;
+    min-height: 100%;
+  }
+
+  .dh-contact-right > div:first-child {
+    flex: 1 1 auto;
+    margin-bottom: var(--f-section-gap);
+  }
+
+  .dh-contact-footer {
+    margin-top: auto;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

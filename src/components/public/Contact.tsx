@@ -734,10 +734,6 @@ export const Contact: React.FC = () => {
     if (!customScopeCheck.isValid) {
       errs.customScope = customScopeCheck.error!;
     }
-    const fileCheck = validateAttachment(form.file);
-    if (!fileCheck.isValid) {
-      errs.file = fileCheck.error!;
-    }
     if (Object.keys(errs).length > 0) {
       setErrors(errs);
       if (errs.customScope) {
@@ -749,8 +745,16 @@ export const Contact: React.FC = () => {
   };
 
   const validateStep3Sync = (): boolean => {
+    const errs: Record<string, string> = {};
     if (!STAGE_OPTIONS.includes(form.stage)) {
-      setErrors({ stage: 'Please select your current project stage' });
+      errs.stage = 'Please select your current project stage';
+    }
+    const fileCheck = validateAttachment(form.file);
+    if (!fileCheck.isValid) {
+      errs.file = fileCheck.error!;
+    }
+    if (Object.keys(errs).length > 0) {
+      setErrors(errs);
       return false;
     }
     return true;
@@ -1730,6 +1734,66 @@ export const Contact: React.FC = () => {
                               </div>
                             </motion.div>
                           )}
+                        </div>
+                      </motion.div>
+                    )}
+
+                    {/* Step 3: Execution & Milestone Details */}
+                    {step === 3 && (
+                      <motion.div
+                        initial={{ opacity: 0, x: 10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={{ opacity: 0, x: -10 }}
+                        transition={{ duration: 0.2 }}
+                      >
+                        <div className="dh-contact-form-rows">
+                          <div>
+                            <p id="contact-stage-label" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
+                              Current Project Stage <span className="text-rose-500">*</span>
+                            </p>
+                            <div
+                              role="group"
+                              aria-labelledby="contact-stage-label"
+                              aria-describedby={errors.stage ? 'contact-stage-error' : undefined}
+                              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
+                            >
+                              {STAGE_OPTIONS.map((stg) => (
+                                <button
+                                  key={stg}
+                                  type="button"
+                                  aria-pressed={form.stage === stg}
+                                  onClick={() => {
+                                    setForm({ ...form, stage: stg });
+                                    if (errors.stage) applyFieldCheck('stage', { isValid: true });
+                                  }}
+                                  className={`p-3 rounded-xl border text-xs sm:text-sm font-medium text-left transition-colors ${form.stage === stg
+                                      ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white'
+                                      : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#64748B] dark:text-slate-300'
+                                    }`}
+                                >
+                                  {stg}
+                                </button>
+                              ))}
+                            </div>
+                            {errors.stage && <p id="contact-stage-error" role="alert" className="text-xs text-rose-500 font-medium mt-2">{errors.stage}</p>}
+                          </div>
+
+                          <div>
+                            <label className="flex items-center gap-3 p-3.5 rounded-xl border border-[#E2ECEF] dark:border-[var(--border-subtle)] bg-[#F8FAFC]/70 dark:bg-black/20 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={form.ndaRequired}
+                                onChange={(e) => setForm({ ...form, ndaRequired: e.target.checked })}
+                                className="w-4 h-4 rounded text-[#1F7A8C] focus:ring-[#1F7A8C] border-gray-300"
+                              />
+                              <div className="text-xs">
+                                <span className="font-bold text-[#022B3A] dark:text-white">Mutual NDA Requested</span>
+                                <p className="text-[#64748B] dark:text-[var(--text-muted)] mt-0.5">
+                                  We provide a standard bilateral non-disclosure agreement prior to architectural discovery.
+                                </p>
+                              </div>
+                            </label>
+                          </div>
 
                           {/* Attach a Brief / Document */}
                           <div className="dh-contact-upload">
@@ -1794,66 +1858,6 @@ export const Contact: React.FC = () => {
                               </div>
                             )}
                             {errors.file && <p id="contact-file-error" className="text-[11px] text-rose-500 mt-1 font-medium">{errors.file}</p>}
-                          </div>
-                        </div>
-                      </motion.div>
-                    )}
-
-                    {/* Step 3: Execution & Milestone Details */}
-                    {step === 3 && (
-                      <motion.div
-                        initial={{ opacity: 0, x: 10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -10 }}
-                        transition={{ duration: 0.2 }}
-                      >
-                        <div className="dh-contact-form-rows">
-                          <div>
-                            <p id="contact-stage-label" className="dh-contact-label text-xs font-bold text-[#1E293B] dark:text-white">
-                              Current Project Stage <span className="text-rose-500">*</span>
-                            </p>
-                            <div
-                              role="group"
-                              aria-labelledby="contact-stage-label"
-                              aria-describedby={errors.stage ? 'contact-stage-error' : undefined}
-                              className="grid grid-cols-1 sm:grid-cols-2 gap-2.5"
-                            >
-                              {STAGE_OPTIONS.map((stg) => (
-                                <button
-                                  key={stg}
-                                  type="button"
-                                  aria-pressed={form.stage === stg}
-                                  onClick={() => {
-                                    setForm({ ...form, stage: stg });
-                                    if (errors.stage) applyFieldCheck('stage', { isValid: true });
-                                  }}
-                                  className={`p-3 rounded-xl border text-xs sm:text-sm font-medium text-left transition-colors ${form.stage === stg
-                                      ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white'
-                                      : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#64748B] dark:text-slate-300'
-                                    }`}
-                                >
-                                  {stg}
-                                </button>
-                              ))}
-                            </div>
-                            {errors.stage && <p id="contact-stage-error" role="alert" className="text-xs text-rose-500 font-medium mt-2">{errors.stage}</p>}
-                          </div>
-
-                          <div>
-                            <label className="flex items-center gap-3 p-3.5 rounded-xl border border-[#E2ECEF] dark:border-[var(--border-subtle)] bg-[#F8FAFC]/70 dark:bg-black/20 cursor-pointer">
-                              <input
-                                type="checkbox"
-                                checked={form.ndaRequired}
-                                onChange={(e) => setForm({ ...form, ndaRequired: e.target.checked })}
-                                className="w-4 h-4 rounded text-[#1F7A8C] focus:ring-[#1F7A8C] border-gray-300"
-                              />
-                              <div className="text-xs">
-                                <span className="font-bold text-[#022B3A] dark:text-white">Mutual NDA Requested</span>
-                                <p className="text-[#64748B] dark:text-[var(--text-muted)] mt-0.5">
-                                  We provide a standard bilateral non-disclosure agreement prior to architectural discovery.
-                                </p>
-                              </div>
-                            </label>
                           </div>
                         </div>
                       </motion.div>
