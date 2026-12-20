@@ -617,7 +617,7 @@ export const Services: React.FC = () => {
         className="dh-services-showcase w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-0"
       >
         <HeroBackdrop heroRef={servicesGridSectionRef} className="dh-services-wave" />
-        <div className="relative z-[1] w-full px-4 sm:px-6 lg:px-8">
+        <div className="relative z-[2] w-full px-4 sm:px-6 lg:px-8">
           <div className="dh-services-grid-scope dh-services-grid-scope--glass max-w-7xl mx-auto">
             <HomeServiceCardGrid />
           </div>
