@@ -39,78 +39,111 @@
   height: 15px;
 }
 
-/* Process cards 01-04 image theme switching */
-.dh-process-card__img--light {
-  display: block;
+/* Process cards 01-04 shared layout & theme-only visuals */
+.dh-process-card__copy {
+  width: 100%;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
-.dh-process-card__dark-blob,
-.dh-process-card__img--dark,
-html[data-theme="dark"] .dh-process-card__img--light,
-html.dark .dh-process-card__img--light {
-  display: none;
-}
-
-html[data-theme="dark"] .dh-process-card__dark-blob,
-html.dark .dh-process-card__dark-blob {
-  position: relative;
-  isolation: isolate;
-  display: block;
+.dh-process-card__media-col {
   width: 100%;
   max-width: 220px;
-  aspect-ratio: 4 / 3;
+  flex: none;
+  margin-inline: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 @media (min-width: 640px) {
-  html[data-theme="dark"] .dh-process-card__dark-blob,
-  html.dark .dh-process-card__dark-blob {
-    max-width: 100%;
+  .dh-process-card__copy {
+    width: auto;
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .dh-process-card__media-col {
+    flex: 0 0 calc(50% - 12px);
+    width: calc(50% - 12px);
+    max-width: none;
+    margin-inline: 0;
   }
 }
 
-/* Faint brand-teal organic backing blob behind dark process image */
-html[data-theme="dark"] .dh-process-card__dark-blob::before,
-html.dark .dh-process-card__dark-blob::before {
+.dh-process-card__frame {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  aspect-ratio: 238 / 186;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Backing blob pseudo-element geometry shared; color + mask applied in dark theme only */
+.dh-process-card__frame::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  background-color: rgba(31, 122, 140, 0.17);
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 320' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M48,152 C42,68 110,16 218,24 C328,32 384,78 378,166 C372,256 296,298 194,292 C98,286 54,236 48,152 Z'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 320' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M48,152 C42,68 110,16 218,24 C328,32 384,78 378,166 C372,256 296,298 194,292 C98,286 54,236 48,152 Z'/%3E%3C/svg%3E");
-  -webkit-mask-size: 100% 100%;
-  mask-size: 100% 100%;
-  -webkit-mask-repeat: no-repeat;
-  mask-repeat: no-repeat;
+  background-color: transparent;
   transform: translate(-6%, -3%) scale(1.04);
 }
 
-html[data-theme="dark"] .dh-process-card__img--dark,
-html.dark .dh-process-card__img--dark {
+.dh-process-card__img--light {
   position: relative;
   z-index: 1;
   display: block;
   width: 100%;
   height: 100%;
+  object-fit: contain;
+}
+
+.dh-process-card__img--dark {
+  position: relative;
+  z-index: 1;
+  display: none;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 320' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M48,152 C42,68 110,16 218,24 C328,32 384,78 378,166 C372,256 296,298 194,292 C98,286 54,236 48,152 Z'/%3E%3C/svg%3E");
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 320' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M48,152 C42,68 110,16 218,24 C328,32 384,78 378,166 C372,256 296,298 194,292 C98,286 54,236 48,152 Z'/%3E%3C/svg%3E");
+}
+
+html[data-theme="dark"] .dh-process-card__img--light,
+html.dark .dh-process-card__img--light {
+  display: none;
+}
+
+/* Dark theme overrides: colors, mask & image switch only (no layout properties) */
+html[data-theme="dark"] .dh-process-card__frame::before,
+html.dark .dh-process-card__frame::before {
+  background-color: rgba(31, 122, 140, 0.17);
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 320' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M18,158 C12,64 78,10 198,10 C318,10 392,58 392,160 C392,262 322,310 202,306 C82,302 24,252 18,158 Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 320' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M18,158 C12,64 78,10 198,10 C318,10 392,58 392,160 C392,262 322,310 202,306 C82,302 24,252 18,158 Z'/%3E%3C/svg%3E");
   -webkit-mask-size: 100% 100%;
   mask-size: 100% 100%;
   -webkit-mask-repeat: no-repeat;
   mask-repeat: no-repeat;
 }
 
-/* Dark theme text-only layout while dark process images are pending */
+html[data-theme="dark"] .dh-process-card__img--dark,
+html.dark .dh-process-card__img--dark {
+  display: block;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 320' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M18,158 C12,64 78,10 198,10 C318,10 392,58 392,160 C392,262 322,310 202,306 C82,302 24,252 18,158 Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 320' preserveAspectRatio='none'%3E%3Cpath fill='%23000' d='M18,158 C12,64 78,10 198,10 C318,10 392,58 392,160 C392,262 322,310 202,306 C82,302 24,252 18,158 Z'/%3E%3C/svg%3E");
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+/* Text-only fallback when a card's dark image entry is empty (copy auto-fills via flex: 1 1 0) */
 html[data-theme="dark"] .dh-process-card--no-dark-img .dh-process-card__media-col,
 html.dark .dh-process-card--no-dark-img .dh-process-card__media-col {
   display: none;
-}
-
-html[data-theme="dark"] .dh-process-card--no-dark-img .dh-process-card__copy,
-html.dark .dh-process-card--no-dark-img .dh-process-card__copy {
-  width: 100%;
 }
 
 /* ── /services Capability Grid: LiquidRing Backdrop & Frosted Glass Cards ── */

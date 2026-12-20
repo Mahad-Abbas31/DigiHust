@@ -673,7 +673,7 @@ export const Services: React.FC = () => {
                 className={`dh-process-card ${!hasDarkImg ? 'dh-process-card--no-dark-img' : ''} rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-none hover:shadow-xl hover:border-[var(--brand-teal)]/40 dark:hover:border-[var(--brand-teal-text)]/40 transition-[transform,box-shadow,border-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none`}
               >
                 {/* Left Column: Title & Description */}
-                <div className="dh-process-card__copy w-full sm:w-[50%] flex flex-col justify-center shrink-0">
+                <div className="dh-process-card__copy">
                   <h3 className="font-display font-bold text-lg sm:text-[19px] lg:text-xl text-[var(--text-heading)] leading-snug mb-2 group-hover:text-[var(--brand-teal)] dark:group-hover:text-[var(--brand-teal-text)] transition-colors">
                     {step.title}
                   </h3>
@@ -683,29 +683,29 @@ export const Services: React.FC = () => {
                 </div>
 
                 {/* Right Column: Organic Illustrated Graphic */}
-                <div className="dh-process-card__media-col w-full sm:w-[50%] flex items-center justify-center shrink-0">
-                  <img
-                    src={step.imgLight}
-                    alt={step.title}
-                    width={220}
-                    height={220}
-                    loading="lazy"
-                    decoding="async"
-                    className="dh-process-card__img dh-process-card__img--light w-full max-w-[220px] sm:max-w-none h-auto object-contain transition-transform duration-300 group-hover:scale-105 pointer-events-none"
-                  />
-                  {hasDarkImg && (
-                    <div className="dh-process-card__dark-blob">
+                <div className="dh-process-card__media-col">
+                  <div className="dh-process-card__frame">
+                    <img
+                      src={step.imgLight}
+                      alt={step.title}
+                      width={238}
+                      height={186}
+                      loading="lazy"
+                      decoding="async"
+                      className="dh-process-card__img dh-process-card__img--light transition-transform duration-300 group-hover:scale-105 pointer-events-none"
+                    />
+                    {hasDarkImg && (
                       <img
                         src={darkImgSrc}
                         alt={step.title}
-                        width={240}
-                        height={180}
+                        width={238}
+                        height={186}
                         loading="lazy"
                         decoding="async"
-                        className="dh-process-card__img dh-process-card__img--dark pointer-events-none"
+                        className="dh-process-card__img dh-process-card__img--dark transition-transform duration-300 group-hover:scale-105 pointer-events-none"
                       />
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               </div>
               );
