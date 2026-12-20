@@ -36,15 +36,12 @@ html.dark .dh-contact-card {
 }
 
 /* ── Step Header & 4-Segment Progress Bar ── */
-.dh-contact-step-sub {
-  margin-bottom: 14px;
-}
-
 .dh-contact-progress {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 6px;
-  margin-bottom: var(--f-section-gap);
+  margin-top: 16px;
+  margin-bottom: 24px;
 }
 
 .dh-contact-progress__seg {
@@ -113,11 +110,12 @@ html.dark .dh-contact-card {
   color: var(--text-heading);
   font-size: 0.875rem;
   line-height: 1.4;
+  overflow: hidden;
   transition: border-color 180ms ease-out, background-color 180ms ease-out;
 }
 
 .dh-contact-field--with-icon {
-  padding-inline: 38px 10px;
+  padding-inline: 36px 8px;
 }
 
 .dh-contact-field--select {
@@ -147,6 +145,12 @@ html.dark .dh-contact-card {
 .dh-contact-textarea::placeholder {
   color: var(--f-placeholder);
   opacity: 1;
+  font-size: 14px;
+}
+
+.dh-contact-field::placeholder {
+  overflow: hidden;
+  white-space: nowrap;
   text-overflow: ellipsis;
 }
 
@@ -177,7 +181,7 @@ html.dark .dh-contact-card {
 
 .dh-contact-field-icon {
   position: absolute;
-  left: 14px;
+  left: 11px;
   top: 50%;
   transform: translateY(-50%);
   width: 18px;

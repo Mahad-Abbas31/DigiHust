@@ -1049,23 +1049,22 @@ export const Contact: React.FC = () => {
                 {/* ── RIGHT COLUMN: INTERACTIVE FORM ── */}
                 <div className="dh-contact-right lg:col-span-8 flex flex-col justify-between">
                   <div>
-                    {/* Step Indicator Badge */}
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="px-3 py-1 rounded-full text-xs font-bold text-[#1F7A8C] dark:text-cyan-400 bg-[#E0F2F5] dark:bg-cyan-950/80 border border-[#CEE9ED] dark:border-cyan-800/40 w-fit">
-                        Step {step} of 4
-                      </span>
-                    </div>
-
-                    <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white mt-1 mb-1.5 tracking-tight">
+                    <h2 className="font-display font-extrabold text-2xl sm:text-3xl text-[#022B3A] dark:text-white tracking-tight">
                       {(STEP_HEADERS[step] || STEP_HEADERS[1]).title}
                     </h2>
-                    <p className="dh-contact-step-sub text-xs sm:text-sm text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed">
-                      {(STEP_HEADERS[step] || STEP_HEADERS[1]).subtitle}
-                    </p>
-                    <div className="dh-contact-progress" aria-hidden="true">
+                    <div
+                      role="progressbar"
+                      aria-label="Form progress"
+                      aria-valuemin={1}
+                      aria-valuemax={4}
+                      aria-valuenow={step}
+                      aria-valuetext={`Step ${step} of 4`}
+                      className="dh-contact-progress"
+                    >
                       {[1, 2, 3, 4].map((seg) => (
                         <span
                           key={seg}
+                          aria-hidden="true"
                           className={`dh-contact-progress__seg ${
                             seg <= step ? 'dh-contact-progress__seg--active' : ''
                           }`}
