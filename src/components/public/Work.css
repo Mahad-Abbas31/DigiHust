@@ -105,34 +105,99 @@
   overflow: visible;
 }
 
-/* ── /work Dark-Theme Hover Card Surface (matches dark service cards) ── */
-html[data-theme="dark"] .dh-work-page .dh-card-v2__back,
-html.dark .dh-work-page .dh-card-v2__back {
-  background-color: var(--dh-surface, #0A1A24);
-  background-image: linear-gradient(rgba(15, 36, 49, 0.86), rgba(15, 36, 49, 0.86));
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--brand-teal) 30%, transparent);
-  color: var(--text-heading, #F3F6FA);
+/* ── /work Hover Panel Colors (scoped to .dh-work-page only; non-hover unchanged) ── */
+:root .dh-work-page,
+html[data-theme="dark"] .dh-work-page,
+html.dark .dh-work-page {
+  --dh-work-hover-panel-bg: #04070a;
+  --dh-work-hover-panel-border: rgba(255, 255, 255, 0.10);
+  --dh-work-hover-tab-text: var(--dh-primary-contrast, #FFFFFF);
+  --dh-work-hover-client: var(--dh-on-navy-accent, #2EC4D6);
+  --dh-work-hover-title: var(--dh-primary-contrast, #FFFFFF);
+  --dh-work-hover-desc: rgba(255, 255, 255, 0.70);
+  --dh-work-hover-outline-border: rgba(255, 255, 255, 0.22);
+  --dh-work-hover-outline-text: var(--dh-primary-contrast, #FFFFFF);
+  --dh-work-hover-outline-hover-bg: rgba(255, 255, 255, 0.06);
+  --dh-work-hover-outline-hover-border: rgba(255, 255, 255, 0.36);
 }
 
-html[data-theme="dark"] .dh-work-page .dh-card-v2__back-title,
-html.dark .dh-work-page .dh-card-v2__back-title {
-  color: var(--text-heading, #F3F6FA);
+html[data-theme="light"] .dh-work-page,
+html.light .dh-work-page {
+  --dh-work-hover-panel-bg: #f4f8fa;
+  --dh-work-hover-panel-border: rgba(10, 40, 55, 0.12);
+  --dh-work-hover-tab-text: #0b1a22;
+  --dh-work-hover-client: var(--dh-primary-hover, #186070);
+  --dh-work-hover-title: #0b1a22;
+  --dh-work-hover-desc: #3d5360;
+  --dh-work-hover-outline-border: rgba(10, 40, 55, 0.25);
+  --dh-work-hover-outline-text: #0b1a22;
+  --dh-work-hover-outline-hover-bg: rgba(10, 40, 55, 0.05);
+  --dh-work-hover-outline-hover-border: rgba(10, 40, 55, 0.40);
+  --dh-work-card-shadow-hover: 0 20px 32px rgba(2, 43, 58, 0.16);
 }
 
-html[data-theme="dark"] .dh-work-page .dh-card-v2__back-desc,
-html.dark .dh-work-page .dh-card-v2__back-desc {
-  color: var(--text-muted, #A9B8C6);
+.dh-work-page .dh-card-v2__back {
+  background: var(--dh-work-hover-panel-bg);
+  box-shadow: inset 0 0 0 1px var(--dh-work-hover-panel-border);
+  color: var(--dh-work-hover-title);
 }
 
-html[data-theme="dark"] .dh-work-page .dh-card-v2__btn--outline,
-html.dark .dh-work-page .dh-card-v2__btn--outline {
-  border-color: rgba(255, 255, 255, 0.22);
-  color: var(--text-heading, #F3F6FA);
+.dh-work-page .dh-card-v2__back-glow {
+  display: none;
 }
 
-html[data-theme="dark"] .dh-work-page .dh-card-v2__btn--outline:hover,
-html.dark .dh-work-page .dh-card-v2__btn--outline:hover {
-  background-color: rgba(255, 255, 255, 0.08);
-  border-color: rgba(46, 196, 214, 0.55);
-  color: var(--text-heading, #F3F6FA);
+.dh-work-page .dh-card-v2__client-name--back {
+  color: var(--dh-work-hover-client);
+}
+
+.dh-work-page .dh-card-v2__back .dh-card-v2__client-bar {
+  background-color: var(--dh-work-hover-client);
+}
+
+.dh-work-page .dh-card-v2__back-title {
+  color: var(--dh-work-hover-title);
+}
+
+.dh-work-page .dh-card-v2__back-desc {
+  color: var(--dh-work-hover-desc);
+}
+
+.dh-work-page .dh-card-v2__btn:focus-visible {
+  outline-color: var(--dh-focus-ring);
+}
+
+.dh-work-page .dh-card-v2__btn--outline {
+  background-color: transparent;
+  border-color: var(--dh-work-hover-outline-border);
+  color: var(--dh-work-hover-outline-text);
+}
+
+.dh-work-page .dh-card-v2__btn--outline:hover {
+  background-color: var(--dh-work-hover-outline-hover-bg);
+  border-color: var(--dh-work-hover-outline-hover-border);
+  color: var(--dh-work-hover-outline-text);
+}
+
+@media (hover: hover) {
+  .dh-work-page .dh-card-v2:hover .dh-card-v2__strip {
+    background: var(--dh-work-hover-panel-bg);
+    border-color: var(--dh-work-hover-panel-border);
+    box-shadow: none;
+  }
+
+  .dh-work-page .dh-card-v2:hover .dh-card-v2__strip-text {
+    color: var(--dh-work-hover-tab-text);
+  }
+}
+
+.dh-work-page .dh-card-v2.is-revealed .dh-card-v2__strip,
+.dh-work-page .dh-card-v2:focus-within .dh-card-v2__strip {
+  background: var(--dh-work-hover-panel-bg);
+  border-color: var(--dh-work-hover-panel-border);
+  box-shadow: none;
+}
+
+.dh-work-page .dh-card-v2.is-revealed .dh-card-v2__strip-text,
+.dh-work-page .dh-card-v2:focus-within .dh-card-v2__strip-text {
+  color: var(--dh-work-hover-tab-text);
 }
