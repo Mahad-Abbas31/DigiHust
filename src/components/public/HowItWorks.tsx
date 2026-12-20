@@ -216,6 +216,8 @@ interface RoadmapCardProps {
   prefersReduced?: boolean;
   isInView?: boolean;
   onHoverChange?: (hovered: boolean) => void;
+  onOpenChange?: (open: boolean) => void;
+  popoverOffsetClass?: string;
 }
 
 const RoadmapCard: React.FC<RoadmapCardProps> = ({
@@ -230,9 +232,16 @@ const RoadmapCard: React.FC<RoadmapCardProps> = ({
   prefersReduced = false,
   isInView = true,
   onHoverChange,
+  onOpenChange,
+  popoverOffsetClass,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
+
+  const setOpenState = (next: boolean) => {
+    setIsOpen(next);
+    onOpenChange?.(next);
+  };
 
   const handleMouseEnter = () => {
     setIsHovered(true);
@@ -264,13 +273,13 @@ const RoadmapCard: React.FC<RoadmapCardProps> = ({
       onMouseLeave={handleMouseLeave}
       onFocus={handleFocus}
       onBlur={handleBlur}
-      onClick={() => setIsOpen((prev) => !prev)}
+      onClick={() => setOpenState(!isOpen)}
       onKeyDown={(e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          setIsOpen((prev) => !prev);
+          setOpenState(!isOpen);
         } else if (e.key === 'Escape') {
-          setIsOpen(false);
+          setOpenState(false);
         }
       }}
       initial={
@@ -305,10 +314,12 @@ const RoadmapCard: React.FC<RoadmapCardProps> = ({
         isOpen ? 'z-50' : 'z-20'
       }`}
     >
-      {/* Pointer notch notch aimed at its node */}
+      {/* Pointer notch aimed at its node */}
       {pointerDirection === 'down' && (
         <div
-          className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-x-[6px] border-x-transparent border-t-[8px] border-t-[var(--border-subtle)] pointer-events-none"
+          className={`absolute -bottom-2 left-1/2 -translate-x-1/2 w-0 h-0 border-x-[6px] border-x-transparent border-t-[8px] border-t-[var(--border-subtle)] pointer-events-none transition-opacity duration-150 ${
+            isOpen && popoverOffsetClass ? 'opacity-0' : 'opacity-100'
+          }`}
           aria-hidden="true"
         >
           <div className="absolute -left-[5px] -top-[8px] w-0 h-0 border-x-[5px] border-x-transparent border-t-[7px] border-t-[var(--bg-surface)]" />
@@ -316,7 +327,9 @@ const RoadmapCard: React.FC<RoadmapCardProps> = ({
       )}
       {pointerDirection === 'right' && (
         <div
-          className="absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-y-[6px] border-y-transparent border-l-[8px] border-l-[var(--border-subtle)] pointer-events-none"
+          className={`absolute -right-2 top-1/2 -translate-y-1/2 w-0 h-0 border-y-[6px] border-y-transparent border-l-[8px] border-l-[var(--border-subtle)] pointer-events-none transition-opacity duration-150 ${
+            isOpen && popoverOffsetClass ? 'opacity-0' : 'opacity-100'
+          }`}
           aria-hidden="true"
         >
           <div className="absolute -left-[8px] -top-[5px] w-0 h-0 border-y-[5px] border-y-transparent border-l-[7px] border-l-[var(--bg-surface)]" />
@@ -324,7 +337,9 @@ const RoadmapCard: React.FC<RoadmapCardProps> = ({
       )}
       {pointerDirection === 'up' && (
         <div
-          className="absolute -top-2 left-1/2 -translate-x-1/2 w-0 h-0 border-x-[6px] border-x-transparent border-b-[8px] border-b-[var(--border-subtle)] pointer-events-none"
+          className={`absolute -top-2 left-1/2 -translate-x-1/2 w-0 h-0 border-x-[6px] border-x-transparent border-b-[8px] border-b-[var(--border-subtle)] pointer-events-none transition-opacity duration-150 ${
+            isOpen && popoverOffsetClass ? 'opacity-0' : 'opacity-100'
+          }`}
           aria-hidden="true"
         >
           <div className="absolute -left-[5px] top-[1px] w-0 h-0 border-x-[5px] border-x-transparent border-b-[7px] border-b-[var(--bg-surface)]" />
@@ -335,9 +350,9 @@ const RoadmapCard: React.FC<RoadmapCardProps> = ({
       <div
         className={`flex items-center space-x-3 px-3.5 py-2.5 sm:px-4 sm:py-3.5 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] ${
           isHovered ? 'shadow-xl' : 'shadow-md'
-        } transition-shadow duration-200 ${
+        } transition-[box-shadow,opacity] duration-200 ${
           isOpen ? 'ring-1 ring-[var(--brand-teal)]/40 border-[var(--brand-teal)]/40' : ''
-        }`}
+        } ${isOpen && popoverOffsetClass ? 'opacity-0 pointer-events-none' : ''}`}
       >
         <motion.div
           style={{ backgroundColor: phaseColor }}
@@ -360,9 +375,8 @@ const RoadmapCard: React.FC<RoadmapCardProps> = ({
             exit={{ opacity: 0, scale: 0.96 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             className={`absolute ${
-              flipUp ? 'bottom-0' : 'top-0'
-            } ${
-              alignRight ? 'right-0' : 'left-0'
+              popoverOffsetClass ||
+              `${flipUp ? 'bottom-0' : 'top-0'} ${alignRight ? 'right-0' : 'left-0'}`
             } w-[clamp(260px,25vw,340px)] rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-4 sm:p-5 shadow-2xl z-50 text-left cursor-default`}
             onClick={(e) => e.stopPropagation()}
           >
@@ -378,7 +392,7 @@ const RoadmapCard: React.FC<RoadmapCardProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setIsOpen(false)}
+                onClick={() => setOpenState(false)}
                 className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors px-1"
                 aria-label="Close details"
               >
@@ -428,6 +442,7 @@ export const HowItWorks: React.FC = () => {
   const [isInView, setIsInView] = useState(false);
   const [isTabVisible, setIsTabVisible] = useState(true);
   const [hoveredPhase, setHoveredPhase] = useState<string | null>(null);
+  const [openPhases, setOpenPhases] = useState<Record<string, boolean>>({});
 
   // Parallax on non-touch devices (opposite to pointer)
   const rawParallaxX = useMotionValue(0);
@@ -833,7 +848,7 @@ export const HowItWorks: React.FC = () => {
           {/* ── Card 01 (Above Node 01, pointer down) ── */}
           <div
             style={{ left: `${node1.x}px`, top: `${node1.y - 28}px` }}
-            className="absolute -translate-x-1/2 -translate-y-full z-20"
+            className={`absolute -translate-x-1/2 -translate-y-full ${openPhases['01'] ? 'z-50' : 'z-20'}`}
           >
             <RoadmapCard
               step={STEPS[0]}
@@ -847,6 +862,7 @@ export const HowItWorks: React.FC = () => {
               prefersReduced={prefersReduced}
               isInView={isInView}
               onHoverChange={(hov) => setHoveredPhase(hov ? '01' : null)}
+              onOpenChange={(open) => setOpenPhases((prev) => ({ ...prev, '01': open }))}
             />
           </div>
 
@@ -898,7 +914,7 @@ export const HowItWorks: React.FC = () => {
           {/* ── Card 02 (Left of Node 02, pointer right) ── */}
           <div
             style={{ left: `${node2.x - 28}px`, top: `${node2.y}px` }}
-            className="absolute -translate-x-full -translate-y-1/2 z-20"
+            className={`absolute -translate-x-full -translate-y-1/2 ${openPhases['02'] ? 'z-50' : 'z-20'}`}
           >
             <RoadmapCard
               step={STEPS[1]}
@@ -906,12 +922,13 @@ export const HowItWorks: React.FC = () => {
               phaseColor={PHASE_THEMES[1].color}
               pointerDirection="right"
               flipUp={false}
-              alignRight={false}
+              alignRight={true}
               introDelay={ANIMATION_TIMINGS.nodeDelays[1] + ANIMATION_TIMINGS.cardAppearDelayOffset}
               slideOffset={{ x: 12 }}
               prefersReduced={prefersReduced}
               isInView={isInView}
               onHoverChange={(hov) => setHoveredPhase(hov ? '02' : null)}
+              onOpenChange={(open) => setOpenPhases((prev) => ({ ...prev, '02': open }))}
             />
           </div>
 
@@ -960,10 +977,10 @@ export const HowItWorks: React.FC = () => {
             )}
           </motion.div>
 
-          {/* ── Card 03 (Below Node 03, pointer up) ── */}
+          {/* ── Card 03 (Below Node 03, pointer up; open panel clears above Node 03) ── */}
           <div
             style={{ left: `${node3.x}px`, top: `${node3.y + 28}px` }}
-            className="absolute -translate-x-1/2 z-20"
+            className={`absolute -translate-x-1/2 ${openPhases['03'] ? 'z-50' : 'z-20'}`}
           >
             <RoadmapCard
               step={STEPS[2]}
@@ -972,11 +989,13 @@ export const HowItWorks: React.FC = () => {
               pointerDirection="up"
               flipUp={true}
               alignRight={false}
+              popoverOffsetClass="bottom-[calc(100%+64px)] left-0"
               introDelay={ANIMATION_TIMINGS.nodeDelays[2] + ANIMATION_TIMINGS.cardAppearDelayOffset}
               slideOffset={{ y: -12 }}
               prefersReduced={prefersReduced}
               isInView={isInView}
               onHoverChange={(hov) => setHoveredPhase(hov ? '03' : null)}
+              onOpenChange={(open) => setOpenPhases((prev) => ({ ...prev, '03': open }))}
             />
           </div>
 
@@ -1025,10 +1044,10 @@ export const HowItWorks: React.FC = () => {
             )}
           </motion.div>
 
-          {/* ── Card 04 (Above Node 04, pointer down) ── */}
+          {/* ── Card 04 (Above Node 04, pointer down; open panel clears left of Node 04) ── */}
           <div
             style={{ left: `${node4.x}px`, top: `${node4.y - 28}px` }}
-            className="absolute -translate-x-1/2 -translate-y-full z-20"
+            className={`absolute -translate-x-1/2 -translate-y-full ${openPhases['04'] ? 'z-50' : 'z-20'}`}
           >
             <RoadmapCard
               step={STEPS[3]}
@@ -1037,11 +1056,13 @@ export const HowItWorks: React.FC = () => {
               pointerDirection="down"
               flipUp={false}
               alignRight={true}
+              popoverOffsetClass="top-0 right-[calc(50%+36px)]"
               introDelay={ANIMATION_TIMINGS.nodeDelays[3] + ANIMATION_TIMINGS.cardAppearDelayOffset}
               slideOffset={{ y: 12 }}
               prefersReduced={prefersReduced}
               isInView={isInView}
               onHoverChange={(hov) => setHoveredPhase(hov ? '04' : null)}
+              onOpenChange={(open) => setOpenPhases((prev) => ({ ...prev, '04': open }))}
             />
           </div>
         </div>
