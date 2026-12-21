@@ -570,14 +570,9 @@ export const TeamSection: React.FC = () => {
   const interns = sortWithPinnedFirst(teamMembers.filter((m) => m.tier === 'intern'));
   const filteredInterns = sortWithPinnedFirst(interns.filter(matchCat));
 
-  const filterableMembers = [...specialists, ...interns];
   const filterOptions = CATS.map((cat) => ({
     value: cat,
     label: cat,
-    count:
-      cat === 'All'
-        ? filterableMembers.length
-        : filterableMembers.filter((m) => m.category === cat).length,
   }));
 
   // Executive members instances (CEO and Co-Founder)

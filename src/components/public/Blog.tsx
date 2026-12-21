@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
+import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
+import './Blog.css';
 
 export interface BlogPostItem {
   slug: string;
@@ -73,20 +75,30 @@ export const Blog: React.FC = () => {
   const [activeCategory, setActiveCategory] = useState('All');
 
   // Merge CMS dynamic blog posts with defaults
-  const dynamicPosts: BlogPostItem[] = (siteContent?.blogPosts || []).map((bp) => ({
-    slug: bp.slug,
-    title: bp.title,
-    excerpt: bp.excerpt,
-    category: bp.category,
-    readTime: bp.readTime,
-    date: bp.publishedAt ? new Date(bp.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'August 2026',
-    author: bp.author,
-    image: formatImageUrl(bp.imageUrl, bp.category),
-  }));
+  const allPosts = useMemo(() => {
+    const dynamicPosts: BlogPostItem[] = (siteContent?.blogPosts || []).map((bp) => ({
+      slug: bp.slug,
+      title: bp.title,
+      excerpt: bp.excerpt,
+      category: bp.category,
+      readTime: bp.readTime,
+      date: bp.publishedAt
+        ? new Date(bp.publishedAt).toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+          })
+        : 'August 2026',
+      author: bp.author,
+      image: formatImageUrl(bp.imageUrl, bp.category),
+    }));
+    return dynamicPosts.length > 0 ? dynamicPosts : BLOG_POSTS;
+  }, [siteContent?.blogPosts]);
 
-  const allPosts = dynamicPosts.length > 0 ? dynamicPosts : BLOG_POSTS;
-
-  const categories = ['All', ...Array.from(new Set(allPosts.map((p) => p.category)))];
+  const filterOptions = useMemo(() => {
+    const categories = ['All', ...Array.from(new Set(allPosts.map((p) => p.category)))];
+    return categories.map((cat) => ({ value: cat, label: cat }));
+  }, [allPosts]);
 
   const filteredPosts =
     activeCategory === 'All'
@@ -94,7 +106,7 @@ export const Blog: React.FC = () => {
       : allPosts.filter((p) => p.category === activeCategory);
 
   return (
-    <div className="pt-20 lg:pt-24 min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
+    <div className="dh-blog-page min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
       <SEOHead
         title="Knowledge Hub & Technical Insights | DigiHust"
         description="Explore technical architecture guides, AI automation workflows, and cybersecurity benchmarks written by DigiHust domain specialists."
@@ -103,7 +115,7 @@ export const Blog: React.FC = () => {
       {/* ── 1. CENTER-ALIGNED HEADER BANNER ── */}
       <section
         data-hero="true"
-        className="bg-[var(--bg-subtle)] py-16 sm:py-20 px-6 lg:px-8 border-b border-[var(--border-subtle)] text-center"
+        className="dh-blog-hero bg-[var(--bg-subtle)] px-6 lg:px-8 text-center"
       >
         <div className="max-w-7xl mx-auto flex flex-col items-center">
           <motion.div
@@ -122,24 +134,15 @@ export const Blog: React.FC = () => {
         </div>
       </section>
 
-      {/* ── CENTER-ALIGNED CATEGORY TABS ── */}
-      <section className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] relative z-10">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="flex items-center justify-start sm:justify-center space-x-2 py-4 overflow-x-auto scrollbar-none mx-auto w-fit max-w-full">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-                  activeCategory === cat
-                    ? 'bg-[var(--brand-teal)] text-white shadow-md'
-                    : 'text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+      {/* ── CENTER-ALIGNED CATEGORY FILTER ── */}
+      <section className="bg-[var(--bg-page)] py-8 px-6 lg:px-8 relative z-10">
+        <div className="max-w-7xl mx-auto">
+          <SegmentedPillFilter
+            options={filterOptions}
+            value={activeCategory}
+            onChange={setActiveCategory}
+            ariaLabel="Filter articles by category"
+          />
         </div>
       </section>
 

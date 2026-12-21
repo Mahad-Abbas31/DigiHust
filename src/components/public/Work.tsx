@@ -36,11 +36,6 @@ export const Work: React.FC = () => {
   // Same source as the home page (legacy list until imported into the Work tab)
   const projectsList: Project[] = getShowcaseProjects(siteContent).filter((p) => p.published !== false);
 
-  const getCategoryCount = (cat: string) =>
-    cat === 'All'
-      ? projectsList.length
-      : projectsList.filter((p) => p.filterCat === cat || p.category === cat).length;
-
   const filtered = activeFilter === 'All'
     ? projectsList
     : projectsList.filter((p) => p.filterCat === activeFilter || p.category === activeFilter);
@@ -166,7 +161,6 @@ export const Work: React.FC = () => {
               )}
               {FILTER_CATS.map((cat, idx) => {
                 const active = activeFilter === cat;
-                const count = getCategoryCount(cat);
                 return (
                   <button
                     key={cat}
@@ -182,9 +176,6 @@ export const Work: React.FC = () => {
                     className="dh-work-filter__tab"
                   >
                     <span>{cat}</span>
-                    {count > 0 && (
-                      <span className="dh-work-filter__count">{count}</span>
-                    )}
                   </button>
                 );
               })}

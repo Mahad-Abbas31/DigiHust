@@ -1,0 +1,19 @@
+/* ── Blog Hero (starts behind navbar to avoid top seam) ── */
+
+.dh-blog-hero {
+  padding-top: 144px;
+  padding-bottom: 64px;
+}
+
+@media (min-width: 640px) {
+  .dh-blog-hero {
+    padding-top: 160px;
+    padding-bottom: 80px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .dh-blog-hero {
+    padding-top: 176px;
+  }
+}
