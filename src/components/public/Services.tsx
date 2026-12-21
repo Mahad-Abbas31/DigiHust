@@ -1,19 +1,16 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { ChevronDown } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
 import { HomeServiceCardGrid } from './HomeServiceCardGrid';
+import { useApp } from '../../context/AppContext';
+import {
+  getResolvedServicesHeroSlides,
+  splitServicesHeroTitleTwoTone,
+} from '../../lib/servicesHeroContent';
 import './Services.css';
-
-// Import Slideshow Images
-import slide1 from '../../assets/slideshow 1.avif';
-import slide2 from '../../assets/slideshow 2.jpg';
-import slide3 from '../../assets/slideshow 3.jpg';
-import slide4 from '../../assets/slideshow 4.jpg';
-import slide5 from '../../assets/slideshow 5.jpg';
-import slide6 from '../../assets/slideshow 6.jpg';
 
 // Import Delivery Model Step Images
 import modelStep1 from '../../assets/model_step_1.png';
@@ -23,57 +20,6 @@ import modelStep4 from '../../assets/model_step_4.png';
 
 const AUTOPLAY_MS = 3000;
 
-const SLIDESHOW_ITEMS = [
-  {
-    id: 'development',
-    image: slide1,
-    badge: 'Engineering & Development',
-    title: 'Full-Stack Web & Scalable App Architecture',
-    tagline: 'High-performance Next.js & React platforms, custom APIs, and cloud infrastructure.',
-    serviceTargetId: 'development',
-  },
-  {
-    id: 'creative',
-    image: slide2,
-    badge: 'UI/UX & Brand Design',
-    title: 'Visual Identity Systems & Product Experiences',
-    tagline: 'Distinctive brand systems, Figma prototypes, and high-conversion UX designs.',
-    serviceTargetId: 'creative',
-  },
-  {
-    id: 'ai-automation',
-    image: slide3,
-    badge: 'AI & Workflow Automation',
-    title: 'Custom LLM Agents & Operational Automations',
-    tagline: 'Eliminating manual bottlenecks with custom AI chatbots, ETL pipelines, and API integrations.',
-    serviceTargetId: 'ai-automation',
-  },
-  {
-    id: 'marketing',
-    image: slide4,
-    badge: 'Search Engine Optimization',
-    title: 'Data-Driven Growth & Targeted Outreach',
-    tagline: 'Technical SEO audits, high-intent Google/Meta PPC, and targeted B2B lead pipelines.',
-    serviceTargetId: 'marketing',
-  },
-  {
-    id: 'cybersecurity',
-    image: slide5,
-    badge: 'Cybersecurity & Auditing',
-    title: 'Penetration Testing & System Hardening',
-    tagline: 'Systematic vulnerability assessments, OWASP hardening, and infrastructure protection.',
-    serviceTargetId: 'cybersecurity',
-  },
-  {
-    id: 'data-solutions',
-    image: slide6,
-    badge: 'Data Intelligence & BI',
-    title: 'Executive Dashboards & Automated Analytics',
-    tagline: 'PowerBI dashboards, SQL optimization, and automated executive intelligence suites.',
-    serviceTargetId: 'data-solutions',
-  },
-];
-
 const CATEGORIES = [
   { id: 'all', label: 'All Capabilities' },
   { id: 'tech', label: 'Engineering & Apps' },
@@ -82,25 +28,9 @@ const CATEGORIES = [
   { id: 'growth', label: 'Growth & SEO' },
 ];
 
-/**
- * Splits a title string into standard heading words and 2-3 accent words.
- */
-function splitTitleTwoTone(title: string): { first: string; accent: string } {
-  const words = title.trim().split(/\s+/);
-  if (words.length <= 3) {
-    return {
-      first: words.slice(0, 1).join(' '),
-      accent: words.slice(1).join(' '),
-    };
-  }
-  const accentCount = words.length > 5 ? 3 : 2;
-  return {
-    first: words.slice(0, words.length - accentCount).join(' '),
-    accent: words.slice(words.length - accentCount).join(' '),
-  };
-}
-
 export const Services: React.FC = () => {
+  const { siteContent } = useApp();
+  const slides = useMemo(() => getResolvedServicesHeroSlides(siteContent), [siteContent]);
   const shouldReduceMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
 
@@ -172,28 +102,28 @@ export const Services: React.FC = () => {
   );
 
   const nextSlide = useCallback(() => {
-    setCurrentSlideIndex((prev) => (prev + 1) % SLIDESHOW_ITEMS.length);
+    setCurrentSlideIndex((prev) => (prev + 1) % slides.length);
     resetAutoplayTimer();
-  }, [resetAutoplayTimer]);
+  }, [resetAutoplayTimer, slides.length]);
 
   const prevSlide = useCallback(() => {
     setCurrentSlideIndex(
-      (prev) => (prev - 1 + SLIDESHOW_ITEMS.length) % SLIDESHOW_ITEMS.length
+      (prev) => (prev - 1 + slides.length) % slides.length
     );
     resetAutoplayTimer();
-  }, [resetAutoplayTimer]);
+  }, [resetAutoplayTimer, slides.length]);
 
   // Robust Autoslide loop every 3000ms (steady, immune to hover/re-renders)
   useEffect(() => {
     if (isAutoplayPaused) return;
 
     const timer = setInterval(() => {
-      setCurrentSlideIndex((prev) => (prev + 1) % SLIDESHOW_ITEMS.length);
+      setCurrentSlideIndex((prev) => (prev + 1) % slides.length);
       setSlideTimerKey((k) => k + 1);
     }, AUTOPLAY_MS);
 
     return () => clearInterval(timer);
-  }, [isAutoplayPaused, slideTimerKey]);
+  }, [isAutoplayPaused, slideTimerKey, slides.length]);
 
   // Keyboard navigation for carousel region
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -239,8 +169,8 @@ export const Services: React.FC = () => {
     }
   };
 
-  const currentSlide = SLIDESHOW_ITEMS[currentSlideIndex];
-  const { first: titleFirst, accent: titleAccent } = splitTitleTwoTone(
+  const currentSlide = slides[currentSlideIndex];
+  const { first: titleFirst, accent: titleAccent } = splitServicesHeroTitleTwoTone(
     currentSlide.title
   );
 
@@ -440,8 +370,8 @@ export const Services: React.FC = () => {
               transformStyle: 'preserve-3d',
             }}
           >
-            {SLIDESHOW_ITEMS.map((slide, idx) => {
-              const N = SLIDESHOW_ITEMS.length;
+            {slides.map((slide, idx) => {
+              const N = slides.length;
               let d = ((idx - currentSlideIndex) % N + N) % N;
               if (d > N / 2) d -= N;
 
@@ -468,7 +398,7 @@ export const Services: React.FC = () => {
                   <motion.button
                     type="button"
                     onClick={() => goToSlide(idx)}
-                    aria-label={`Slide ${idx + 1} of ${SLIDESHOW_ITEMS.length}: ${slide.title}`}
+                    aria-label={`Slide ${idx + 1} of ${slides.length}: ${slide.title}`}
                     aria-current={idx === currentSlideIndex ? 'true' : undefined}
                     tabIndex={isHidden ? -1 : 0}
                     aria-hidden={isHidden ? 'true' : undefined}
@@ -522,7 +452,7 @@ export const Services: React.FC = () => {
 
           {/* ── PAGINATION DOTS (Centered row strictly below the carousel box) ── */}
           <div className="flex items-center justify-center space-x-2.5 mt-6 mb-1 z-20">
-            {SLIDESHOW_ITEMS.map((item, idx) => {
+            {slides.map((item, idx) => {
               const isActive = idx === currentSlideIndex;
               return (
                 <button
