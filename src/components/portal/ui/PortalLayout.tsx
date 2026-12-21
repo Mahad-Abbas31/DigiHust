@@ -2,10 +2,20 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  Award,
   ChevronDown,
-  ChevronRight,
+  ChevronUp,
+  ClipboardList,
+  Globe,
+  LayoutDashboard,
+  Megaphone,
+  MoreHorizontal,
   Search,
+  Settings,
+  UserPlus,
+  Users,
   X,
+  type LucideIcon,
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { LanguageSelector } from '../../ui/LanguageSelector';
@@ -31,6 +41,7 @@ interface SidebarItem {
   label: string;
   href: string;
   show: boolean;
+  icon: LucideIcon;
 }
 
 interface SidebarGroup {
@@ -72,6 +83,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [cmsMenuExpanded, setCmsMenuExpanded] = useState<boolean>(isOnCmsRoute);
+  const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -97,6 +109,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const accountMenuRef = useRef<HTMLDivElement>(null);
+  const sidebarMenuRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -117,6 +130,9 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
       if (accountMenuRef.current && !accountMenuRef.current.contains(target)) {
         setAccountMenuOpen(false);
       }
+      if (sidebarMenuRef.current && !sidebarMenuRef.current.contains(target)) {
+        setSidebarMenuOpen(false);
+      }
       if (searchRef.current && !searchRef.current.contains(target)) {
         setSearchFocused(false);
       }
@@ -124,6 +140,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     const handleEsc = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setAccountMenuOpen(false);
+        setSidebarMenuOpen(false);
         setMobileSidebarOpen(false);
         setSearchFocused(false);
       }
@@ -138,6 +155,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
   useEffect(() => {
     setMobileSidebarOpen(false);
+    setSidebarMenuOpen(false);
     setAccountMenuOpen(false);
     setSearchFocused(false);
     setCmsMenuExpanded(location.pathname === '/portal/cms');
@@ -157,16 +175,19 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             label: 'Overview',
             href: '/portal/dashboard',
             show: true,
+            icon: LayoutDashboard,
           },
           {
             label: 'Assignments',
             href: '/portal/assignments',
             show: true,
+            icon: ClipboardList,
           },
           {
             label: 'Announcements',
             href: '/portal/announcements',
             show: true,
+            icon: Megaphone,
           },
         ],
       },
@@ -177,16 +198,19 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             label: 'Directory',
             href: '/portal/roster',
             show: currentTier !== 'member',
+            icon: Users,
           },
           {
             label: 'Applicants',
             href: '/portal/dashboard?tab=applicants',
             show: PERMISSIONS.canReviewApplicants(currentTier),
+            icon: UserPlus,
           },
           {
             label: 'Credentials',
             href: '/portal/certificates',
             show: currentTier === 'ceo' || currentTier === 'manager',
+            icon: Award,
           },
         ],
       },
@@ -197,6 +221,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             label: 'Site CMS',
             href: '/portal/cms',
             show: PERMISSIONS.canEditWebsiteContent(currentTier, currentUser),
+            icon: Globe,
           },
         ],
       },
@@ -207,6 +232,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             label: 'Settings',
             href: '/portal/migration',
             show: currentTier === 'ceo' || currentTier === 'manager',
+            icon: Settings,
           },
         ],
       },
@@ -318,58 +344,79 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const sidebarContent = (
-    <div className="flex flex-col h-full">
+  const avatarFallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+    currentUser.name || 'Member'
+  )}&background=1F7A8C&color=fff&size=128`;
+
+  const renderSidebarPanel = (isDrawer: boolean) => (
+    <div className={`dh-portal-panel ${isDrawer ? 'dh-portal-panel--drawer' : ''}`}>
       {/* Brand Header */}
-      <div
-        className="flex items-center justify-between px-4 border-b shrink-0"
-        style={{
-          height: 'var(--portal-topbar-h)',
-          borderColor: 'var(--portal-border)',
-        }}
-      >
-        <Link to="/portal/dashboard" className="flex items-center gap-2.5 min-w-0">
-          <div
-            className="w-7 h-7 border flex items-center justify-center shrink-0 overflow-hidden bg-white p-0.5"
-            style={{
-              borderColor: 'var(--portal-border)',
-              borderRadius: 'var(--portal-radius-sm)',
-            }}
-          >
+      <div className="dh-portal-sidebar-head">
+        <Link to="/portal/dashboard" className="dh-portal-brand">
+          <div className="dh-portal-brand__mark">
             <img src={logoImg} alt="DigiHust" className="w-full h-full object-contain" />
           </div>
-          <span
-            className="font-semibold text-sm tracking-tight truncate"
-            style={{ color: 'var(--portal-text)' }}
-          >
-            DigiHust
-          </span>
+          <span className="dh-portal-brand__name">DigiHust</span>
         </Link>
 
-        <button
-          type="button"
-          onClick={() => setMobileSidebarOpen(false)}
-          className="lg:hidden p-1.5 rounded hover:bg-[var(--portal-surface-subtle)] cursor-pointer"
-          aria-label="Close navigation"
-          style={{ color: 'var(--portal-text-muted)' }}
-        >
-          <X className="w-4 h-4" />
-        </button>
+        {isDrawer ? (
+          <button
+            type="button"
+            onClick={() => setMobileSidebarOpen(false)}
+            className="dh-portal-head-menu-btn"
+            aria-label="Close navigation"
+          >
+            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        ) : (
+          <div ref={sidebarMenuRef} className="relative">
+            <button
+              type="button"
+              onClick={() => setSidebarMenuOpen((prev) => !prev)}
+              aria-label="Sidebar options"
+              aria-haspopup="menu"
+              aria-expanded={sidebarMenuOpen}
+              className="dh-portal-head-menu-btn"
+            >
+              <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            {sidebarMenuOpen && (
+              <div role="menu" className="dh-portal-head-menu">
+                <a
+                  href="/"
+                  role="menuitem"
+                  className="dh-portal-head-menu__item"
+                  onClick={() => setSidebarMenuOpen(false)}
+                >
+                  <span>Public website</span>
+                </a>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className="dh-portal-head-menu__item"
+                  onClick={() => {
+                    setSidebarMenuOpen(false);
+                    setEditProfileOpen(true);
+                  }}
+                >
+                  <span>Edit profile</span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Grouped Navigation */}
-      <nav aria-label="Portal Navigation" className="flex-1 overflow-y-auto px-3 py-4 space-y-5">
+      <nav aria-label="Portal Navigation" className="dh-portal-nav">
         {sidebarGroups.map((group) => (
           <div key={group.group}>
-            <div
-              className="px-2.5 mb-1.5 text-[11px] font-semibold uppercase tracking-wider"
-              style={{ color: 'var(--portal-text-muted)' }}
-            >
-              {group.group}
-            </div>
-            <ul className="space-y-0.5">
+            <div className="dh-portal-section-label">{group.group}</div>
+            <ul className="dh-portal-nav-list">
               {group.items.map((item) => {
                 const active = isNavActive(item.href);
+                const ItemIcon = item.icon;
                 if (item.href === '/portal/cms') {
                   return (
                     <li key={item.href}>
@@ -385,17 +432,20 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                             setCmsMenuExpanded((prev) => !prev);
                           }
                         }}
-                        className="dh-portal-cms-parent"
-                        style={{
-                          backgroundColor: isOnCmsRoute ? 'var(--p-accent-soft)' : 'transparent',
-                          color: isOnCmsRoute ? 'var(--p-accent-text)' : 'var(--p-text-2)',
-                        }}
+                        className={`dh-portal-nav-item ${
+                          isOnCmsRoute ? 'dh-portal-nav-item--active' : ''
+                        }`}
                       >
-                        <span className="truncate">{item.label}</span>
+                        <span className="dh-portal-nav-item__left">
+                          <span className="dh-portal-nav-item__icon" aria-hidden="true">
+                            <ItemIcon size={19} strokeWidth={1.75} />
+                          </span>
+                          <span className="dh-portal-nav-item__label">{item.label}</span>
+                        </span>
                         {cmsMenuExpanded ? (
-                          <ChevronDown className="w-3.5 h-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                          <ChevronUp size={16} strokeWidth={1.75} className="shrink-0 opacity-75" aria-hidden="true" />
                         ) : (
-                          <ChevronRight className="w-3.5 h-3.5 shrink-0 opacity-75" aria-hidden="true" />
+                          <ChevronDown size={16} strokeWidth={1.75} className="shrink-0 opacity-75" aria-hidden="true" />
                         )}
                       </button>
 
@@ -447,14 +497,17 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                   <li key={item.href}>
                     <Link
                       to={item.href}
-                      className="flex items-center px-2.5 py-2 text-sm font-medium transition-colors"
-                      style={{
-                        borderRadius: 'var(--p-radius-sm)',
-                        backgroundColor: active ? 'var(--p-accent-soft)' : 'transparent',
-                        color: active ? 'var(--p-accent-text)' : 'var(--p-text-2)',
-                      }}
+                      aria-current={active ? 'page' : undefined}
+                      className={`dh-portal-nav-item ${
+                        active ? 'dh-portal-nav-item--active' : ''
+                      }`}
                     >
-                      <span className="truncate">{item.label}</span>
+                      <span className="dh-portal-nav-item__left">
+                        <span className="dh-portal-nav-item__icon" aria-hidden="true">
+                          <ItemIcon size={19} strokeWidth={1.75} />
+                        </span>
+                        <span className="dh-portal-nav-item__label">{item.label}</span>
+                      </span>
                     </Link>
                   </li>
                 );
@@ -465,21 +518,20 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
       </nav>
 
       {/* Sidebar Footer: Plain identity summary */}
-      <div
-        className="px-4 py-3 border-t text-xs shrink-0"
-        style={{
-          borderColor: 'var(--portal-border)',
-          color: 'var(--portal-text-muted)',
-        }}
-      >
-        <div className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
-          {currentUser.name}
-        </div>
-        <div className="flex items-center justify-between gap-2 mt-0.5">
-          <span className="truncate">{getPlainRoleLabel(currentTier)}</span>
-          {currentUser.memberId && (
-            <span className="font-mono text-[11px] truncate">{currentUser.memberId}</span>
-          )}
+      <div className="dh-portal-sidebar-foot">
+        <img
+          src={currentUser.avatarUrl || avatarFallbackUrl}
+          alt={currentUser.name}
+          className="dh-portal-user-avatar"
+        />
+        <div className="dh-portal-user-meta">
+          <div className="dh-portal-user-name">{currentUser.name}</div>
+          <div className="dh-portal-user-sub">
+            <span className="truncate">{getPlainRoleLabel(currentTier)}</span>
+            {currentUser.memberId && (
+              <span className="font-mono text-[11px] truncate">{currentUser.memberId}</span>
+            )}
+          </div>
         </div>
       </div>
     </div>
@@ -487,16 +539,9 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
   return (
     <div className="dh-portal-shell flex">
-      {/* Desktop Fixed Left Sidebar */}
-      <aside
-        className="hidden lg:block fixed inset-y-0 left-0 z-30 border-r"
-        style={{
-          width: 'var(--p-sidebar-w)',
-          backgroundColor: 'var(--p-sidebar-bg)',
-          borderColor: 'var(--p-border)',
-        }}
-      >
-        {sidebarContent}
+      {/* Desktop Floating Panel Sidebar */}
+      <aside className="dh-portal-aside">
+        {renderSidebarPanel(false)}
       </aside>
 
       {/* Mobile Sidebar Drawer */}
@@ -506,14 +551,8 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             className="fixed inset-0 bg-slate-900/30"
             onClick={() => setMobileSidebarOpen(false)}
           />
-          <aside
-            className="relative z-10 w-64 max-w-[80vw] h-full border-r"
-            style={{
-              backgroundColor: 'var(--p-sidebar-bg)',
-              borderColor: 'var(--p-border)',
-            }}
-          >
-            {sidebarContent}
+          <aside className="relative z-10 w-64 max-w-[80vw] h-full">
+            {renderSidebarPanel(true)}
           </aside>
         </div>
       )}
