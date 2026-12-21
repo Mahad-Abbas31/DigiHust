@@ -170,13 +170,13 @@ export const Careers: React.FC = () => {
                             {chips.map((chip, chipIndex) => (
                               <li key={`${chip.kind}-${chipIndex}`} className="dh-role-card__chip">
                                 {chip.kind === 'department' && (
-                                  <Building2 size={12} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                  <Building2 size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
                                 )}
                                 {chip.kind === 'location' && (
-                                  <MapPin size={12} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                  <MapPin size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
                                 )}
                                 {chip.kind === 'type' && (
-                                  <Briefcase size={12} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                  <Briefcase size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
                                 )}
                                 <span>{chip.label}</span>
                               </li>
