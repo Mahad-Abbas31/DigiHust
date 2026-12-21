@@ -1,3 +1,16 @@
+/* ── Careers Hero (starts behind navbar to avoid top seam) ── */
+
+.dh-careers-hero {
+  padding-top: 160px;
+  padding-bottom: 80px;
+}
+
+@media (min-width: 1024px) {
+  .dh-careers-hero {
+    padding-top: 176px;
+  }
+}
+
 /* ── Careers Empty-State Card ── */
 
 .dh-careers-empty {
@@ -150,6 +163,233 @@ html.light .dh-careers-empty__pill {
   outline-offset: 2px;
 }
 
+/* ── Open Roles Section ── */
+
+.dh-roles-section {
+  padding: 40px 20px 80px;
+}
+
+@media (min-width: 640px) {
+  .dh-roles-section {
+    padding: 56px 24px 80px;
+  }
+}
+
+.dh-roles-container {
+  max-width: 780px;
+  margin-inline: auto;
+}
+
+.dh-roles-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  margin-bottom: 28px;
+}
+
+.dh-roles-heading {
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--text-heading);
+  margin: 0;
+}
+
+@media (min-width: 640px) {
+  .dh-roles-heading {
+    font-size: 28px;
+  }
+}
+
+.dh-roles-heading__accent {
+  display: block;
+  width: 48px;
+  height: 3px;
+  margin-top: 12px;
+  border-radius: 9999px;
+  background-color: var(--brand-teal);
+}
+
+.dh-roles-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dh-role-card {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 96px;
+  padding: 20px;
+  border-radius: 18px;
+  border: 1px solid var(--border-subtle);
+  background-color: var(--bg-surface);
+  box-shadow: none;
+  transition: border-color 180ms ease-out, background-color 180ms ease-out;
+}
+
+.dh-role-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  inset-inline-start: 0;
+  width: 4px;
+  background-color: var(--brand-teal);
+  pointer-events: none;
+  z-index: 1;
+}
+
+@media (min-width: 640px) {
+  .dh-role-card {
+    flex-direction: row;
+    align-items: center;
+    gap: 24px;
+    padding: 24px 28px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dh-role-card:hover {
+    border-color: color-mix(in srgb, var(--brand-teal) 40%, transparent);
+    background-color: color-mix(in srgb, var(--brand-teal) 4%, var(--bg-surface));
+  }
+}
+
+.dh-role-card__main {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.dh-role-card__title {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 1.25;
+  color: var(--text-heading);
+  margin: 0;
+  overflow-wrap: break-word;
+}
+
+@media (min-width: 640px) {
+  .dh-role-card__title {
+    font-size: 22px;
+  }
+}
+
+.dh-role-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 10px 0 0;
+}
+
+.dh-role-card__chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  border: 1px solid var(--border-subtle);
+  background-color: transparent;
+  color: var(--text-muted);
+  font-size: 13px;
+  line-height: 1;
+  max-width: 100%;
+}
+
+.dh-role-card__chip-icon {
+  flex-shrink: 0;
+  color: var(--text-muted);
+}
+
+.dh-role-card__cta {
+  --dh-cta-hover-duration: 200ms;
+  --dh-cta-hover-ease: ease-out;
+  --dh-cta-press-duration: 150ms;
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  min-width: 0;
+  height: 42px;
+  padding: 0 20px;
+  border-radius: 12px;
+  background-color: var(--brand-teal);
+  color: var(--dh-primary-contrast);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition: transform var(--dh-cta-press-duration) ease;
+}
+
+.dh-role-card__cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: #2790A4;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dh-cta-hover-duration) var(--dh-cta-hover-ease);
+  z-index: 1;
+}
+
+.dh-role-card__cta-content {
+  position: relative;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color var(--dh-cta-hover-duration) var(--dh-cta-hover-ease);
+}
+
+.dh-role-card__cta-arrow {
+  flex-shrink: 0;
+  transition: transform var(--dh-cta-hover-duration) var(--dh-cta-hover-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dh-role-card__cta:hover::before {
+    transform: scaleX(1);
+  }
+
+  .dh-role-card__cta:hover .dh-role-card__cta-arrow {
+    transform: translateX(3px);
+  }
+}
+
+.dh-role-card__cta:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.dh-role-card__cta:focus-visible .dh-role-card__cta-arrow {
+  transform: translateX(3px);
+}
+
+.dh-role-card__cta:active {
+  transform: scale(0.98);
+}
+
+.dh-role-card__cta:focus-visible {
+  outline: 2px solid var(--dh-focus-ring);
+  outline-offset: 3px;
+}
+
 /* ── Reveal Entrance (20% in view, once; visible without JS/IO) ── */
 .dh-careers-reveal {
   transition: opacity 500ms ease-out, transform 500ms ease-out;
@@ -168,9 +408,39 @@ html.light .dh-careers-empty__pill {
 @media (prefers-reduced-motion: reduce) {
   .dh-careers-reveal,
   .dh-careers-reveal--hidden,
-  .dh-careers-empty__pill {
+  .dh-careers-empty__pill,
+  .dh-role-card,
+  .dh-role-card__cta,
+  .dh-role-card__cta-content,
+  .dh-role-card__cta-arrow {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+
+  .dh-role-card__cta::before {
+    display: none;
+  }
+
+  .dh-role-card__cta:focus-visible {
+    background-color: #2790A4;
+  }
+
+  .dh-role-card__cta:focus-visible .dh-role-card__cta-arrow {
+    transform: none;
+  }
+
+  .dh-role-card__cta:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .dh-role-card__cta:hover {
+    background-color: #2790A4;
+  }
+
+  .dh-role-card__cta:hover .dh-role-card__cta-arrow {
+    transform: none;
   }
 }

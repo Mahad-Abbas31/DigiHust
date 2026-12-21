@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Briefcase, ArrowRight, Mail } from 'lucide-react';
+import { Briefcase, Building2, Mail, MapPin, ArrowRight } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { CareerJob, SiteCareersContent } from '../../types';
@@ -65,11 +65,33 @@ const getApplyLink = (job: CareerJob, careersEmail: string): { href: string; isF
   return { href: getGmailComposeUrl(careersEmail, subject), isForm: false };
 };
 
+interface RoleChip {
+  kind: 'department' | 'location' | 'type';
+  label: string;
+}
+
+const getRoleChips = (job: CareerJob): RoleChip[] => {
+  const chips: RoleChip[] = [];
+  const pushSplit = (raw: string | undefined, kind: RoleChip['kind']) => {
+    if (!raw) return;
+    for (const part of raw.split(' · ')) {
+      const trimmed = part.trim();
+      if (trimmed) chips.push({ kind, label: trimmed });
+    }
+  };
+  pushSplit(job.department, 'department');
+  pushSplit(job.location, 'location');
+  pushSplit((job as CareerJob & { type?: string }).type, 'type');
+  return chips;
+};
+
 export const Careers: React.FC = () => {
   const { siteContent } = useApp();
   const careersEmail = getContactInfo(siteContent).email;
   const emptyCardRef = useRef<HTMLDivElement>(null);
   const emptyCardVisible = useEmptyCardReveal(emptyCardRef);
+  const rolesSectionRef = useRef<HTMLDivElement>(null);
+  const rolesSectionVisible = useEmptyCardReveal(rolesSectionRef);
 
   // Extract career data from CMS if available, otherwise fallback
   const careersData: SiteCareersContent = siteContent?.careers || {
@@ -80,7 +102,7 @@ export const Careers: React.FC = () => {
   const openPositions: CareerJob[] = careersData.openPositions || [];
 
   return (
-    <div className="pt-20 lg:pt-24 min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
+    <div className="dh-careers-page min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
       <SEOHead
         title="Careers at DigiHust | Join our Digital Squad"
         description="Join DigiHust and work on cutting-edge Web Development, AI Automation, and Design Systems. See our open positions."
@@ -89,7 +111,7 @@ export const Careers: React.FC = () => {
       {/* Hero Section */}
       <section
         data-hero="true"
-        className="relative py-20 px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-[var(--bg-subtle)] to-[var(--bg-page)]"
+        className="dh-careers-hero relative px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-[var(--bg-subtle)] to-[var(--bg-page)]"
       >
         <div className="max-w-4xl mx-auto text-center space-y-6">
           <motion.h1
@@ -113,36 +135,77 @@ export const Careers: React.FC = () => {
       </section>
 
       {/* Jobs Section */}
-      <section className="py-20 px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          {openPositions.length > 0 ? (
-            <div className="space-y-6">
-              <h2 className="text-2xl font-bold text-[var(--text-heading)]">Open Roles</h2>
-              <div className="grid grid-cols-1 gap-4">
-                {openPositions.map((job, index) => {
-                  const apply = getApplyLink(job, careersEmail);
-                  return (
-                  <div key={index} className="p-6 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] hover:border-[var(--brand-teal)]/50 transition-colors flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                      <h3 className="font-bold text-lg text-[var(--text-heading)]">{job.title}</h3>
-                      <p className="text-sm text-[var(--text-muted)] mt-1">{job.department} · {job.location}</p>
-                    </div>
-                    <a
-                      href={apply.href}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      aria-label={`Apply now for ${job.title} (${apply.isForm ? 'opens application form' : 'opens email'} in a new tab)`}
-                      className="px-5 py-2.5 rounded-xl bg-[var(--text-heading)] text-[var(--bg-page)] text-sm font-bold flex items-center justify-center space-x-2 hover:bg-[var(--brand-teal)] transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--brand-teal)]"
-                    >
-                      <span>Apply Now</span>
-                      <ArrowRight className="w-4 h-4" aria-hidden="true" />
-                    </a>
-                  </div>
-                  );
-                })}
-              </div>
+      {openPositions.length > 0 ? (
+        <section className="dh-roles-section" aria-labelledby="dh-open-roles-heading">
+          <div
+            ref={rolesSectionRef}
+            className="dh-roles-container"
+          >
+            <div
+              className={`dh-roles-header dh-careers-reveal ${
+                rolesSectionVisible ? 'dh-careers-reveal--visible' : 'dh-careers-reveal--hidden'
+              }`}
+            >
+              <h2 id="dh-open-roles-heading" className="dh-roles-heading">Open Roles</h2>
+              <span className="dh-roles-heading__accent" aria-hidden="true" />
             </div>
-          ) : (
+
+            <div className="dh-roles-list">
+              {openPositions.map((job, index) => {
+                const apply = getApplyLink(job, careersEmail);
+                const chips = getRoleChips(job);
+                return (
+                  <div
+                    key={index}
+                    className={`dh-careers-reveal ${
+                      rolesSectionVisible ? 'dh-careers-reveal--visible' : 'dh-careers-reveal--hidden'
+                    }`}
+                    style={{ transitionDelay: `${(index + 1) * 80}ms` }}
+                  >
+                    <article className="dh-role-card">
+                      <div className="dh-role-card__main">
+                        <h3 className="dh-role-card__title">{job.title}</h3>
+                        {chips.length > 0 && (
+                          <ul className="dh-role-card__meta" aria-label="Role details">
+                            {chips.map((chip, chipIndex) => (
+                              <li key={`${chip.kind}-${chipIndex}`} className="dh-role-card__chip">
+                                {chip.kind === 'department' && (
+                                  <Building2 size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                )}
+                                {chip.kind === 'location' && (
+                                  <MapPin size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                )}
+                                {chip.kind === 'type' && (
+                                  <Briefcase size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                )}
+                                <span>{chip.label}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                      <a
+                        href={apply.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        aria-label={`Apply now for ${job.title} (${apply.isForm ? 'opens application form' : 'opens email'} in a new tab)`}
+                        className="dh-role-card__cta"
+                      >
+                        <span className="dh-role-card__cta-content">
+                          <span>Apply Now</span>
+                          <ArrowRight size={16} className="dh-role-card__cta-arrow" aria-hidden="true" />
+                        </span>
+                      </a>
+                    </article>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section className="py-20 px-6 lg:px-8">
+          <div className="max-w-4xl mx-auto">
             <div
               ref={emptyCardRef}
               className={`dh-careers-empty dh-careers-reveal ${
@@ -172,9 +235,9 @@ export const Careers: React.FC = () => {
                 </div>
               </div>
             </div>
-          )}
-        </div>
-      </section>
+          </div>
+        </section>
+      )}
     </div>
   );
 };
