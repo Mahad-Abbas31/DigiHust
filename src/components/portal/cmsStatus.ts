@@ -2,7 +2,6 @@ export type CmsTabId =
   | 'hero'
   | 'services'
   | 'work'
-  | 'caseStudies'
   | 'testimonials'
   | 'blog'
   | 'faqs'
@@ -38,12 +37,8 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
   work: {
     status: 'CONNECTED',
     label: 'Shown on site',
-  },
-  caseStudies: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
-    partialNote: 'Legacy list; superseded once projects are imported into Work (Portfolio).',
+    partialNote:
+      'The home page shows the first 6 published projects; Portfolio and case study pages show all published projects. Category chips and section headings are built-in.',
   },
   testimonials: {
     status: 'CONNECTED',

@@ -533,68 +533,175 @@ const truncateAtWord = (text: string, max: number): string => {
   return `${(lastSpace > max * 0.6 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:–—-]+$/, '')}…`;
 };
 
+const getLegacyMatchKeys = (cs: SiteCaseStudy, titleSlug: string): string[] => {
+  const csSlug = cs.slug?.trim() || '';
+  const csId = cs.id?.trim() || '';
+  return Array.from(
+    new Set(
+      [
+        titleSlug,
+        csSlug,
+        csId,
+        csId ? `${csId}-home` : '',
+        csSlug ? `${csSlug}-home` : '',
+      ].filter(Boolean)
+    )
+  );
+};
+
+const toImportedProject = (cs: SiteCaseStudy, idx: number, assignedId: string): Project => {
+  const converted = legacyToProject(cs, idx);
+  const summary = (converted.description || converted.shortDescription || '').trim();
+  return {
+    ...converted,
+    id: assignedId,
+    shortDescription: truncateAtWord(summary, 140),
+    description: truncateAtWord(summary, 140),
+    caseStudy: normalizeCaseStudy({
+      summary: truncateAtWord(summary, 280),
+      challenge: converted.challenge || '',
+      solution: converted.solution || '',
+      results: (converted.results || []).join('\n'),
+      gallery: [],
+    }),
+  };
+};
+
+const mergeEmptyFieldsFromLegacy = (
+  existing: Project,
+  cs: SiteCaseStudy,
+  converted: Project
+): Project => {
+  let next: Project | null = null;
+  const ensureNext = () => {
+    if (!next) next = { ...existing };
+    return next;
+  };
+
+  const legacyImage = (cs.imageUrl || '').trim() ? converted.cardImage.src : '';
+  if (!(existing.cardImage?.src?.trim() || existing.img?.trim()) && legacyImage) {
+    const target = ensureNext();
+    target.cardImage = {
+      src: legacyImage,
+      alt: existing.cardImage?.alt?.trim() || existing.title,
+    };
+    target.img = legacyImage;
+  }
+
+  const legacyUrl = (converted.previewUrl || converted.projectUrl || '').trim();
+  if (!(existing.previewUrl?.trim() || existing.projectUrl?.trim()) && legacyUrl) {
+    const target = ensureNext();
+    target.previewUrl = legacyUrl;
+    target.projectUrl = legacyUrl;
+  }
+
+  const legacySummary = (cs.summary || '').trim();
+  if (legacySummary) {
+    if (!existing.shortDescription?.trim()) {
+      ensureNext().shortDescription = truncateAtWord(legacySummary, 140);
+    }
+    if (!existing.description?.trim()) {
+      ensureNext().description = truncateAtWord(legacySummary, 140);
+    }
+    if (existing.caseStudy && !existing.caseStudy.summary?.trim()) {
+      const target = ensureNext();
+      target.caseStudy = {
+        ...existing.caseStudy,
+        summary: truncateAtWord(legacySummary, 280),
+      };
+    }
+  }
+
+  return next || existing;
+};
+
 /**
- * Legacy home-page projects that are not yet in the Work list, converted into
- * editable Work projects. Slugs equal the current home-card links, so existing
- * URLs keep working. Fits the Work tab's limits (short description ≤ 140,
- * case study summary ≤ 280). The old impact metric goes into Results.
+ * Legacy home-page projects that are not yet in the saved Work list.
+ * Matches on title slug, cs.slug, cs.id, or "-home"-suffixed id so
+ * already-imported or same-slug projects are not duplicated.
  */
 export const getLegacyProjectsToImport = (siteContent?: Partial<SiteContent> | null): Project[] => {
   const legacy: SiteCaseStudy[] = siteContent?.caseStudies || [];
   const existing: Project[] = (siteContent?.workProjects || []).map((p, i) => normalizeProject(p, i));
-  const takenSlugs = new Set(existing.map((p) => p.slug));
-  const takenIds = new Set(existing.map((p) => p.id));
+  const existingKeys = new Set<string>();
+  const takenIds = new Set<string>();
+  for (const p of existing) {
+    if (p.slug) existingKeys.add(p.slug);
+    if (p.id) {
+      existingKeys.add(p.id);
+      takenIds.add(p.id);
+    }
+  }
 
-  return legacy
-    .map(legacyToProject)
-    .filter((p) => !takenSlugs.has(p.slug))
-    .map((p) => {
-      const id = takenIds.has(p.id) ? `${p.id}-home` : p.id;
-      takenIds.add(id);
-      const summary = (p.description || p.shortDescription || '').trim();
-      return {
-        ...p,
-        id,
-        shortDescription: truncateAtWord(summary, 140),
-        description: truncateAtWord(summary, 140),
-        caseStudy: {
-          summary: truncateAtWord(summary, 280),
-          challenge: p.challenge || '',
-          solution: p.solution || '',
-          results: (p.results || []).join('\n'),
-          gallery: [],
-        },
-      };
-    });
+  const toImport: Project[] = [];
+  legacy.forEach((cs, idx) => {
+    const converted = legacyToProject(cs, idx);
+    const keys = getLegacyMatchKeys(cs, converted.slug);
+    if (keys.some((k) => existingKeys.has(k))) return;
+
+    let assignedId = converted.id || converted.slug || `cs-${idx + 1}`;
+    if (takenIds.has(assignedId)) assignedId = `${assignedId}-home`;
+    let suffix = 2;
+    while (takenIds.has(assignedId)) {
+      assignedId = `${converted.id}-home-${suffix++}`;
+    }
+
+    takenIds.add(assignedId);
+    keys.forEach((k) => existingKeys.add(k));
+    existingKeys.add(assignedId);
+    toImport.push(toImportedProject(cs, idx, assignedId));
+  });
+
+  return toImport;
 };
 
 /**
- * Full Work list after importing the home-page projects:
- * the home projects first, in home-page order (an existing Work project with
- * the same slug is reused and published, so its richer content is kept), then
- * every other saved Work project in its current order. Built-in sample
- * projects that were never saved are not added.
+ * Idempotent, non-destructive Work import:
+ * - Starts from saved `siteContent.workProjects` only (never injects hardcoded PROJECTS).
+ * - Preserves existing projects' `published` and `order`, filling only empty
+ *   image / previewUrl / summary fields when matched by title slug, cs.slug, or cs.id.
+ * - Appends unmatched legacy items with `slug = toSlug(cs.title)`.
  */
 export const buildHomeImportList = (siteContent?: Partial<SiteContent> | null): { list: Project[]; added: number } => {
-  const saved: Project[] = (siteContent?.workProjects || [])
+  const legacy: SiteCaseStudy[] = siteContent?.caseStudies || [];
+  const result: Project[] = (siteContent?.workProjects || [])
     .map((p, i) => normalizeProject(p, i))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
-  const bySlug = new Map(saved.map((p) => [p.slug, p]));
-  const newOnes = new Map(getLegacyProjectsToImport(siteContent).map((p) => [p.slug, p]));
 
-  const homeSlugs = (siteContent?.caseStudies || []).map((cs, i) => legacyToProject(cs, i).slug);
-  const homeFirst: Project[] = homeSlugs
-    .map((slug) => {
-      const existing = bySlug.get(slug);
-      return existing ? { ...existing, published: true } : newOnes.get(slug);
-    })
-    .filter((p): p is Project => Boolean(p));
-  const homeSet = new Set(homeFirst.map((p) => p.slug));
-  const rest = saved.filter((p) => !homeSet.has(p.slug));
+  const takenIds = new Set(result.map((p) => p.id));
+  let nextOrder =
+    result.length > 0
+      ? Math.max(...result.map((p, i) => (typeof p.order === 'number' ? p.order : i))) + 1
+      : 0;
+  let added = 0;
+
+  legacy.forEach((cs, idx) => {
+    const converted = legacyToProject(cs, idx);
+    const keys = getLegacyMatchKeys(cs, converted.slug);
+    const matchIdx = result.findIndex((p) => keys.includes(p.slug) || keys.includes(p.id));
+
+    if (matchIdx !== -1) {
+      result[matchIdx] = mergeEmptyFieldsFromLegacy(result[matchIdx], cs, converted);
+      return;
+    }
+
+    let assignedId = converted.id || converted.slug || `cs-${idx + 1}`;
+    if (takenIds.has(assignedId)) assignedId = `${assignedId}-home`;
+    let suffix = 2;
+    while (takenIds.has(assignedId)) {
+      assignedId = `${converted.id}-home-${suffix++}`;
+    }
+    takenIds.add(assignedId);
+
+    const imported = toImportedProject(cs, idx, assignedId);
+    imported.order = nextOrder++;
+    result.push(imported);
+    added += 1;
+  });
 
   return {
-    list: [...homeFirst, ...rest].map((p, idx) => ({ ...p, order: idx })),
-    added: newOnes.size,
+    list: result,
+    added,
   };
 };
 
@@ -610,10 +717,15 @@ export const findProjectBySlug = (siteContent: Partial<SiteContent> | null | und
   if (direct) return direct;
 
   // Old-style URL using a legacy entry's own slug/id (e.g. /work/autonomous-logistics-support-ai):
-  // resolve to the project that entry became (same title-based slug).
+  // resolve to the project that entry became (same title-based slug or id).
   const legacy = (siteContent?.caseStudies || []).find((cs) => cs.slug === slug || cs.id === slug);
   if (!legacy) return undefined;
   const target = toSlug(legacy.title || '');
-  return getShowcaseProjects(siteContent).find((p) => p.slug === target)
-    || getValidProjects(siteContent).find((p) => p.slug === target);
+  const matchesLegacyAlias = (p: Project) =>
+    p.slug === target ||
+    p.id === legacy.id ||
+    p.id === `${legacy.id}-home` ||
+    (legacy.slug ? p.slug === legacy.slug || p.id === legacy.slug : false);
+  return getShowcaseProjects(siteContent).find(matchesLegacyAlias)
+    || getValidProjects(siteContent).find(matchesLegacyAlias);
 };

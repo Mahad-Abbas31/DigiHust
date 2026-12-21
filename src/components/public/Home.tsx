@@ -115,34 +115,6 @@ const SERVICES = [
   },
 ];
 
-// ── Portfolio previews ──────────────────────────────────────────────────────
-const WORK_PREVIEWS = [
-  {
-    slug: 'real-estate-marketplace-portal',
-    category: 'Web Development',
-    title: 'Real-Estate Marketplace Portal',
-    tags: ['React', 'Node.js', 'PostgreSQL', 'Tailwind CSS'],
-    img: 'https://images.unsplash.com/photo-1560518883-ce09059eeffa?auto=format&fit=crop&w=800&q=80',
-    stat: '+140% Conversion Rate',
-  },
-  {
-    slug: 'automotive-brand-identity',
-    category: 'Creative & Branding',
-    title: 'Automotive Brand Identity & Motion Ads',
-    tags: ['Brand Identity', 'After Effects', '3D Animation'],
-    img: 'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?auto=format&fit=crop&w=800&q=80',
-    stat: 'Complete 3D Ad Suite',
-  },
-  {
-    slug: 'hospital-bi-dashboard',
-    category: 'AI & Data',
-    title: 'Executive Sales BI Dashboard',
-    tags: ['PowerBI', 'Python', 'Automated ETL'],
-    img: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80',
-    stat: '12+ Hours Saved/Week',
-  },
-];
-
 // ── Verified Client Testimonials ────────────────────────────────────────────
 const TESTIMONIALS = [
   {
