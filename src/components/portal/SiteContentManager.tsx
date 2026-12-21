@@ -2251,7 +2251,7 @@ export const SiteContentManager: React.FC = () => {
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-4 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
               {/* Visual Preview */}
-              <div className="w-36 h-48 sm:w-40 sm:h-52 rounded-2xl bg-[#E8F5F6] dark:bg-[#032533] border border-[#D5E9EC] dark:border-[#0a3a4d] overflow-hidden flex items-center justify-center p-2 shrink-0 shadow-sm relative group">
+              <div className="w-36 h-48 sm:w-40 sm:h-52 rounded-2xl bg-[#E8F5F6] dark:bg-[var(--bg-subtle)] border border-[#D5E9EC] dark:border-[var(--border-subtle)] overflow-hidden flex items-center justify-center p-2 shrink-0 shadow-sm relative group">
                 <img
                   src={
                     (contactDraft as any).illustrationUrl ||
@@ -2526,7 +2526,7 @@ export const SiteContentManager: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9990] flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-emerald-600 dark:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-2xl border border-emerald-400/30 backdrop-blur-md"
+            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9990] flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-emerald-600 dark:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-2xl border border-emerald-400/30"
           >
             <CheckCircle2 className="w-5 h-5 text-emerald-200 shrink-0" />
             <span>{savedFeedback}</span>

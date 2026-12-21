@@ -155,6 +155,14 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
   }, [currentUser]);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.add('dh-portal-body');
+    return () => {
+      document.body.classList.remove('dh-portal-body');
+    };
+  }, []);
+
+  useEffect(() => {
     const handleOutside = (event: MouseEvent) => {
       const target = event.target as Node;
       if (accountMenuRef.current && !accountMenuRef.current.contains(target)) {
@@ -717,7 +725,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
             aria-hidden="true"
-            className="fixed inset-0 bg-slate-900/30"
+            className="fixed inset-0 bg-black/60"
             onClick={() => setMobileSidebarOpen(false)}
           />
           <aside
