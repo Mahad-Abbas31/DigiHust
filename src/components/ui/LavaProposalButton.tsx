@@ -23,6 +23,10 @@ import { ArrowRight } from 'lucide-react';
 
 interface LavaProposalButtonProps {
   to?: string;
+  href?: string;
+  target?: string;
+  rel?: string;
+  ariaLabel?: string;
   className?: string;
   onClick?: () => void;
   label?: string;
@@ -30,6 +34,10 @@ interface LavaProposalButtonProps {
 
 export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
   to = '/contact',
+  href,
+  target,
+  rel,
+  ariaLabel,
   className = '',
   onClick,
   label = 'Start a Project Proposal',
@@ -85,14 +93,10 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
   }, [prefersReducedMotion]);
 
   const playState = isPlaying && !prefersReducedMotion ? 'running' : 'paused';
+  const sharedClassName = `group relative inline-flex items-center justify-center px-10 py-5 rounded-2xl bg-[#022B3A] dark:bg-[#01222E] text-white font-extrabold text-base sm:text-lg border border-[#1F7A8C]/50 dark:border-cyan-400 shadow-xl shadow-[#022B3A]/25 hover:shadow-2xl hover:shadow-[#022B3A]/35 dark:shadow-[0_0_35px_rgba(34,211,238,0.4)] dark:hover:shadow-[0_0_50px_rgba(34,211,238,0.65)] overflow-hidden select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 active:scale-[0.98] transition-[transform,opacity,border-color,background-color] duration-200 ease-out ${className}`;
 
-  return (
-    <Link
-      ref={buttonRef}
-      to={to}
-      onClick={onClick}
-      className={`group relative inline-flex items-center justify-center px-10 py-5 rounded-2xl bg-[#022B3A] dark:bg-[#01222E] text-white font-extrabold text-base sm:text-lg border border-[#1F7A8C]/50 dark:border-cyan-400 shadow-xl shadow-[#022B3A]/25 hover:shadow-2xl hover:shadow-[#022B3A]/35 dark:shadow-[0_0_35px_rgba(34,211,238,0.4)] dark:hover:shadow-[0_0_50px_rgba(34,211,238,0.65)] overflow-hidden select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 active:scale-[0.98] transition-[transform,opacity,border-color,background-color] duration-200 ease-out ${className}`}
-    >
+  const innerContent = (
+    <>
       {/* ── LAVA CONTAINER (ORGANIC FLUID MORPHING WITH STATIC CSS BLUR) ── */}
       <div
         className="absolute inset-0 pointer-events-none overflow-hidden"
@@ -271,6 +275,34 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
           animation-duration: 3.2s !important;
         }
       `}</style>
+    </>
+  );
+
+  if (href) {
+    return (
+      <a
+        ref={buttonRef}
+        href={href}
+        target={target}
+        rel={rel}
+        aria-label={ariaLabel}
+        onClick={onClick}
+        className={sharedClassName}
+      >
+        {innerContent}
+      </a>
+    );
+  }
+
+  return (
+    <Link
+      ref={buttonRef}
+      to={to}
+      aria-label={ariaLabel}
+      onClick={onClick}
+      className={sharedClassName}
+    >
+      {innerContent}
     </Link>
   );
 };
