@@ -520,13 +520,321 @@ html.dark .dh-contact-card {
   }
 }
 
+/* ── Bottom Info Card: Process Timeline + Direct Inquiries Panel ── */
+.dh-contact-info-card {
+  --dh-info-panel-bg: #0F3D49;
+  padding: 24px;
+}
+
+html[data-theme="dark"] .dh-contact-info-card,
+html.dark .dh-contact-info-card {
+  --dh-info-panel-bg: var(--dh-surface-alt);
+}
+
+@media (min-width: 640px) {
+  .dh-contact-info-card {
+    padding: 32px;
+  }
+}
+
+.dh-contact-info-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+@media (min-width: 820px) {
+  .dh-contact-info-card {
+    padding: 40px;
+  }
+
+  .dh-contact-info-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+    gap: 40px;
+    align-items: stretch;
+  }
+}
+
+.dh-contact-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.dh-contact-step {
+  position: relative;
+  padding-left: 26px;
+  padding-bottom: 24px;
+}
+
+.dh-contact-step:last-child {
+  padding-bottom: 0;
+}
+
+.dh-contact-step__num {
+  display: block;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-teal-text);
+  margin-bottom: 6px;
+}
+
+.dh-contact-step__node {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 10px;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.dh-contact-step__node::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 50%;
+  transform: translateX(-0.5px);
+  width: 1px;
+  bottom: -4px;
+  background-color: var(--border-subtle);
+}
+
+.dh-contact-step:last-child .dh-contact-step__node::after {
+  background: linear-gradient(to bottom, var(--border-subtle), transparent);
+}
+
+.dh-contact-step__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background-color: var(--brand-teal);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.dh-contact-step__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-heading);
+  margin-bottom: 6px;
+}
+
+.dh-contact-step__desc {
+  font-size: 0.75rem;
+  line-height: 1.625;
+  color: var(--text-muted);
+  max-width: 30ch;
+}
+
+@media (min-width: 820px) {
+  .dh-contact-timeline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 28px;
+    align-content: start;
+    align-self: center;
+  }
+
+  .dh-contact-step {
+    padding-left: 0;
+    padding-bottom: 0;
+  }
+
+  .dh-contact-step__num {
+    margin-bottom: 10px;
+  }
+
+  .dh-contact-step__node {
+    position: relative;
+    left: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    height: 10px;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 16px;
+  }
+
+  .dh-contact-step__node::after {
+    top: 50%;
+    left: 5px;
+    right: -28px;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+    transform: translateY(-0.5px);
+  }
+
+  .dh-contact-step:last-child .dh-contact-step__node::after {
+    right: 0;
+    background: linear-gradient(to right, var(--border-subtle), transparent);
+  }
+}
+
+.dh-contact-info-panel {
+  border-radius: 20px;
+  padding: 28px;
+  background-color: var(--dh-info-panel-bg);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-self: stretch;
+}
+
+.dh-contact-info-panel__title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #FFFFFF;
+}
+
+.dh-contact-info-panel__sub {
+  margin-top: 6px;
+  font-size: 0.75rem;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.75);
+}
+
+.dh-contact-info-rows {
+  margin-top: 20px;
+}
+
+.dh-contact-info-row-wrap + .dh-contact-info-row-wrap {
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.dh-contact-info-row {
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-inline: 10px;
+  margin-inline: -10px;
+  border-radius: 10px;
+  color: #FFFFFF;
+  transition: background-color 180ms ease-out;
+}
+
+.dh-contact-info-row--link {
+  justify-content: flex-start;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .dh-contact-info-row:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+  }
+}
+
+.dh-contact-info-row__icon {
+  width: 20px;
+  height: 20px;
+  color: currentColor;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.dh-contact-info-row__link {
+  color: #FFFFFF;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  border-radius: 4px;
+}
+
+@media (hover: hover) {
+  .dh-contact-info-row__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.dh-contact-info-row__value {
+  color: #FFFFFF;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.dh-contact-info-copy {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.70);
+  cursor: pointer;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+@media (hover: hover) {
+  .dh-contact-info-copy:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+  }
+}
+
+.dh-contact-info-row--link:focus-visible,
+.dh-contact-info-row__link:focus-visible,
+.dh-contact-info-copy:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+.dh-contact-reveal {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 500ms ease-out, transform 500ms ease-out;
+}
+
+.dh-contact-reveal[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.dh-contact-reveal--d1 {
+  transition-delay: 80ms;
+}
+
+.dh-contact-reveal--d2 {
+  transition-delay: 160ms;
+}
+
+.dh-contact-reveal--d3 {
+  transition-delay: 240ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dh-contact-field,
   .dh-contact-phone-group,
   .dh-contact-textarea,
   .dh-contact-toggle__btn,
   .dh-contact-dropzone,
-  .dh-contact-dropzone__icon {
+  .dh-contact-dropzone__icon,
+  .dh-contact-info-row,
+  .dh-contact-info-copy {
+    transition: none;
+  }
+
+  .dh-contact-reveal,
+  .dh-contact-reveal[data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
     transition: none;
   }
 }
