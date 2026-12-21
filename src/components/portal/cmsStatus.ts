@@ -1,6 +1,5 @@
 export type CmsTabId =
   | 'hero'
-  | 'homeServices'
   | 'services'
   | 'work'
   | 'caseStudies'
@@ -30,15 +29,11 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
     label: 'Shown on site',
     partialNote: 'Card images are files and are not editable here.',
   },
-  homeServices: {
-    status: 'CONNECTED',
-    label: 'Shown on site',
-  },
   services: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
-    partialNote: 'Home page cards do not use this yet (/services reads it when 6+ items exist).',
+    status: 'CONNECTED',
+    label: 'Shown on the site',
+    partialNote:
+      'Slide titles, taglines and images (/services hero) and the 8 capability cards (/services and home page) are editable here. The /services page heading, delivery steps and buttons are built-in.',
   },
   work: {
     status: 'CONNECTED',

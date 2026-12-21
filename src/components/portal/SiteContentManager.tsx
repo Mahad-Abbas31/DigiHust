@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -9,31 +9,26 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
-  SiteContent, SiteCaseStudy, SiteTestimonial, SiteServiceItem,
-  SiteBlogPost, GroupId,
-  type HeroV6CardId, type HomeServiceCardKey, type SiteHeroContent, type SiteHomeFaqItem
+  SiteContent, SiteCaseStudy, SiteTestimonial,
+  SiteBlogPost,
+  type HeroV6CardId, type SiteHeroContent, type SiteHomeFaqItem
 } from '../../types';
 import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
 import { PERMISSIONS } from '../../lib/permissions';
-import { AVAILABLE_SERVICE_ICONS, getServiceIcon } from '../../lib/serviceIcons';
 import { dbService, type SaveSiteContentResult } from '../../lib/dbService';
 import { compressAvatarFile } from '../../lib/utils';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
+import { ServicesCardsEditor } from './ServicesCardsEditor';
+import { ServicesSlidesEditor } from './ServicesSlidesEditor';
+import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
+import { HOME_SERVICE_CARDS } from '../../lib/homeServicesContent';
+import { SERVICES_HERO_BUILTIN_SLIDES } from '../../lib/servicesHeroContent';
 import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
 import { syncDraft } from './draftSync';
 import { CMS_TAB_LABELS, parseCmsTab } from './cmsTabs';
 import { HERO_FRAMES } from '../../data/heroFrames';
 import { FAQ_LIMITS, normalizeHomeFaqsDraft } from '../../lib/faqContent';
-import {
-  HOME_SERVICE_CARDS,
-  HOME_SERVICES_LIMITS,
-  compactHomeServicesForSave,
-  normalizeHomeServicesDraft,
-  validateServiceCardImageFile,
-  validateServiceCardPastedImageUrl,
-  type NormalizedHomeServicesDraft,
-} from '../../lib/homeServicesContent';
 import { TRANSLATIONS } from '../../lib/i18n';
 import {
   HERO_BUILTIN_SLIDES,
@@ -46,30 +41,6 @@ import {
   type NormalizedHeroV6Draft,
 } from '../../lib/heroContent';
 import './SiteContentManager.css';
-
-const SERVICE_PATTERN_OPTIONS = [
-  { id: 'dotted-grid', label: 'Dotted Grid' },
-  { id: 'concentric-rings', label: 'Concentric Rings' },
-  { id: 'diagonal-hatch', label: 'Diagonal Hatch' },
-  { id: 'flowing-waves', label: 'Flowing Waves' },
-  { id: 'mesh-gradient', label: 'Mesh Gradient' },
-  { id: 'isometric-grid', label: 'Isometric Grid' },
-] as const;
-
-const SERVICE_SIZE_OPTIONS = [
-  { id: 'large', label: 'Large (7 cols / Row 1)' },
-  { id: 'medium', label: 'Medium (5 cols / Row 1)' },
-  { id: 'small', label: 'Small (4 cols / Row 2)' },
-] as const;
-
-const CURATED_SERVICE_IMAGE_PRESETS = [
-  { label: 'Web Tech', url: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'UI/UX 3D', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'AI & Data', url: 'https://images.unsplash.com/photo-1677442135703-1787eea5ce01?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Video Studio', url: 'https://images.unsplash.com/photo-1626785774573-4b799315345d?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Growth SEO', url: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Cybersecurity', url: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1200&q=80' },
-];
 
 const CURATED_PORTFOLIO_IMAGE_PRESETS = [
   { label: 'E-Commerce', url: 'https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=1200&q=80' },
@@ -132,7 +103,6 @@ export const SiteContentManager: React.FC = () => {
       heroV6: normalizeHeroV6Draft(content.hero?.v6),
       howItWorksVideoUrl: content.howItWorksVideoUrl || '',
       about: content.about || DEFAULT_SITE_CONTENT.about,
-      homeServices: normalizeHomeServicesDraft(content.homeServices),
       homeFaqs: normalizeHomeFaqsDraft(content.homeFaqs),
       contact: {
         ...baseContact,
@@ -165,15 +135,6 @@ export const SiteContentManager: React.FC = () => {
     () => initialSourcesRef.current!.howItWorksVideoUrl
   );
   const [aboutDraft, setAboutDraft] = useState(() => initialSourcesRef.current!.about);
-  const [homeServicesDraft, setHomeServicesDraft] = useState<NormalizedHomeServicesDraft>(
-    () => initialSourcesRef.current!.homeServices
-  );
-  const [openHomeServiceKey, setOpenHomeServiceKey] = useState<HomeServiceCardKey | null>('s-web');
-  const [uploadingServiceSlot, setUploadingServiceSlot] = useState<string | null>(null);
-  const [checkingServiceLinkSlot, setCheckingServiceLinkSlot] = useState<string | null>(null);
-  const [pastedServiceLinks, setPastedServiceLinks] = useState<Record<string, string>>({});
-  const [serviceUploadErrors, setServiceUploadErrors] = useState<Record<string, string>>({});
-  const serviceFileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const [homeFaqsDraft, setHomeFaqsDraft] = useState<SiteHomeFaqItem[]>(
     () => initialSourcesRef.current!.homeFaqs
   );
@@ -191,6 +152,25 @@ export const SiteContentManager: React.FC = () => {
   const [uploadingTargetId, setUploadingTargetId] = useState<string | null>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
+  const [servicesSubTab, setServicesSubTab] = useState<'slides' | 'cards'>('slides');
+  const [servicesSlidesDirty, setServicesSlidesDirty] = useState(false);
+  const [servicesCardsDirty, setServicesCardsDirty] = useState(false);
+
+  const servicesSegmentOptions = useMemo(
+    () => [
+      {
+        value: 'slides',
+        label: `Slider slides (${SERVICES_HERO_BUILTIN_SLIDES.length})`,
+        hasDot: servicesSlidesDirty,
+      },
+      {
+        value: 'cards',
+        label: `Capability cards (${HOME_SERVICE_CARDS.length})`,
+        hasDot: servicesCardsDirty,
+      },
+    ],
+    [servicesSlidesDirty, servicesCardsDirty]
+  );
 
   const uploadAssetSafely = async (file: File, folder = 'site-assets'): Promise<string | null> => {
     let finalUrl: string | null = null;
@@ -255,9 +235,6 @@ export const SiteContentManager: React.FC = () => {
       syncDraft(prev, prevSources.howItWorksVideoUrl, nextSources.howItWorksVideoUrl)
     );
     setAboutDraft((prev) => syncDraft(prev, prevSources.about, nextSources.about));
-    setHomeServicesDraft((prev) =>
-      syncDraft(prev, prevSources.homeServices, nextSources.homeServices)
-    );
     setHomeFaqsDraft((prev) => syncDraft(prev, prevSources.homeFaqs, nextSources.homeFaqs));
     setContactDraft((prev) => syncDraft(prev, prevSources.contact, nextSources.contact));
     setCareersDraft((prev) => syncDraft(prev, prevSources.careers, nextSources.careers));
@@ -285,24 +262,6 @@ export const SiteContentManager: React.FC = () => {
     publishedAt: new Date().toISOString().split('T')[0],
     imageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
     isPublished: true, tags: ['Engineering', 'Architecture']
-  });
-
-  const [showAddService, setShowAddService] = useState(false);
-  const [newService, setNewService] = useState<Partial<SiteServiceItem>>({
-    groupId: 'tech',
-    title: '',
-    slug: '',
-    order: 1,
-    size: 'small',
-    icon: 'terminal',
-    patternVariant: 'dotted-grid',
-    tagline: '',
-    description: '',
-    shortDescription: '',
-    linkTarget: '',
-    features: ['Scalable Architecture'],
-    color: '#1F7A8C',
-    imageUrl: ''
   });
 
   const canEdit = PERMISSIONS.canEditWebsiteContent(currentTier, currentUser);
@@ -569,148 +528,6 @@ export const SiteContentManager: React.FC = () => {
     if (ok) {
       setShowAddTestimonial(false);
       setNewTestimonial({ name: '', role: '', company: '', quote: '', avatarUrl: '', rating: 5 });
-    }
-  };
-
-  const handleCreateService = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newService.title) return;
-    const generatedSlug = newService.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-    const item: SiteServiceItem = {
-      id: `s-${Date.now()}`,
-      groupId: (newService.groupId as GroupId) || 'tech',
-      title: newService.title,
-      slug: newService.slug || generatedSlug,
-      order: Number(newService.order) || (siteContent?.services?.length || 0) + 1,
-      size: (newService.size as 'large' | 'medium' | 'small') || 'small',
-      icon: newService.icon || 'terminal',
-      patternVariant: (newService.patternVariant as any) || 'dotted-grid',
-      tagline: newService.tagline || '',
-      description: newService.description || '',
-      shortDescription: newService.shortDescription || newService.description?.slice(0, 160) || '',
-      linkTarget: newService.linkTarget || `/contact?service=${encodeURIComponent(newService.slug || generatedSlug)}`,
-      features: newService.features || [],
-      color: newService.color || '#1F7A8C',
-      imageUrl: newService.imageUrl || ''
-    };
-    const ok = await runSaveAction(
-      'addService',
-      () => addItemToSiteContent('services', item),
-      'New Capability Service added!'
-    );
-    if (ok) {
-      setShowAddService(false);
-      setNewService({
-        groupId: 'tech',
-        title: '',
-        slug: '',
-        order: (siteContent?.services?.length || 0) + 2,
-        size: 'small',
-        icon: 'terminal',
-        patternVariant: 'dotted-grid',
-        tagline: '',
-        description: '',
-        shortDescription: '',
-        linkTarget: '',
-        features: ['Scalable Architecture'],
-        color: '#1F7A8C',
-        imageUrl: ''
-      });
-    }
-  };
-
-  const handleSaveHomeServices = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const compacted = compactHomeServicesForSave(homeServicesDraft);
-    await runSaveAction(
-      'homeServices',
-      () => updateSiteContent('homeServices', compacted),
-      'Services cards updated!'
-    );
-  };
-
-  const handleServiceCardImageUpload = async (
-    cardId: HomeServiceCardKey,
-    theme: 'light' | 'dark',
-    file: File
-  ) => {
-    const slotKey = `${cardId}-${theme}`;
-    setServiceUploadErrors((prev) => {
-      const next = { ...prev };
-      delete next[slotKey];
-      return next;
-    });
-
-    const validationError = await validateServiceCardImageFile(file);
-    if (validationError) {
-      setServiceUploadErrors((prev) => ({ ...prev, [slotKey]: validationError }));
-      return;
-    }
-
-    setUploadingServiceSlot(slotKey);
-    try {
-      // Upload directly via dbService.uploadSiteAsset (never uploadAssetSafely / never base64 fallback)
-      const publicUrl = await dbService.uploadSiteAsset(file, `service-cards/${cardId}-${theme}`);
-      if (!publicUrl) {
-        setServiceUploadErrors((prev) => ({
-          ...prev,
-          [slotKey]: 'Storage upload failed. Draft left unchanged (base64 embedding is disabled).',
-        }));
-        return;
-      }
-
-      const field = theme === 'light' ? 'imageLight' : 'imageDark';
-      setHomeServicesDraft((prev) => ({
-        ...prev,
-        [cardId]: {
-          ...prev[cardId],
-          [field]: publicUrl,
-        },
-      }));
-    } catch {
-      setServiceUploadErrors((prev) => ({
-        ...prev,
-        [slotKey]: 'Storage upload failed. Draft left unchanged.',
-      }));
-    } finally {
-      setUploadingServiceSlot(null);
-    }
-  };
-
-  const handleServiceCardPastedLink = async (
-    cardId: HomeServiceCardKey,
-    theme: 'light' | 'dark'
-  ) => {
-    const slotKey = `${cardId}-${theme}`;
-    const rawLink = pastedServiceLinks[slotKey] || '';
-    setServiceUploadErrors((prev) => {
-      const next = { ...prev };
-      delete next[slotKey];
-      return next;
-    });
-
-    setCheckingServiceLinkSlot(slotKey);
-    try {
-      const res = await validateServiceCardPastedImageUrl(rawLink);
-      if (res.error || !res.validUrl) {
-        setServiceUploadErrors((prev) => ({
-          ...prev,
-          [slotKey]: res.error || 'Could not load an image from this link',
-        }));
-        return;
-      }
-
-      const field = theme === 'light' ? 'imageLight' : 'imageDark';
-      setHomeServicesDraft((prev) => ({
-        ...prev,
-        [cardId]: {
-          ...prev[cardId],
-          [field]: res.validUrl!,
-        },
-      }));
-      setPastedServiceLinks((prev) => ({ ...prev, [slotKey]: '' }));
-    } finally {
-      setCheckingServiceLinkSlot(null);
     }
   };
 
@@ -1303,1012 +1120,58 @@ export const SiteContentManager: React.FC = () => {
         </form>
       )}
 
-      {/* ── TAB: HOME SERVICES CARDS ── */}
-      {activeTab === 'homeServices' && (() => {
-        const savedHomeServicesBaseline = normalizeHomeServicesDraft(safeContent.homeServices);
-        const isHomeServicesDirty =
-          JSON.stringify(homeServicesDraft) !== JSON.stringify(savedHomeServicesBaseline);
-
-        return (
-          <form onSubmit={handleSaveHomeServices} className="dh-cms-hero-form">
-            <p className="dh-cms-hero-note">
-              Text applies to English and to any language without its own translation. Empty fields use the built-in text and images. Card order and links are not editable.
-            </p>
-
-            <section className="dh-cms-hero-section" aria-labelledby="dh-home-services-heading">
-              <div className="dh-cms-hero-section__head">
-                <div>
-                  <h3 id="dh-home-services-heading" className="dh-cms-hero-section__title">
-                    Home page service cards
-                  </h3>
-                  <p className="dh-cms-hero-section__desc">
-                    Eight capability cards displayed in the Services section on the home page.
-                  </p>
-                </div>
-              </div>
-
-              <div className="dh-cms-hero-accordion">
-                {HOME_SERVICE_CARDS.map((card) => {
-                  const draft = homeServicesDraft[card.id];
-                  const builtinTitle =
-                    TRANSLATIONS.en[card.shortTitleKey] || TRANSLATIONS.en[card.titleKey] || '';
-                  const builtinDesc = TRANSLATIONS.en[card.descKey] || '';
-                  const isOpen = openHomeServiceKey === card.id;
-                  const hasEdit = Boolean(
-                    draft.title.trim() ||
-                      draft.description.trim() ||
-                      draft.imageLight.trim() ||
-                      draft.imageDark.trim()
-                  );
-                  const previewThumb = draft.imageLight.trim() || card.image.light;
-                  const currentLight = draft.imageLight.trim() || card.image.light;
-                  const currentDark = draft.imageDark.trim() || card.image.dark;
-                  const lightSlotKey = `${card.id}-light`;
-                  const darkSlotKey = `${card.id}-dark`;
-
-                  return (
-                    <div key={card.id} className="dh-cms-hero-slide">
-                      <button
-                        type="button"
-                        aria-expanded={isOpen}
-                        aria-controls={`dh-home-svc-panel-${card.id}`}
-                        onClick={() => setOpenHomeServiceKey(isOpen ? null : card.id)}
-                        className="dh-cms-hero-slide__trigger"
-                      >
-                        <span className="dh-cms-hero-slide__summary">
-                          <img
-                            src={previewThumb}
-                            alt=""
-                            className="dh-cms-svc-thumb"
-                            aria-hidden="true"
-                          />
-                          <span className="dh-cms-hero-slide__num">{card.number}</span>
-                          <span className="dh-cms-hero-slide__headline">
-                            {draft.title.trim() || builtinTitle}
-                          </span>
-                        </span>
-                        <span className="dh-cms-hero-slide__right">
-                          {hasEdit && <span className="dh-cms-hero-slide__edited">Edited</span>}
-                          {isOpen ? (
-                            <ChevronDown className="w-4 h-4" aria-hidden="true" />
-                          ) : (
-                            <ChevronRight className="w-4 h-4" aria-hidden="true" />
-                          )}
-                        </span>
-                      </button>
-
-                      {isOpen && (
-                        <div id={`dh-home-svc-panel-${card.id}`} className="dh-cms-hero-slide__body">
-                          <div className="dh-cms-hero-field">
-                            <div className="dh-cms-hero-field__top">
-                              <label htmlFor={`svc-title-${card.id}`} className="dh-cms-hero-label">
-                                Title
-                              </label>
-                              <span className="dh-cms-hero-counter">
-                                {draft.title.length}/{HOME_SERVICES_LIMITS.title}
-                              </span>
-                            </div>
-                            <input
-                              id={`svc-title-${card.id}`}
-                              type="text"
-                              maxLength={HOME_SERVICES_LIMITS.title}
-                              value={draft.title}
-                              placeholder={builtinTitle}
-                              onChange={(e) => {
-                                const val = e.target.value.slice(0, HOME_SERVICES_LIMITS.title);
-                                setHomeServicesDraft((prev) => ({
-                                  ...prev,
-                                  [card.id]: { ...prev[card.id], title: val },
-                                }));
-                              }}
-                              className="dh-cms-hero-input"
-                            />
-                          </div>
-
-                          <div className="dh-cms-hero-field">
-                            <div className="dh-cms-hero-field__top">
-                              <label htmlFor={`svc-desc-${card.id}`} className="dh-cms-hero-label">
-                                Description
-                              </label>
-                              <span className="dh-cms-hero-counter">
-                                {draft.description.length}/{HOME_SERVICES_LIMITS.description}
-                              </span>
-                            </div>
-                            <textarea
-                              id={`svc-desc-${card.id}`}
-                              rows={3}
-                              maxLength={HOME_SERVICES_LIMITS.description}
-                              value={draft.description}
-                              placeholder={builtinDesc}
-                              onChange={(e) => {
-                                const val = e.target.value.slice(0, HOME_SERVICES_LIMITS.description);
-                                setHomeServicesDraft((prev) => ({
-                                  ...prev,
-                                  [card.id]: { ...prev[card.id], description: val },
-                                }));
-                              }}
-                              className="dh-cms-hero-textarea"
-                            />
-                          </div>
-
-                          <div className="dh-cms-hero-grid-2">
-                            {([
-                              { theme: 'light' as const, label: 'Light theme image', src: currentLight, hasOverride: Boolean(draft.imageLight.trim()), slotKey: lightSlotKey, field: 'imageLight' as const },
-                              { theme: 'dark' as const, label: 'Dark theme image', src: currentDark, hasOverride: Boolean(draft.imageDark.trim()), slotKey: darkSlotKey, field: 'imageDark' as const },
-                            ]).map((slot) => {
-                              const isUploading = uploadingServiceSlot === slot.slotKey;
-                              const isCheckingLink = checkingServiceLinkSlot === slot.slotKey;
-                              const isSlotBusy =
-                                uploadingServiceSlot !== null ||
-                                checkingServiceLinkSlot !== null ||
-                                savingAction !== null;
-                              const err = serviceUploadErrors[slot.slotKey];
-                              const linkVal = pastedServiceLinks[slot.slotKey] ?? '';
-                              return (
-                                <div key={slot.slotKey} className="dh-cms-svc-slot">
-                                  <span className="dh-cms-hero-label">{slot.label}</span>
-                                  <div className="dh-cms-svc-preview">
-                                    <img
-                                      src={slot.src}
-                                      alt={`${builtinTitle} ${slot.label}`}
-                                    />
-                                  </div>
-                                  <input
-                                    ref={(el) => {
-                                      serviceFileInputRefs.current[slot.slotKey] = el;
-                                    }}
-                                    type="file"
-                                    accept="image/webp,image/png,image/jpeg"
-                                    className="hidden"
-                                    onChange={(e) => {
-                                      const file = e.target.files?.[0];
-                                      e.target.value = '';
-                                      if (file) {
-                                        void handleServiceCardImageUpload(card.id, slot.theme, file);
-                                      }
-                                    }}
-                                  />
-                                  <div className="dh-cms-svc-slot-actions">
-                                    <button
-                                      type="button"
-                                      disabled={isSlotBusy}
-                                      onClick={() => serviceFileInputRefs.current[slot.slotKey]?.click()}
-                                      className="dh-cms-hero-btn dh-cms-hero-btn--secondary inline-flex items-center gap-1.5"
-                                    >
-                                      {isUploading ? (
-                                        <>
-                                          <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />
-                                          <span>Uploading...</span>
-                                        </>
-                                      ) : (
-                                        <span>Replace image</span>
-                                      )}
-                                    </button>
-                                    {slot.hasOverride && (
-                                      <button
-                                        type="button"
-                                        disabled={isSlotBusy}
-                                        onClick={() => {
-                                          setServiceUploadErrors((prev) => {
-                                            const next = { ...prev };
-                                            delete next[slot.slotKey];
-                                            return next;
-                                          });
-                                          setPastedServiceLinks((prev) => ({
-                                            ...prev,
-                                            [slot.slotKey]: '',
-                                          }));
-                                          setHomeServicesDraft((prev) => ({
-                                            ...prev,
-                                            [card.id]: { ...prev[card.id], [slot.field]: '' },
-                                          }));
-                                        }}
-                                        className="dh-cms-hero-text-btn"
-                                      >
-                                        Use built-in image
-                                      </button>
-                                    )}
-                                  </div>
-                                  <div className="dh-cms-hero-field">
-                                    <label
-                                      htmlFor={`svc-link-${slot.slotKey}`}
-                                      className="dh-cms-hero-label"
-                                    >
-                                      Paste image link
-                                    </label>
-                                    <div className="dh-cms-svc-link-row">
-                                      <input
-                                        id={`svc-link-${slot.slotKey}`}
-                                        type="url"
-                                        value={linkVal}
-                                        placeholder="https://..."
-                                        disabled={isSlotBusy}
-                                        onChange={(e) => {
-                                          const v = e.target.value;
-                                          setPastedServiceLinks((prev) => ({
-                                            ...prev,
-                                            [slot.slotKey]: v,
-                                          }));
-                                        }}
-                                        className="dh-cms-hero-input"
-                                      />
-                                      <button
-                                        type="button"
-                                        disabled={isSlotBusy}
-                                        onClick={() => void handleServiceCardPastedLink(card.id, slot.theme)}
-                                        className="dh-cms-hero-btn dh-cms-hero-btn--secondary shrink-0"
-                                      >
-                                        {isCheckingLink ? 'Checking...' : 'Apply'}
-                                      </button>
-                                    </div>
-                                    <p className="dh-cms-hero-helper">
-                                      Links to other websites may load slowly or stop working if that site removes the file. Uploading is more reliable.
-                                    </p>
-                                  </div>
-                                  {err && <p className="dh-cms-hero-error">{err}</p>}
-                                </div>
-                              );
-                            })}
-                          </div>
-
-                          <p className="dh-cms-hero-helper">
-                            Recommended 996 x 884 px, WebP, under 150 KB. Images with a different shape are cropped to fit. Light and dark each need their own image.
-                          </p>
-
-                          {hasEdit && (
-                            <div className="dh-cms-hero-slide__footer">
-                              <span />
-                              <button
-                                type="button"
-                                disabled={
-                                  uploadingServiceSlot !== null ||
-                                  checkingServiceLinkSlot !== null ||
-                                  savingAction !== null
-                                }
-                                onClick={() => {
-                                  setServiceUploadErrors((prev) => {
-                                    const next = { ...prev };
-                                    delete next[lightSlotKey];
-                                    delete next[darkSlotKey];
-                                    return next;
-                                  });
-                                  setPastedServiceLinks((prev) => ({
-                                    ...prev,
-                                    [lightSlotKey]: '',
-                                    [darkSlotKey]: '',
-                                  }));
-                                  setHomeServicesDraft((prev) => ({
-                                    ...prev,
-                                    [card.id]: {
-                                      title: '',
-                                      description: '',
-                                      imageLight: '',
-                                      imageDark: '',
-                                    },
-                                  }));
-                                }}
-                                className="dh-cms-hero-text-btn"
-                              >
-                                Use built-in text and images
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-
-            <div className="dh-cms-hero-savebar">
-              <span className="dh-cms-hero-savebar__status">
-                {isHomeServicesDirty ? 'Unsaved changes' : 'No unsaved changes'}
-              </span>
-              <div className="dh-cms-hero-savebar__actions">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHomeServicesDraft(savedHomeServicesBaseline);
-                    setServiceUploadErrors({});
-                    setPastedServiceLinks({});
-                  }}
-                  disabled={
-                    !isHomeServicesDirty ||
-                    uploadingServiceSlot !== null ||
-                    checkingServiceLinkSlot !== null ||
-                    savingAction !== null
-                  }
-                  className="dh-cms-hero-btn dh-cms-hero-btn--secondary"
-                >
-                  Discard
-                </button>
-                <button
-                  type="submit"
-                  disabled={
-                    !isHomeServicesDirty ||
-                    uploadingServiceSlot !== null ||
-                    checkingServiceLinkSlot !== null ||
-                    savingAction !== null
-                  }
-                  className="dh-cms-hero-btn dh-cms-hero-btn--primary"
-                >
-                  {savingAction === 'homeServices' ? 'Saving...' : 'Save changes'}
-                </button>
-              </div>
+      {/* ── TAB: SERVICES (MERGED SLIDES & CAPABILITY CARDS) ── */}
+      {activeTab === 'services' && (
+        <div className="dh-cms-services-wrap">
+          <div className="dh-cms-services-top">
+            <SegmentedPillFilter
+              options={servicesSegmentOptions}
+              value={servicesSubTab}
+              onChange={(val) => setServicesSubTab(val as 'slides' | 'cards')}
+              ariaLabel="Services sections"
+            />
+            <div className="dh-cms-services-subbar">
+              <p className="dh-cms-hero-note">
+                {servicesSubTab === 'slides'
+                  ? `These are the ${SERVICES_HERO_BUILTIN_SLIDES.length} slides at the top of /services.`
+                  : `These ${HOME_SERVICE_CARDS.length} cards appear on /services and on the home page.`}
+              </p>
+              <a
+                href="/services"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="dh-cms-preview-btn"
+              >
+                <span>Preview /services</span>
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
             </div>
-          </form>
-        );
-      })()}
-
-      
-        {/* ── TAB 2: SERVICES ── */}
-        {activeTab === 'services' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-              <div>
-                <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                  Services & Capabilities ({(siteContent.services || []).length})
-                </h3>
-                <p className="text-xs text-[var(--text-muted)]">Manage the main service offerings shown on the homepage and /services.</p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  disabled={savingAction !== null}
-                  onClick={() => runSaveAction('services-all', () => updateSiteContent('services', safeContent.services || []), 'All service capabilities saved!')}
-                  className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
-                >
-                  <Check className="w-4 h-4" />
-                  <span>{savingAction === 'services-all' ? 'Saving...' : 'Save All Services'}</span>
-                </button>
-                <button
-                  onClick={() => setShowAddService && setShowAddService(true)}
-                  className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
-                >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Service</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
-              {[...(siteContent.services || [])]
-                .sort((a, b) => (a.order ?? 99) - (b.order ?? 99))
-                .map((service) => {
-                  const descLength = (service.shortDescription || '').length;
-                  return (
-                    <div
-                      key={service.id}
-                      className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-4 shadow-sm"
-                    >
-                      {/* Top Bar with Icon preview, Title and Badges */}
-                      <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                        <div className="flex items-center space-x-3">
-                          <div className="w-8 h-8 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] flex items-center justify-center text-[var(--brand-teal)] shadow-inner">
-                            {getServiceIcon(service.icon, 'w-4 h-4')}
-                          </div>
-                          <div>
-                            <h4 className="font-bold text-sm text-[var(--text-heading)] flex items-center gap-2">
-                              <span>{service.title}</span>
-                              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--brand-teal)]/10 text-[var(--brand-teal)] font-bold">
-                                #{service.order || 1}
-                              </span>
-                            </h4>
-                            <div className="flex items-center gap-1.5 mt-0.5">
-                              <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-muted)] font-semibold">
-                                {service.size || 'small'}
-                              </span>
-                              <span className="text-[9px] uppercase px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] text-[var(--text-muted)]">
-                                {service.patternVariant || 'dotted-grid'}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={savingAction !== null}
-                          onClick={() => {
-                            if (confirm(`Remove service '${service.title}'?`)) {
-                              void runSaveAction(`remove-service-${service.id}`, () => removeItemFromSiteContent('services', service.id), 'Service removed.');
-                            }
-                          }}
-                          className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer disabled:opacity-50"
-                          title="Remove service"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
-
-                      {/* 2-Column Fields Grid */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                            Service Title
-                          </label>
-                          <input
-                            type="text"
-                            value={service.title}
-                            onChange={(e) =>
-                              updateItemInSiteContent('services', service.id, { title: e.target.value })
-                            }
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] font-semibold"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                            Slug
-                          </label>
-                          <input
-                            type="text"
-                            value={service.slug || ''}
-                            placeholder="e.g. web-mobile-engineering"
-                            onChange={(e) =>
-                              updateItemInSiteContent('services', service.id, { slug: e.target.value })
-                            }
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                            Grid Order (Number)
-                          </label>
-                          <input
-                            type="number"
-                            min="1"
-                            max="20"
-                            value={service.order ?? 1}
-                            onChange={(e) =>
-                              updateItemInSiteContent('services', service.id, {
-                                order: Number(e.target.value),
-                              })
-                            }
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                            Tile Size (12-Col Grid)
-                          </label>
-                          <select
-                            value={service.size || 'small'}
-                            onChange={(e) =>
-                              updateItemInSiteContent('services', service.id, {
-                                size: e.target.value as 'large' | 'medium' | 'small',
-                              })
-                            }
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          >
-                            {SERVICE_SIZE_OPTIONS.map((opt) => (
-                              <option key={opt.id} value={opt.id}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1 flex items-center justify-between">
-                            <span>Service Icon</span>
-                            <span className="text-[10px] text-[var(--brand-teal)] font-normal flex items-center gap-1">
-                              Preview: {getServiceIcon(service.icon, 'w-3 h-3')}
-                            </span>
-                          </label>
-                          <select
-                            value={service.icon || 'terminal'}
-                            onChange={(e) =>
-                              updateItemInSiteContent('services', service.id, { icon: e.target.value })
-                            }
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          >
-                            {AVAILABLE_SERVICE_ICONS.map((opt) => (
-                              <option key={opt.id} value={opt.id}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                            Generative Pattern
-                          </label>
-                          <select
-                            value={service.patternVariant || 'dotted-grid'}
-                            onChange={(e) =>
-                              updateItemInSiteContent('services', service.id, {
-                                patternVariant: e.target.value as any,
-                              })
-                            }
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          >
-                            {SERVICE_PATTERN_OPTIONS.map((opt) => (
-                              <option key={opt.id} value={opt.id}>
-                                {opt.label}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                            Tagline / Tech Subtitle
-                          </label>
-                          <input
-                            type="text"
-                            value={service.tagline || ''}
-                            onChange={(e) =>
-                              updateItemInSiteContent('services', service.id, { tagline: e.target.value })
-                            }
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                            Explore Link Target
-                          </label>
-                          <input
-                            type="text"
-                            value={service.linkTarget || ''}
-                            placeholder="/contact?service=..."
-                            onChange={(e) =>
-                              updateItemInSiteContent('services', service.id, { linkTarget: e.target.value })
-                            }
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Service Card Visual Image */}
-                      <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2">
-                        <div className="flex items-center justify-between">
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)]">
-                            Service Card Image
-                          </label>
-                          {service.imageUrl && (
-                            <button
-                              type="button"
-                              onClick={() => updateItemInSiteContent('services', service.id, { imageUrl: '' })}
-                              className="text-[10px] text-rose-500 hover:underline cursor-pointer"
-                            >
-                              Remove Image
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row gap-3 items-start">
-                          {/* Preview thumbnail */}
-                          <div className="w-24 h-16 rounded-xl overflow-hidden bg-black/20 border border-[var(--border-subtle)] shrink-0 relative">
-                            {service.imageUrl ? (
-                              <img
-                                src={formatImageUrl(service.imageUrl, 'development')}
-                                alt={service.title}
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
-                                onError={(e) => handleImageError(e, undefined, 'development')}
-                              />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center text-[10px] text-[var(--text-muted)] text-center p-1">
-                                No Image
-                              </div>
-                            )}
-                          </div>
-
-                          {/* Inputs & Actions */}
-                          <div className="flex-1 space-y-2 w-full">
-                            <div className="flex gap-2">
-                              <input
-                                type="text"
-                                value={service.imageUrl || ''}
-                                placeholder="Image URL (https://images.unsplash.com/... or /assets/...)"
-                                onChange={(e) =>
-                                  updateItemInSiteContent('services', service.id, { imageUrl: e.target.value })
-                                }
-                                className="flex-1 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-heading)]"
-                              />
-                              <label className="px-3 py-1.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)] text-xs font-bold cursor-pointer whitespace-nowrap flex items-center gap-1.5 transition-colors">
-                                {uploadingTargetId === service.id ? (
-                                  <>
-                                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--brand-teal)]" />
-                                    <span>Uploading...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Upload className="w-3.5 h-3.5" />
-                                    <span>Upload</span>
-                                  </>
-                                )}
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  className="hidden"
-                                  disabled={uploadingTargetId === service.id}
-                                  onChange={async (e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) {
-                                      setUploadingTargetId(service.id);
-                                      const url = await uploadAssetSafely(file, 'services');
-                                      if (url) {
-                                        const res = await updateItemInSiteContent('services', service.id, { imageUrl: url });
-                                        if (res.ok) {
-                                          showToast('Service image updated successfully!', 'success');
-                                        } else {
-                                          triggerSaveError();
-                                        }
-                                      } else {
-                                        showToast('Failed to process image file.', 'error');
-                                      }
-                                      setUploadingTargetId(null);
-                                    }
-                                  }}
-                                />
-                              </label>
-                            </div>
-
-                            {/* Preset Buttons */}
-                            <div className="flex flex-wrap items-center gap-1">
-                              <span className="text-[10px] text-[var(--text-muted)] mr-1">Presets:</span>
-                              {CURATED_SERVICE_IMAGE_PRESETS.map((preset) => (
-                                <button
-                                  key={preset.label}
-                                  type="button"
-                                  onClick={() =>
-                                    updateItemInSiteContent('services', service.id, { imageUrl: preset.url })
-                                  }
-                                  className="text-[10px] px-2 py-0.5 rounded-md bg-[var(--bg-page)] hover:bg-[var(--brand-teal-subtle)] text-[var(--text-body)] hover:text-[var(--brand-teal)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
-                                >
-                                  {preset.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      {/* Short Description with Character Counter */}
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)]">
-                            Hover Short Description (Max ~160 chars)
-                          </label>
-                          <span
-                            className={`text-[10px] font-semibold ${
-                              descLength > 160 ? 'text-amber-400' : 'text-[var(--text-dim)]'
-                            }`}
-                          >
-                            {descLength} / 160 chars
-                          </span>
-                        </div>
-                        <textarea
-                          value={service.shortDescription ?? service.description}
-                          onChange={(e) =>
-                            updateItemInSiteContent('services', service.id, {
-                              shortDescription: e.target.value,
-                            })
-                          }
-                          rows={2}
-                          className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-xs text-[var(--text-body)]"
-                        />
-                      </div>
-
-                      {/* Full Scope Description */}
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                          Full Scope Description
-                        </label>
-                        <textarea
-                          value={service.description}
-                          onChange={(e) =>
-                            updateItemInSiteContent('services', service.id, { description: e.target.value })
-                          }
-                          rows={3}
-                          className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-xs text-[var(--text-body)]"
-                        />
-                      </div>
-
-                      {/* Card Save Action Bar */}
-                      <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                        <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                          Not shown on homepage cards yet
-                        </span>
-                        <button
-                          type="button"
-                          disabled={savingAction !== null}
-                          onClick={() => runSaveAction(`service-${service.id}`, () => updateSiteContent('services', safeContent.services || []), `Service '${service.title}' saved!`)}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{savingAction === `service-${service.id}` ? 'Saving...' : 'Save Service'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-            </div>
-
-            {showAddService && (
-              <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-                <form
-                  onSubmit={handleCreateService}
-                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl space-y-4 max-h-[90vh] overflow-y-auto"
-                >
-                  <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                    <h3 className="font-bold text-base text-[var(--text-heading)]">Add New Capability Service</h3>
-                    <button
-                      type="button"
-                      onClick={() => setShowAddService(false)}
-                      className="text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                    >
-                      <X className="w-5 h-5" />
-                    </button>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                        Service Title *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={newService.title}
-                        onChange={(e) => {
-                          const title = e.target.value;
-                          const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-                          setNewService({ ...newService, title, slug: newService.slug || slug });
-                        }}
-                        className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                        Slug
-                      </label>
-                      <input
-                        type="text"
-                        value={newService.slug || ''}
-                        onChange={(e) => setNewService({ ...newService, slug: e.target.value })}
-                        placeholder="e.g. web-mobile-engineering"
-                        className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                        Grid Order
-                      </label>
-                      <input
-                        type="number"
-                        min="1"
-                        max="20"
-                        value={newService.order || 1}
-                        onChange={(e) => setNewService({ ...newService, order: Number(e.target.value) })}
-                        className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                        Tile Size (12-Col Grid)
-                      </label>
-                      <select
-                        value={newService.size || 'small'}
-                        onChange={(e) =>
-                          setNewService({ ...newService, size: e.target.value as 'large' | 'medium' | 'small' })
-                        }
-                        className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      >
-                        {SERVICE_SIZE_OPTIONS.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                        Service Icon
-                      </label>
-                      <select
-                        value={newService.icon || 'terminal'}
-                        onChange={(e) => setNewService({ ...newService, icon: e.target.value })}
-                        className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      >
-                        {AVAILABLE_SERVICE_ICONS.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                        Generative Pattern
-                      </label>
-                      <select
-                        value={newService.patternVariant || 'dotted-grid'}
-                        onChange={(e) => setNewService({ ...newService, patternVariant: e.target.value as any })}
-                        className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      >
-                        {SERVICE_PATTERN_OPTIONS.map((opt) => (
-                          <option key={opt.id} value={opt.id}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                        Tagline / Subtitle
-                      </label>
-                      <input
-                        type="text"
-                        value={newService.tagline || ''}
-                        onChange={(e) => setNewService({ ...newService, tagline: e.target.value })}
-                        placeholder="e.g. Custom React · Next.js · Node.js"
-                        className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      />
-                    </div>
-                  </div>
-
-                  {/* Service Card Visual Image */}
-                  <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-2">
-                    <div className="flex items-center justify-between">
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)]">
-                        Service Card Image
-                      </label>
-                      {newService.imageUrl && (
-                        <button
-                          type="button"
-                          onClick={() => setNewService({ ...newService, imageUrl: '' })}
-                          className="text-[10px] text-rose-500 hover:underline cursor-pointer"
-                        >
-                          Clear Image
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="flex flex-col sm:flex-row gap-3 items-start">
-                      {/* Preview thumbnail */}
-                      <div className="w-24 h-16 rounded-xl overflow-hidden bg-black/20 border border-[var(--border-subtle)] shrink-0 relative">
-                        {newService.imageUrl ? (
-                          <img
-                            src={formatImageUrl(newService.imageUrl, 'development')}
-                            alt="Service preview"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover"
-                            onError={(e) => handleImageError(e, undefined, 'development')}
-                          />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center text-[10px] text-[var(--text-muted)] text-center p-1">
-                            No Image
-                          </div>
-                        )}
-                      </div>
-
-                      {/* Inputs & Actions */}
-                      <div className="flex-1 space-y-2 w-full">
-                        <div className="flex gap-2">
-                          <input
-                            type="text"
-                            value={newService.imageUrl || ''}
-                            placeholder="Image URL (https://images.unsplash.com/... or /assets/...)"
-                            onChange={(e) => setNewService({ ...newService, imageUrl: e.target.value })}
-                            className="flex-1 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-heading)]"
-                          />
-                          <label className="px-3 py-1.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)] text-xs font-bold cursor-pointer whitespace-nowrap flex items-center gap-1.5 transition-colors">
-                            {uploadingTargetId === 'new-service' ? (
-                              <>
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-[var(--brand-teal)]" />
-                                <span>Uploading...</span>
-                              </>
-                            ) : (
-                              <>
-                                <Upload className="w-3.5 h-3.5" />
-                                <span>Upload</span>
-                              </>
-                            )}
-                            <input
-                              type="file"
-                              accept="image/*"
-                              className="hidden"
-                              disabled={uploadingTargetId === 'new-service'}
-                              onChange={async (e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                  setUploadingTargetId('new-service');
-                                  const url = await uploadAssetSafely(file, 'services');
-                                  if (url) {
-                                    setNewService({ ...newService, imageUrl: url });
-                                    showToast('Service image uploaded!', 'success');
-                                  } else {
-                                    showToast('Failed to process image file.', 'error');
-                                  }
-                                  setUploadingTargetId(null);
-                                }
-                              }}
-                            />
-                          </label>
-                        </div>
-
-                        {/* Preset Buttons */}
-                        <div className="flex flex-wrap items-center gap-1">
-                          <span className="text-[10px] text-[var(--text-muted)] mr-1">Presets:</span>
-                          {CURATED_SERVICE_IMAGE_PRESETS.map((preset) => (
-                            <button
-                              key={preset.label}
-                              type="button"
-                              onClick={() => setNewService({ ...newService, imageUrl: preset.url })}
-                              className="text-[10px] px-2 py-0.5 rounded-md bg-[var(--bg-page)] hover:bg-[var(--brand-teal-subtle)] text-[var(--text-body)] hover:text-[var(--brand-teal)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
-                            >
-                              {preset.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div>
-                    <div className="flex items-center justify-between mb-1">
-                      <label className="block text-xs font-bold uppercase text-[var(--text-muted)]">
-                        Short Description (Hover preview, max ~160 chars)
-                      </label>
-                      <span className="text-[10px] text-[var(--text-dim)]">
-                        {(newService.shortDescription || '').length} / 160 chars
-                      </span>
-                    </div>
-                    <textarea
-                      value={newService.shortDescription || ''}
-                      onChange={(e) => setNewService({ ...newService, shortDescription: e.target.value })}
-                      rows={2}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                      Full Scope Description *
-                    </label>
-                    <textarea
-                      required
-                      value={newService.description}
-                      onChange={(e) => setNewService({ ...newService, description: e.target.value })}
-                      rows={3}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 pt-3 border-t border-[var(--border-subtle)]">
-                    <button
-                      type="button"
-                      onClick={() => setShowAddService(false)}
-                      className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
-                    >
-                      Cancel
-                    </button>
-                    <button
-                      type="submit"
-                      disabled={savingAction !== null}
-                      className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold disabled:opacity-50"
-                    >
-                      {savingAction === 'addService' ? 'Saving...' : 'Add Service'}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            )}
           </div>
-        )}
+
+          <div hidden={servicesSubTab !== 'slides'}>
+            <ServicesSlidesEditor
+              siteContent={safeContent}
+              savingAction={savingAction}
+              runSaveAction={runSaveAction}
+              updateSiteContent={updateSiteContent}
+              introNote=""
+              showPreviewLink={false}
+              onDirtyChange={setServicesSlidesDirty}
+            />
+          </div>
+
+          <div hidden={servicesSubTab !== 'cards'}>
+            <ServicesCardsEditor
+              siteContent={safeContent}
+              savingAction={savingAction}
+              runSaveAction={runSaveAction}
+              updateSiteContent={updateSiteContent}
+              introNote=""
+              onDirtyChange={setServicesCardsDirty}
+            />
+          </div>
+        </div>
+      )}
 
 
         {/* ── TAB: WORK PROJECTS & CASE STUDIES (V2) ── */}

@@ -507,6 +507,21 @@ export interface HomeServiceCardOverride {
   imageDark?: string;
 }
 
+export type ServicesHeroSlideId =
+  | 'development'
+  | 'creative'
+  | 'ai-automation'
+  | 'marketing'
+  | 'cybersecurity'
+  | 'data-solutions'
+  | 'strategy';
+
+export interface ServicesHeroSlideOverride {
+  title?: string;
+  tagline?: string;
+  imageUrl?: string;
+}
+
 export interface SitePackage {
   id: string;
   name: string;
@@ -604,6 +619,7 @@ export interface SiteContent {
   caseStudies: SiteCaseStudy[];
   testimonials: SiteTestimonial[];
   services: SiteServiceItem[];
+  servicesHero?: Partial<Record<ServicesHeroSlideId, ServicesHeroSlideOverride>>;
   homeServices?: Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>>;
   packages: SitePackage[];
   teamMembers: SiteTeamMember[];

@@ -822,6 +822,7 @@ export const DEFAULT_SITE_CONTENT: SiteContent = {
     metricsBadgeLabel: 'Average Client Conversion Boost',
     heroImage: 'https://images.unsplash.com/photo-1551288049-bebda4e38f71?auto=format&fit=crop&w=800&q=80'
   },
+  servicesHero: {},
   valueProps: [
     {
       id: 'vp-1',
