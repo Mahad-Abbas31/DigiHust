@@ -39,7 +39,6 @@ import { ModelAdvantageSection } from './ModelAdvantageSection';
 import { useLanguage } from '../../context/LanguageContext';
 import { useApp } from '../../context/AppContext';
 import { Project, getProjectLiveUrl, PROJECTS, getValidProjects, normalizeProject } from '../../data/workProjects';
-import { getServiceIcon } from '../../lib/serviceIcons';
 import { handleCardSpotlightMove, handleCardSpotlightLeave } from '../../lib/cardSpotlight';
 import {
   getResolvedHeroCtas,
@@ -50,7 +49,6 @@ import {
   getResolvedFaqs,
   hasHomeFaqOwnTranslation,
 } from '../../lib/faqContent';
-import { GenerativePattern } from '../ui/ServiceBentoCard';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 
 // ── Service categories ──────────────────────────────────────────────────────
@@ -516,21 +514,6 @@ export const Home: React.FC = () => {
     ? siteContent.testimonials
     : TESTIMONIALS;
   const valueProps = siteContent?.valueProps || [];
-  const SERVICE_PALETTE = ['#1F7A8C', '#8B5CF6', '#0284C7', '#D97706', '#E11D48', '#059669'];
-  const servicesList = (siteContent?.services && siteContent.services.length > 0)
-    ? siteContent.services.map((s, idx) => ({
-        icon: s.icon ? getServiceIcon(s.icon, 'w-6 h-6') : (SERVICES[idx]?.icon || null),
-        title: s.title,
-        summary: s.tagline || 'Specialized Domain Squad',
-        description: s.description,
-        tags: s.features || ['Specialized Delivery'],
-        color: (s.color && s.color !== '#1F7A8C') ? s.color : SERVICE_PALETTE[idx % SERVICE_PALETTE.length],
-        imageUrl: s.imageUrl,
-        patternVariant: s.patternVariant,
-        slug: s.slug || s.id,
-        linkTarget: s.linkTarget,
-      }))
-    : SERVICES;
 
   return (
     <div className="overflow-x-clip">
