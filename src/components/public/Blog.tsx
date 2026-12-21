@@ -1,7 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, Clock } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
@@ -69,10 +69,70 @@ export const formatAuthor = (rawAuthor?: string): string => {
   return `by ${trimmed}`;
 };
 
+const UPCOMING_TOPICS = [
+  'Autonomous LLM Agent RAG Systems',
+  'Micro-Frontend State Hydration',
+  'Zero-Trust Cloud IAM Policies',
+  'High-Conversion Design Token Systems',
+  'PostgreSQL Spatial Indexing at Scale',
+] as const;
+
+function useBlogCardReveal(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [prefersReduced, setPrefersReduced] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const [revealed, setRevealed] = useState<boolean>(
+    () =>
+      typeof window === 'undefined' ||
+      typeof IntersectionObserver === 'undefined' ||
+      prefersReduced
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReduced(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setPrefersReduced(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReduced || revealed) {
+      setRevealed(true);
+      return;
+    }
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref, prefersReduced, revealed]);
+
+  return prefersReduced || revealed;
+}
+
 export const Blog: React.FC = () => {
   const { siteContent } = useApp();
   const shouldReduceMotion = useReducedMotion();
   const [activeCategory, setActiveCategory] = useState('All');
+  const comingSoonRef = useRef<HTMLDivElement>(null);
+  const comingSoonVisible = useBlogCardReveal(comingSoonRef);
 
   // Merge CMS dynamic blog posts with defaults
   const allPosts = useMemo(() => {
@@ -240,49 +300,31 @@ export const Blog: React.FC = () => {
       </section>
 
       {/* ── MORE COMING SOON / EDITORIAL PIPELINE SECTION ── */}
-      <section className="pb-24 px-6 lg:px-8 bg-[var(--bg-page)]">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4 }}
-            className="rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-8 sm:p-12 relative overflow-hidden shadow-lg text-center flex flex-col items-center justify-center"
-          >
-            {/* Ambient Background Glow */}
-            <div 
-              className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-[var(--brand-teal)]/10 rounded-full blur-3xl pointer-events-none" 
-              aria-hidden="true" 
-            />
-
-            {/* Heading */}
-            <h2 className="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl text-[var(--text-heading)] mb-3 relative z-10 tracking-tight">
-              More Insights & Technical Teardowns Coming Soon
+      <section className="dh-blog-soon-section" aria-labelledby="dh-blog-soon-heading">
+        <div
+          ref={comingSoonRef}
+          className={`dh-blog-soon dh-blog-reveal ${
+            comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
+          }`}
+        >
+          <div className="dh-blog-soon__content">
+            <h2 id="dh-blog-soon-heading" className="dh-blog-soon__title">
+              More Insights &amp; Technical Teardowns Coming Soon
             </h2>
 
-            {/* Subtitle */}
-            <p className="text-sm sm:text-base text-[var(--text-body)] max-w-xl mx-auto leading-relaxed mb-6 relative z-10">
+            <p className="dh-blog-soon__desc">
               Our engineering squads and solutions architects are actively drafting new deep-dives on real-world system architecture, autonomous AI agents, and production benchmarks.
             </p>
 
-            {/* Upcoming Topics Badges */}
-            <div className="flex flex-wrap items-center justify-center gap-2 relative z-10 max-w-2xl">
-              {[
-                'Autonomous LLM Agent RAG Systems',
-                'Micro-Frontend State Hydration',
-                'Zero-Trust Cloud IAM Policies',
-                'High-Conversion Design Token Systems',
-                'PostgreSQL Spatial Indexing at Scale',
-              ].map((topic) => (
-                <span
-                  key={topic}
-                  className="px-3 py-1 rounded-lg bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[11px] sm:text-xs font-semibold text-[var(--text-muted)]"
-                >
-                  ⏳ {topic}
-                </span>
+            <ul className="dh-blog-soon__chips" aria-label="Upcoming editorial topics">
+              {UPCOMING_TOPICS.map((topic) => (
+                <li key={topic} className="dh-blog-soon__chip">
+                  <Clock size={14} className="dh-blog-soon__chip-icon" aria-hidden="true" />
+                  <span>{topic}</span>
+                </li>
               ))}
-            </div>
-          </motion.div>
+            </ul>
+          </div>
         </div>
       </section>
     </div>
