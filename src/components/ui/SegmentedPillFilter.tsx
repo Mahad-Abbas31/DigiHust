@@ -5,7 +5,6 @@ import './SegmentedPillFilter.css';
 export interface SegmentedPillOption {
   value: string;
   label: string;
-  count?: number;
 }
 
 interface SegmentedPillFilterProps {
@@ -134,7 +133,6 @@ export const SegmentedPillFilter: React.FC<SegmentedPillFilterProps> = ({
         )}
         {options.map((opt, idx) => {
           const active = value === opt.value;
-          const showCount = typeof opt.count === 'number' && opt.count > 0;
           return (
             <button
               key={opt.value}
@@ -150,9 +148,6 @@ export const SegmentedPillFilter: React.FC<SegmentedPillFilterProps> = ({
               className="dh-pill-filter__tab"
             >
               <span>{opt.label}</span>
-              {showCount && (
-                <span className="dh-pill-filter__count">{opt.count}</span>
-              )}
             </button>
           );
         })}

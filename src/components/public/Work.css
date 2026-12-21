@@ -83,16 +83,6 @@
   outline-offset: 2px;
 }
 
-.dh-work-filter__count {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.dh-work-filter__tab[aria-selected="true"] .dh-work-filter__count {
-  color: rgba(255, 255, 255, 0.85);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dh-work-filter__indicator--animated,
   .dh-work-filter__tab {

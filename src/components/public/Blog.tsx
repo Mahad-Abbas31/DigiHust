@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
+import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
+import './Blog.css';
 
 export interface BlogPostItem {
   slug: string;
@@ -67,26 +69,96 @@ export const formatAuthor = (rawAuthor?: string): string => {
   return `by ${trimmed}`;
 };
 
+const UPCOMING_TOPICS = [
+  'Autonomous LLM Agent RAG Systems',
+  'Micro-Frontend State Hydration',
+  'Zero-Trust Cloud IAM Policies',
+  'High-Conversion Design Token Systems',
+  'PostgreSQL Spatial Indexing at Scale',
+] as const;
+
+function useBlogCardReveal(ref: React.RefObject<HTMLElement | null>): boolean {
+  const [prefersReduced, setPrefersReduced] = useState<boolean>(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+  const [revealed, setRevealed] = useState<boolean>(
+    () =>
+      typeof window === 'undefined' ||
+      typeof IntersectionObserver === 'undefined' ||
+      prefersReduced
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReduced(mq.matches);
+    const onChange = (event: MediaQueryListEvent) => setPrefersReduced(event.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (prefersReduced || revealed) {
+      setRevealed(true);
+      return;
+    }
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.15 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref, prefersReduced, revealed]);
+
+  return prefersReduced || revealed;
+}
+
 export const Blog: React.FC = () => {
   const { siteContent } = useApp();
   const shouldReduceMotion = useReducedMotion();
   const [activeCategory, setActiveCategory] = useState('All');
+  const comingSoonRef = useRef<HTMLDivElement>(null);
+  const comingSoonVisible = useBlogCardReveal(comingSoonRef);
 
   // Merge CMS dynamic blog posts with defaults
-  const dynamicPosts: BlogPostItem[] = (siteContent?.blogPosts || []).map((bp) => ({
-    slug: bp.slug,
-    title: bp.title,
-    excerpt: bp.excerpt,
-    category: bp.category,
-    readTime: bp.readTime,
-    date: bp.publishedAt ? new Date(bp.publishedAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : 'August 2026',
-    author: bp.author,
-    image: formatImageUrl(bp.imageUrl, bp.category),
-  }));
+  const allPosts = useMemo(() => {
+    const dynamicPosts: BlogPostItem[] = (siteContent?.blogPosts || []).map((bp) => ({
+      slug: bp.slug,
+      title: bp.title,
+      excerpt: bp.excerpt,
+      category: bp.category,
+      readTime: bp.readTime,
+      date: bp.publishedAt
+        ? new Date(bp.publishedAt).toLocaleDateString('en-US', {
+            month: 'long',
+            day: 'numeric',
+            year: 'numeric',
+          })
+        : 'August 2026',
+      author: bp.author,
+      image: formatImageUrl(bp.imageUrl, bp.category),
+    }));
+    return dynamicPosts.length > 0 ? dynamicPosts : BLOG_POSTS;
+  }, [siteContent?.blogPosts]);
 
-  const allPosts = dynamicPosts.length > 0 ? dynamicPosts : BLOG_POSTS;
-
-  const categories = ['All', ...Array.from(new Set(allPosts.map((p) => p.category)))];
+  const filterOptions = useMemo(() => {
+    const categories = ['All', ...Array.from(new Set(allPosts.map((p) => p.category)))];
+    return categories.map((cat) => ({ value: cat, label: cat }));
+  }, [allPosts]);
 
   const filteredPosts =
     activeCategory === 'All'
@@ -94,7 +166,7 @@ export const Blog: React.FC = () => {
       : allPosts.filter((p) => p.category === activeCategory);
 
   return (
-    <div className="pt-20 lg:pt-24 min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
+    <div className="dh-blog-page min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
       <SEOHead
         title="Knowledge Hub & Technical Insights | DigiHust"
         description="Explore technical architecture guides, AI automation workflows, and cybersecurity benchmarks written by DigiHust domain specialists."
@@ -103,7 +175,7 @@ export const Blog: React.FC = () => {
       {/* ── 1. CENTER-ALIGNED HEADER BANNER ── */}
       <section
         data-hero="true"
-        className="bg-[var(--bg-subtle)] py-16 sm:py-20 px-6 lg:px-8 border-b border-[var(--border-subtle)] text-center"
+        className="dh-blog-hero px-6 lg:px-8 text-center"
       >
         <div className="max-w-7xl mx-auto flex flex-col items-center">
           <motion.div
@@ -122,24 +194,15 @@ export const Blog: React.FC = () => {
         </div>
       </section>
 
-      {/* ── CENTER-ALIGNED CATEGORY TABS ── */}
-      <section className="bg-[var(--bg-surface)] border-b border-[var(--border-subtle)] relative z-10">
-        <div className="max-w-7xl mx-auto px-6 lg:px-8">
-          <div className="flex items-center justify-start sm:justify-center space-x-2 py-4 overflow-x-auto scrollbar-none mx-auto w-fit max-w-full">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all whitespace-nowrap ${
-                  activeCategory === cat
-                    ? 'bg-[var(--brand-teal)] text-white shadow-md'
-                    : 'text-[var(--text-body)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
+      {/* ── CENTER-ALIGNED CATEGORY FILTER ── */}
+      <section className="bg-[var(--bg-page)] py-8 px-6 lg:px-8 relative z-10">
+        <div className="max-w-7xl mx-auto">
+          <SegmentedPillFilter
+            options={filterOptions}
+            value={activeCategory}
+            onChange={setActiveCategory}
+            ariaLabel="Filter articles by category"
+          />
         </div>
       </section>
 
@@ -237,49 +300,35 @@ export const Blog: React.FC = () => {
       </section>
 
       {/* ── MORE COMING SOON / EDITORIAL PIPELINE SECTION ── */}
-      <section className="pb-24 px-6 lg:px-8 bg-[var(--bg-page)]">
-        <div className="max-w-7xl mx-auto">
-          <motion.div
-            initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 15 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            transition={{ duration: 0.4 }}
-            className="rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-8 sm:p-12 relative overflow-hidden shadow-lg text-center flex flex-col items-center justify-center"
+      <section className="dh-pipeline-section" aria-labelledby="dh-blog-soon-heading">
+        <div ref={comingSoonRef} className="dh-pipeline-container">
+          <div
+            className={`dh-pipeline-intro dh-blog-reveal ${
+              comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
+            }`}
           >
-            {/* Ambient Background Glow */}
-            <div 
-              className="absolute -top-24 left-1/2 -translate-x-1/2 w-96 h-96 bg-[var(--brand-teal)]/10 rounded-full blur-3xl pointer-events-none" 
-              aria-hidden="true" 
-            />
-
-            {/* Heading */}
-            <h2 className="font-display font-extrabold text-2xl sm:text-3xl lg:text-4xl text-[var(--text-heading)] mb-3 relative z-10 tracking-tight">
-              More Insights & Technical Teardowns Coming Soon
+            <h2 id="dh-blog-soon-heading" className="dh-pipeline-title">
+              More Insights &amp; Technical Teardowns Coming Soon
             </h2>
 
-            {/* Subtitle */}
-            <p className="text-sm sm:text-base text-[var(--text-body)] max-w-xl mx-auto leading-relaxed mb-6 relative z-10">
+            <p className="dh-pipeline-desc">
               Our engineering squads and solutions architects are actively drafting new deep-dives on real-world system architecture, autonomous AI agents, and production benchmarks.
             </p>
+          </div>
 
-            {/* Upcoming Topics Badges */}
-            <div className="flex flex-wrap items-center justify-center gap-2 relative z-10 max-w-2xl">
-              {[
-                'Autonomous LLM Agent RAG Systems',
-                'Micro-Frontend State Hydration',
-                'Zero-Trust Cloud IAM Policies',
-                'High-Conversion Design Token Systems',
-                'PostgreSQL Spatial Indexing at Scale',
-              ].map((topic) => (
-                <span
-                  key={topic}
-                  className="px-3 py-1 rounded-lg bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[11px] sm:text-xs font-semibold text-[var(--text-muted)]"
-                >
-                  ⏳ {topic}
-                </span>
-              ))}
-            </div>
-          </motion.div>
+          <ol className="dh-pipeline-list" aria-label="Upcoming editorial topics">
+            {UPCOMING_TOPICS.map((topic, index) => (
+              <li
+                key={topic}
+                className={`dh-pipeline-row dh-blog-reveal ${
+                  comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
+                }`}
+                style={{ transitionDelay: `${(index + 1) * 60}ms` }}
+              >
+                <span className="dh-pipeline-topic">{topic}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
     </div>

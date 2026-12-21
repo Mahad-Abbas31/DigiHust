@@ -82,16 +82,6 @@
   outline-offset: 2px;
 }
 
-.dh-pill-filter__count {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.dh-pill-filter__tab[aria-selected="true"] .dh-pill-filter__count {
-  color: rgba(255, 255, 255, 0.85);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dh-pill-filter__indicator--animated,
   .dh-pill-filter__tab {
