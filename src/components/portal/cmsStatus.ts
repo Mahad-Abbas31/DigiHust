@@ -35,10 +35,10 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
     label: 'Shown on site',
   },
   services: {
-    status: 'NOT_ON_SITE',
-    label: 'Not shown on the site yet',
-    helper: CMS_NOT_ON_SITE_HELPER,
-    partialNote: 'Home page cards do not use this yet (/services reads it when 6+ items exist).',
+    status: 'CONNECTED',
+    label: 'Shown on the site',
+    partialNote:
+      'Slide titles, taglines and images are editable here. The page heading, delivery steps and buttons are built-in. The 8 capability cards below the slides are edited in the Services cards tab.',
   },
   work: {
     status: 'CONNECTED',

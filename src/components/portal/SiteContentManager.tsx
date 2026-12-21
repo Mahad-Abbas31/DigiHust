@@ -1368,7 +1368,7 @@ export const SiteContentManager: React.FC = () => {
                     Home page service cards
                   </h3>
                   <p className="dh-cms-hero-section__desc">
-                    Eight capability cards displayed in the Services section on the home page.
+                    Eight capability cards displayed in the Services section on the home page and on /services.
                   </p>
                 </div>
               </div>
