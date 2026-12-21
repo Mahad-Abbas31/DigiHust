@@ -69,6 +69,9 @@ function getPlainRoleLabel(tier: UserRoleTier): string {
 }
 
 const SIDEBAR_COLLAPSED_STORAGE_KEY = 'digihust_portal_sidebar_collapsed';
+const HAS_CMS_PENDING_DOTS = CMS_NAV_GROUPS.some((cmsGroup) =>
+  cmsGroup.items.some((cmsItem) => CMS_FIELD_STATUS[cmsItem.id]?.status === 'NOT_ON_SITE')
+);
 
 export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
@@ -136,6 +139,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const sidebarMenuRef = useRef<HTMLDivElement>(null);
+  const sidebarMenuBtnRef = useRef<HTMLButtonElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -370,14 +374,6 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const hasCmsPendingDots = useMemo(
-    () =>
-      CMS_NAV_GROUPS.some((cmsGroup) =>
-        cmsGroup.items.some((cmsItem) => CMS_FIELD_STATUS[cmsItem.id]?.status === 'NOT_ON_SITE')
-      ),
-    []
-  );
-
   const avatarFallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     currentUser.name || 'Member'
   )}&background=1F7A8C&color=fff&size=128`;
@@ -413,6 +409,9 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
         >
           <Link
             to="/portal/dashboard"
+            onClick={() => {
+              if (isDrawer) setMobileSidebarOpen(false);
+            }}
             aria-label={isRail ? 'DigiHust Overview' : undefined}
             aria-describedby={isRail ? 'dh-rail-tip-brand' : undefined}
             className={`dh-portal-brand ${isRail ? 'dh-portal-brand--rail dh-portal-rail-target' : ''}`}
@@ -439,8 +438,19 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             </button>
           ) : (
             !isRail && (
-              <div ref={sidebarMenuRef} className="relative">
+              <div
+                ref={sidebarMenuRef}
+                className="relative"
+                onKeyDown={(e) => {
+                  if (e.key === 'Escape' && sidebarMenuOpen) {
+                    e.stopPropagation();
+                    setSidebarMenuOpen(false);
+                    sidebarMenuBtnRef.current?.focus();
+                  }
+                }}
+              >
                 <button
+                  ref={sidebarMenuBtnRef}
                   type="button"
                   onClick={() => setSidebarMenuOpen((prev) => !prev)}
                   aria-label="Sidebar options"
@@ -508,7 +518,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                         <button
                           type="button"
                           aria-expanded={isRail ? false : cmsMenuExpanded}
-                          aria-controls="dh-portal-cms-subnav"
+                          aria-controls={!isRail && cmsMenuExpanded ? 'dh-portal-cms-subnav' : undefined}
                           aria-label={isRail ? item.label : undefined}
                           aria-describedby={isRail ? tipId : undefined}
                           onClick={() => {
@@ -531,7 +541,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                           {isRail ? (
                             <span className="dh-portal-nav-item__icon" aria-hidden="true">
                               <ItemIcon size={19} strokeWidth={1.75} />
-                              {hasCmsPendingDots && <span className="dh-portal-nav-item__dot" />}
+                              {HAS_CMS_PENDING_DOTS && <span className="dh-portal-nav-item__dot" />}
                             </span>
                           ) : (
                             <span className="dh-portal-nav-item__left">
@@ -614,6 +624,9 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                     <li key={item.href}>
                       <Link
                         to={item.href}
+                        onClick={() => {
+                          if (isDrawer) setMobileSidebarOpen(false);
+                        }}
                         aria-current={active ? 'page' : undefined}
                         aria-label={isRail ? item.label : undefined}
                         aria-describedby={isRail ? tipId : undefined}
@@ -703,10 +716,17 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
       {mobileSidebarOpen && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div
+            aria-hidden="true"
             className="fixed inset-0 bg-slate-900/30"
             onClick={() => setMobileSidebarOpen(false)}
           />
-          <aside className="relative z-10 w-64 max-w-[80vw] h-full">
+          <aside
+            id="dh-portal-mobile-sidebar"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Portal navigation"
+            className="relative z-10 w-64 max-w-[80vw] h-full"
+          >
             {renderSidebarPanel(true)}
           </aside>
         </div>
@@ -726,6 +746,8 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                 type="button"
                 onClick={() => setMobileSidebarOpen(true)}
                 aria-label="Open navigation"
+                aria-expanded={mobileSidebarOpen}
+                aria-controls="dh-portal-mobile-sidebar"
                 className="lg:hidden px-2 h-7 rounded-full flex items-center justify-center hover:bg-[var(--portal-surface-subtle)] cursor-pointer text-xs font-medium"
                 style={{ color: 'var(--portal-text)' }}
               >
