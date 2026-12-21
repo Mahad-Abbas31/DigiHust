@@ -1,3 +1,4 @@
+import { resolveCmsText } from './cmsText';
 import { TRANSLATIONS, type LanguageCode } from './i18n';
 import type {
   HomeServiceCardKey,
@@ -248,41 +249,44 @@ export async function validateServiceCardPastedImageUrl(
   }
 }
 
-export function hasHomeServiceOwnTranslation(language: LanguageCode, key: string): boolean {
-  return Boolean(TRANSLATIONS[language]?.[key]);
-}
-
-function defaultTranslate(language: LanguageCode | string, key: string): string {
-  const dict = TRANSLATIONS[language as LanguageCode];
-  if (dict && dict[key]) return dict[key];
-  return TRANSLATIONS.en[key] || '';
-}
-
 export function getResolvedHomeServices(
   siteContent: Pick<SiteContent, 'homeServices'> | null | undefined,
-  language: LanguageCode | string,
-  hasOwnTranslation: (key: string) => boolean = (key) =>
-    hasHomeServiceOwnTranslation(language as LanguageCode, key)
+  language: LanguageCode | string
 ): ResolvedHomeServiceCard[] {
   const overrides = siteContent?.homeServices;
+  const langDict = language !== 'en' ? TRANSLATIONS[language as LanguageCode] : undefined;
 
   return HOME_SERVICE_CARDS.map((card) => {
     const ov: HomeServiceCardOverride | undefined = overrides?.[card.id];
-    const builtinShortTitle = defaultTranslate(language, card.shortTitleKey);
-    const builtinFullTitle = defaultTranslate(language, card.titleKey);
-    const builtinTitle = builtinShortTitle || builtinFullTitle;
-    const builtinDesc = defaultTranslate(language, card.descKey);
+    const builtinEnShort = TRANSLATIONS.en[card.shortTitleKey] || '';
+    const builtinEnFull = TRANSLATIONS.en[card.titleKey] || '';
+    const builtInEnglishTitle = builtinEnShort || builtinEnFull;
+    const builtInEnglishDesc = TRANSLATIONS.en[card.descKey] || '';
 
-    const rawTitle = typeof ov?.title === 'string' ? ov.title.trim() : '';
-    const canOverrideTitle =
-      rawTitle.length > 0 && (language === 'en' || !hasOwnTranslation(card.shortTitleKey));
-    const title = canOverrideTitle ? rawTitle : builtinTitle;
-    const altTitle = canOverrideTitle ? rawTitle : builtinFullTitle || title;
+    const translatedShort = langDict?.[card.shortTitleKey];
+    const translatedFull = langDict?.[card.titleKey];
+    const translatedTitle = translatedShort || translatedFull;
+    const translatedDesc = langDict?.[card.descKey];
 
-    const rawDesc = typeof ov?.description === 'string' ? ov.description.trim() : '';
-    const canOverrideDesc =
-      rawDesc.length > 0 && (language === 'en' || !hasOwnTranslation(card.descKey));
-    const description = canOverrideDesc ? rawDesc : builtinDesc;
+    const title = resolveCmsText({
+      language,
+      cmsValue: ov?.title,
+      builtInEnglish: builtInEnglishTitle,
+      translated: translatedTitle,
+    });
+    const cleanCmsTitle = typeof ov?.title === 'string' ? ov.title.trim() : '';
+    const cmsTitleWon =
+      language === 'en'
+        ? cleanCmsTitle.length > 0
+        : cleanCmsTitle.length > 0 && cleanCmsTitle !== builtInEnglishTitle;
+    const altTitle = cmsTitleWon ? title : translatedFull || builtinEnFull || title;
+
+    const description = resolveCmsText({
+      language,
+      cmsValue: ov?.description,
+      builtInEnglish: builtInEnglishDesc,
+      translated: translatedDesc,
+    });
 
     const imageLight = sanitizeHomeServiceImageUrl(ov?.imageLight, card.image.light);
     const imageDark = sanitizeHomeServiceImageUrl(ov?.imageDark, card.image.dark);

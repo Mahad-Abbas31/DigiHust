@@ -1,5 +1,6 @@
 import { HERO_FRAMES, type HeroFrame } from '../data/heroFrames';
 import { HERO_MESSAGES, parseHead } from '../data/heroMessages';
+import { resolveCmsText } from './cmsText';
 import { TRANSLATIONS, type LanguageCode } from './i18n';
 import type { HeroV6CardId, SiteContent, SiteHeroV6Content } from '../types';
 
@@ -25,8 +26,7 @@ export const HERO_DEFAULT_LINKS = {
 export interface HeroResolutionContext {
   siteContent?: Pick<SiteContent, 'hero'> | null;
   language: LanguageCode;
-  t: (key: string) => string;
-  hasOwnTranslation: (key: string) => boolean;
+  t?: (key: string) => string;
 }
 
 export interface ResolvedHeroSlide {
@@ -80,10 +80,6 @@ export const HERO_BUILTIN_SLIDES: HeroBuiltinSlideDefault[] = HERO_MESSAGES.map(
   };
 });
 
-export function hasHeroOwnTranslation(language: LanguageCode, key: string): boolean {
-  return Boolean(TRANSLATIONS[language]?.[key]);
-}
-
 /**
  * Strips HeroRotator control tokens ('|', '[[', ']]') and line breaks.
  */
@@ -95,19 +91,13 @@ export function sanitizeHeroTextInput(value: string): string {
     .replace(/[\r\n]+/g, '');
 }
 
-function canUseOverride(
-  rawOverride: string | undefined,
-  language: LanguageCode,
-  key: string | undefined,
-  hasOwnTranslation: (key: string) => boolean
-): string | null {
-  if (typeof rawOverride !== 'string') return null;
-  const cleaned = sanitizeHeroTextInput(rawOverride).trim();
-  if (!cleaned) return null;
-  if (language === 'en' || !key || !hasOwnTranslation(key)) {
-    return cleaned;
-  }
-  return null;
+function splitParsedHead(raw: string | undefined): { line1: string; highlight: string } {
+  if (!raw) return { line1: '', highlight: '' };
+  const parsed = parseHead(raw);
+  return {
+    line1: (parsed[0] || []).map((s) => s.text).join(''),
+    highlight: (parsed[1] || []).map((s) => s.text).join(''),
+  };
 }
 
 export function isValidHeroLink(raw: string | undefined): boolean {
@@ -153,31 +143,42 @@ export function sanitizeHeroLink(raw: string | undefined, fallbackLink: string):
 
 export function getResolvedHeroSlides(ctx: HeroResolutionContext): ResolvedHeroSlide[] {
   const v6Slides = ctx.siteContent?.hero?.v6?.slides;
+  const langDict = ctx.language !== 'en' ? TRANSLATIONS[ctx.language] : undefined;
+
   return HERO_MESSAGES.map((msg, idx) => {
+    const builtin = HERO_BUILTIN_SLIDES[idx];
     const override = Array.isArray(v6Slides) ? v6Slides[idx] : undefined;
-    const cleanLine1 = typeof override?.line1 === 'string'
-      ? sanitizeHeroTextInput(override.line1).trim()
-      : '';
-    const cleanHighlight = typeof override?.highlight === 'string'
-      ? sanitizeHeroTextInput(override.highlight).trim()
-      : '';
+    const cmsLine1 = typeof override?.line1 === 'string'
+      ? sanitizeHeroTextInput(override.line1)
+      : undefined;
+    const cmsHighlight = typeof override?.highlight === 'string'
+      ? sanitizeHeroTextInput(override.highlight)
+      : undefined;
+    const cmsSub = typeof override?.sub === 'string'
+      ? sanitizeHeroTextInput(override.sub)
+      : undefined;
 
-    const canOverrideHead =
-      cleanLine1.length > 0 &&
-      cleanHighlight.length > 0 &&
-      (ctx.language === 'en' || !ctx.hasOwnTranslation(msg.headKey));
+    const translatedHead = splitParsedHead(langDict?.[msg.headKey]);
+    const resolvedLine1 = resolveCmsText({
+      language: ctx.language,
+      cmsValue: cmsLine1,
+      builtInEnglish: builtin.line1,
+      translated: translatedHead.line1,
+    });
+    const resolvedHighlight = resolveCmsText({
+      language: ctx.language,
+      cmsValue: cmsHighlight,
+      builtInEnglish: builtin.highlight,
+      translated: translatedHead.highlight,
+    });
+    const headText = `${resolvedLine1}|[[${resolvedHighlight}]]`;
 
-    const headText = canOverrideHead
-      ? `${cleanLine1}|[[${cleanHighlight}]]`
-      : String(ctx.t(msg.headKey) || '');
-
-    const subOverride = canUseOverride(
-      override?.sub,
-      ctx.language,
-      msg.subKey,
-      ctx.hasOwnTranslation
-    );
-    const subText = subOverride ?? String(ctx.t(msg.subKey) || '');
+    const subText = resolveCmsText({
+      language: ctx.language,
+      cmsValue: cmsSub,
+      builtInEnglish: builtin.sub,
+      translated: langDict?.[msg.subKey],
+    });
 
     return {
       id: msg.id,
@@ -192,24 +193,29 @@ export function getResolvedHeroCtas(ctx: HeroResolutionContext): {
   secondary: ResolvedHeroCta;
 } {
   const v6 = ctx.siteContent?.hero?.v6;
+  const langDict = ctx.language !== 'en' ? TRANSLATIONS[ctx.language] : undefined;
 
-  const primaryLabel =
-    canUseOverride(
-      v6?.ctaPrimary?.label,
-      ctx.language,
-      'hero_v5_btn_proposal',
-      ctx.hasOwnTranslation
-    ) ?? String(ctx.t('hero_v5_btn_proposal') || '');
+  const primaryLabel = resolveCmsText({
+    language: ctx.language,
+    cmsValue:
+      typeof v6?.ctaPrimary?.label === 'string'
+        ? sanitizeHeroTextInput(v6.ctaPrimary.label)
+        : undefined,
+    builtInEnglish: TRANSLATIONS.en.hero_v5_btn_proposal || '',
+    translated: langDict?.hero_v5_btn_proposal,
+  });
 
   const primaryLink = sanitizeHeroLink(v6?.ctaPrimary?.link, HERO_DEFAULT_LINKS.primary);
 
-  const secondaryLabel =
-    canUseOverride(
-      v6?.ctaSecondary?.label,
-      ctx.language,
-      'hero_v5_btn_work',
-      ctx.hasOwnTranslation
-    ) ?? String(ctx.t('hero_v5_btn_work') || '');
+  const secondaryLabel = resolveCmsText({
+    language: ctx.language,
+    cmsValue:
+      typeof v6?.ctaSecondary?.label === 'string'
+        ? sanitizeHeroTextInput(v6.ctaSecondary.label)
+        : undefined,
+    builtInEnglish: TRANSLATIONS.en.hero_v5_btn_work || '',
+    translated: langDict?.hero_v5_btn_work,
+  });
 
   const secondaryLink = sanitizeHeroLink(v6?.ctaSecondary?.link, HERO_DEFAULT_LINKS.secondary);
 
@@ -229,27 +235,31 @@ export function getResolvedHeroCtas(ctx: HeroResolutionContext): {
 
 export function getResolvedHeroTrustItems(ctx: HeroResolutionContext): [string, string, string] {
   const trustOverrides = ctx.siteContent?.hero?.v6?.trust;
+  const langDict = ctx.language !== 'en' ? TRANSLATIONS[ctx.language] : undefined;
   const resolved = HERO_TRUST_KEYS.map((key, idx) => {
     const rawOverride = Array.isArray(trustOverrides) ? trustOverrides[idx] : undefined;
-    const override = canUseOverride(rawOverride, ctx.language, key, ctx.hasOwnTranslation);
-    return override ?? String(ctx.t(key) || TRANSLATIONS.en[key] || '');
+    return resolveCmsText({
+      language: ctx.language,
+      cmsValue: typeof rawOverride === 'string' ? sanitizeHeroTextInput(rawOverride) : undefined,
+      builtInEnglish: TRANSLATIONS.en[key] || '',
+      translated: langDict?.[key],
+    });
   });
   return [resolved[0], resolved[1], resolved[2]];
 }
 
 export function getResolvedHeroCardRailLabel(
   frame: Pick<HeroFrame, 'id' | 'label' | 'shortLabel' | 'labelKey'>,
-  ctx: Pick<HeroResolutionContext, 'siteContent' | 'language' | 'hasOwnTranslation'>
+  ctx: Pick<HeroResolutionContext, 'siteContent' | 'language'>
 ): string {
   const cardId = frame.id as HeroV6CardId;
   const rawOverride = ctx.siteContent?.hero?.v6?.cardLabels?.[cardId];
-  const override = canUseOverride(
-    rawOverride,
-    ctx.language,
-    frame.labelKey,
-    ctx.hasOwnTranslation
-  );
-  return override ?? frame.shortLabel ?? frame.label;
+  return resolveCmsText({
+    language: ctx.language,
+    cmsValue: typeof rawOverride === 'string' ? sanitizeHeroTextInput(rawOverride) : undefined,
+    builtInEnglish: frame.shortLabel ?? frame.label,
+    translated: undefined,
+  });
 }
 
 function emptyCardLabelsRecord(): Record<HeroV6CardId, string> {

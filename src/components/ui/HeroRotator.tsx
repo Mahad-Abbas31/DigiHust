@@ -4,7 +4,6 @@ import { useApp } from '../../context/AppContext';
 import { HERO_MESSAGES, parseHead, HeadLine } from '../../data/heroMessages';
 import {
   getResolvedHeroSlides,
-  hasHeroOwnTranslation,
   type ResolvedHeroSlide,
 } from '../../lib/heroContent';
 import './HeroRotator.css';
@@ -61,7 +60,6 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
     siteContent,
     language,
     t,
-    hasOwnTranslation: (key) => hasHeroOwnTranslation(language, key),
   });
   const [displayedSlides, setDisplayedSlides] = useState<ResolvedHeroSlide[]>(
     () => latestSlides
