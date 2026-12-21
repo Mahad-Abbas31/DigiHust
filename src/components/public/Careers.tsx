@@ -1,11 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Briefcase, Building2, Mail, MapPin } from 'lucide-react';
+import { Briefcase, Building2, Mail, MapPin, ArrowRight } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { CareerJob, SiteCareersContent } from '../../types';
 import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
-import { LavaProposalButton } from '../ui/LavaProposalButton';
 import './Careers.css';
 
 function useEmptyCardReveal(ref: React.RefObject<HTMLElement | null>): boolean {
@@ -171,13 +170,13 @@ export const Careers: React.FC = () => {
                             {chips.map((chip, chipIndex) => (
                               <li key={`${chip.kind}-${chipIndex}`} className="dh-role-card__chip">
                                 {chip.kind === 'department' && (
-                                  <Building2 size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                  <Building2 size={12} className="dh-role-card__chip-icon" aria-hidden="true" />
                                 )}
                                 {chip.kind === 'location' && (
-                                  <MapPin size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                  <MapPin size={12} className="dh-role-card__chip-icon" aria-hidden="true" />
                                 )}
                                 {chip.kind === 'type' && (
-                                  <Briefcase size={14} className="dh-role-card__chip-icon" aria-hidden="true" />
+                                  <Briefcase size={12} className="dh-role-card__chip-icon" aria-hidden="true" />
                                 )}
                                 <span>{chip.label}</span>
                               </li>
@@ -185,14 +184,16 @@ export const Careers: React.FC = () => {
                           </ul>
                         )}
                       </div>
-                      <LavaProposalButton
+                      <a
                         href={apply.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        ariaLabel={`Apply now for ${job.title} (${apply.isForm ? 'opens application form' : 'opens email'} in a new tab)`}
-                        label="Apply Now"
+                        aria-label={`Apply now for ${job.title} (${apply.isForm ? 'opens application form' : 'opens email'} in a new tab)`}
                         className="dh-role-card__cta"
-                      />
+                      >
+                        <span>Apply Now</span>
+                        <ArrowRight size={16} className="dh-role-card__cta-arrow" aria-hidden="true" />
+                      </a>
                     </article>
                   </div>
                 );
