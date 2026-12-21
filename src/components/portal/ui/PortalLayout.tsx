@@ -1094,417 +1094,323 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
         open={editProfileOpen}
         onClose={() => setEditProfileOpen(false)}
         labelledBy="edit-profile-modal-title"
-        maxWidthClassName="max-w-xl"
-        panelClassName="max-h-[90vh] flex flex-col overflow-hidden"
+        describedBy="edit-profile-modal-subtitle"
+        variant="sheet"
+        maxWidthClassName="max-w-[640px]"
+        panelClassName="dh-profile-dialog"
       >
-        <div
-          className="flex items-center justify-between px-5 py-4 border-b shrink-0"
-          style={{ borderColor: 'var(--portal-border)' }}
-        >
+        <div className="dh-profile-dialog__head">
           <div>
-            <h3
-              id="edit-profile-modal-title"
-              className="font-semibold text-base"
-              style={{ color: 'var(--portal-text)' }}
-            >
+            <h3 id="edit-profile-modal-title" className="dh-profile-dialog__title">
               Edit Profile & Avatar
             </h3>
-            <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+            <p id="edit-profile-modal-subtitle" className="dh-profile-dialog__subtitle">
               Update your personal profile information and avatar
             </p>
           </div>
           <button
             type="button"
             onClick={() => setEditProfileOpen(false)}
-            className="p-1.5 rounded hover:bg-[var(--p-sidebar-pill-hover)] cursor-pointer"
-            style={{ color: 'var(--portal-text-muted)' }}
+            className="dh-profile-dialog__close"
             aria-label="Close"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-              <form
-                id="edit-profile-form"
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  if (profileSaving) return;
-                  if (!isValidPortfolioUrl(profilePortfolioUrl)) {
-                    setPortfolioUrlError(PORTFOLIO_URL_ERROR);
-                    portfolioInputRef.current?.focus();
-                    return;
-                  }
-                  setProfileSaving(true);
-                  const result = await updateUserProfile(currentUser.id, {
-                    name: profileName,
-                    title: profileTitle,
-                    avatarUrl: profileAvatarUrl || currentUser.avatarUrl,
-                    phone: profilePhone,
-                    bio: profileBio,
-                    shortInfo: profileShortInfo.trim(),
-                    portfolioUrl: profilePortfolioUrl.trim(),
-                  });
-                  setProfileSaving(false);
-                  if (!result.success) {
-                    // Keep the modal open so the member can fix the input and retry
-                    const err = result.error || '';
-                    if (err.includes('users_portfolio_url_https_chk')) {
-                      setPortfolioUrlError(PORTFOLIO_URL_ERROR);
-                      portfolioInputRef.current?.focus();
-                      showToast(PORTFOLIO_URL_ERROR, 'error', 'Save Failed');
-                    } else if (err.includes('users_short_info_len_chk')) {
-                      showToast(`Short info must be 1–${SHORT_INFO_MAX} characters.`, 'error', 'Save Failed');
-                    } else {
-                      showToast(err || 'Your profile could not be saved. Please try again.', 'error', 'Save Failed');
-                    }
-                    return;
-                  }
-                  setEditProfileOpen(false);
-                  showToast('Your profile and avatar picture have been updated!', 'success', 'Profile Saved');
-                }}
-                className="p-5 space-y-5 overflow-y-auto flex-1"
-              >
-                <div
-                  className="p-4 border space-y-4"
-                  style={{
-                    borderColor: 'var(--portal-border)',
-                    borderRadius: 'var(--portal-radius-sm)',
-                    backgroundColor: 'var(--portal-bg)',
-                  }}
-                >
-                  <div className="flex flex-col sm:flex-row items-center gap-4">
-                    <div className="relative group">
-                      <img
-                        src={
-                          profileAvatarUrl ||
-                          `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                            profileName || currentUser.name
-                          )}&background=1F7A8C&color=fff&size=256`
-                        }
-                        alt={profileName}
-                        className="w-16 h-16 rounded object-cover border"
-                        style={{ borderColor: 'var(--portal-border)' }}
-                      />
-                    </div>
+        <form
+          id="edit-profile-form"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (profileSaving) return;
+            if (!isValidPortfolioUrl(profilePortfolioUrl)) {
+              setPortfolioUrlError(PORTFOLIO_URL_ERROR);
+              portfolioInputRef.current?.focus();
+              return;
+            }
+            setProfileSaving(true);
+            const result = await updateUserProfile(currentUser.id, {
+              name: profileName,
+              title: profileTitle,
+              avatarUrl: profileAvatarUrl || currentUser.avatarUrl,
+              phone: profilePhone,
+              bio: profileBio,
+              shortInfo: profileShortInfo.trim(),
+              portfolioUrl: profilePortfolioUrl.trim(),
+            });
+            setProfileSaving(false);
+            if (!result.success) {
+              // Keep the modal open so the member can fix the input and retry
+              const err = result.error || '';
+              if (err.includes('users_portfolio_url_https_chk')) {
+                setPortfolioUrlError(PORTFOLIO_URL_ERROR);
+                portfolioInputRef.current?.focus();
+                showToast(PORTFOLIO_URL_ERROR, 'error', 'Save Failed');
+              } else if (err.includes('users_short_info_len_chk')) {
+                showToast(`Short info must be 1–${SHORT_INFO_MAX} characters.`, 'error', 'Save Failed');
+              } else {
+                showToast(err || 'Your profile could not be saved. Please try again.', 'error', 'Save Failed');
+              }
+              return;
+            }
+            setEditProfileOpen(false);
+            showToast('Your profile and avatar picture have been updated!', 'success', 'Profile Saved');
+          }}
+          className="dh-profile-dialog__body"
+        >
+          <div className="dh-profile-avatar-card">
+            <div className="flex flex-col sm:flex-row items-center gap-4">
+              <img
+                src={
+                  profileAvatarUrl ||
+                  `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                    profileName || currentUser.name
+                  )}&background=1F7A8C&color=fff&size=256`
+                }
+                alt={profileName}
+                className="dh-profile-avatar-preview"
+              />
 
-                    <div className="flex-1 space-y-2 text-center sm:text-left">
-                      <div className="flex flex-wrap gap-2 justify-center sm:justify-start">
-                        <input
-                          type="file"
-                          ref={fileInputRef}
-                          accept="image/*"
-                          className="hidden"
-                          onChange={async (e) => {
-                            const file = e.target.files?.[0];
-                            if (!file) return;
-                            try {
-                              showToast('Uploading photo to cloud...', 'info');
-                              const cloudUrl = await dbService.uploadAvatar(currentUser.id, file);
-                              if (cloudUrl) {
-                                setProfileAvatarUrl(cloudUrl);
-                                showToast(
-                                  'Photo uploaded to cloud! Visible on all devices.',
-                                  'success'
-                                );
-                              } else {
-                                const optimizedUrl = await compressAvatarFile(file, 320, 0.85);
-                                setProfileAvatarUrl(optimizedUrl);
-                                showToast('Photo loaded locally.', 'info');
-                              }
-                            } catch (err) {
-                              console.error('Avatar upload error:', err);
-                              showToast('Failed to load image. Please try another.', 'error');
-                            }
-                          }}
-                        />
-
-                        <button
-                          type="button"
-                          onClick={() => fileInputRef.current?.click()}
-                          className="inline-flex items-center px-3 py-1.5 text-xs font-medium cursor-pointer"
-                          style={{
-                            borderRadius: 'var(--portal-radius-sm)',
-                            backgroundColor: 'var(--portal-accent)',
-                            color: 'var(--portal-accent-contrast)',
-                          }}
-                        >
-                          <span>Upload from Device</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            const initialsUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
-                              profileName || currentUser.name
-                            )}&background=1F7A8C&color=fff&size=256`;
-                            setProfileAvatarUrl(initialsUrl);
-                            showToast('Generated clean initials avatar.', 'info');
-                          }}
-                          className="inline-flex items-center px-3 py-1.5 border text-xs font-medium cursor-pointer"
-                          style={{
-                            borderRadius: 'var(--portal-radius-sm)',
-                            backgroundColor: 'var(--portal-surface)',
-                            borderColor: 'var(--portal-border)',
-                            color: 'var(--portal-text)',
-                          }}
-                        >
-                          <span>Use Initials</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-6 gap-2">
-                    {PRESET_AVATARS.map((avatar, idx) => (
-                      <button
-                        key={idx}
-                        type="button"
-                        onClick={() => setProfileAvatarUrl(avatar)}
-                        className="aspect-square rounded overflow-hidden border cursor-pointer"
-                        style={{
-                          borderColor:
-                            profileAvatarUrl === avatar
-                              ? 'var(--portal-accent)'
-                              : 'var(--portal-border)',
-                        }}
-                      >
-                        <img
-                          src={avatar}
-                          alt={`Preset ${idx + 1}`}
-                          className="w-full h-full object-cover"
-                        />
-                      </button>
-                    ))}
-                  </div>
-
-                  <div>
-                    <label
-                      className="block text-xs font-medium mb-1"
-                      style={{ color: 'var(--portal-text-secondary)' }}
-                    >
-                      Direct Image URL
-                    </label>
-                    <input
-                      type="url"
-                      value={profileAvatarUrl}
-                      onChange={(e) => setProfileAvatarUrl(e.target.value)}
-                      placeholder="https://images.unsplash.com/..."
-                      className="w-full border px-3 py-1.5 text-xs font-mono focus:outline-none"
-                      style={{
-                        borderRadius: 'var(--portal-radius-sm)',
-                        backgroundColor: 'var(--portal-surface)',
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-text)',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label
-                      className="block text-xs font-medium mb-1"
-                      style={{ color: 'var(--portal-text-secondary)' }}
-                    >
-                      Full Name *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
-                      className="w-full border px-3 py-2 text-xs focus:outline-none"
-                      style={{
-                        borderRadius: 'var(--portal-radius-sm)',
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-text)',
-                      }}
-                    />
-                  </div>
-                  <div>
-                    <label
-                      className="block text-xs font-medium mb-1"
-                      style={{ color: 'var(--portal-text-secondary)' }}
-                    >
-                      Job Title / Specialty *
-                    </label>
-                    <input
-                      type="text"
-                      required
-                      value={profileTitle}
-                      onChange={(e) => setProfileTitle(e.target.value)}
-                      className="w-full border px-3 py-2 text-xs focus:outline-none"
-                      style={{
-                        borderRadius: 'var(--portal-radius-sm)',
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-text)',
-                      }}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    className="block text-xs font-medium mb-1"
-                    style={{ color: 'var(--portal-text-secondary)' }}
-                  >
-                    Phone / WhatsApp Contact
-                  </label>
-                  <input
-                    type="text"
-                    value={profilePhone}
-                    onChange={(e) => setProfilePhone(e.target.value)}
-                    placeholder="+1 (555) 000-0000"
-                    className="w-full border px-3 py-2 text-xs focus:outline-none"
-                    style={{
-                      borderRadius: 'var(--portal-radius-sm)',
-                      borderColor: 'var(--portal-border)',
-                      color: 'var(--portal-text)',
-                    }}
-                  />
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-short-info"
-                    className="block text-xs font-medium mb-1"
-                    style={{ color: 'var(--portal-text-secondary)' }}
-                  >
-                    Short Info
-                  </label>
-                  <input
-                    id="profile-short-info"
-                    type="text"
-                    maxLength={SHORT_INFO_MAX}
-                    value={profileShortInfo}
-                    onChange={(e) => setProfileShortInfo(e.target.value.slice(0, SHORT_INFO_MAX))}
-                    placeholder="e.g. Full-stack developer · React, Node · 3 years experience"
-                    aria-describedby="profile-short-info-help"
-                    className="w-full border px-3 py-2 text-xs focus:outline-none"
-                    style={{
-                      borderRadius: 'var(--portal-radius-sm)',
-                      borderColor: 'var(--portal-border)',
-                      color: 'var(--portal-text)',
-                    }}
-                  />
-                  <div
-                    id="profile-short-info-help"
-                    className="flex items-center justify-between gap-2 mt-1 text-[11px]"
-                    style={{ color: 'var(--portal-text-muted)' }}
-                  >
-                    <span>Shown on your team card on the About page</span>
-                    <span aria-live="polite">
-                      {profileShortInfo.length}/{SHORT_INFO_MAX}
-                    </span>
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="profile-portfolio-url"
-                    className="block text-xs font-medium mb-1"
-                    style={{ color: 'var(--portal-text-secondary)' }}
-                  >
-                    Portfolio Link
-                  </label>
-                  <input
-                    id="profile-portfolio-url"
-                    ref={portfolioInputRef}
-                    type="text"
-                    inputMode="url"
-                    autoComplete="url"
-                    maxLength={PORTFOLIO_URL_MAX}
-                    value={profilePortfolioUrl}
-                    onChange={(e) => {
-                      setProfilePortfolioUrl(e.target.value);
-                      if (portfolioUrlError && isValidPortfolioUrl(e.target.value)) {
-                        setPortfolioUrlError(null);
+              <div className="flex-1 min-w-0 text-center sm:text-left">
+                <input
+                  type="file"
+                  ref={fileInputRef}
+                  accept="image/*"
+                  className="hidden"
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    try {
+                      showToast('Uploading photo to cloud...', 'info');
+                      const cloudUrl = await dbService.uploadAvatar(currentUser.id, file);
+                      if (cloudUrl) {
+                        setProfileAvatarUrl(cloudUrl);
+                        showToast(
+                          'Photo uploaded to cloud! Visible on all devices.',
+                          'success'
+                        );
+                      } else {
+                        const optimizedUrl = await compressAvatarFile(file, 320, 0.85);
+                        setProfileAvatarUrl(optimizedUrl);
+                        showToast('Photo loaded locally.', 'info');
                       }
-                    }}
-                    onBlur={() =>
-                      setPortfolioUrlError(
-                        isValidPortfolioUrl(profilePortfolioUrl)
-                          ? null
-                          : PORTFOLIO_URL_ERROR
-                      )
+                    } catch (err) {
+                      console.error('Avatar upload error:', err);
+                      showToast('Failed to load image. Please try another.', 'error');
                     }
-                    placeholder="https://your-portfolio.com (optional)"
-                    aria-invalid={!!portfolioUrlError}
-                    aria-describedby={portfolioUrlError ? 'profile-portfolio-url-error' : undefined}
-                    className="w-full border px-3 py-2 text-xs font-mono focus:outline-none"
-                    style={{
-                      borderRadius: 'var(--portal-radius-sm)',
-                      borderColor: portfolioUrlError
-                        ? 'var(--portal-status-danger)'
-                        : 'var(--portal-border)',
-                      color: 'var(--portal-text)',
-                    }}
-                  />
-                  {portfolioUrlError && (
-                    <p
-                      id="profile-portfolio-url-error"
-                      role="alert"
-                      className="mt-1 text-[11px] font-medium"
-                      style={{ color: 'var(--portal-status-danger)' }}
-                    >
-                      {portfolioUrlError}
-                    </p>
-                  )}
-                </div>
+                  }}
+                />
 
-                <div>
-                  <label
-                    className="block text-xs font-medium mb-1"
-                    style={{ color: 'var(--portal-text-secondary)' }}
+                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="dh-profile-avatar-text-btn dh-profile-avatar-text-btn--primary"
                   >
-                    Professional Bio
-                  </label>
-                  <textarea
-                    rows={3}
-                    value={profileBio}
-                    onChange={(e) => setProfileBio(e.target.value)}
-                    placeholder="Brief overview of your experience, domain expertise, and role responsibilities..."
-                    className="w-full border p-3 text-xs focus:outline-none leading-relaxed"
-                    style={{
-                      borderRadius: 'var(--portal-radius-sm)',
-                      borderColor: 'var(--portal-border)',
-                      color: 'var(--portal-text)',
+                    Change photo
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const initialsUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                        profileName || currentUser.name
+                      )}&background=1F7A8C&color=fff&size=256`;
+                      setProfileAvatarUrl(initialsUrl);
+                      showToast('Reset to clean initials avatar.', 'info');
                     }}
-                  />
+                    className="dh-profile-avatar-text-btn dh-profile-avatar-text-btn--muted"
+                  >
+                    Remove
+                  </button>
                 </div>
-              </form>
 
-              <div
-                className="flex items-center justify-end gap-2 px-5 py-3.5 border-t shrink-0"
-                style={{ borderColor: 'var(--portal-border)' }}
-              >
-                <button
-                  type="button"
-                  onClick={() => setEditProfileOpen(false)}
-                  className="px-3.5 py-2 border text-xs font-medium cursor-pointer"
-                  style={{
-                    borderRadius: 'var(--portal-radius-sm)',
-                    borderColor: 'var(--portal-border)',
-                    color: 'var(--portal-text-secondary)',
-                  }}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  form="edit-profile-form"
-                  disabled={profileSaving}
-                  aria-busy={profileSaving}
-                  className="px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-60 disabled:cursor-wait"
-                  style={{
-                    borderRadius: 'var(--portal-radius-sm)',
-                    backgroundColor: 'var(--portal-accent)',
-                    color: 'var(--portal-accent-contrast)',
-                  }}
-                >
-                  {profileSaving ? 'Saving…' : 'Save Profile'}
-                </button>
+                <p className="mt-1 text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                  Any image file (PNG, JPG, WebP, or SVG; scaled to 320px if stored locally)
+                </p>
               </div>
+            </div>
+
+            <div className="grid grid-cols-6 sm:grid-cols-12 gap-2">
+              {PRESET_AVATARS.map((avatar, idx) => (
+                <button
+                  key={idx}
+                  type="button"
+                  onClick={() => setProfileAvatarUrl(avatar)}
+                  aria-label={`Select preset avatar ${idx + 1}`}
+                  className="aspect-square rounded-full overflow-hidden border-2 cursor-pointer transition-colors"
+                  style={{
+                    borderColor:
+                      profileAvatarUrl === avatar
+                        ? 'var(--portal-accent)'
+                        : 'var(--portal-border)',
+                  }}
+                >
+                  <img
+                    src={avatar}
+                    alt={`Preset ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+
+            <div>
+              <label htmlFor="profile-avatar-url" className="dh-profile-dialog__label">
+                <span>Direct Image URL</span>
+              </label>
+              <input
+                id="profile-avatar-url"
+                type="url"
+                value={profileAvatarUrl}
+                onChange={(e) => setProfileAvatarUrl(e.target.value)}
+                placeholder="https://images.unsplash.com/..."
+                className="dh-profile-dialog__input font-mono"
+              />
+            </div>
+          </div>
+
+          <div className="dh-profile-dialog__row">
+            <div>
+              <label htmlFor="profile-full-name" className="dh-profile-dialog__label">
+                <span>Full Name</span>
+                <span className="dh-profile-dialog__required" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="profile-full-name"
+                type="text"
+                required
+                value={profileName}
+                onChange={(e) => setProfileName(e.target.value)}
+                className="dh-profile-dialog__input"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="profile-job-title" className="dh-profile-dialog__label">
+                <span>Job Title / Specialty</span>
+                <span className="dh-profile-dialog__required" aria-hidden="true">*</span>
+              </label>
+              <input
+                id="profile-job-title"
+                type="text"
+                required
+                value={profileTitle}
+                onChange={(e) => setProfileTitle(e.target.value)}
+                className="dh-profile-dialog__input"
+              />
+            </div>
+          </div>
+
+          <div className="dh-profile-dialog__row">
+            <div>
+              <label htmlFor="profile-phone" className="dh-profile-dialog__label">
+                <span>Phone / WhatsApp Contact</span>
+              </label>
+              <input
+                id="profile-phone"
+                type="text"
+                value={profilePhone}
+                onChange={(e) => setProfilePhone(e.target.value)}
+                placeholder="+1 (555) 000-0000"
+                className="dh-profile-dialog__input"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="profile-portfolio-url" className="dh-profile-dialog__label">
+                <span>Portfolio Link</span>
+              </label>
+              <input
+                id="profile-portfolio-url"
+                ref={portfolioInputRef}
+                type="text"
+                inputMode="url"
+                autoComplete="url"
+                maxLength={PORTFOLIO_URL_MAX}
+                value={profilePortfolioUrl}
+                onChange={(e) => {
+                  setProfilePortfolioUrl(e.target.value);
+                  if (portfolioUrlError && isValidPortfolioUrl(e.target.value)) {
+                    setPortfolioUrlError(null);
+                  }
+                }}
+                onBlur={() =>
+                  setPortfolioUrlError(
+                    isValidPortfolioUrl(profilePortfolioUrl)
+                      ? null
+                      : PORTFOLIO_URL_ERROR
+                  )
+                }
+                placeholder="https://your-portfolio.com (optional)"
+                aria-invalid={!!portfolioUrlError}
+                aria-describedby={portfolioUrlError ? 'profile-portfolio-url-error' : undefined}
+                className={`dh-profile-dialog__input font-mono ${
+                  portfolioUrlError ? 'dh-profile-dialog__input--error' : ''
+                }`}
+              />
+              {portfolioUrlError && (
+                <p id="profile-portfolio-url-error" role="alert" className="dh-profile-dialog__error">
+                  {portfolioUrlError}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="profile-short-info" className="dh-profile-dialog__label">
+              <span>Short Info</span>
+            </label>
+            <input
+              id="profile-short-info"
+              type="text"
+              maxLength={SHORT_INFO_MAX}
+              value={profileShortInfo}
+              onChange={(e) => setProfileShortInfo(e.target.value.slice(0, SHORT_INFO_MAX))}
+              placeholder="e.g. Full-stack developer · React, Node · 3 years experience"
+              aria-describedby="profile-short-info-help"
+              className="dh-profile-dialog__input"
+            />
+            <div id="profile-short-info-help" className="dh-profile-dialog__meta">
+              <span>Shown on your team card on the About page</span>
+              <span className="tabular-nums shrink-0" aria-live="polite">
+                {profileShortInfo.length}/{SHORT_INFO_MAX}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <label htmlFor="profile-bio" className="dh-profile-dialog__label">
+              <span>Professional Bio</span>
+            </label>
+            <textarea
+              id="profile-bio"
+              rows={4}
+              value={profileBio}
+              onChange={(e) => setProfileBio(e.target.value)}
+              placeholder="Brief overview of your experience, domain expertise, and role responsibilities..."
+              className="dh-profile-dialog__textarea"
+            />
+          </div>
+        </form>
+
+        <div className="dh-profile-dialog__foot">
+          <button
+            type="button"
+            onClick={() => setEditProfileOpen(false)}
+            className="dh-profile-dialog__btn dh-profile-dialog__btn--secondary"
+          >
+            Cancel
+          </button>
+          <button
+            type="submit"
+            form="edit-profile-form"
+            disabled={profileSaving}
+            aria-busy={profileSaving}
+            className="dh-profile-dialog__btn dh-profile-dialog__btn--primary"
+          >
+            {profileSaving ? 'Saving…' : 'Save Profile'}
+          </button>
+        </div>
       </PortalModal>
     </div>
   );

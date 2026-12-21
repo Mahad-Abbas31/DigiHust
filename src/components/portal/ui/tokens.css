@@ -43,6 +43,7 @@ html.light .dh-portal-overlay-scope {
   --p-text-2: #3F4A5A;
   --p-text-3: #5B6779;
   --p-input-bg: #FFFFFF;
+  --p-dialog-input-bg: #F8FAFC;
 
   --p-accent: #1F7A8C;
   --p-accent-hover: #176372;
@@ -86,6 +87,7 @@ html.dark .dh-portal-overlay-scope {
   --p-text-2: #C2CEDB;
   --p-text-3: #92A4B8;
   --p-input-bg: #0E1C26;
+  --p-dialog-input-bg: #162936;
 
   --p-accent: #1F7A8C;
   --p-accent-hover: #2794AA;
@@ -809,5 +811,284 @@ html.dark .dh-portal-nav-divider {
     border-bottom-left-radius: 0;
     border-bottom-right-radius: 0;
     border-bottom: none;
+  }
+}
+
+/* ── Edit Profile & Avatar Dialog ── */
+.dh-profile-dialog {
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.dh-profile-dialog__head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px 24px 14px;
+  background-color: var(--portal-surface);
+  flex-shrink: 0;
+}
+
+.dh-profile-dialog__title {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--portal-text);
+  margin: 0;
+}
+
+.dh-profile-dialog__subtitle {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--portal-text-muted);
+  margin: 4px 0 0;
+}
+
+.dh-profile-dialog__close {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  border: none;
+  background-color: var(--portal-surface-subtle);
+  color: var(--portal-text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dh-profile-dialog__close:hover {
+  background-color: var(--p-sidebar-pill-hover);
+  color: var(--portal-text);
+}
+
+.dh-profile-dialog__close:focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 2px;
+}
+
+.dh-profile-dialog__body {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  padding: 8px 24px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dh-profile-avatar-card {
+  padding: 16px;
+  border-radius: 14px;
+  background-color: var(--portal-surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dh-profile-avatar-preview {
+  width: 64px;
+  height: 64px;
+  border-radius: 9999px;
+  object-fit: cover;
+  border: 1px solid var(--portal-border);
+  flex-shrink: 0;
+}
+
+.dh-profile-avatar-text-btn {
+  padding: 6px 10px;
+  border: none;
+  border-radius: 8px;
+  background-color: transparent;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dh-profile-avatar-text-btn--primary {
+  color: var(--p-accent-text);
+}
+
+.dh-profile-avatar-text-btn--primary:hover {
+  background-color: var(--p-accent-soft);
+}
+
+.dh-profile-avatar-text-btn--muted {
+  color: var(--portal-text-muted);
+}
+
+.dh-profile-avatar-text-btn--muted:hover {
+  background-color: var(--p-sidebar-pill-hover);
+  color: var(--portal-text);
+}
+
+.dh-profile-avatar-text-btn:focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 2px;
+}
+
+.dh-profile-dialog__row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@media (min-width: 640px) {
+  .dh-profile-dialog__row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.dh-profile-dialog__label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.3;
+  color: var(--portal-text-secondary);
+  margin-bottom: 8px;
+}
+
+.dh-profile-dialog__required {
+  color: var(--portal-status-danger);
+  font-weight: 600;
+}
+
+.dh-profile-dialog__input {
+  width: 100%;
+  height: 44px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--portal-border);
+  background-color: var(--p-dialog-input-bg);
+  color: var(--portal-text);
+  font-size: 13.5px;
+  line-height: 1.4;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.dh-profile-dialog__input:focus {
+  outline: none;
+  border-color: var(--portal-accent);
+  box-shadow: 0 0 0 3px var(--p-accent-soft);
+}
+
+.dh-profile-dialog__input--error {
+  border-color: var(--portal-status-danger);
+}
+
+.dh-profile-dialog__input--error:focus {
+  border-color: var(--portal-status-danger);
+  box-shadow: 0 0 0 3px rgba(248, 113, 113, 0.18);
+}
+
+.dh-profile-dialog__textarea {
+  width: 100%;
+  min-height: 104px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--portal-border);
+  background-color: var(--p-dialog-input-bg);
+  color: var(--portal-text);
+  font-size: 13.5px;
+  line-height: 1.5;
+  resize: vertical;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dh-profile-dialog__textarea:focus {
+  outline: none;
+  border-color: var(--portal-accent);
+  box-shadow: 0 0 0 3px var(--p-accent-soft);
+}
+
+.dh-profile-dialog__meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--portal-text-muted);
+}
+
+.dh-profile-dialog__error {
+  margin-top: 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--portal-status-danger);
+}
+
+.dh-profile-dialog__foot {
+  flex-shrink: 0;
+  background-color: var(--portal-surface-subtle);
+  padding: 16px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.dh-profile-dialog__btn {
+  height: 40px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, opacity 150ms ease;
+}
+
+.dh-profile-dialog__btn--secondary {
+  background-color: var(--portal-surface);
+  border: 1px solid var(--portal-border);
+  color: var(--portal-text-secondary);
+}
+
+.dh-profile-dialog__btn--secondary:hover {
+  background-color: var(--p-sidebar-pill-hover);
+  color: var(--portal-text);
+}
+
+.dh-profile-dialog__btn--primary {
+  background-color: var(--portal-accent);
+  border: 1px solid transparent;
+  color: var(--portal-accent-contrast);
+  font-weight: 600;
+}
+
+.dh-profile-dialog__btn--primary:hover:not(:disabled) {
+  background-color: var(--p-accent-hover);
+}
+
+.dh-profile-dialog__btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.dh-profile-dialog__btn:focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-profile-dialog__close,
+  .dh-profile-avatar-text-btn,
+  .dh-profile-dialog__input,
+  .dh-profile-dialog__textarea,
+  .dh-profile-dialog__btn {
+    transition: none;
   }
 }
