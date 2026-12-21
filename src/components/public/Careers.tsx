@@ -191,8 +191,10 @@ export const Careers: React.FC = () => {
                         aria-label={`Apply now for ${job.title} (${apply.isForm ? 'opens application form' : 'opens email'} in a new tab)`}
                         className="dh-role-card__cta"
                       >
-                        <span>Apply Now</span>
-                        <ArrowRight size={16} className="dh-role-card__cta-arrow" aria-hidden="true" />
+                        <span className="dh-role-card__cta-content">
+                          <span>Apply Now</span>
+                          <ArrowRight size={16} className="dh-role-card__cta-arrow" aria-hidden="true" />
+                        </span>
                       </a>
                     </article>
                   </div>

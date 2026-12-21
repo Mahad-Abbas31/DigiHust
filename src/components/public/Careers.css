@@ -312,10 +312,14 @@ html.light .dh-careers-empty__pill {
 }
 
 .dh-role-card__cta {
+  --dh-cta-hover-duration: 200ms;
+  --dh-cta-hover-ease: ease-out;
+  --dh-cta-press-duration: 150ms;
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   flex: 0 0 auto;
   min-width: 0;
   height: 42px;
@@ -330,22 +334,51 @@ html.light .dh-careers-empty__pill {
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  transition: background-color 180ms ease-out, transform 120ms ease-out;
+  transition: transform var(--dh-cta-press-duration) ease;
+}
+
+.dh-role-card__cta::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: #2790A4;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--dh-cta-hover-duration) var(--dh-cta-hover-ease);
+  z-index: 1;
+}
+
+.dh-role-card__cta-content {
+  position: relative;
+  z-index: 10;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: color var(--dh-cta-hover-duration) var(--dh-cta-hover-ease);
 }
 
 .dh-role-card__cta-arrow {
   flex-shrink: 0;
-  transition: transform 180ms ease-out;
+  transition: transform var(--dh-cta-hover-duration) var(--dh-cta-hover-ease);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .dh-role-card__cta:hover {
-    background-color: #2790A4;
+  .dh-role-card__cta:hover::before {
+    transform: scaleX(1);
   }
 
   .dh-role-card__cta:hover .dh-role-card__cta-arrow {
     transform: translateX(3px);
   }
+}
+
+.dh-role-card__cta:focus-visible::before {
+  transform: scaleX(1);
+}
+
+.dh-role-card__cta:focus-visible .dh-role-card__cta-arrow {
+  transform: translateX(3px);
 }
 
 .dh-role-card__cta:active {
@@ -354,7 +387,7 @@ html.light .dh-careers-empty__pill {
 
 .dh-role-card__cta:focus-visible {
   outline: 2px solid var(--dh-focus-ring);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 /* ── Reveal Entrance (20% in view, once; visible without JS/IO) ── */
@@ -378,9 +411,36 @@ html.light .dh-careers-empty__pill {
   .dh-careers-empty__pill,
   .dh-role-card,
   .dh-role-card__cta,
+  .dh-role-card__cta-content,
   .dh-role-card__cta-arrow {
     opacity: 1;
     transform: none;
     transition: none;
+  }
+
+  .dh-role-card__cta::before {
+    display: none;
+  }
+
+  .dh-role-card__cta:focus-visible {
+    background-color: #2790A4;
+  }
+
+  .dh-role-card__cta:focus-visible .dh-role-card__cta-arrow {
+    transform: none;
+  }
+
+  .dh-role-card__cta:active {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) and (hover: hover) and (pointer: fine) {
+  .dh-role-card__cta:hover {
+    background-color: #2790A4;
+  }
+
+  .dh-role-card__cta:hover .dh-role-card__cta-arrow {
+    transform: none;
   }
 }
