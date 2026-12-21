@@ -520,13 +520,329 @@ html.dark .dh-contact-card {
   }
 }
 
+/* ── Bottom Info Section: Slim Steps Card + Direct Inquiries Bar ── */
+.dh-contact-info-stack {
+  --dh-info-panel-bg: #0F3D49;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  position: relative;
+  z-index: 10;
+}
+
+html[data-theme="dark"] .dh-contact-info-stack,
+html.dark .dh-contact-info-stack {
+  --dh-info-panel-bg: var(--dh-surface-alt);
+}
+
+.dh-contact-steps-card {
+  padding: 24px;
+}
+
+.dh-contact-timeline {
+  display: flex;
+  flex-direction: column;
+}
+
+.dh-contact-step {
+  position: relative;
+  padding-left: 24px;
+  padding-bottom: 20px;
+}
+
+.dh-contact-step:last-child {
+  padding-bottom: 0;
+}
+
+.dh-contact-step__num {
+  display: block;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-teal-text);
+  margin-bottom: 6px;
+}
+
+.dh-contact-step__node {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  width: 8px;
+  bottom: 0;
+  display: flex;
+  justify-content: center;
+}
+
+.dh-contact-step__node::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-0.5px);
+  width: 1px;
+  bottom: -4px;
+  background-color: var(--border-subtle);
+}
+
+.dh-contact-step:last-child .dh-contact-step__node::after {
+  background: linear-gradient(to bottom, var(--border-subtle), transparent);
+}
+
+.dh-contact-step__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--brand-teal);
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.dh-contact-step__title {
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-heading);
+  margin-bottom: 6px;
+}
+
+.dh-contact-step__desc {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+@media (min-width: 820px) {
+  .dh-contact-steps-card {
+    padding: 28px 32px;
+  }
+
+  .dh-contact-timeline {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: 32px;
+    align-items: start;
+  }
+
+  .dh-contact-step {
+    padding-left: 0;
+    padding-bottom: 0;
+  }
+
+  .dh-contact-step__num {
+    margin-bottom: 8px;
+  }
+
+  .dh-contact-step__node {
+    position: relative;
+    left: auto;
+    top: auto;
+    bottom: auto;
+    width: 100%;
+    height: 8px;
+    align-items: center;
+    justify-content: flex-start;
+    margin-bottom: 14px;
+  }
+
+  .dh-contact-step__node::after {
+    top: 50%;
+    left: 4px;
+    right: -32px;
+    bottom: auto;
+    width: auto;
+    height: 1px;
+    transform: translateY(-0.5px);
+  }
+
+  .dh-contact-step:last-child .dh-contact-step__node::after {
+    right: 0;
+    background: linear-gradient(to right, var(--border-subtle), transparent);
+  }
+}
+
+.dh-contact-bar {
+  width: 100%;
+  border-radius: 20px;
+  padding: 20px 28px;
+  background-color: var(--dh-info-panel-bg);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.dh-contact-bar__intro {
+  max-width: 340px;
+  min-width: 0;
+}
+
+.dh-contact-bar__title {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #FFFFFF;
+}
+
+.dh-contact-bar__sub {
+  margin-top: 4px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: rgba(255, 255, 255, 0.70);
+}
+
+.dh-contact-bar__pills {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.dh-contact-pill {
+  height: 40px;
+  padding-inline: 12px;
+  border-radius: 10px;
+  background-color: rgba(255, 255, 255, 0.07);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  max-width: 100%;
+  transition: background-color 180ms ease-out;
+}
+
+.dh-contact-pill--link {
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .dh-contact-pill--interactive:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+  }
+}
+
+.dh-contact-pill__icon {
+  width: 18px;
+  height: 18px;
+  color: currentColor;
+  opacity: 0.8;
+  flex-shrink: 0;
+}
+
+.dh-contact-pill__link {
+  color: #FFFFFF;
+  text-decoration: none;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-radius: 4px;
+}
+
+@media (hover: hover) {
+  .dh-contact-pill__link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.dh-contact-pill__copy {
+  width: 32px;
+  height: 32px;
+  margin-right: -4px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.70);
+  cursor: pointer;
+  transition: background-color 180ms ease-out, color 180ms ease-out;
+}
+
+@media (hover: hover) {
+  .dh-contact-pill__copy:hover {
+    background-color: rgba(255, 255, 255, 0.12);
+    color: #FFFFFF;
+  }
+}
+
+.dh-contact-pill--link:focus-visible,
+.dh-contact-pill__link:focus-visible,
+.dh-contact-pill__copy:focus-visible {
+  outline: 2px solid #FFFFFF;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1099px) {
+  .dh-contact-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+
+  .dh-contact-bar__intro {
+    max-width: none;
+  }
+}
+
+@media (max-width: 819px) {
+  .dh-contact-bar {
+    padding: 20px;
+  }
+
+  .dh-contact-bar__pills {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .dh-contact-pill {
+    width: 100%;
+    height: 44px;
+  }
+
+  .dh-contact-pill--email {
+    justify-content: space-between;
+  }
+}
+
+.dh-contact-reveal {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 500ms ease-out, transform 500ms ease-out;
+}
+
+.dh-contact-reveal[data-reveal="pending"] {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.dh-contact-reveal--d1 {
+  transition-delay: 80ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dh-contact-field,
   .dh-contact-phone-group,
   .dh-contact-textarea,
   .dh-contact-toggle__btn,
   .dh-contact-dropzone,
-  .dh-contact-dropzone__icon {
+  .dh-contact-dropzone__icon,
+  .dh-contact-pill,
+  .dh-contact-pill__copy {
+    transition: none;
+  }
+
+  .dh-contact-reveal,
+  .dh-contact-reveal[data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
     transition: none;
   }
 }

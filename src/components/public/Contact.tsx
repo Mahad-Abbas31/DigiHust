@@ -12,8 +12,6 @@ import {
   ArrowRight,
   ArrowLeft,
   CheckCircle2,
-  Target,
-  Zap,
   Phone,
   MapPin,
   X,
@@ -23,7 +21,6 @@ import {
   Check,
   Copy,
 } from 'lucide-react';
-import { SiGmail } from 'react-icons/si';
 import './Contact.css';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
@@ -381,6 +378,62 @@ const validateAttachment = (file: File | null): FieldCheck => {
   return { isValid: true };
 };
 
+function useInfoSectionReveal(
+  ref: React.RefObject<HTMLElement | null>,
+  prefersReduced: boolean
+): boolean {
+  const [revealed, setRevealed] = useState<boolean>(
+    () =>
+      typeof window === 'undefined' ||
+      typeof IntersectionObserver === 'undefined' ||
+      prefersReduced
+  );
+
+  useEffect(() => {
+    if (prefersReduced || revealed) {
+      setRevealed(true);
+      return;
+    }
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') {
+      setRevealed(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[0];
+        if (entry && entry.isIntersecting) {
+          setRevealed(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.2 }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [ref, prefersReduced, revealed]);
+
+  return prefersReduced || revealed;
+}
+
+const CONTACT_PROCESS_STEPS = [
+  {
+    num: '01',
+    title: 'Requirements Review',
+    description: 'A Group Leader assesses technical specifications and capacity.',
+  },
+  {
+    num: '02',
+    title: 'Scoped Proposal',
+    description: 'You receive transparent milestone pricing and squad assembly plan.',
+  },
+  {
+    num: '03',
+    title: 'Kickoff Sprint',
+    description: 'Work begins with live staging previews and dedicated PM check-ins.',
+  },
+] as const;
+
 export const Contact: React.FC = () => {
   const [searchParams] = useSearchParams();
   const projectParam = searchParams.get('project');
@@ -418,6 +471,8 @@ export const Contact: React.FC = () => {
   // Auto-generated brief header from URL params; excluded from the description length check.
   const descriptionPrefillRef = useRef<string>('');
   const prefersReducedMotion = useReducedMotion();
+  const infoSectionRef = useRef<HTMLDivElement>(null);
+  const infoRevealed = useInfoSectionReveal(infoSectionRef, Boolean(prefersReducedMotion));
   // Move focus to the confirmation heading when it mounts so screen readers announce it.
   const successHeadingRef = useCallback((el: HTMLHeadingElement | null) => {
     el?.focus();
@@ -1042,7 +1097,7 @@ export const Contact: React.FC = () => {
   };
 
   return (
-    <div data-hero="true" className="min-h-screen bg-[#F4F8FA] dark:bg-[var(--bg-page)] text-[var(--text-body)] pt-24 sm:pt-28 pb-16 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div data-hero="true" className="min-h-screen bg-[#F4F8FA] dark:bg-[var(--bg-page)] text-[var(--text-body)] pt-24 sm:pt-28 pb-10 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       <SEOHead
         title="Get a Quote & Start a Project | DigiHust"
         description="Submit your digital project scope for web development, UI/UX, AI automation, or cybersecurity. Receive a clear structured proposal within 24 hours."
@@ -1988,61 +2043,45 @@ export const Contact: React.FC = () => {
           )}
         </AnimatePresence>
 
-        {/* ── BOTTOM INFO CARD (REQUIREMENTS REVIEW, SCOPED PROPOSAL, KICKOFF SPRINT, DIRECT INQUIRIES) ── */}
-        <div className="rounded-[24px] sm:rounded-3xl bg-white dark:bg-[var(--bg-surface)] border border-[#E2ECEF] dark:border-[var(--border-subtle)] shadow-[0_10px_30px_rgba(2,43,58,0.04)] p-6 sm:p-7 relative z-10">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {/* 1. Requirements Review */}
-            <div className="space-y-1">
-              <div className="w-9 h-9 rounded-full bg-[#E0F2F5] dark:bg-cyan-950/80 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0 mb-3">
-                <FileText className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs sm:text-sm font-bold text-[#022B3A] dark:text-white">
-                Requirements Review
-              </h3>
-              <p className="text-xs text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed">
-                A Group Leader assesses technical specifications and capacity.
-              </p>
+        {/* ── BOTTOM INFO SECTION (STEPS CARD + DIRECT INQUIRIES BAR) ── */}
+        <div ref={infoSectionRef} className="dh-contact-info-stack">
+          {/* A. Steps Card */}
+          <div
+            data-reveal={infoRevealed ? 'visible' : 'pending'}
+            className="dh-contact-steps-card dh-contact-reveal rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-[#E2ECEF] dark:border-[var(--border-subtle)] shadow-[0_12px_45px_rgba(2,43,58,0.06)]"
+          >
+            <div className="dh-contact-timeline">
+              {CONTACT_PROCESS_STEPS.map((item) => (
+                <div key={item.num} className="dh-contact-step">
+                  <span aria-hidden="true" className="dh-contact-step__num">
+                    {item.num}
+                  </span>
+                  <div aria-hidden="true" className="dh-contact-step__node">
+                    <span className="dh-contact-step__dot" />
+                  </div>
+                  <h3 className="dh-contact-step__title">{item.title}</h3>
+                  <p className="dh-contact-step__desc">{item.description}</p>
+                </div>
+              ))}
             </div>
+          </div>
 
-            {/* 2. Scoped Proposal */}
-            <div className="space-y-1">
-              <div className="w-9 h-9 rounded-full bg-[#E0F2F5] dark:bg-cyan-950/80 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0 mb-3">
-                <Target className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs sm:text-sm font-bold text-[#022B3A] dark:text-white">
-                Scoped Proposal
-              </h3>
-              <p className="text-xs text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed">
-                You receive transparent milestone pricing and squad assembly plan.
-              </p>
-            </div>
-
-            {/* 3. Kickoff Sprint */}
-            <div className="space-y-1">
-              <div className="w-9 h-9 rounded-full bg-[#E0F2F5] dark:bg-cyan-950/80 text-[#1F7A8C] dark:text-cyan-400 flex items-center justify-center shrink-0 mb-3">
-                <Zap className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs sm:text-sm font-bold text-[#022B3A] dark:text-white">
-                Kickoff Sprint
-              </h3>
-              <p className="text-xs text-[#64748B] dark:text-[var(--text-muted)] leading-relaxed">
-                Work begins with live staging previews and dedicated PM check-ins.
-              </p>
-            </div>
-
-            {/* 4. Direct Inquiries */}
-            <div className="space-y-1.5 sm:border-t-0 border-t border-[#E2ECEF] dark:border-slate-800 pt-4 sm:pt-0">
-              <div className="w-9 h-9 rounded-full bg-[#FCE8E6] dark:bg-rose-950/70 border border-[#F9D2CE] dark:border-rose-900/50 text-[#EA4335] dark:text-[#FF7B72] flex items-center justify-center shrink-0 mb-2">
-                <SiGmail className="w-4 h-4" />
-              </div>
-              <h3 className="text-xs sm:text-sm font-bold text-[#022B3A] dark:text-white">
-                Direct Inquiries
-              </h3>
-              <p className="text-[11px] text-[#64748B] dark:text-[var(--text-muted)] leading-tight mb-2">
+          {/* B. Direct Inquiries Contact Bar */}
+          <div
+            data-reveal={infoRevealed ? 'visible' : 'pending'}
+            className="dh-contact-bar dh-contact-reveal dh-contact-reveal--d1"
+          >
+            <div className="dh-contact-bar__intro">
+              <h3 className="dh-contact-bar__title">Direct Inquiries</h3>
+              <p className="dh-contact-bar__sub">
                 Prefer to email directly or have an RFP document ready?
               </p>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between gap-1.5">
+            </div>
+
+            <div className="dh-contact-bar__pills">
+              <div className="dh-contact-pill dh-contact-pill--interactive dh-contact-pill--email">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Mail className="dh-contact-pill__icon" strokeWidth={1.75} aria-hidden="true" />
                   <a
                     href={emailComposeUrl}
                     target="_blank"
@@ -2053,47 +2092,44 @@ export const Contact: React.FC = () => {
                         navigator.clipboard.writeText(contactInfo.email).catch(() => {});
                       }
                     }}
-                    className="flex items-center gap-1.5 text-[#EA4335] dark:text-[#FF7B72] hover:text-[#D93025] dark:hover:text-[#FFA39E] font-semibold hover:underline group"
+                    className="dh-contact-pill__link"
                   >
-                    <SiGmail className="w-3.5 h-3.5 shrink-0 text-[#EA4335] dark:text-[#FF7B72]" />
-                    <span>{contactInfo.email}</span>
+                    {contactInfo.email}
                   </a>
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      if (navigator.clipboard) {
-                        navigator.clipboard.writeText(contactInfo.email);
-                        setCopiedEmail(true);
-                        setTimeout(() => setCopiedEmail(false), 2000);
-                      }
-                    }}
-                    title="Copy email address"
-                    className="p-1 rounded text-[#94A3B8] hover:text-[#EA4335] hover:bg-[#FCE8E6] dark:hover:bg-rose-950/60 transition-colors inline-flex items-center gap-1"
-                  >
-                    {copiedEmail ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-500" />
-                        <span className="text-[10px] text-emerald-600 dark:text-emerald-400 font-semibold">
-                          Copied!
-                        </span>
-                      </>
-                    ) : (
-                      <Copy className="w-3 h-3" />
-                    )}
-                  </button>
                 </div>
-                <a
-                  href={`tel:${contactInfo.phoneTel}`}
-                  className="flex items-center gap-1.5 text-[#64748B] dark:text-[var(--text-muted)] hover:text-[#1F7A8C] font-medium"
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (navigator.clipboard) {
+                      navigator.clipboard.writeText(contactInfo.email);
+                      setCopiedEmail(true);
+                      setTimeout(() => setCopiedEmail(false), 2000);
+                    }
+                  }}
+                  title="Copy email address"
+                  aria-label={copiedEmail ? 'Copied!' : 'Copy email address'}
+                  className="dh-contact-pill__copy"
                 >
-                  <Phone className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" />
-                  <span>{contactInfo.phone}</span>
-                </a>
-                <div className="flex items-center gap-1.5 text-[#64748B] dark:text-[var(--text-muted)]">
-                  <MapPin className="w-3.5 h-3.5 shrink-0 text-[#94A3B8]" />
-                  <span>Islamabad, Pakistan</span>
-                </div>
+                  {copiedEmail ? (
+                    <Check className="w-4 h-4 text-white" strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Copy className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
+
+              <a
+                href={`tel:${contactInfo.phoneTel}`}
+                className="dh-contact-pill dh-contact-pill--interactive dh-contact-pill--link"
+              >
+                <Phone className="dh-contact-pill__icon" strokeWidth={1.75} aria-hidden="true" />
+                <span>{contactInfo.phone}</span>
+              </a>
+
+              <div className="dh-contact-pill">
+                <MapPin className="dh-contact-pill__icon" strokeWidth={1.75} aria-hidden="true" />
+                <span>Islamabad, Pakistan</span>
               </div>
             </div>
           </div>
