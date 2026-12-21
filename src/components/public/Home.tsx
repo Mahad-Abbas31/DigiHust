@@ -44,7 +44,6 @@ import { handleCardSpotlightMove, handleCardSpotlightLeave } from '../../lib/car
 import {
   getResolvedHeroCtas,
   getResolvedHeroTrustItems,
-  hasHeroOwnTranslation,
 } from '../../lib/heroContent';
 import {
   HOME_FAQ_ITEMS,
@@ -500,13 +499,11 @@ export const Home: React.FC = () => {
     siteContent,
     language,
     t,
-    hasOwnTranslation: (key) => hasHeroOwnTranslation(language, key),
   });
   const heroTrustItems = getResolvedHeroTrustItems({
     siteContent,
     language,
     t,
-    hasOwnTranslation: (key) => hasHeroOwnTranslation(language, key),
   });
   const visibleFaqs = getResolvedFaqs(
     siteContent,

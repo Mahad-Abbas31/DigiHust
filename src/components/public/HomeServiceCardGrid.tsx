@@ -4,10 +4,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { useApp } from '../../context/AppContext';
-import {
-  getResolvedHomeServices,
-  hasHomeServiceOwnTranslation,
-} from '../../lib/homeServicesContent';
+import { getResolvedHomeServices } from '../../lib/homeServicesContent';
 import './ServicesSection.css';
 
 interface PreloadedServiceImgProps {
@@ -82,11 +79,7 @@ export const HomeServiceCardGrid: React.FC = () => {
     return () => mql.removeEventListener('change', handler);
   }, []);
 
-  const resolvedServices = getResolvedHomeServices(
-    siteContent,
-    language,
-    (key) => hasHomeServiceOwnTranslation(language, key)
-  );
+  const resolvedServices = getResolvedHomeServices(siteContent, language);
 
   return (
     <div className="dh-services__grid">

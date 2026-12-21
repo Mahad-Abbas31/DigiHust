@@ -312,6 +312,76 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     hero_orbit_instruction: 'Klicken Sie auf einen Service oder die Mitte zum Erkunden',
     scroll_down: 'Nach unten scrollen',
 
+    // Hero Redesign Keys (v4)
+    hero_v4_headline_1: 'Keine Lust, Freelancern nachzulaufen?',
+    hero_v4_headline_2: 'Ein Team, das zuverlässig liefert.',
+    hero_v4_subheadline:
+      'Verpasste Fristen, Schuldzuweisungen und fünf Ansprechpartner. DigiHust vereint Designer, Entwickler, Marketer und Sicherheitsexperten in einem Vertrag – mit einer verantwortlichen Person für jeden Meilenstein.',
+    hero_v4_btn_proposal: 'Angebot in 24h erhalten',
+    hero_v4_btn_work: 'Unsere Projekte',
+    hero_v4_trust_1: 'Ein Vertrag, ein fester Kontakt',
+    hero_v4_trust_2: 'Garantie pro Meilenstein',
+    hero_v4_trust_3: 'Geprüfte Spezialisten',
+
+    // Hero Redesign Keys (v5 Glass / Silver)
+    hero_v5_headline_1: 'Keine Lust, Freelancern nachzulaufen?',
+    hero_v5_headline_2: 'Ein Team, das zuverlässig liefert.',
+    hero_v5_sub: 'Ein Vertrag. Eine feste Leitung. Ein komplettes Team geprüfter Spezialisten.',
+    hero_v5_body:
+      'Keine verpassten Fristen oder Schuldzuweisungen zwischen fünf Freelancern mehr. Designer, Entwickler, Marketer und Sicherheitsexperten arbeiten als ein Team – jeder Meilenstein ist geplant, verfolgt und garantiert.',
+    hero_v5_btn_proposal: 'Angebot in 24h erhalten',
+    hero_v5_btn_work: 'Projekte ansehen',
+    hero_v5_trust_1: 'Garantie pro Meilenstein',
+    hero_v5_trust_2: 'Geprüfte Spezialisten',
+    hero_v5_trust_3: 'Angebot innerhalb von 24 Stunden',
+
+    // Hero Scramble Rotator Messages (v6)
+    hero_msg_1_head: 'Fünf Freelancern|[[nachlaufen?]]',
+    hero_msg_1_sub: 'Ein geführtes Team, ein Vertrag und ein fester Verantwortlicher für jeden Meilenstein.',
+    hero_msg_2_head: 'Ihre Website|[[konvertiert nicht?]]',
+    hero_msg_2_sub: 'Wir bauen schnelle, konversionsstarke Websites, die Besucher in Anfragen verwandeln.',
+    hero_msg_3_head: 'Unsichtbar|[[bei Google?]]',
+    hero_msg_3_sub: 'SEO und Wachstumskampagnen, die Sie vor kaufbereiten Suchkunden sichtbar machen.',
+    hero_msg_4_head: 'Überlastet mit|[[Handarbeit?]]',
+    hero_msg_4_sub: 'AI-Automatisierung und Live-BI-Dashboards ersetzen Routineaufgaben und Tabellen.',
+    hero_msg_5_head: 'Ist Ihre Firma|[[wirklich sicher?]]',
+    hero_msg_5_sub: 'Sicherheitsaudits und Härtung finden Schwachstellen, bevor Angreifer sie nutzen.',
+
+    // Hero Trust Row (v6)
+    hero_v6_trust_1: 'Meilenstein-Garantie',
+    hero_v6_trust_2: 'Geprüfte Spezialisten',
+    hero_v6_trust_3: 'Angebot in 24h',
+
+    // Navbar Tooltip (v6)
+    nav_contact_tooltip: 'Angebot innerhalb von 24 Stunden',
+
+    // Orbit Services Caption
+    service_caption_built_for: 'Entwickelt für',
+    orbit_service_1_name: 'Grafikdesign',
+    orbit_service_1_outcome: 'Eine Marke, die Kunden im Kopf behalten und schätzen.',
+    orbit_service_1_audience: 'Startups beim Launch und Unternehmen im Rebranding',
+    orbit_service_2_name: 'Full-Stack-Entwicklung',
+    orbit_service_2_outcome: 'Web- und Mobile-Produkte, die mit Ihnen wachsen.',
+    orbit_service_2_audience: 'Unternehmen auf dem Weg von der Idee zum Live-Produkt',
+    orbit_service_3_name: 'AI-Automatisierung',
+    orbit_service_3_outcome: 'Routinearbeit läuft automatisch – für vollen Fokus auf Wachstum.',
+    orbit_service_3_audience: 'Operative Teams unter manueller Aufgabenlast',
+    orbit_service_4_name: 'Wachstum & Marketing',
+    orbit_service_4_outcome: 'Kampagnen, die Aufmerksamkeit in zahlende Kunden wandeln.',
+    orbit_service_4_audience: 'Marken bereit für mehr Reichweite und Umsatz',
+    orbit_service_5_name: 'SEO',
+    orbit_service_5_outcome: 'Gefunden werden von Kunden, die bereits nach Ihnen suchen.',
+    orbit_service_5_audience: 'Unternehmen mit Ziel nachhaltiger organischer Traffic',
+    orbit_service_6_name: 'Cybersicherheit',
+    orbit_service_6_outcome: 'Schwachstellen finden, bevor Angreifer sie ausnutzen.',
+    orbit_service_6_audience: 'Unternehmen zum Schutz von Kundendaten und Verfügbarkeit',
+    orbit_service_7_name: 'BI-Dashboards',
+    orbit_service_7_outcome: 'Ihre Daten – verwandelt in klare Handlungsentscheidungen.',
+    orbit_service_7_audience: 'Entscheider, die klare Zahlen statt Tabellen brauchen',
+    orbit_service_8_name: 'Markendesign',
+    orbit_service_8_outcome: 'Maßgeschneiderte Systeme passend zu Ihren realen Abläufen.',
+    orbit_service_8_audience: 'Teams, die aus Standardtools herauswachsen',
+
     // Trust & Metrics
     trust_brands: 'Vertrauen internationaler Wachstumsmarken:',
     metric_delivery: 'Pünktliche Meilenstein-Lieferung',
@@ -478,6 +548,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     footer_tagline: 'Hustle. Create. Deliver.',
     footer_desc: 'Ein Unternehmen. Spezialisierte Talente für Web Engineering, Brand Identity, KI-Workflows und Cybersicherheit.',
     footer_rights: 'DigiHust. Alle Rechte vorbehalten. Gestützt auf Digiskill-Talente.',
+
+    // Contact form validation & hints
+    contact_phone_invalid: 'Geben Sie eine gültige Telefonnummer für {country} ein.',
+    contact_budget_min_hint: 'Mindestens {currency} {amount}',
+    contact_budget_below_min: 'Das Mindestbudget beträgt {currency} {amount}.',
+    contact_custom_scope_label: 'Beschreiben Sie Ihren individuellen Projektumfang',
+    contact_custom_scope_placeholder: 'z. B. Eine Mobile-App für ...',
+    contact_custom_scope_error: 'Bitte beschreiben Sie Ihren Projektumfang (mindestens 10 Zeichen).',
   },
 
   ar: {
@@ -504,6 +582,76 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     hero_active_squads: 'الفرق المتخصصة:',
     hero_orbit_instruction: 'انقر على أي خدمة أو المركز للاستكشاف',
     scroll_down: 'مرر للأسفل',
+
+    // Hero Redesign Keys (v4)
+    hero_v4_headline_1: 'هل تعبت من ملاحقة المستقلين؟',
+    hero_v4_headline_2: 'احصل على فريق واحد ينجز العمل.',
+    hero_v4_subheadline:
+      'مواعيد فائتة وتبادل للوم وخمسة أشخاص لملاحقتهم. يجمع DigiHust المصممين والمطورين والمسوقين وخبراء الأمن في عقد واحد مع مسؤول واحد عن كل مرحلة.',
+    hero_v4_btn_proposal: 'احصل على عرض خلال 24 ساعة',
+    hero_v4_btn_work: 'شاهد أعمالنا',
+    hero_v4_trust_1: 'عقد واحد ونقطة تواصل واحدة',
+    hero_v4_trust_2: 'ضمان التسليم لكل مرحلة',
+    hero_v4_trust_3: 'متخصصون معتمدون',
+
+    // Hero Redesign Keys (v5 Glass / Silver)
+    hero_v5_headline_1: 'هل تعبت من ملاحقة المستقلين؟',
+    hero_v5_headline_2: 'احصل على فريق واحد ينجز العمل.',
+    hero_v5_sub: 'عقد واحد. قائد مسؤول. فريق متكامل من المتخصصين المعتمدين.',
+    hero_v5_body:
+      'لا مزيد من المواعيد الفائتة أو تبادل اللوم بين خمسة مستقلين. يعمل المصممون والمطورون والمسوقون وخبراء الأمن كفريق واحد، مع تخطيط ومتابعة وضمان كل مرحلة.',
+    hero_v5_btn_proposal: 'عرض سعر خلال 24 ساعة',
+    hero_v5_btn_work: 'تصفح أعمالنا',
+    hero_v5_trust_1: 'ضمان التسليم لكل مرحلة',
+    hero_v5_trust_2: 'متخصصون معتمدون',
+    hero_v5_trust_3: 'عرض سعر خلال 24 ساعة',
+
+    // Hero Scramble Rotator Messages (v6)
+    hero_msg_1_head: 'تلاحق خمسة|[[مستقلين؟]]',
+    hero_msg_1_sub: 'فريق واحد مُدار، عقد واحد ومسؤول واحد عن إنجاز كل مرحلة.',
+    hero_msg_2_head: 'موقعك لا يحقق|[[تحويلات؟]]',
+    hero_msg_2_sub: 'نصمم ونطور مواقع سريعة تركز على التحويل وتحول الزوار إلى عملاء محتملين.',
+    hero_msg_3_head: 'غير مرئي|[[على Google؟]]',
+    hero_msg_3_sub: 'حملات SEO والنمو التي تضعك أمام العملاء الذين يبحثون عنك بالفعل.',
+    hero_msg_4_head: 'غارق في|[[العمل اليدوي؟]]',
+    hero_msg_4_sub: 'أتمتة AI ولوحات BI المباشرة تستبدل المهام المتكررة وجداول البيانات.',
+    hero_msg_5_head: 'هل عملك|[[آمن حقًا؟]]',
+    hero_msg_5_sub: 'تدقيقات أمنية وتحصين للأنظمة يكتشف الثغرات قبل المهاجمين.',
+
+    // Hero Trust Row (v6)
+    hero_v6_trust_1: 'ضمان لكل مرحلة',
+    hero_v6_trust_2: 'متخصصون معتمدون',
+    hero_v6_trust_3: 'عرض سعر خلال 24 ساعة',
+
+    // Navbar Tooltip (v6)
+    nav_contact_tooltip: 'عرض سعر خلال 24 ساعة',
+
+    // Orbit Services Caption
+    service_caption_built_for: 'مصمم لـ',
+    orbit_service_1_name: 'التصميم الجرافيكي',
+    orbit_service_1_outcome: 'هوية علامة تجارية يتذكرها العملاء ويثقون بها.',
+    orbit_service_1_audience: 'الشركات الناشئة والشركات التي تجدد هويتها',
+    orbit_service_2_name: 'تطوير Full Stack',
+    orbit_service_2_outcome: 'منتجات ويب وجوال مبنية لتتوسع مع نموك.',
+    orbit_service_2_audience: 'الشركات التي تحول فكرتها إلى منتج فعلي',
+    orbit_service_3_name: 'أتمتة AI',
+    orbit_service_3_outcome: 'تُنفذ الأعمال المتكررة تلقائيًا ليتفرغ فريقك للنمو.',
+    orbit_service_3_audience: 'فرق العمليات المثقلة بالمهام اليدوية',
+    orbit_service_4_name: 'النمو والتسويق',
+    orbit_service_4_outcome: 'حملات تحول الانتباه إلى عملاء فعليين.',
+    orbit_service_4_audience: 'العلامات التجارية المستعدة لزيادة جمهورها وإيراداتها',
+    orbit_service_5_name: 'SEO',
+    orbit_service_5_outcome: 'اجعل العملاء الذين يبحثون عنك يجدونك بسهولة.',
+    orbit_service_5_audience: 'الشركات الساعية إلى زيارات عضوية مستمرة',
+    orbit_service_6_name: 'الأمن السيبراني',
+    orbit_service_6_outcome: 'اكتشف نقاط الضعف قبل أن يستغلها المهاجمون.',
+    orbit_service_6_audience: 'الشركات التي تحمي بيانات العملاء واستمرارية التشغيل',
+    orbit_service_7_name: 'لوحات BI',
+    orbit_service_7_outcome: 'بياناتك تتحول إلى قرارات واضحة قابلة للتنفيذ.',
+    orbit_service_7_audience: 'القادة الباحثون عن أرقام واضحة لا جداول متفرقة',
+    orbit_service_8_name: 'الهوية التجارية',
+    orbit_service_8_outcome: 'أنظمة مخصصة تلائم طريقة عمل شركتك الفعلية.',
+    orbit_service_8_audience: 'الفرق التي تجاوزت حدود الأدوات الجاهزة',
 
     // Trust & Metrics
     trust_brands: 'موثوق من علامات تجارية عالمية:',
@@ -671,6 +819,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     footer_tagline: 'اجتهاد. إبداع. إنجاز.',
     footer_desc: 'شركة رقمية موحدة. كفاءات متخصصة في تطوير الويب، الهوية البصرية، الذكاء الاصطناعي، والأمن السيبراني.',
     footer_rights: 'DigiHust. جميع الحقوق محفوظة.',
+
+    // Contact form validation & hints
+    contact_phone_invalid: 'أدخل رقم هاتف صالحًا لـ {country}.',
+    contact_budget_min_hint: 'الحد الأدنى {currency} {amount}',
+    contact_budget_below_min: 'الحد الأدنى للميزانية هو {currency} {amount}.',
+    contact_custom_scope_label: 'صف نطاق عملك المخصص',
+    contact_custom_scope_placeholder: 'مثال: تطبيق جوال لـ ...',
+    contact_custom_scope_error: 'يرجى وصف نطاق عملك المخصص (10 أحرف على الأقل).',
   },
 
   es: {
@@ -697,6 +853,76 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     hero_active_squads: 'Equipos Activos:',
     hero_orbit_instruction: 'Haz clic en cualquier servicio o en el centro para explorar',
     scroll_down: 'Desplazar hacia abajo',
+
+    // Hero Redesign Keys (v4)
+    hero_v4_headline_1: '¿Cansado de perseguir freelancers?',
+    hero_v4_headline_2: 'Elige un equipo que sí cumple.',
+    hero_v4_subheadline:
+      'Plazos incumplidos, excusas y cinco personas a quienes perseguir. DigiHust reúne diseñadores, desarrolladores, marketers y especialistas en seguridad bajo un solo contrato, con un responsable por cada hito.',
+    hero_v4_btn_proposal: 'Recibe una propuesta en 24h',
+    hero_v4_btn_work: 'Ver proyectos',
+    hero_v4_trust_1: 'Un contrato, un único contacto',
+    hero_v4_trust_2: 'Garantía por cada hito',
+    hero_v4_trust_3: 'Especialistas verificados',
+
+    // Hero Redesign Keys (v5 Glass / Silver)
+    hero_v5_headline_1: '¿Cansado de perseguir freelancers?',
+    hero_v5_headline_2: 'Elige un equipo que sí cumple.',
+    hero_v5_sub: 'Un contrato. Un líder responsable. Un equipo completo de especialistas verificados.',
+    hero_v5_body:
+      'Se acabaron los plazos incumplidos y las culpas entre cinco freelancers. Diseñadores, desarrolladores, marketers y expertos en seguridad trabajan como un solo equipo, con cada hito planificado, medido y garantizado.',
+    hero_v5_btn_proposal: 'Recibir propuesta en 24h',
+    hero_v5_btn_work: 'Ver proyectos',
+    hero_v5_trust_1: 'Garantía por cada hito',
+    hero_v5_trust_2: 'Especialistas verificados',
+    hero_v5_trust_3: 'Propuesta en menos de 24 horas',
+
+    // Hero Scramble Rotator Messages (v6)
+    hero_msg_1_head: '¿Persigues cinco|[[freelancers?]]',
+    hero_msg_1_sub: 'Un equipo gestionado, un solo contrato y una persona responsable por cada hito.',
+    hero_msg_2_head: '¿Tu web no|[[convierte?]]',
+    hero_msg_2_sub: 'Diseñamos sitios rápidos enfocados en conversión que transforman visitas en consultas.',
+    hero_msg_3_head: '¿Invisible|[[en Google?]]',
+    hero_msg_3_sub: 'Campañas de SEO y crecimiento que te muestran ante clientes que ya buscan.',
+    hero_msg_4_head: '¿Atrapado en|[[tareas manuales?]]',
+    hero_msg_4_sub: 'Automatizaciones AI y paneles BI en vivo reemplazan tareas repetitivas y hojas de cálculo.',
+    hero_msg_5_head: '¿Tu negocio está|[[realmente seguro?]]',
+    hero_msg_5_sub: 'Auditorías y refuerzo de seguridad detectan vulnerabilidades antes que los atacantes.',
+
+    // Hero Trust Row (v6)
+    hero_v6_trust_1: 'Garantía por hitos',
+    hero_v6_trust_2: 'Especialistas verificados',
+    hero_v6_trust_3: 'Propuesta en 24h',
+
+    // Navbar Tooltip (v6)
+    nav_contact_tooltip: 'Propuesta en menos de 24 horas',
+
+    // Orbit Services Caption
+    service_caption_built_for: 'Diseñado para',
+    orbit_service_1_name: 'Diseño gráfico',
+    orbit_service_1_outcome: 'Una marca que tus clientes recuerdan y en la que confían.',
+    orbit_service_1_audience: 'Startups que lanzan y empresas en rebranding',
+    orbit_service_2_name: 'Desarrollo Full Stack',
+    orbit_service_2_outcome: 'Productos web y móviles creados para escalar contigo.',
+    orbit_service_2_audience: 'Empresas que llevan una idea a un producto real',
+    orbit_service_3_name: 'Automatizaciones AI',
+    orbit_service_3_outcome: 'El trabajo repetitivo se automatiza para enfocarte en crecer.',
+    orbit_service_3_audience: 'Equipos operativos saturados de tareas manuales',
+    orbit_service_4_name: 'Crecimiento y Marketing',
+    orbit_service_4_outcome: 'Campañas que convierten la atención en clientes de pago.',
+    orbit_service_4_audience: 'Marcas listas para ampliar su audiencia e ingresos',
+    orbit_service_5_name: 'SEO',
+    orbit_service_5_outcome: 'Sé encontrado por quienes ya están buscando lo que ofreces.',
+    orbit_service_5_audience: 'Empresas que buscan tráfico orgánico constante',
+    orbit_service_6_name: 'Ciberseguridad',
+    orbit_service_6_outcome: 'Encuentra vulnerabilidades antes de que lo hagan los atacantes.',
+    orbit_service_6_audience: 'Empresas que protegen datos de clientes y disponibilidad',
+    orbit_service_7_name: 'Paneles BI',
+    orbit_service_7_outcome: 'Tus datos transformados en decisiones accionables.',
+    orbit_service_7_audience: 'Líderes que necesitan cifras claras, no hojas de cálculo',
+    orbit_service_8_name: 'Identidad de marca',
+    orbit_service_8_outcome: 'Sistemas a medida que se adaptan a cómo opera tu negocio.',
+    orbit_service_8_audience: 'Equipos que superan las herramientas genéricas',
 
     // Trust & Metrics
     trust_brands: 'Marcas globales que confían en nosotros:',
@@ -864,6 +1090,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     footer_tagline: 'Hustle. Create. Deliver.',
     footer_desc: 'Una empresa. Talento digital especializado en ingeniería web, identidad de marca, flujos de IA y ciberseguridad.',
     footer_rights: 'DigiHust. Todos los derechos reservados.',
+
+    // Contact form validation & hints
+    contact_phone_invalid: 'Ingresa un número de teléfono válido para {country}.',
+    contact_budget_min_hint: 'Mínimo {currency} {amount}',
+    contact_budget_below_min: 'El presupuesto mínimo es de {currency} {amount}.',
+    contact_custom_scope_label: 'Describe tu alcance personalizado',
+    contact_custom_scope_placeholder: 'ej. Una aplicación móvil para ...',
+    contact_custom_scope_error: 'Por favor describe tu alcance personalizado (al menos 10 caracteres).',
   },
 
   fr: {
@@ -890,6 +1124,76 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     hero_active_squads: 'Équipes actives :',
     hero_orbit_instruction: 'Cliquez sur un service ou le centre pour explorer',
     scroll_down: 'Faire défiler vers le bas',
+
+    // Hero Redesign Keys (v4)
+    hero_v4_headline_1: 'Lassé de courir après les freelances ?',
+    hero_v4_headline_2: 'Choisissez une équipe qui livre.',
+    hero_v4_subheadline:
+      'Délais manqués, renvoi de responsabilités et cinq personnes à relancer. DigiHust réunit designers, développeurs, marketeurs et experts sécurité sous un seul contrat, avec un interlocuteur responsable de chaque jalon.',
+    hero_v4_btn_proposal: 'Recevoir un devis en 24h',
+    hero_v4_btn_work: 'Voir nos projets',
+    hero_v4_trust_1: 'Un contrat, un contact unique',
+    hero_v4_trust_2: 'Livraison par jalon garantie',
+    hero_v4_trust_3: 'Spécialistes vérifiés',
+
+    // Hero Redesign Keys (v5 Glass / Silver)
+    hero_v5_headline_1: 'Lassé de courir après les freelances ?',
+    hero_v5_headline_2: 'Choisissez une équipe qui livre.',
+    hero_v5_sub: 'Un contrat. Un responsable dédié. Une équipe complète d\'experts vérifiés.',
+    hero_v5_body:
+      'Fini les délais manqués et les renvois de faute entre cinq freelances. Designers, développeurs, marketeurs et experts sécurité travaillent comme une seule équipe, avec chaque jalon planifié, suivi et garanti.',
+    hero_v5_btn_proposal: 'Proposition sous 24h',
+    hero_v5_btn_work: 'Voir nos projets',
+    hero_v5_trust_1: 'Livraison par jalon garantie',
+    hero_v5_trust_2: 'Spécialistes vérifiés',
+    hero_v5_trust_3: 'Proposition sous 24 heures',
+
+    // Hero Scramble Rotator Messages (v6)
+    hero_msg_1_head: 'Relancer cinq|[[freelances ?]]',
+    hero_msg_1_sub: 'Une équipe gérée, un seul contrat et un responsable dédié pour chaque jalon.',
+    hero_msg_2_head: 'Votre site ne|[[convertit pas ?]]',
+    hero_msg_2_sub: 'Nous créons des sites rapides orientés conversion qui transforment vos visiteurs en clients.',
+    hero_msg_3_head: 'Invisible|[[sur Google ?]]',
+    hero_msg_3_sub: 'Des campagnes SEO et de croissance qui vous placent face aux acheteurs actifs.',
+    hero_msg_4_head: 'Submergé de|[[tâches manuelles ?]]',
+    hero_msg_4_sub: 'Les automatisations AI et tableaux BI remplacent les tâches répétitives et tableurs.',
+    hero_msg_5_head: 'Votre entreprise|[[est-elle sûre ?]]',
+    hero_msg_5_sub: 'Audits et durcissement de sécurité détectent les failles avant les attaquants.',
+
+    // Hero Trust Row (v6)
+    hero_v6_trust_1: 'Garantie par jalon',
+    hero_v6_trust_2: 'Spécialistes vérifiés',
+    hero_v6_trust_3: 'Devis sous 24h',
+
+    // Navbar Tooltip (v6)
+    nav_contact_tooltip: 'Proposition sous 24 heures',
+
+    // Orbit Services Caption
+    service_caption_built_for: 'Conçu pour',
+    orbit_service_1_name: 'Design graphique',
+    orbit_service_1_outcome: 'Une marque mémorable qui inspire confiance.',
+    orbit_service_1_audience: 'Startups en lancement et entreprises en refonte',
+    orbit_service_2_name: 'Développement Full Stack',
+    orbit_service_2_outcome: 'Produits web et mobiles conçus pour évoluer avec vous.',
+    orbit_service_2_audience: 'Entreprises transformant une idée en produit actif',
+    orbit_service_3_name: 'Automatisations AI',
+    orbit_service_3_outcome: 'Les tâches répétitives s\'exécutent seules pour vous laisser croître.',
+    orbit_service_3_audience: 'Équipes opérationnelles surchargées de tâches manuelles',
+    orbit_service_4_name: 'Croissance & Marketing',
+    orbit_service_4_outcome: 'Des campagnes qui convertissent l\'attention en clients payants.',
+    orbit_service_4_audience: 'Marques prêtes à développer audience et revenus',
+    orbit_service_5_name: 'SEO',
+    orbit_service_5_outcome: 'Soyez trouvé par ceux qui vous recherchent déjà.',
+    orbit_service_5_audience: 'Entreprises visant un trafic organique régulier',
+    orbit_service_6_name: 'Cybersécurité',
+    orbit_service_6_outcome: 'Détectez les failles avant les attaquants.',
+    orbit_service_6_audience: 'Entreprises protégeant données clients et disponibilité',
+    orbit_service_7_name: 'Tableaux BI',
+    orbit_service_7_outcome: 'Vos données transformées en décisions exploitables.',
+    orbit_service_7_audience: 'Dirigeants voulant des chiffres clairs, sans tableurs',
+    orbit_service_8_name: 'Image de marque',
+    orbit_service_8_outcome: 'Des systèmes sur mesure adaptés à votre fonctionnement réel.',
+    orbit_service_8_audience: 'Équipes dépassant les limites des outils standards',
 
     // Trust & Metrics
     trust_brands: 'Plébiscité par des marques mondiales en pleine croissance :',
@@ -1057,5 +1361,13 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     footer_tagline: 'Créer. Accélérer. Livrer.',
     footer_desc: 'Une agence digitale unifiée. Spécialistes en ingénierie web, design de marque, IA et cybersécurité.',
     footer_rights: 'DigiHust. Tous droits réservés.',
+
+    // Contact form validation & hints
+    contact_phone_invalid: 'Saisissez un numéro de téléphone valide pour {country}.',
+    contact_budget_min_hint: 'Minimum {currency} {amount}',
+    contact_budget_below_min: 'Le budget minimum est de {currency} {amount}.',
+    contact_custom_scope_label: 'Décrivez votre périmètre sur mesure',
+    contact_custom_scope_placeholder: 'ex. Une application mobile pour ...',
+    contact_custom_scope_error: 'Veuillez décrire votre périmètre sur mesure (au moins 10 caractères).',
   },
 };

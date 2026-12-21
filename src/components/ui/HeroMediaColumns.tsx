@@ -19,7 +19,7 @@ import {
 import { HERO_FRAMES, HeroFrame } from '../../data/heroFrames';
 import { useLanguage } from '../../context/LanguageContext';
 import { useApp } from '../../context/AppContext';
-import { getResolvedHeroCardRailLabel, hasHeroOwnTranslation } from '../../lib/heroContent';
+import { getResolvedHeroCardRailLabel } from '../../lib/heroContent';
 
 const ICON_MAP: Record<string, React.ElementType> = {
   '01': PenTool,
@@ -66,7 +66,6 @@ const FrameCard: React.FC<FrameCardProps> = ({
   const railLabel = getResolvedHeroCardRailLabel(frame, {
     siteContent,
     language,
-    hasOwnTranslation: (key) => hasHeroOwnTranslation(language, key),
   });
 
   // Render upright stacked letters (Joker playing-card style)
