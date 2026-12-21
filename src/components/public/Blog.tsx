@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight, Clock } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
@@ -300,31 +300,35 @@ export const Blog: React.FC = () => {
       </section>
 
       {/* ── MORE COMING SOON / EDITORIAL PIPELINE SECTION ── */}
-      <section className="dh-blog-soon-section" aria-labelledby="dh-blog-soon-heading">
-        <div
-          ref={comingSoonRef}
-          className={`dh-blog-soon dh-blog-reveal ${
-            comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
-          }`}
-        >
-          <div className="dh-blog-soon__content">
-            <h2 id="dh-blog-soon-heading" className="dh-blog-soon__title">
+      <section className="dh-pipeline-section" aria-labelledby="dh-blog-soon-heading">
+        <div ref={comingSoonRef} className="dh-pipeline-container">
+          <div
+            className={`dh-pipeline-intro dh-blog-reveal ${
+              comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
+            }`}
+          >
+            <h2 id="dh-blog-soon-heading" className="dh-pipeline-title">
               More Insights &amp; Technical Teardowns Coming Soon
             </h2>
 
-            <p className="dh-blog-soon__desc">
+            <p className="dh-pipeline-desc">
               Our engineering squads and solutions architects are actively drafting new deep-dives on real-world system architecture, autonomous AI agents, and production benchmarks.
             </p>
-
-            <ul className="dh-blog-soon__chips" aria-label="Upcoming editorial topics">
-              {UPCOMING_TOPICS.map((topic) => (
-                <li key={topic} className="dh-blog-soon__chip">
-                  <Clock size={14} className="dh-blog-soon__chip-icon" aria-hidden="true" />
-                  <span>{topic}</span>
-                </li>
-              ))}
-            </ul>
           </div>
+
+          <ol className="dh-pipeline-list" aria-label="Upcoming editorial topics">
+            {UPCOMING_TOPICS.map((topic, index) => (
+              <li
+                key={topic}
+                className={`dh-pipeline-row dh-blog-reveal ${
+                  comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
+                }`}
+                style={{ transitionDelay: `${(index + 1) * 60}ms` }}
+              >
+                <span className="dh-pipeline-topic">{topic}</span>
+              </li>
+            ))}
+          </ol>
         </div>
       </section>
     </div>
