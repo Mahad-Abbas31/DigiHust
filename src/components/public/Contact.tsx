@@ -2043,20 +2043,16 @@ export const Contact: React.FC = () => {
           )}
         </AnimatePresence>
 
-        {/* ── BOTTOM INFO CARD (REQUIREMENTS REVIEW, SCOPED PROPOSAL, KICKOFF SPRINT, DIRECT INQUIRIES) ── */}
-        <div
-          ref={infoSectionRef}
-          className="dh-contact-info-card rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-[#E2ECEF] dark:border-[var(--border-subtle)] shadow-[0_12px_45px_rgba(2,43,58,0.06)] relative z-10"
-        >
-          <div className="dh-contact-info-grid">
-            {/* Left (62%): Connected 3-Step Timeline */}
+        {/* ── BOTTOM INFO SECTION (STEPS CARD + DIRECT INQUIRIES BAR) ── */}
+        <div ref={infoSectionRef} className="dh-contact-info-stack">
+          {/* A. Steps Card */}
+          <div
+            data-reveal={infoRevealed ? 'visible' : 'pending'}
+            className="dh-contact-steps-card dh-contact-reveal rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] border border-[#E2ECEF] dark:border-[var(--border-subtle)] shadow-[0_12px_45px_rgba(2,43,58,0.06)]"
+          >
             <div className="dh-contact-timeline">
-              {CONTACT_PROCESS_STEPS.map((item, idx) => (
-                <div
-                  key={item.num}
-                  data-reveal={infoRevealed ? 'visible' : 'pending'}
-                  className={`dh-contact-step dh-contact-reveal${idx > 0 ? ` dh-contact-reveal--d${idx}` : ''}`}
-                >
+              {CONTACT_PROCESS_STEPS.map((item) => (
+                <div key={item.num} className="dh-contact-step">
                   <span aria-hidden="true" className="dh-contact-step__num">
                     {item.num}
                   </span>
@@ -2068,78 +2064,72 @@ export const Contact: React.FC = () => {
                 </div>
               ))}
             </div>
+          </div>
 
-            {/* Right (38%): Direct Inquiries Dark Brand Panel */}
-            <div
-              data-reveal={infoRevealed ? 'visible' : 'pending'}
-              className="dh-contact-info-panel dh-contact-reveal dh-contact-reveal--d3"
-            >
-              <div>
-                <h3 className="dh-contact-info-panel__title">Direct Inquiries</h3>
-                <p className="dh-contact-info-panel__sub">
-                  Prefer to email directly or have an RFP document ready?
-                </p>
-              </div>
+          {/* B. Direct Inquiries Contact Bar */}
+          <div
+            data-reveal={infoRevealed ? 'visible' : 'pending'}
+            className="dh-contact-bar dh-contact-reveal dh-contact-reveal--d1"
+          >
+            <div className="dh-contact-bar__intro">
+              <h3 className="dh-contact-bar__title">Direct Inquiries</h3>
+              <p className="dh-contact-bar__sub">
+                Prefer to email directly or have an RFP document ready?
+              </p>
+            </div>
 
-              <div className="dh-contact-info-rows">
-                <div className="dh-contact-info-row-wrap">
-                  <div className="dh-contact-info-row">
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <Mail className="dh-contact-info-row__icon" strokeWidth={1.75} aria-hidden="true" />
-                      <a
-                        href={emailComposeUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        title="Open in Gmail (browser)"
-                        onClick={() => {
-                          if (navigator.clipboard) {
-                            navigator.clipboard.writeText(contactInfo.email).catch(() => {});
-                          }
-                        }}
-                        className="dh-contact-info-row__link"
-                      >
-                        {contactInfo.email}
-                      </a>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        if (navigator.clipboard) {
-                          navigator.clipboard.writeText(contactInfo.email);
-                          setCopiedEmail(true);
-                          setTimeout(() => setCopiedEmail(false), 2000);
-                        }
-                      }}
-                      title="Copy email address"
-                      aria-label={copiedEmail ? 'Copied!' : 'Copy email address'}
-                      className="dh-contact-info-copy"
-                    >
-                      {copiedEmail ? (
-                        <Check className="w-4 h-4 text-white" strokeWidth={1.75} aria-hidden="true" />
-                      ) : (
-                        <Copy className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="dh-contact-info-row-wrap">
+            <div className="dh-contact-bar__pills">
+              <div className="dh-contact-pill dh-contact-pill--interactive dh-contact-pill--email">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Mail className="dh-contact-pill__icon" strokeWidth={1.75} aria-hidden="true" />
                   <a
-                    href={`tel:${contactInfo.phoneTel}`}
-                    className="dh-contact-info-row dh-contact-info-row--link"
+                    href={emailComposeUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title="Open in Gmail (browser)"
+                    onClick={() => {
+                      if (navigator.clipboard) {
+                        navigator.clipboard.writeText(contactInfo.email).catch(() => {});
+                      }
+                    }}
+                    className="dh-contact-pill__link"
                   >
-                    <Phone className="dh-contact-info-row__icon" strokeWidth={1.75} aria-hidden="true" />
-                    <span className="dh-contact-info-row__value">{contactInfo.phone}</span>
+                    {contactInfo.email}
                   </a>
                 </div>
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    if (navigator.clipboard) {
+                      navigator.clipboard.writeText(contactInfo.email);
+                      setCopiedEmail(true);
+                      setTimeout(() => setCopiedEmail(false), 2000);
+                    }
+                  }}
+                  title="Copy email address"
+                  aria-label={copiedEmail ? 'Copied!' : 'Copy email address'}
+                  className="dh-contact-pill__copy"
+                >
+                  {copiedEmail ? (
+                    <Check className="w-4 h-4 text-white" strokeWidth={1.75} aria-hidden="true" />
+                  ) : (
+                    <Copy className="w-4 h-4" strokeWidth={1.75} aria-hidden="true" />
+                  )}
+                </button>
+              </div>
 
-                <div className="dh-contact-info-row-wrap">
-                  <div className="dh-contact-info-row dh-contact-info-row--link">
-                    <MapPin className="dh-contact-info-row__icon" strokeWidth={1.75} aria-hidden="true" />
-                    <span className="dh-contact-info-row__value">Islamabad, Pakistan</span>
-                  </div>
-                </div>
+              <a
+                href={`tel:${contactInfo.phoneTel}`}
+                className="dh-contact-pill dh-contact-pill--interactive dh-contact-pill--link"
+              >
+                <Phone className="dh-contact-pill__icon" strokeWidth={1.75} aria-hidden="true" />
+                <span>{contactInfo.phone}</span>
+              </a>
+
+              <div className="dh-contact-pill">
+                <MapPin className="dh-contact-pill__icon" strokeWidth={1.75} aria-hidden="true" />
+                <span>Islamabad, Pakistan</span>
               </div>
             </div>
           </div>
