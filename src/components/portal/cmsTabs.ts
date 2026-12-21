@@ -23,7 +23,6 @@ export const CMS_NAV_GROUPS: CmsNavGroup[] = [
     group: 'Content',
     items: [
       { id: 'work', label: 'Work (Portfolio)' },
-      { id: 'caseStudies', label: 'Legacy Case Studies' },
       { id: 'testimonials', label: 'Testimonials' },
       { id: 'blog', label: 'Blog & Insights' },
       { id: 'faqs', label: 'FAQs' },
@@ -56,6 +55,9 @@ export const CMS_TAB_LABELS: Record<CmsTabId, string> = CMS_NAV_GROUPS.reduce(
 );
 
 export function parseCmsTab(rawTab: string | null | undefined): CmsTabId {
+  if (rawTab === 'caseStudies') {
+    return 'work';
+  }
   if (rawTab && Object.prototype.hasOwnProperty.call(CMS_TAB_LABELS, rawTab)) {
     return rawTab as CmsTabId;
   }
