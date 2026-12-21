@@ -531,27 +531,21 @@ html.dark .dh-contact-info-card {
   --dh-info-panel-bg: var(--dh-surface-alt);
 }
 
-@media (min-width: 640px) {
-  .dh-contact-info-card {
-    padding: 32px;
-  }
-}
-
 .dh-contact-info-grid {
   display: flex;
   flex-direction: column;
-  gap: 32px;
+  gap: 24px;
 }
 
 @media (min-width: 820px) {
   .dh-contact-info-card {
-    padding: 40px;
+    padding: 28px 32px;
   }
 
   .dh-contact-info-grid {
     display: grid;
-    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
-    gap: 40px;
+    grid-template-columns: minmax(0, 1fr) min(400px, 42%);
+    gap: 32px;
     align-items: stretch;
   }
 }
@@ -563,8 +557,8 @@ html.dark .dh-contact-info-card {
 
 .dh-contact-step {
   position: relative;
-  padding-left: 26px;
-  padding-bottom: 24px;
+  padding-left: 24px;
+  padding-bottom: 20px;
 }
 
 .dh-contact-step:last-child {
@@ -573,8 +567,8 @@ html.dark .dh-contact-info-card {
 
 .dh-contact-step__num {
   display: block;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 12px;
+  line-height: 16px;
   font-weight: 600;
   letter-spacing: 0.08em;
   font-variant-numeric: tabular-nums;
@@ -586,7 +580,7 @@ html.dark .dh-contact-info-card {
   position: absolute;
   left: 0;
   top: 4px;
-  width: 10px;
+  width: 8px;
   bottom: 0;
   display: flex;
   justify-content: center;
@@ -595,7 +589,7 @@ html.dark .dh-contact-info-card {
 .dh-contact-step__node::after {
   content: '';
   position: absolute;
-  top: 5px;
+  top: 4px;
   left: 50%;
   transform: translateX(-0.5px);
   width: 1px;
@@ -608,8 +602,8 @@ html.dark .dh-contact-info-card {
 }
 
 .dh-contact-step__dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 9999px;
   background-color: var(--brand-teal);
   flex-shrink: 0;
@@ -627,7 +621,7 @@ html.dark .dh-contact-info-card {
 
 .dh-contact-step__desc {
   font-size: 0.75rem;
-  line-height: 1.625;
+  line-height: 1.5;
   color: var(--text-muted);
   max-width: 30ch;
 }
@@ -636,9 +630,10 @@ html.dark .dh-contact-info-card {
   .dh-contact-timeline {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 28px;
+    column-gap: 24px;
     align-content: start;
-    align-self: center;
+    align-self: start;
+    padding-top: 8px;
   }
 
   .dh-contact-step {
@@ -647,7 +642,7 @@ html.dark .dh-contact-info-card {
   }
 
   .dh-contact-step__num {
-    margin-bottom: 10px;
+    margin-bottom: 8px;
   }
 
   .dh-contact-step__node {
@@ -656,16 +651,16 @@ html.dark .dh-contact-info-card {
     top: auto;
     bottom: auto;
     width: 100%;
-    height: 10px;
+    height: 8px;
     align-items: center;
     justify-content: flex-start;
-    margin-bottom: 16px;
+    margin-bottom: 14px;
   }
 
   .dh-contact-step__node::after {
     top: 50%;
-    left: 5px;
-    right: -28px;
+    left: 4px;
+    right: -24px;
     bottom: auto;
     width: auto;
     height: 1px;
@@ -680,13 +675,19 @@ html.dark .dh-contact-info-card {
 
 .dh-contact-info-panel {
   border-radius: 20px;
-  padding: 28px;
+  padding: 20px;
   background-color: var(--dh-info-panel-bg);
   color: #FFFFFF;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
+  justify-content: flex-start;
   align-self: stretch;
+}
+
+@media (min-width: 820px) {
+  .dh-contact-info-panel {
+    padding: 24px;
+  }
 }
 
 .dh-contact-info-panel__title {
@@ -698,13 +699,13 @@ html.dark .dh-contact-info-card {
 
 .dh-contact-info-panel__sub {
   margin-top: 6px;
-  font-size: 0.75rem;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.45;
   color: rgba(255, 255, 255, 0.75);
 }
 
 .dh-contact-info-rows {
-  margin-top: 20px;
+  margin-top: 12px;
 }
 
 .dh-contact-info-row-wrap + .dh-contact-info-row-wrap {
@@ -712,7 +713,7 @@ html.dark .dh-contact-info-card {
 }
 
 .dh-contact-info-row {
-  min-height: 52px;
+  min-height: 44px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -736,8 +737,8 @@ html.dark .dh-contact-info-card {
 }
 
 .dh-contact-info-row__icon {
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   color: currentColor;
   opacity: 0.8;
   flex-shrink: 0;
