@@ -4,6 +4,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
   ChevronUp,
   ClipboardList,
   Globe,
@@ -66,6 +68,8 @@ function getPlainRoleLabel(tier: UserRoleTier): string {
   }
 }
 
+const SIDEBAR_COLLAPSED_STORAGE_KEY = 'digihust_portal_sidebar_collapsed';
+
 export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const {
     currentUser,
@@ -82,8 +86,30 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
   const isOnCmsRoute = location.pathname === '/portal/cms';
 
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return window.localStorage.getItem(SIDEBAR_COLLAPSED_STORAGE_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
   const [cmsMenuExpanded, setCmsMenuExpanded] = useState<boolean>(isOnCmsRoute);
   const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
+
+  const updateSidebarCollapsed = (next: boolean | ((prev: boolean) => boolean)) => {
+    setSidebarCollapsed((prev) => {
+      const resolved = typeof next === 'function' ? next(prev) : next;
+      try {
+        if (typeof window !== 'undefined') {
+          window.localStorage.setItem(SIDEBAR_COLLAPSED_STORAGE_KEY, String(resolved));
+        }
+      } catch {
+        // Ignore storage errors when localStorage is blocked or full
+      }
+      return resolved;
+    });
+  };
   const [accountMenuOpen, setAccountMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchFocused, setSearchFocused] = useState(false);
@@ -344,203 +370,332 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const hasCmsPendingDots = useMemo(
+    () =>
+      CMS_NAV_GROUPS.some((cmsGroup) =>
+        cmsGroup.items.some((cmsItem) => CMS_FIELD_STATUS[cmsItem.id]?.status === 'NOT_ON_SITE')
+      ),
+    []
+  );
+
   const avatarFallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(
     currentUser.name || 'Member'
   )}&background=1F7A8C&color=fff&size=128`;
 
-  const renderSidebarPanel = (isDrawer: boolean) => (
-    <div className={`dh-portal-panel ${isDrawer ? 'dh-portal-panel--drawer' : ''}`}>
-      {/* Brand Header */}
-      <div className="dh-portal-sidebar-head">
-        <Link to="/portal/dashboard" className="dh-portal-brand">
-          <div className="dh-portal-brand__mark">
-            <img src={logoImg} alt="DigiHust" className="w-full h-full object-contain" />
-          </div>
-          <span className="dh-portal-brand__name">DigiHust</span>
-        </Link>
+  const renderSidebarPanel = (isDrawer: boolean) => {
+    const isRail = !isDrawer && sidebarCollapsed;
 
-        {isDrawer ? (
+    return (
+      <div className={`dh-portal-panel ${isDrawer ? 'dh-portal-panel--drawer' : ''}`}>
+        {!isDrawer && (
           <button
             type="button"
-            onClick={() => setMobileSidebarOpen(false)}
-            className="dh-portal-head-menu-btn"
-            aria-label="Close navigation"
+            onClick={() => {
+              setSidebarMenuOpen(false);
+              updateSidebarCollapsed((prev) => !prev);
+            }}
+            aria-label={isRail ? 'Expand sidebar' : 'Collapse sidebar'}
+            aria-controls="dh-portal-desktop-sidebar"
+            aria-expanded={!isRail}
+            className="dh-portal-collapse-btn"
           >
-            <X size={18} strokeWidth={1.75} aria-hidden="true" />
+            {isRail ? (
+              <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <ChevronLeft size={14} strokeWidth={2} aria-hidden="true" />
+            )}
           </button>
-        ) : (
-          <div ref={sidebarMenuRef} className="relative">
+        )}
+
+        {/* Brand Header */}
+        <div
+          className={`dh-portal-sidebar-head ${isRail ? 'dh-portal-sidebar-head--rail' : ''}`}
+        >
+          <Link
+            to="/portal/dashboard"
+            aria-label={isRail ? 'DigiHust Overview' : undefined}
+            aria-describedby={isRail ? 'dh-rail-tip-brand' : undefined}
+            className={`dh-portal-brand ${isRail ? 'dh-portal-brand--rail dh-portal-rail-target' : ''}`}
+          >
+            <div className="dh-portal-brand__mark">
+              <img src={logoImg} alt="DigiHust" className="w-full h-full object-contain" />
+            </div>
+            {!isRail && <span className="dh-portal-brand__name">DigiHust</span>}
+            {isRail && (
+              <span role="tooltip" id="dh-rail-tip-brand" className="dh-portal-rail-tooltip">
+                DigiHust
+              </span>
+            )}
+          </Link>
+
+          {isDrawer ? (
             <button
               type="button"
-              onClick={() => setSidebarMenuOpen((prev) => !prev)}
-              aria-label="Sidebar options"
-              aria-haspopup="menu"
-              aria-expanded={sidebarMenuOpen}
+              onClick={() => setMobileSidebarOpen(false)}
               className="dh-portal-head-menu-btn"
+              aria-label="Close navigation"
             >
-              <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
+              <X size={18} strokeWidth={1.75} aria-hidden="true" />
             </button>
-
-            {sidebarMenuOpen && (
-              <div role="menu" className="dh-portal-head-menu">
-                <a
-                  href="/"
-                  role="menuitem"
-                  className="dh-portal-head-menu__item"
-                  onClick={() => setSidebarMenuOpen(false)}
-                >
-                  <span>Public website</span>
-                </a>
+          ) : (
+            !isRail && (
+              <div ref={sidebarMenuRef} className="relative">
                 <button
                   type="button"
-                  role="menuitem"
-                  className="dh-portal-head-menu__item"
-                  onClick={() => {
-                    setSidebarMenuOpen(false);
-                    setEditProfileOpen(true);
-                  }}
+                  onClick={() => setSidebarMenuOpen((prev) => !prev)}
+                  aria-label="Sidebar options"
+                  aria-haspopup="menu"
+                  aria-expanded={sidebarMenuOpen}
+                  className="dh-portal-head-menu-btn"
                 >
-                  <span>Edit profile</span>
+                  <MoreHorizontal size={18} strokeWidth={1.75} aria-hidden="true" />
                 </button>
-              </div>
-            )}
-          </div>
-        )}
-      </div>
 
-      {/* Grouped Navigation */}
-      <nav aria-label="Portal Navigation" className="dh-portal-nav">
-        {sidebarGroups.map((group) => (
-          <div key={group.group}>
-            <div className="dh-portal-section-label">{group.group}</div>
-            <ul className="dh-portal-nav-list">
-              {group.items.map((item) => {
-                const active = isNavActive(item.href);
-                const ItemIcon = item.icon;
-                if (item.href === '/portal/cms') {
+                {sidebarMenuOpen && (
+                  <div role="menu" className="dh-portal-head-menu">
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className="dh-portal-head-menu__item"
+                      onClick={() => {
+                        setSidebarMenuOpen(false);
+                        updateSidebarCollapsed(true);
+                      }}
+                    >
+                      <span>Collapse sidebar</span>
+                    </button>
+                    <a
+                      href="/"
+                      role="menuitem"
+                      className="dh-portal-head-menu__item"
+                      onClick={() => setSidebarMenuOpen(false)}
+                    >
+                      <span>Public website</span>
+                    </a>
+                  </div>
+                )}
+              </div>
+            )
+          )}
+        </div>
+
+        {/* Grouped Navigation */}
+        <nav
+          aria-label="Portal Navigation"
+          className={`dh-portal-nav ${isRail ? 'dh-portal-nav--rail' : ''}`}
+        >
+          {sidebarGroups.map((group, groupIdx) => (
+            <div key={group.group}>
+              {isRail ? (
+                <>
+                  {groupIdx > 0 && (
+                    <div className="dh-portal-section-divider" aria-hidden="true" />
+                  )}
+                  <span className="sr-only">{group.group}</span>
+                </>
+              ) : (
+                <div className="dh-portal-section-label">{group.group}</div>
+              )}
+              <ul className="dh-portal-nav-list">
+                {group.items.map((item) => {
+                  const active = isNavActive(item.href);
+                  const ItemIcon = item.icon;
+                  const tipId = `dh-rail-tip-${item.label.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
+
+                  if (item.href === '/portal/cms') {
+                    return (
+                      <li key={item.href}>
+                        <button
+                          type="button"
+                          aria-expanded={isRail ? false : cmsMenuExpanded}
+                          aria-controls="dh-portal-cms-subnav"
+                          aria-label={isRail ? item.label : undefined}
+                          aria-describedby={isRail ? tipId : undefined}
+                          onClick={() => {
+                            if (isRail) {
+                              updateSidebarCollapsed(false);
+                              setCmsMenuExpanded(true);
+                              return;
+                            }
+                            if (!isOnCmsRoute) {
+                              setCmsMenuExpanded(true);
+                              navigate('/portal/cms');
+                            } else {
+                              setCmsMenuExpanded((prev) => !prev);
+                            }
+                          }}
+                          className={`dh-portal-nav-item ${
+                            isOnCmsRoute ? 'dh-portal-nav-item--active' : ''
+                          } ${isRail ? 'dh-portal-nav-item--rail dh-portal-rail-target' : ''}`}
+                        >
+                          {isRail ? (
+                            <span className="dh-portal-nav-item__icon" aria-hidden="true">
+                              <ItemIcon size={19} strokeWidth={1.75} />
+                              {hasCmsPendingDots && <span className="dh-portal-nav-item__dot" />}
+                            </span>
+                          ) : (
+                            <span className="dh-portal-nav-item__left">
+                              <span className="dh-portal-nav-item__icon" aria-hidden="true">
+                                <ItemIcon size={19} strokeWidth={1.75} />
+                              </span>
+                              <span className="dh-portal-nav-item__label">{item.label}</span>
+                            </span>
+                          )}
+
+                          {!isRail &&
+                            (cmsMenuExpanded ? (
+                              <ChevronUp
+                                size={16}
+                                strokeWidth={1.75}
+                                className="shrink-0 opacity-75"
+                                aria-hidden="true"
+                              />
+                            ) : (
+                              <ChevronDown
+                                size={16}
+                                strokeWidth={1.75}
+                                className="shrink-0 opacity-75"
+                                aria-hidden="true"
+                              />
+                            ))}
+
+                          {isRail && (
+                            <span role="tooltip" id={tipId} className="dh-portal-rail-tooltip">
+                              {item.label}
+                            </span>
+                          )}
+                        </button>
+
+                        {!isRail && cmsMenuExpanded && (
+                          <div id="dh-portal-cms-subnav" className="dh-portal-cms-subgroups">
+                            {CMS_NAV_GROUPS.map((cmsGroup) => (
+                              <ul
+                                key={cmsGroup.group}
+                                aria-label={cmsGroup.group}
+                                className="dh-portal-cms-subgroup"
+                              >
+                                {cmsGroup.items.map((cmsItem) => {
+                                  const subActive = isOnCmsRoute && activeCmsTab === cmsItem.id;
+                                  const isNotOnSite =
+                                    CMS_FIELD_STATUS[cmsItem.id]?.status === 'NOT_ON_SITE';
+                                  return (
+                                    <li key={cmsItem.id}>
+                                      <Link
+                                        to={`/portal/cms?tab=${cmsItem.id}`}
+                                        onClick={() => setMobileSidebarOpen(false)}
+                                        aria-current={subActive ? 'page' : undefined}
+                                        className={`dh-portal-cms-subitem ${
+                                          subActive ? 'dh-portal-cms-subitem--active' : ''
+                                        }`}
+                                      >
+                                        <span className="dh-portal-cms-subitem__label">
+                                          {cmsItem.label}
+                                        </span>
+                                        {isNotOnSite && (
+                                          <span
+                                            className="dh-portal-cms-subitem__dot"
+                                            title="Not shown on the site yet"
+                                            aria-label="Not shown on the site yet"
+                                          />
+                                        )}
+                                      </Link>
+                                    </li>
+                                  );
+                                })}
+                              </ul>
+                            ))}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  }
+
                   return (
                     <li key={item.href}>
-                      <button
-                        type="button"
-                        aria-expanded={cmsMenuExpanded}
-                        aria-controls="dh-portal-cms-subnav"
-                        onClick={() => {
-                          if (!isOnCmsRoute) {
-                            setCmsMenuExpanded(true);
-                            navigate('/portal/cms');
-                          } else {
-                            setCmsMenuExpanded((prev) => !prev);
-                          }
-                        }}
+                      <Link
+                        to={item.href}
+                        aria-current={active ? 'page' : undefined}
+                        aria-label={isRail ? item.label : undefined}
+                        aria-describedby={isRail ? tipId : undefined}
                         className={`dh-portal-nav-item ${
-                          isOnCmsRoute ? 'dh-portal-nav-item--active' : ''
-                        }`}
+                          active ? 'dh-portal-nav-item--active' : ''
+                        } ${isRail ? 'dh-portal-nav-item--rail dh-portal-rail-target' : ''}`}
                       >
-                        <span className="dh-portal-nav-item__left">
+                        {isRail ? (
                           <span className="dh-portal-nav-item__icon" aria-hidden="true">
                             <ItemIcon size={19} strokeWidth={1.75} />
                           </span>
-                          <span className="dh-portal-nav-item__label">{item.label}</span>
-                        </span>
-                        {cmsMenuExpanded ? (
-                          <ChevronUp size={16} strokeWidth={1.75} className="shrink-0 opacity-75" aria-hidden="true" />
                         ) : (
-                          <ChevronDown size={16} strokeWidth={1.75} className="shrink-0 opacity-75" aria-hidden="true" />
+                          <span className="dh-portal-nav-item__left">
+                            <span className="dh-portal-nav-item__icon" aria-hidden="true">
+                              <ItemIcon size={19} strokeWidth={1.75} />
+                            </span>
+                            <span className="dh-portal-nav-item__label">{item.label}</span>
+                          </span>
                         )}
-                      </button>
-
-                      {cmsMenuExpanded && (
-                        <div id="dh-portal-cms-subnav" className="dh-portal-cms-subgroups">
-                          {CMS_NAV_GROUPS.map((cmsGroup) => (
-                            <ul
-                              key={cmsGroup.group}
-                              aria-label={cmsGroup.group}
-                              className="dh-portal-cms-subgroup"
-                            >
-                              {cmsGroup.items.map((cmsItem) => {
-                                const subActive = isOnCmsRoute && activeCmsTab === cmsItem.id;
-                                const isNotOnSite =
-                                  CMS_FIELD_STATUS[cmsItem.id]?.status === 'NOT_ON_SITE';
-                                return (
-                                  <li key={cmsItem.id}>
-                                    <Link
-                                      to={`/portal/cms?tab=${cmsItem.id}`}
-                                      onClick={() => setMobileSidebarOpen(false)}
-                                      aria-current={subActive ? 'page' : undefined}
-                                      className={`dh-portal-cms-subitem ${
-                                        subActive ? 'dh-portal-cms-subitem--active' : ''
-                                      }`}
-                                    >
-                                      <span className="dh-portal-cms-subitem__label">
-                                        {cmsItem.label}
-                                      </span>
-                                      {isNotOnSite && (
-                                        <span
-                                          className="dh-portal-cms-subitem__dot"
-                                          title="Not shown on the site yet"
-                                          aria-label="Not shown on the site yet"
-                                        />
-                                      )}
-                                    </Link>
-                                  </li>
-                                );
-                              })}
-                            </ul>
-                          ))}
-                        </div>
-                      )}
+                        {isRail && (
+                          <span role="tooltip" id={tipId} className="dh-portal-rail-tooltip">
+                            {item.label}
+                          </span>
+                        )}
+                      </Link>
                     </li>
                   );
-                }
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
 
-                return (
-                  <li key={item.href}>
-                    <Link
-                      to={item.href}
-                      aria-current={active ? 'page' : undefined}
-                      className={`dh-portal-nav-item ${
-                        active ? 'dh-portal-nav-item--active' : ''
-                      }`}
-                    >
-                      <span className="dh-portal-nav-item__left">
-                        <span className="dh-portal-nav-item__icon" aria-hidden="true">
-                          <ItemIcon size={19} strokeWidth={1.75} />
-                        </span>
-                        <span className="dh-portal-nav-item__label">{item.label}</span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
-
-      {/* Sidebar Footer: Plain identity summary */}
-      <div className="dh-portal-sidebar-foot">
-        <img
-          src={currentUser.avatarUrl || avatarFallbackUrl}
-          alt={currentUser.name}
-          className="dh-portal-user-avatar"
-        />
-        <div className="dh-portal-user-meta">
-          <div className="dh-portal-user-name">{currentUser.name}</div>
-          <div className="dh-portal-user-sub">
-            <span className="truncate">{getPlainRoleLabel(currentTier)}</span>
-            {currentUser.memberId && (
-              <span className="font-mono text-[11px] truncate">{currentUser.memberId}</span>
-            )}
-          </div>
+        {/* Sidebar Footer: Plain identity summary */}
+        <div className={`dh-portal-sidebar-foot ${isRail ? 'dh-portal-sidebar-foot--rail' : ''}`}>
+          {isRail ? (
+            <button
+              type="button"
+              onClick={() => setEditProfileOpen(true)}
+              aria-label={`${currentUser.name} (${getPlainRoleLabel(currentTier)})`}
+              aria-describedby="dh-rail-tip-user"
+              className="dh-portal-user-rail-btn dh-portal-rail-target"
+            >
+              <img
+                src={currentUser.avatarUrl || avatarFallbackUrl}
+                alt=""
+                className="dh-portal-user-avatar"
+              />
+              <span role="tooltip" id="dh-rail-tip-user" className="dh-portal-rail-tooltip">
+                {currentUser.name} · {getPlainRoleLabel(currentTier)}
+              </span>
+            </button>
+          ) : (
+            <>
+              <img
+                src={currentUser.avatarUrl || avatarFallbackUrl}
+                alt={currentUser.name}
+                className="dh-portal-user-avatar"
+              />
+              <div className="dh-portal-user-meta">
+                <div className="dh-portal-user-name">{currentUser.name}</div>
+                <div className="dh-portal-user-sub">
+                  <span className="truncate">{getPlainRoleLabel(currentTier)}</span>
+                  {currentUser.memberId && (
+                    <span className="font-mono text-[11px] truncate">{currentUser.memberId}</span>
+                  )}
+                </div>
+              </div>
+            </>
+          )}
         </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <div className="dh-portal-shell flex">
       {/* Desktop Floating Panel Sidebar */}
-      <aside className="dh-portal-aside">
+      <aside
+        id="dh-portal-desktop-sidebar"
+        className={`dh-portal-aside ${sidebarCollapsed ? 'dh-portal-aside--collapsed' : ''}`}
+      >
         {renderSidebarPanel(false)}
       </aside>
 
@@ -558,7 +713,11 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
       )}
 
       {/* Main Column */}
-      <div className="flex-1 min-w-0 flex flex-col lg:pl-[240px]">
+      <div
+        className={`flex-1 min-w-0 flex flex-col ${
+          sidebarCollapsed ? 'lg:pl-[92px]' : 'lg:pl-[240px]'
+        }`}
+      >
         {/* Top Bar (Main-Website Frosted Glass Pill Style): Page Title, Global Search, Theme, Language, Public Site & Account Menu */}
         <div className="dh-portal-nav-wrap">
           <header className="dh-portal-nav-bar">
