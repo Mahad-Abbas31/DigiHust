@@ -1899,52 +1899,38 @@ export const SiteContentManager: React.FC = () => {
                             <div className="dh-cms-svc-slot">
                               <div className="dh-cms-hero-field__top">
                                 <span className="dh-cms-hero-label">Slide image</span>
-                                <button
-                                  type="button"
-                                  disabled={(!hasCustomImage && !linkVal && !imgSlotErr) || isAnySlideBusy}
-                                  onClick={() => {
-                                    setServicesSlideImageErrors((prev) => {
-                                      const next = { ...prev };
-                                      delete next[slide.id];
-                                      return next;
-                                    });
-                                    setPastedServicesSlideLinks((prev) => ({
-                                      ...prev,
-                                      [slide.id]: '',
-                                    }));
-                                    setServicesHeroDraft((prev) => ({
-                                      ...prev,
-                                      [slide.id]: { ...prev[slide.id], imageUrl: '' },
-                                    }));
-                                  }}
-                                  className="dh-cms-hero-text-btn"
-                                >
-                                  Use built-in
-                                </button>
+                                {hasCustomImage && (
+                                  <button
+                                    type="button"
+                                    disabled={isAnySlideBusy}
+                                    onClick={() => {
+                                      setServicesSlideImageErrors((prev) => {
+                                        const next = { ...prev };
+                                        delete next[slide.id];
+                                        return next;
+                                      });
+                                      setPastedServicesSlideLinks((prev) => ({
+                                        ...prev,
+                                        [slide.id]: '',
+                                      }));
+                                      setServicesHeroDraft((prev) => ({
+                                        ...prev,
+                                        [slide.id]: { ...prev[slide.id], imageUrl: '' },
+                                      }));
+                                    }}
+                                    className="dh-cms-hero-text-btn"
+                                  >
+                                    Reset to default image
+                                  </button>
+                                )}
                               </div>
 
                               <div className="dh-cms-svchero-img-wrap">
-                                <div className="dh-cms-svchero-previews">
-                                  <div className="dh-cms-svchero-preview-card">
-                                    <div className="dh-cms-svchero-portrait">
-                                      <img
-                                        src={slide.image}
-                                        alt={`${slide.title} built-in preview`}
-                                      />
-                                    </div>
-                                    <span className="dh-cms-hero-helper">Built-in</span>
-                                  </div>
-                                  {hasCustomImage && !slideErrors?.imageUrl && (
-                                    <div className="dh-cms-svchero-preview-card">
-                                      <div className="dh-cms-svchero-portrait">
-                                        <img
-                                          src={draft.imageUrl.trim()}
-                                          alt={`${slide.title} custom preview`}
-                                        />
-                                      </div>
-                                      <span className="dh-cms-hero-helper">Custom</span>
-                                    </div>
-                                  )}
+                                <div className="dh-cms-svchero-portrait">
+                                  <img
+                                    src={currentThumb}
+                                    alt={slide.title}
+                                  />
                                 </div>
 
                                 <div className="dh-cms-svchero-img-controls">

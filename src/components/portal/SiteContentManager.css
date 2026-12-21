@@ -721,20 +721,6 @@
   }
 }
 
-.dh-cms-svchero-previews {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.dh-cms-svchero-preview-card {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  align-items: center;
-}
-
 .dh-cms-svchero-portrait {
   width: 84px;
   aspect-ratio: 4 / 5;
