@@ -8,7 +8,7 @@ import { useApp } from '../../../context/AppContext';
 import { User, UserRole, UserStatus, GroupId, SplitOverride } from '../../../types';
 import { PRESET_AVATARS, SHORT_INFO_MAX, isValidPortfolioUrl } from '../../portal/PortalNavbar';
 import { compressAvatarFile } from '../../../lib/utils';
-import { IdCell, StatusText, Tag as NeutralTag, getDisplayRoleLabel, getUserStatusDisplay, formatJoinedDate } from '../../portal/ui';
+import { PortalModal, IdCell, StatusText, Tag as NeutralTag, getDisplayRoleLabel, getUserStatusDisplay, formatJoinedDate } from '../../portal/ui';
 
 interface UserProfileDrawerProps {
   user: User | null;
@@ -197,7 +197,12 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
 
   return (
     <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex justify-end bg-black/70 backdrop-blur-sm">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={`Profile drawer for ${user.name}`}
+        className="fixed inset-0 z-[9980] flex justify-end bg-black/60"
+      >
         <motion.div
           initial={{ x: '100%' }}
           animate={{ x: 0 }}
@@ -671,14 +676,14 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
         </motion.div>
 
         {/* Status Transition Modal */}
-        {showStatusModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4"
-            >
-              <h3 className="font-bold text-lg text-[var(--text-heading)]">Transition User Status</h3>
+        <PortalModal
+          open={showStatusModal}
+          onClose={() => setShowStatusModal(false)}
+          labelledBy="drawer-status-modal-title"
+          maxWidthClassName="max-w-md"
+          panelClassName="p-6 space-y-4"
+        >
+          <h3 id="drawer-status-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Transition User Status</h3>
               <p className="text-xs text-[var(--text-body)]">
                 Updating status to <strong>{newStatus.toUpperCase()}</strong> requires a recorded justification for the audit trail.
               </p>
@@ -726,19 +731,17 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   Confirm Transition
                 </button>
               </div>
-            </motion.div>
-          </div>
-        )}
+        </PortalModal>
 
         {/* Role / Squad Promotion Confirmation Dialog */}
-        {showRoleConfirm && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4"
-            >
-              <h3 className="font-bold text-lg text-[var(--text-heading)]">Reassign Role & Squad</h3>
+        <PortalModal
+          open={showRoleConfirm}
+          onClose={() => setShowRoleConfirm(false)}
+          labelledBy="drawer-role-modal-title"
+          maxWidthClassName="max-w-md"
+          panelClassName="p-6 space-y-4"
+        >
+          <h3 id="drawer-role-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Reassign Role & Squad</h3>
               <p className="text-xs text-[var(--text-body)] leading-relaxed">
                 Promoting or reassigning talent alters their default project management cut and squad reporting hierarchy.
               </p>
@@ -788,9 +791,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   Apply Role & Squad
                 </button>
               </div>
-            </motion.div>
-          </div>
-        )}
+        </PortalModal>
 
       </div>
     </AnimatePresence>

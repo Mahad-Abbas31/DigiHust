@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   Award,
@@ -34,6 +33,7 @@ import {
   isValidPortfolioUrl,
 } from '../PortalNavbar';
 import { CloudSyncBanner } from '../CloudSyncBanner';
+import { PortalModal } from './PortalModal';
 import { CMS_NAV_GROUPS, parseCmsTab } from '../cmsTabs';
 import { CMS_FIELD_STATUS } from '../cmsStatus';
 import logoImg from '../../../assets/logo.png';
@@ -990,146 +990,139 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
       </div>
 
       {/* Change Password Modal */}
-      {changePwdOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className="fixed inset-0 z-[99999] bg-slate-900/50 flex items-center justify-center p-4 overflow-y-auto">
-            <div
-              className="border p-6 max-w-md w-full my-auto"
-              style={{
-                backgroundColor: 'var(--portal-surface)',
-                borderColor: 'var(--portal-border)',
-                borderRadius: 'var(--portal-radius-md)',
-                boxShadow: 'var(--portal-shadow-menu)',
-              }}
-            >
-              <h3 className="font-semibold text-base mb-1" style={{ color: 'var(--portal-text)' }}>
-                Update Account Password
-              </h3>
-              <p className="text-xs mb-4" style={{ color: 'var(--portal-text-muted)' }}>
-                Enter a new secure password (minimum 6 characters) for{' '}
-                <span className="font-mono">{currentUser.memberId}</span>.
-              </p>
+      <PortalModal
+        open={changePwdOpen}
+        onClose={() => setChangePwdOpen(false)}
+        labelledBy="change-pwd-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6"
+      >
+        <h3
+          id="change-pwd-modal-title"
+          className="font-semibold text-base mb-1"
+          style={{ color: 'var(--portal-text)' }}
+        >
+          Update Account Password
+        </h3>
+        <p className="text-xs mb-4" style={{ color: 'var(--portal-text-muted)' }}>
+          Enter a new secure password (minimum 6 characters) for{' '}
+          <span className="font-mono">{currentUser.memberId}</span>.
+        </p>
 
-              {pwdFeedback && (
-                <div
-                  className="mb-4 p-3 border text-xs font-medium"
-                  style={{
-                    borderRadius: 'var(--portal-radius-sm)',
-                    borderColor: 'var(--portal-border)',
-                    color: pwdFeedback.success
-                      ? 'var(--portal-status-active)'
-                      : 'var(--portal-status-danger)',
-                  }}
-                >
-                  <span>
-                    {pwdFeedback.success ? 'Password successfully updated!' : pwdFeedback.error}
-                  </span>
-                </div>
-              )}
-
-              <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
-                <div>
-                  <label
-                    className="block text-xs font-medium mb-1"
-                    style={{ color: 'var(--portal-text-secondary)' }}
-                  >
-                    New Password
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showChangePwd ? 'text' : 'password'}
-                      required
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      placeholder="••••••••••••"
-                      className="w-full border pl-3 pr-9 py-2 text-xs focus:outline-none"
-                      style={{
-                        borderRadius: 'var(--portal-radius-sm)',
-                        backgroundColor: 'var(--portal-surface)',
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-text)',
-                      }}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowChangePwd(!showChangePwd)}
-                      className="absolute right-2.5 top-2 px-1 text-[11px] font-medium cursor-pointer"
-                      style={{ color: 'var(--portal-text-muted)' }}
-                      aria-label={showChangePwd ? 'Hide password' : 'Show password'}
-                    >
-                      {showChangePwd ? 'Hide' : 'Show'}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setChangePwdOpen(false)}
-                    className="px-3.5 py-2 border text-xs font-medium cursor-pointer"
-                    style={{
-                      borderRadius: 'var(--portal-radius-sm)',
-                      borderColor: 'var(--portal-border)',
-                      color: 'var(--portal-text-secondary)',
-                    }}
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    className="px-4 py-2 text-xs font-medium cursor-pointer"
-                    style={{
-                      borderRadius: 'var(--portal-radius-sm)',
-                      backgroundColor: 'var(--portal-accent)',
-                      color: 'var(--portal-accent-contrast)',
-                    }}
-                  >
-                    Save Password
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>,
-          document.body
+        {pwdFeedback && (
+          <div
+            className="mb-4 p-3 border text-xs font-medium"
+            style={{
+              borderRadius: 'var(--portal-radius-sm)',
+              borderColor: 'var(--portal-border)',
+              color: pwdFeedback.success
+                ? 'var(--portal-status-active)'
+                : 'var(--portal-status-danger)',
+            }}
+          >
+            <span>
+              {pwdFeedback.success ? 'Password successfully updated!' : pwdFeedback.error}
+            </span>
+          </div>
         )}
 
-      {/* Edit Profile & Avatar Modal */}
-      {editProfileOpen &&
-        typeof document !== 'undefined' &&
-        createPortal(
-          <div className="fixed inset-0 z-[99999] bg-slate-900/50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
-            <div
-              className="border max-w-xl w-full my-auto max-h-[90vh] flex flex-col overflow-hidden"
+        <form onSubmit={handleChangePasswordSubmit} className="space-y-4">
+          <div>
+            <label
+              className="block text-xs font-medium mb-1"
+              style={{ color: 'var(--portal-text-secondary)' }}
+            >
+              New Password
+            </label>
+            <div className="relative">
+              <input
+                type={showChangePwd ? 'text' : 'password'}
+                required
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="••••••••••••"
+                className="w-full border pl-3 pr-9 py-2 text-xs focus:outline-none"
+                style={{
+                  borderRadius: 'var(--portal-radius-sm)',
+                  backgroundColor: 'var(--portal-surface)',
+                  borderColor: 'var(--portal-border)',
+                  color: 'var(--portal-text)',
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowChangePwd(!showChangePwd)}
+                className="absolute right-2.5 top-2 px-1 text-[11px] font-medium cursor-pointer"
+                style={{ color: 'var(--portal-text-muted)' }}
+                aria-label={showChangePwd ? 'Hide password' : 'Show password'}
+              >
+                {showChangePwd ? 'Hide' : 'Show'}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex justify-end gap-2 pt-2">
+            <button
+              type="button"
+              onClick={() => setChangePwdOpen(false)}
+              className="px-3.5 py-2 border text-xs font-medium cursor-pointer"
               style={{
-                backgroundColor: 'var(--portal-surface)',
+                borderRadius: 'var(--portal-radius-sm)',
                 borderColor: 'var(--portal-border)',
-                borderRadius: 'var(--portal-radius-md)',
-                boxShadow: 'var(--portal-shadow-menu)',
+                color: 'var(--portal-text-secondary)',
               }}
             >
-              <div
-                className="flex items-center justify-between px-5 py-4 border-b shrink-0"
-                style={{ borderColor: 'var(--portal-border)' }}
-              >
-                <div>
-                  <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                    Edit Profile & Avatar
-                  </h3>
-                  <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                    Update your personal profile information and avatar
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setEditProfileOpen(false)}
-                  className="p-1.5 rounded hover:bg-slate-100 cursor-pointer"
-                  style={{ color: 'var(--portal-text-muted)' }}
-                  aria-label="Close"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="px-4 py-2 text-xs font-medium cursor-pointer"
+              style={{
+                borderRadius: 'var(--portal-radius-sm)',
+                backgroundColor: 'var(--portal-accent)',
+                color: 'var(--portal-accent-contrast)',
+              }}
+            >
+              Save Password
+            </button>
+          </div>
+        </form>
+      </PortalModal>
+
+      {/* Edit Profile & Avatar Modal */}
+      <PortalModal
+        open={editProfileOpen}
+        onClose={() => setEditProfileOpen(false)}
+        labelledBy="edit-profile-modal-title"
+        maxWidthClassName="max-w-xl"
+        panelClassName="max-h-[90vh] flex flex-col overflow-hidden"
+      >
+        <div
+          className="flex items-center justify-between px-5 py-4 border-b shrink-0"
+          style={{ borderColor: 'var(--portal-border)' }}
+        >
+          <div>
+            <h3
+              id="edit-profile-modal-title"
+              className="font-semibold text-base"
+              style={{ color: 'var(--portal-text)' }}
+            >
+              Edit Profile & Avatar
+            </h3>
+            <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+              Update your personal profile information and avatar
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setEditProfileOpen(false)}
+            className="p-1.5 rounded hover:bg-[var(--p-sidebar-pill-hover)] cursor-pointer"
+            style={{ color: 'var(--portal-text-muted)' }}
+            aria-label="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
 
               <form
                 id="edit-profile-form"
@@ -1512,10 +1505,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                   {profileSaving ? 'Saving…' : 'Save Profile'}
                 </button>
               </div>
-            </div>
-          </div>,
-          document.body
-        )}
+      </PortalModal>
     </div>
   );
 };

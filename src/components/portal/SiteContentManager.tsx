@@ -18,6 +18,7 @@ import { dbService, type SaveSiteContentResult } from '../../lib/dbService';
 import { compressAvatarFile } from '../../lib/utils';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
+import { PortalModal } from './ui';
 import { ServicesCardsEditor } from './ServicesCardsEditor';
 import { ServicesSlidesEditor } from './ServicesSlidesEditor';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
@@ -1267,13 +1268,18 @@ export const SiteContentManager: React.FC = () => {
           </div>
 
           {/* Add Testimonial Modal */}
-          {showAddTestimonial && (
-            <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-              <form onSubmit={handleCreateTestimonial} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                  <h3 className="font-bold text-base text-[var(--text-heading)]">Add Testimonial</h3>
-                  <button type="button" onClick={() => setShowAddTestimonial(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)]"><X className="w-5 h-5" /></button>
-                </div>
+          <PortalModal
+            open={showAddTestimonial}
+            onClose={() => setShowAddTestimonial(false)}
+            labelledBy="cms-add-testimonial-modal-title"
+            maxWidthClassName="max-w-md"
+            panelClassName="p-6 sm:p-8"
+          >
+            <form onSubmit={handleCreateTestimonial} className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                <h3 id="cms-add-testimonial-modal-title" className="font-bold text-base text-[var(--text-heading)]">Add Testimonial</h3>
+                <button type="button" aria-label="Close" onClick={() => setShowAddTestimonial(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)]"><X className="w-5 h-5" /></button>
+              </div>
                 <div>
                   <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Client Full Name</label>
                   <input
@@ -1345,8 +1351,7 @@ export const SiteContentManager: React.FC = () => {
                   <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold cursor-pointer disabled:opacity-50">{savingAction === 'addTestimonial' ? 'Saving...' : 'Add Testimonial'}</button>
                 </div>
               </form>
-            </div>
-          )}
+          </PortalModal>
         </div>
       )}
 
@@ -1602,18 +1607,23 @@ export const SiteContentManager: React.FC = () => {
           </div>
 
           {/* Add Blog Post Modal */}
-          {showAddBlog && (
-            <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-              <form onSubmit={handleCreateBlog} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-3xl w-full shadow-2xl space-y-4 my-8 max-h-[90vh] overflow-y-auto">
-                <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                  <div>
-                    <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Write & Publish New Blog Article</h3>
-                    <p className="text-xs text-[var(--text-muted)]">This will be published live to the DigiHust Insights Hub</p>
-                  </div>
-                  <button type="button" onClick={() => setShowAddBlog(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1">
-                    <X className="w-5 h-5" />
-                  </button>
+          <PortalModal
+            open={showAddBlog}
+            onClose={() => setShowAddBlog(false)}
+            labelledBy="cms-add-blog-modal-title"
+            maxWidthClassName="max-w-3xl"
+            panelClassName="p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+          >
+            <form onSubmit={handleCreateBlog} className="space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+                <div>
+                  <h3 id="cms-add-blog-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">Write & Publish New Blog Article</h3>
+                  <p className="text-xs text-[var(--text-muted)]">This will be published live to the DigiHust Insights Hub</p>
                 </div>
+                <button type="button" aria-label="Close" onClick={() => setShowAddBlog(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1">
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
@@ -1818,8 +1828,7 @@ export const SiteContentManager: React.FC = () => {
                   </button>
                 </div>
               </form>
-            </div>
-          )}
+          </PortalModal>
         </div>
       )}
 

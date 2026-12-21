@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { supabase } from '../../lib/supabase';
+import { PortalModal } from './ui';
 
 async function getAdminAuthHeaders(extra: Record<string, string> = {}): Promise<Record<string, string>> {
   const token = (await supabase?.auth.getSession())?.data.session?.access_token;
@@ -893,22 +894,25 @@ export const MigrationAdminView: React.FC = () => {
       </div>
 
       {/* ── DRY RUN RESULTS MODAL ── */}
-      {dryRunModalOpen && dryRunResults && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl relative"
-          >
+      <PortalModal
+        open={Boolean(dryRunModalOpen && dryRunResults)}
+        onClose={() => setDryRunModalOpen(false)}
+        labelledBy="mig-dry-run-modal-title"
+        maxWidthClassName="max-w-lg"
+        panelClassName="p-6 sm:p-8"
+      >
+        {dryRunResults && (
+          <>
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
               <div className="flex items-center space-x-2">
                 <Eye className="w-5 h-5 text-[var(--brand-teal)]" />
-                <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
+                <h3 id="mig-dry-run-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
                   Dry Run Simulation Results
                 </h3>
               </div>
               <button
                 type="button"
+                aria-label="Close"
                 onClick={() => setDryRunModalOpen(false)}
                 className="p-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]"
               >
@@ -952,23 +956,23 @@ export const MigrationAdminView: React.FC = () => {
             >
               Close Simulation
             </button>
-          </motion.div>
-        </div>
-      )}
+          </>
+        )}
+      </PortalModal>
 
       {/* ── APPROVE CAMPAIGN CONFIRMATION MODAL ── */}
-      {approveConfirmOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative"
-          >
+      <PortalModal
+        open={approveConfirmOpen}
+        onClose={() => setApproveConfirmOpen(false)}
+        labelledBy="mig-approve-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 sm:p-8"
+      >
             <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4 mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
 
-            <h3 className="font-display font-extrabold text-lg text-center text-[var(--text-heading)] mb-2">
+            <h3 id="mig-approve-modal-title" className="font-display font-extrabold text-lg text-center text-[var(--text-heading)] mb-2">
               Approve Automated Migration?
             </h3>
             <p className="text-xs text-center text-[var(--text-body)] leading-relaxed mb-6">
@@ -992,27 +996,26 @@ export const MigrationAdminView: React.FC = () => {
                 {isApproving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <span>Confirm & Activate</span>}
               </button>
             </div>
-          </motion.div>
-        </div>
-      )}
+      </PortalModal>
 
       {/* ── CSV RE-AUTHENTICATION MODAL ── */}
-      {csvReauthOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative"
-          >
+      <PortalModal
+        open={csvReauthOpen}
+        onClose={() => setCsvReauthOpen(false)}
+        labelledBy="mig-csv-reauth-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 sm:p-8"
+      >
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
               <div className="flex items-center space-x-2">
                 <Lock className="w-4 h-4 text-amber-400" />
-                <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
+                <h3 id="mig-csv-reauth-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
                   Admin Re-Authentication Required
                 </h3>
               </div>
               <button
                 type="button"
+                aria-label="Close"
                 onClick={() => setCsvReauthOpen(false)}
                 className="p-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]"
               >
@@ -1065,9 +1068,7 @@ export const MigrationAdminView: React.FC = () => {
                 )}
               </button>
             </form>
-          </motion.div>
-        </div>
-      )}
+      </PortalModal>
 
     </div>
   );

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { User as UserType, UserRoleTier, GroupId } from '../../types';
+import { PortalModal } from './ui';
 
 interface RoleManagementModalProps {
   user: UserType;
@@ -17,20 +18,29 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
 
   if (currentTier !== 'ceo') {
     return (
-      <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-        <div className="bg-[var(--bg-surface)] border border-rose-500/30 rounded-3xl p-6 max-w-md w-full text-center">
-          <h3 className="font-bold text-lg text-[var(--text-heading)] mb-1">Access Prohibited</h3>
-          <p className="text-xs text-[var(--text-body)] mb-4">
-            Only Executive CEO authority can distribute, promote, or alter user roles and permissions.
-          </p>
-          <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold"
-          >
-            Dismiss
-          </button>
-        </div>
-      </div>
+      <PortalModal
+        open
+        onClose={onClose}
+        labelledBy="role-access-prohibited-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 text-center border-rose-500/30"
+      >
+        <h3
+          id="role-access-prohibited-title"
+          className="font-bold text-lg text-[var(--text-heading)] mb-1"
+        >
+          Access Prohibited
+        </h3>
+        <p className="text-xs text-[var(--text-body)] mb-4">
+          Only Executive CEO authority can distribute, promote, or alter user roles and permissions.
+        </p>
+        <button
+          onClick={onClose}
+          className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold"
+        >
+          Dismiss
+        </button>
+      </PortalModal>
     );
   }
 
@@ -67,23 +77,35 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
-        
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-xs font-bold text-[var(--brand-teal)]">{user.memberId}</span>
-            </div>
-            <h2 className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-              Role & Permission Distribution: {user.name}
-            </h2>
+    <PortalModal
+      open
+      onClose={onClose}
+      labelledBy="role-management-modal-title"
+      maxWidthClassName="max-w-xl"
+      panelClassName="p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+    >
+      {/* Header */}
+      <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
+        <div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-xs font-bold text-[var(--brand-teal)]">{user.memberId}</span>
           </div>
-          <button onClick={onClose} className="p-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]">
-            <X className="w-5 h-5" />
-          </button>
+          <h2
+            id="role-management-modal-title"
+            className="font-display font-extrabold text-lg text-[var(--text-heading)]"
+          >
+            Role & Permission Distribution: {user.name}
+          </h2>
         </div>
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Close"
+          className="p-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+        >
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         {feedback && (
           <div className={`mb-4 p-3 rounded-2xl text-xs font-semibold ${
@@ -223,8 +245,6 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
             </button>
           </div>
         </form>
-
-      </div>
-    </div>
+    </PortalModal>
   );
 };

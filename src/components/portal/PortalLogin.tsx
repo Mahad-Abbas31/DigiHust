@@ -5,6 +5,7 @@ import { Shield, ShieldCheck, ArrowRight, Lock, Bell, AlertCircle, CheckCircle2,
 import { useApp } from '../../context/AppContext';
 import { SEOHead } from '../seo/SEOHead';
 import { CloudSyncBanner } from './CloudSyncBanner';
+import { PortalModal } from './ui';
 import logoImg from '../../assets/logo.png';
 
 export const PortalLogin: React.FC = () => {
@@ -302,13 +303,13 @@ export const PortalLogin: React.FC = () => {
       </div>
 
       {/* Supabase Recovery Link Modal */}
-      {resetModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative overflow-hidden"
-          >
+      <PortalModal
+        open={resetModalOpen}
+        onClose={() => setResetModalOpen(false)}
+        labelledBy="portal-login-reset-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 sm:p-8 overflow-hidden"
+      >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
               <div className="flex items-center space-x-3">
@@ -316,7 +317,7 @@ export const PortalLogin: React.FC = () => {
                   <Key className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
+                  <h3 id="portal-login-reset-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
                     Reset Your Password
                   </h3>
                   <p className="text-[11px] text-[var(--text-muted)]">
@@ -409,9 +410,7 @@ export const PortalLogin: React.FC = () => {
                 </div>
               </form>
             )}
-          </motion.div>
-        </div>
-      )}
+      </PortalModal>
 
       {/* Footer */}
       <div className="max-w-6xl mx-auto w-full text-center text-xs text-[var(--text-muted)] pt-4 border-t border-[var(--border-subtle)]">

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { validatePassword } from '../../lib/passwordPolicy';
+import { PortalModal } from './ui';
 
 export const ForcePasswordReset: React.FC = () => {
   const { currentUser, changePassword } = useApp();
@@ -31,11 +32,20 @@ export const ForcePasswordReset: React.FC = () => {
   if (!currentUser) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-10 max-w-md w-full shadow-2xl animate-in fade-in zoom-in-95">
-        <h2 className="font-display font-extrabold text-2xl text-[var(--text-heading)] mb-1.5">
-          Set Permanent Password
-        </h2>
+    <PortalModal
+      open
+      closeOnBackdrop={false}
+      closeOnEscape={false}
+      labelledBy="force-password-reset-title"
+      maxWidthClassName="max-w-md"
+      panelClassName="p-6 sm:p-10"
+    >
+      <h2
+        id="force-password-reset-title"
+        className="font-display font-extrabold text-2xl text-[var(--text-heading)] mb-1.5"
+      >
+        Set Permanent Password
+      </h2>
         <p className="text-xs text-[var(--text-body)] mb-6">
           Welcome to DigiHust, <strong className="text-[var(--text-heading)]">{currentUser.name}</strong> (<span className="font-mono text-[var(--brand-teal)]">{currentUser.memberId}</span>). Because this is your first time logging in with a temporary password, you must establish a permanent password before continuing.
         </p>
@@ -102,7 +112,6 @@ export const ForcePasswordReset: React.FC = () => {
             Save & Enter Workspace
           </button>
         </form>
-      </div>
-    </div>
+    </PortalModal>
   );
 };

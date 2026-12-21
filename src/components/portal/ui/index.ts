@@ -1,4 +1,6 @@
 export { PortalLayout } from './PortalLayout';
+export { PortalModal } from './PortalModal';
+export type { PortalModalProps } from './PortalModal';
 export { PageHeader } from './PageHeader';
 export { DataTable } from './DataTable';
 export type { DataTableColumn, DataTableAction } from './DataTable';

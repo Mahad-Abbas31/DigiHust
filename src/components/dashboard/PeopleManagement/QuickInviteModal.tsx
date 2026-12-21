@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
 import { GroupId, UserRole, UserStatus } from '../../../types';
 import { validateMemberEmail } from '../../../lib/memberEmail';
+import { PortalModal } from '../../portal/ui';
 
 interface QuickInviteModalProps {
   isOpen: boolean;
@@ -96,31 +97,32 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
   if (!isOpen) return null;
 
   return (
-    <AnimatePresence>
-      <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md overflow-y-auto">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95, y: 20 }}
-          animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.95, y: 20 }}
-          className="relative w-full max-w-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl shadow-2xl overflow-hidden my-8"
+    <PortalModal
+      open={isOpen}
+      onClose={onClose}
+      labelledBy="quick-invite-modal-title"
+      maxWidthClassName="max-w-2xl"
+      panelClassName="overflow-hidden max-h-[90vh] overflow-y-auto"
+    >
+      {/* Header */}
+      <div className="p-6 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] flex items-center justify-between">
+        <div>
+          <h3 id="quick-invite-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">
+            Direct Talent Onboarding
+          </h3>
+          <p className="text-xs text-[var(--text-muted)]">
+            Add verified domain specialists directly to the DigiHust roster
+          </p>
+        </div>
+        <button
+          type="button"
+          aria-label="Close"
+          onClick={onClose}
+          className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] transition-colors"
         >
-          {/* Header */}
-          <div className="p-6 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] flex items-center justify-between">
-            <div>
-              <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-                Direct Talent Onboarding
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Add verified domain specialists directly to the DigiHust roster
-              </p>
-            </div>
-            <button
-              onClick={onClose}
-              className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-          </div>
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
           {/* Form Body */}
           <form onSubmit={handleSubmit} className="p-6 space-y-5">
@@ -269,8 +271,6 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
               </button>
             </div>
           </form>
-        </motion.div>
-      </div>
-    </AnimatePresence>
+    </PortalModal>
   );
 };

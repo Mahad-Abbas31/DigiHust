@@ -5,7 +5,7 @@ import { emailService } from '../../lib/emailService';
 import { Assignment, PipelineStage, GroupId } from '../../types';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
-import { PageHeader, Tag, EmptyState, IdCell } from './ui';
+import { PageHeader, Tag, EmptyState, IdCell, PortalModal } from './ui';
 
 export const AssignmentWorkspace: React.FC = () => {
   const {
@@ -523,12 +523,19 @@ export const AssignmentWorkspace: React.FC = () => {
       )}
 
       {/* Create Assignment Modal (CEO / Manager) */}
-      {createModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
-            <h3 className="font-display font-extrabold text-xl text-[var(--text-heading)] mb-1">
-              Create New Project Assignment
-            </h3>
+      <PortalModal
+        open={createModalOpen}
+        onClose={() => setCreateModalOpen(false)}
+        labelledBy="create-assignment-modal-title"
+        maxWidthClassName="max-w-2xl"
+        panelClassName="p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+      >
+        <h3
+          id="create-assignment-modal-title"
+          className="font-display font-extrabold text-xl text-[var(--text-heading)] mb-1"
+        >
+          Create New Project Assignment
+        </h3>
             <p className="text-xs text-[var(--text-body)] mb-5">
               Assign responsible Squad Leader and specific domain specialists. A sanitized brief will be automatically dispatched to assigned members.
             </p>
@@ -670,9 +677,7 @@ export const AssignmentWorkspace: React.FC = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
     </div>
   );

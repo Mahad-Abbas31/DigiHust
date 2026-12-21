@@ -10,6 +10,7 @@ import { useApp } from '../../../context/AppContext';
 import { User, GroupId, UserStatus } from '../../../types';
 import { realtimeSync } from '../../../lib/realtimeSync';
 import {
+  PortalModal,
   IdCell,
   StatusText,
   HIERARCHY_TIER_LABELS,
@@ -769,10 +770,14 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
       </div>
 
       {/* Bulk Status Modal */}
-      {bulkStatusModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="font-bold text-lg text-[var(--text-heading)]">Bulk Status Transition</h3>
+      <PortalModal
+        open={bulkStatusModal}
+        onClose={() => setBulkStatusModal(false)}
+        labelledBy="bulk-status-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 space-y-4"
+      >
+        <h3 id="bulk-status-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Bulk Status Transition</h3>
             <p className="text-xs text-[var(--text-body)]">
               Update status for {selectedIds.length} selected person records.
             </p>
@@ -817,15 +822,17 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                 Apply Bulk Status
               </button>
             </div>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
       {/* Bulk Squad Modal */}
-      {bulkSquadModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4">
-            <h3 className="font-bold text-lg text-[var(--text-heading)]">Bulk Squad Reassignment</h3>
+      <PortalModal
+        open={bulkSquadModal}
+        onClose={() => setBulkSquadModal(false)}
+        labelledBy="bulk-squad-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 space-y-4"
+      >
+        <h3 id="bulk-squad-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Bulk Squad Reassignment</h3>
             <p className="text-xs text-[var(--text-body)]">
               Reassign {selectedIds.length} selected persons to a new squad.
             </p>
@@ -859,9 +866,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                 Apply Squad Move
               </button>
             </div>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
     </div>
   );
