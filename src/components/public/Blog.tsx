@@ -115,7 +115,7 @@ export const Blog: React.FC = () => {
       {/* ── 1. CENTER-ALIGNED HEADER BANNER ── */}
       <section
         data-hero="true"
-        className="dh-blog-hero bg-[var(--bg-subtle)] px-6 lg:px-8 text-center"
+        className="dh-blog-hero px-6 lg:px-8 text-center"
       >
         <div className="max-w-7xl mx-auto flex flex-col items-center">
           <motion.div

@@ -1,8 +1,27 @@
-/* ── Blog Hero (starts behind navbar to avoid top seam) ── */
+/* ── Blog Hero (starts behind navbar to avoid top seam; static layered gradient) ── */
 
 .dh-blog-hero {
+  position: relative;
+  overflow: hidden;
   padding-top: 144px;
   padding-bottom: 64px;
+  border-bottom: none;
+  box-shadow: none;
+  background-color: var(--bg-page);
+  background-image:
+    radial-gradient(ellipse 900px 420px at 50% -8%, rgba(31, 138, 158, 0.38) 0%, rgba(31, 138, 158, 0) 70%),
+    radial-gradient(ellipse 620px 360px at 88% 34%, rgba(56, 120, 214, 0.16) 0%, rgba(56, 120, 214, 0) 70%),
+    radial-gradient(ellipse 520px 320px at 8% 62%, rgba(20, 184, 166, 0.12) 0%, rgba(20, 184, 166, 0) 70%),
+    linear-gradient(180deg, #0B2431 0%, #08202C 38%, #061722 70%, var(--bg-page) 100%);
+  background-attachment: scroll;
+}
+
+html[data-theme="light"] .dh-blog-hero,
+html.light .dh-blog-hero {
+  background-image:
+    radial-gradient(ellipse 900px 420px at 50% -8%, rgba(31, 138, 158, 0.16) 0%, rgba(31, 138, 158, 0) 70%),
+    radial-gradient(ellipse 620px 360px at 88% 34%, rgba(56, 120, 214, 0.08) 0%, rgba(56, 120, 214, 0) 70%),
+    linear-gradient(180deg, #E6F4F7 0%, #EFF8FA 45%, var(--bg-page) 100%);
 }
 
 @media (min-width: 640px) {
