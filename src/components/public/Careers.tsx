@@ -102,7 +102,7 @@ export const Careers: React.FC = () => {
   const openPositions: CareerJob[] = careersData.openPositions || [];
 
   return (
-    <div className="pt-20 lg:pt-24 min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
+    <div className="dh-careers-page min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
       <SEOHead
         title="Careers at DigiHust | Join our Digital Squad"
         description="Join DigiHust and work on cutting-edge Web Development, AI Automation, and Design Systems. See our open positions."
@@ -111,7 +111,7 @@ export const Careers: React.FC = () => {
       {/* Hero Section */}
       <section
         data-hero="true"
-        className="relative py-20 px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-[var(--bg-subtle)] to-[var(--bg-page)]"
+        className="dh-careers-hero relative px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-[var(--bg-subtle)] to-[var(--bg-page)]"
       >
         <div className="max-w-4xl mx-auto text-center space-y-6">
           <motion.h1
