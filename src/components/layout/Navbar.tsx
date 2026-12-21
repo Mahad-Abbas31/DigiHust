@@ -6,7 +6,6 @@ import { LanguageSelector } from '../ui/LanguageSelector';
 import { ThemeSwitch } from '../ui/ThemeSwitch';
 import { useLanguage } from '../../context/LanguageContext';
 import { useApp } from '../../context/AppContext';
-import { TRANSLATIONS } from '../../lib/i18n';
 import logo96 from '../../assets/logo-96.webp';
 import logo192 from '../../assets/logo-192.webp';
 import { PortalNavbar } from '../portal/PortalNavbar';
@@ -14,11 +13,6 @@ import { prefetchRoute } from '../../lib/routePrefetch';
 import './Navbar.css';
 
 export const NAV_AVAILABLE = true;
-
-// Register fallback key for Contact Us if not present
-if (!TRANSLATIONS.en['nav.contactUs']) {
-  TRANSLATIONS.en['nav.contactUs'] = 'Contact Us';
-}
 
 export const Navbar: React.FC = () => {
   const location = useLocation();
@@ -363,7 +357,7 @@ export const Navbar: React.FC = () => {
               onFocus={() => prefetchRoute('/contact')}
               aria-describedby={NAV_AVAILABLE ? 'nav-contact-tip' : undefined}
             >
-              <span>{t('nav.contactUs')}</span>
+              <span>{t('nav_contact_us')}</span>
               <Headset className="dh-nav-contact-arrow" size={16} strokeWidth={2} aria-hidden="true" />
             </Link>
 
@@ -438,7 +432,7 @@ export const Navbar: React.FC = () => {
               onClick={() => setMobileOpen(false)}
               className="dh-nav-contact-btn w-full mt-2 justify-center"
             >
-              {t('nav.contactUs')}
+              {t('nav_contact_us')}
             </Link>
           </motion.div>
         )}
