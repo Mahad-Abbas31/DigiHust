@@ -513,7 +513,8 @@ export type ServicesHeroSlideId =
   | 'ai-automation'
   | 'marketing'
   | 'cybersecurity'
-  | 'data-solutions';
+  | 'data-solutions'
+  | 'strategy';
 
 export interface ServicesHeroSlideOverride {
   title?: string;

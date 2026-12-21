@@ -36,7 +36,7 @@ export interface ServicesSlidesEditorProps {
 }
 
 const DEFAULT_INTRO_NOTE =
-  'Edit the 6 slides at the top of the /services page. Leave a field empty to use the built-in text.';
+  `Edit the ${SERVICES_HERO_BUILTIN_SLIDES.length} slides at the top of the /services page. Leave a field empty to use the built-in text.`;
 
 export const ServicesSlidesEditor: React.FC<ServicesSlidesEditorProps> = ({
   siteContent,
@@ -229,7 +229,7 @@ export const ServicesSlidesEditor: React.FC<ServicesSlidesEditorProps> = ({
               /services hero slides
             </h3>
             <p className="dh-cms-hero-section__desc">
-              Six showcase slides displayed in fixed order at the top of /services.
+              {SERVICES_HERO_BUILTIN_SLIDES.length} showcase slides displayed in fixed order at the top of /services.
             </p>
           </div>
         </div>

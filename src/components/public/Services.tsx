@@ -46,6 +46,7 @@ export const Services: React.FC = () => {
   );
 
   const heroSectionRef = useRef<HTMLElement>(null);
+  const prevSlideIndexRef = useRef(currentSlideIndex);
   const carouselBoxRef = useRef<HTMLDivElement>(null);
   const servicesSectionRef = useRef<HTMLDivElement>(null);
   const dragStartX = useRef<number | null>(null);
@@ -60,7 +61,11 @@ export const Services: React.FC = () => {
     return () => window.removeEventListener('resize', updateViewportWidth);
   }, []);
 
-  // Track tab visibility
+  // Track tab visibility & keep previous slide index aligned after commit for wrap detection
+  useEffect(() => {
+    prevSlideIndexRef.current = currentSlideIndex;
+  }, [currentSlideIndex]);
+
   useEffect(() => {
     const handleVis = () => setIsTabHidden(document.hidden);
     document.addEventListener('visibilitychange', handleVis);
@@ -181,8 +186,12 @@ export const Services: React.FC = () => {
   const centerCardScale = 1.12;
   const cardBaseHeight = Math.round(cardWidth * (5 / 4));
   const carouselHeight = Math.ceil(cardBaseHeight * centerCardScale) + 8;
-  const maxVisibleDistance =
-    viewportWidth >= 1100 ? 3 : viewportWidth >= 768 ? 2 : 1;
+  // Cap visible distance so >= 1 hidden buffer slot remains on each side (no wrap-around jump across center)
+  const maxVisibleDistance = Math.min(
+    viewportWidth >= 768 ? 2 : 1,
+    Math.max(1, Math.floor((slides.length - 2) / 2))
+  );
+  const prevSlideIndex = prevSlideIndexRef.current;
 
   // Horizontal spacing: x = d * cardWidth * 0.85 for |d| = 1, then smaller steps further out
   const getXOffset = (d: number, w: number) => {
@@ -375,7 +384,14 @@ export const Services: React.FC = () => {
               let d = ((idx - currentSlideIndex) % N + N) % N;
               if (d > N / 2) d -= N;
 
+              let prevD = ((idx - prevSlideIndex) % N + N) % N;
+              if (prevD > N / 2) prevD -= N;
+
               const isHidden = Math.abs(d) > maxVisibleDistance;
+              const isWrapTeleport =
+                isHidden &&
+                prevSlideIndex !== currentSlideIndex &&
+                Math.abs(d - prevD) > maxVisibleDistance;
               const x = getXOffset(d, cardWidth);
               const y = d * d * 6;
               const z = -Math.abs(d) * 110;
@@ -412,7 +428,7 @@ export const Services: React.FC = () => {
                       opacity,
                     }}
                     transition={
-                      shouldReduceMotion
+                      shouldReduceMotion || isWrapTeleport
                         ? { duration: 0 }
                         : { type: 'spring', stiffness: 160, damping: 22 }
                     }

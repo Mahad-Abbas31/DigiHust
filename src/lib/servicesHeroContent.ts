@@ -4,6 +4,7 @@ import slide3 from '../assets/slideshow 3.jpg';
 import slide4 from '../assets/slideshow 4.jpg';
 import slide5 from '../assets/slideshow 5.jpg';
 import slide6 from '../assets/slideshow 6.jpg';
+import { HOME_SERVICE_IMAGES } from './homeServicesContent';
 import type {
   ServicesHeroSlideId,
   ServicesHeroSlideOverride,
@@ -28,7 +29,7 @@ export interface ServicesHeroSlideDefinition {
   badge: string;
   title: string;
   tagline: string;
-  serviceTargetId: ServicesHeroSlideId;
+  serviceTargetId: string;
 }
 
 export const SERVICES_HERO_BUILTIN_SLIDES: ServicesHeroSlideDefinition[] = [
@@ -85,6 +86,15 @@ export const SERVICES_HERO_BUILTIN_SLIDES: ServicesHeroSlideDefinition[] = [
     title: 'Executive Dashboards & Automated Analytics',
     tagline: 'PowerBI dashboards, SQL optimization, and automated executive intelligence suites.',
     serviceTargetId: 'data-solutions',
+  },
+  {
+    id: 'strategy',
+    number: '07',
+    image: HOME_SERVICE_IMAGES['s-strategy'].dark,
+    badge: 'Business Strategy & Advisory',
+    title: 'Business Strategy & Technology Roadmaps',
+    tagline: 'Roadmaps, audits and technology planning that align your digital spend with business goals.',
+    serviceTargetId: 's-strategy',
   },
 ];
 
@@ -157,7 +167,7 @@ function sanitizeSlideText(raw: unknown, maxLen: number, fallback: string): stri
 }
 
 /**
- * Resolves the 6 /services hero slides using CMS overrides when valid and non-empty,
+ * Resolves the /services hero slides using CMS overrides when valid and non-empty,
  * falling back per field to built-in content without truncating or gating.
  */
 export function getResolvedServicesHeroSlides(

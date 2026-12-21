@@ -1133,8 +1133,8 @@ export const SiteContentManager: React.FC = () => {
             <div className="dh-cms-services-subbar">
               <p className="dh-cms-hero-note">
                 {servicesSubTab === 'slides'
-                  ? 'These are the 6 slides at the top of /services.'
-                  : 'These 8 cards appear on /services and on the home page.'}
+                  ? `These are the ${SERVICES_HERO_BUILTIN_SLIDES.length} slides at the top of /services.`
+                  : `These ${HOME_SERVICE_CARDS.length} cards appear on /services and on the home page.`}
               </p>
               <a
                 href="/services"
