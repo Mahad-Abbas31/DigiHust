@@ -192,15 +192,20 @@ export const SiteContentManager: React.FC = () => {
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
 
-  const uploadAssetSafely = async (file: File, folder = 'site-assets'): Promise<string | null> => {
+  const uploadAssetSafely = async (
+    file: File,
+    folder = 'site-assets',
+    options?: { allowBase64Fallback?: boolean }
+  ): Promise<string | null> => {
+    const allowFallback = options?.allowBase64Fallback !== false;
     let finalUrl: string | null = null;
     try {
       finalUrl = await dbService.uploadSiteAsset(file, folder);
     } catch (uploadErr) {
-      console.warn('Storage upload error, falling back to local compression:', uploadErr);
+      console.warn('Storage upload error:', uploadErr);
     }
 
-    if (!finalUrl) {
+    if (!finalUrl && allowFallback) {
       // Fallback to client-side compressed base64 data URL
       try {
         finalUrl = await compressAvatarFile(file, 1200, 0.85);

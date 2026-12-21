@@ -48,7 +48,11 @@ interface WorkContentTabProps {
   siteContent: SiteContent;
   updateSiteContent: (section: keyof SiteContent | Partial<SiteContent>, data?: any) => Promise<SaveSiteContentResult>;
   showToast: (msg: string, type: 'success' | 'error' | 'info') => void;
-  uploadAssetSafely: (file: File, folder?: string) => Promise<string | null>;
+  uploadAssetSafely: (
+    file: File,
+    folder?: string,
+    options?: { allowBase64Fallback?: boolean }
+  ) => Promise<string | null>;
 }
 
 const CATEGORY_PRESETS = [
@@ -294,17 +298,20 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       return;
     }
 
+    const UPLOAD_FAIL_MSG = 'Upload failed. Nothing was saved. Try again.';
     onError('');
     setUploading(true);
     try {
-      const uploadedUrl = await uploadAssetSafely(file, 'work');
+      const uploadedUrl = await uploadAssetSafely(file, 'work', { allowBase64Fallback: false });
       if (uploadedUrl) {
         onSuccess(uploadedUrl);
       } else {
-        onError('Upload failed. Please check network or paste image URL.');
+        onError(UPLOAD_FAIL_MSG);
+        showToast(UPLOAD_FAIL_MSG, 'error');
       }
-    } catch (err: any) {
-      onError(err?.message || 'Error uploading file.');
+    } catch {
+      onError(UPLOAD_FAIL_MSG);
+      showToast(UPLOAD_FAIL_MSG, 'error');
     } finally {
       setUploading(false);
     }
@@ -1686,51 +1693,51 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
         </button>
       </div>
 
-      {/* Import banner: until imported, the home page shows the Legacy Case Studies list */}
+      {/* Import banner: until imported, the home page & Portfolio show the old project list */}
       {isAdmin && !homeUsesWorkList && (
         <div
           role="region"
-          aria-label="Home page projects"
-          className="p-4 rounded-2xl border border-[var(--brand-teal)] bg-[var(--brand-teal-subtle)] flex flex-col md:flex-row md:items-center justify-between gap-3"
+          aria-label="Import legacy projects"
+          className="p-4 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-page)] flex flex-col md:flex-row md:items-center justify-between gap-3"
         >
           <div className="min-w-0">
-            <p className="text-sm font-bold text-[var(--text-heading)]">
-              The home page still shows {(siteContent.caseStudies || []).length} project(s) from &quot;Legacy Case Studies&quot;.
+            <p className="text-sm font-semibold text-[var(--text-heading)]">
+              The home page and Portfolio still show the old project list. Import it to edit all projects here. Nothing is deleted.
             </p>
-            <p className="text-xs text-[var(--text-body)] mt-1">
+            <p className="text-xs text-[var(--text-muted)] mt-1">
               {legacyToImport.length > 0
-                ? `Import them here once to edit every case study section (role, stats, tools, process, logo…) in one place. Their page links stay the same.`
-                : 'All of them are already in this list. Switch the home page to this list to manage everything here.'}
+                ? `${legacyToImport.length} project(s) from the old list will be imported.`
+                : 'No new legacy projects to import — all items are already in this list.'}
             </p>
           </div>
-          {importConfirm ? (
-            <div className="flex items-center gap-2 shrink-0">
+          {legacyToImport.length > 0 && (
+            importConfirm ? (
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={isSaving}
+                  onClick={handleImportLegacy}
+                  className="px-3.5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50"
+                >
+                  {isSaving ? 'Importing...' : 'Confirm'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setImportConfirm(false)}
+                  className="px-3 py-2 rounded-xl bg-[var(--bg-surface)] text-[var(--text-muted)] text-xs font-semibold border border-[var(--border-subtle)]"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
               <button
                 type="button"
-                disabled={isSaving}
-                onClick={handleImportLegacy}
-                className="px-3.5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50"
+                onClick={() => setImportConfirm(true)}
+                className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shrink-0 w-fit"
               >
-                {isSaving ? 'Saving...' : 'Confirm'}
+                Import projects
               </button>
-              <button
-                type="button"
-                onClick={() => setImportConfirm(false)}
-                className="px-3 py-2 rounded-xl bg-[var(--bg-surface)] text-[var(--text-muted)] text-xs font-semibold border border-[var(--border-subtle)]"
-              >
-                Cancel
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={() => setImportConfirm(true)}
-              className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shrink-0 w-fit"
-            >
-              {legacyToImport.length > 0
-                ? `Import ${legacyToImport.length} home-page project(s)`
-                : 'Use this list on the home page'}
-            </button>
+            )
           )}
         </div>
       )}
