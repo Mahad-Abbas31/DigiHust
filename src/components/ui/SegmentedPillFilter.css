@@ -77,6 +77,18 @@
   color: #FFFFFF;
 }
 
+.dh-pill-filter__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+  background-color: var(--p-status-locked, #D97706);
+}
+
+.dh-pill-filter__tab[aria-selected="true"] .dh-pill-filter__dot {
+  background-color: #FFFFFF;
+}
+
 .dh-pill-filter__tab:focus-visible {
   outline: 2px solid var(--dh-focus-ring);
   outline-offset: 2px;

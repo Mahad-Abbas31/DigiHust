@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -21,6 +21,9 @@ import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
 import { ServicesCardsEditor } from './ServicesCardsEditor';
 import { ServicesSlidesEditor } from './ServicesSlidesEditor';
+import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
+import { HOME_SERVICE_CARDS } from '../../lib/homeServicesContent';
+import { SERVICES_HERO_BUILTIN_SLIDES } from '../../lib/servicesHeroContent';
 import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
 import { syncDraft } from './draftSync';
 import { CMS_TAB_LABELS, parseCmsTab } from './cmsTabs';
@@ -149,6 +152,25 @@ export const SiteContentManager: React.FC = () => {
   const [uploadingTargetId, setUploadingTargetId] = useState<string | null>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
+  const [servicesSubTab, setServicesSubTab] = useState<'slides' | 'cards'>('slides');
+  const [servicesSlidesDirty, setServicesSlidesDirty] = useState(false);
+  const [servicesCardsDirty, setServicesCardsDirty] = useState(false);
+
+  const servicesSegmentOptions = useMemo(
+    () => [
+      {
+        value: 'slides',
+        label: `Slider slides (${SERVICES_HERO_BUILTIN_SLIDES.length})`,
+        hasDot: servicesSlidesDirty,
+      },
+      {
+        value: 'cards',
+        label: `Capability cards (${HOME_SERVICE_CARDS.length})`,
+        hasDot: servicesCardsDirty,
+      },
+    ],
+    [servicesSlidesDirty, servicesCardsDirty]
+  );
 
   const uploadAssetSafely = async (file: File, folder = 'site-assets'): Promise<string | null> => {
     let finalUrl: string | null = null;
@@ -1098,24 +1120,57 @@ export const SiteContentManager: React.FC = () => {
         </form>
       )}
 
-      {/* ── TAB: HOME SERVICES CARDS ── */}
-      {activeTab === 'homeServices' && (
-        <ServicesCardsEditor
-          siteContent={safeContent}
-          savingAction={savingAction}
-          runSaveAction={runSaveAction}
-          updateSiteContent={updateSiteContent}
-        />
-      )}
-
-      {/* ── TAB: SERVICES PAGE HERO SLIDES ── */}
+      {/* ── TAB: SERVICES (MERGED SLIDES & CAPABILITY CARDS) ── */}
       {activeTab === 'services' && (
-        <ServicesSlidesEditor
-          siteContent={safeContent}
-          savingAction={savingAction}
-          runSaveAction={runSaveAction}
-          updateSiteContent={updateSiteContent}
-        />
+        <div className="dh-cms-services-wrap">
+          <div className="dh-cms-services-top">
+            <SegmentedPillFilter
+              options={servicesSegmentOptions}
+              value={servicesSubTab}
+              onChange={(val) => setServicesSubTab(val as 'slides' | 'cards')}
+              ariaLabel="Services sections"
+            />
+            <div className="dh-cms-services-subbar">
+              <p className="dh-cms-hero-note">
+                {servicesSubTab === 'slides'
+                  ? 'These are the 6 slides at the top of /services.'
+                  : 'These 8 cards appear on /services and on the home page.'}
+              </p>
+              <a
+                href="/services"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="dh-cms-preview-btn"
+              >
+                <span>Preview /services</span>
+                <ExternalLink className="w-3.5 h-3.5" aria-hidden="true" />
+              </a>
+            </div>
+          </div>
+
+          <div hidden={servicesSubTab !== 'slides'}>
+            <ServicesSlidesEditor
+              siteContent={safeContent}
+              savingAction={savingAction}
+              runSaveAction={runSaveAction}
+              updateSiteContent={updateSiteContent}
+              introNote=""
+              showPreviewLink={false}
+              onDirtyChange={setServicesSlidesDirty}
+            />
+          </div>
+
+          <div hidden={servicesSubTab !== 'cards'}>
+            <ServicesCardsEditor
+              siteContent={safeContent}
+              savingAction={savingAction}
+              runSaveAction={runSaveAction}
+              updateSiteContent={updateSiteContent}
+              introNote=""
+              onDirtyChange={setServicesCardsDirty}
+            />
+          </div>
+        </div>
       )}
 
 

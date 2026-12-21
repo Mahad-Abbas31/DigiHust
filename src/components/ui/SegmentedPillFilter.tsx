@@ -5,6 +5,7 @@ import './SegmentedPillFilter.css';
 export interface SegmentedPillOption {
   value: string;
   label: string;
+  hasDot?: boolean;
 }
 
 interface SegmentedPillFilterProps {
@@ -148,6 +149,12 @@ export const SegmentedPillFilter: React.FC<SegmentedPillFilterProps> = ({
               className="dh-pill-filter__tab"
             >
               <span>{opt.label}</span>
+              {opt.hasDot && (
+                <span
+                  aria-label="Unsaved changes"
+                  className="dh-pill-filter__dot"
+                />
+              )}
             </button>
           );
         })}

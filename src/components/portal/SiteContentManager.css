@@ -744,3 +744,30 @@
   flex-direction: column;
   gap: 10px;
 }
+
+/* ── Merged Services Tab Segmented Switcher ── */
+.dh-cms-services-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.dh-cms-services-top {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: var(--p-space-4, 16px);
+}
+
+.dh-cms-services-subbar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+.dh-cms-services-subbar .dh-cms-hero-note {
+  margin: 0;
+}
