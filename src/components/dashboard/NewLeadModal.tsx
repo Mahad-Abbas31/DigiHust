@@ -60,7 +60,7 @@ export const NewLeadModal: React.FC<Props> = ({ onClose }) => {
               placeholder="e.g. E-Commerce Redesign & Mobile App"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
             />
           </div>
 
@@ -73,7 +73,7 @@ export const NewLeadModal: React.FC<Props> = ({ onClose }) => {
                 placeholder="John Smith"
                 value={clientName}
                 onChange={(e) => setClientName(e.target.value)}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
               />
             </div>
 
@@ -84,7 +84,7 @@ export const NewLeadModal: React.FC<Props> = ({ onClose }) => {
                 placeholder="Apex Global Ltd."
                 value={clientCompany}
                 onChange={(e) => setClientCompany(e.target.value)}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
               />
             </div>
           </div>
@@ -98,7 +98,7 @@ export const NewLeadModal: React.FC<Props> = ({ onClose }) => {
                 placeholder="client@company.com"
                 value={clientEmail}
                 onChange={(e) => setClientEmail(e.target.value)}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
               />
             </div>
 
@@ -111,7 +111,7 @@ export const NewLeadModal: React.FC<Props> = ({ onClose }) => {
                 step="50"
                 value={budgetEstimate}
                 onChange={(e) => setBudgetEstimate(parseFloat(e.target.value) || 0)}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
               />
             </div>
           </div>
@@ -121,7 +121,7 @@ export const NewLeadModal: React.FC<Props> = ({ onClose }) => {
             <select
               value={suggestedGroupId}
               onChange={(e) => setSuggestedGroupId(e.target.value as GroupId)}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
             >
               {groups.map(g => (
                 <option key={g.id} value={g.id}>{g.name}</option>
@@ -137,7 +137,7 @@ export const NewLeadModal: React.FC<Props> = ({ onClose }) => {
               placeholder="Describe deliverables, key requirements, tech stack or design preferences..."
               value={brief}
               onChange={(e) => setBrief(e.target.value)}
-              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-3 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+              className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-3 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
             />
           </div>
 
@@ -151,7 +151,7 @@ export const NewLeadModal: React.FC<Props> = ({ onClose }) => {
             </button>
             <button
               type="submit"
-              className="px-5 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-400 hover:to-orange-500 text-xs font-bold text-slate-950 shadow-lg shadow-amber-500/20 transition-all"
+              className="px-5 py-2 rounded-xl bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] text-xs font-bold text-[var(--portal-accent-contrast)] shadow-lg transition-colors"
             >
               Submit Lead for Review
             </button>

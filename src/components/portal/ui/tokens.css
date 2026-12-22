@@ -46,6 +46,8 @@ html.light .dh-portal-overlay-scope {
   --p-input-bg: #FFFFFF;
   --p-dialog-input-bg: #F8FAFC;
   --p-tooltip-bg: #0F172A;
+  --p-tooltip-text: #FFFFFF;
+  --p-logo-mark-bg: #FFFFFF;
 
   --p-accent: #1F7A8C;
   --p-accent-hover: #176372;
@@ -62,12 +64,24 @@ html.light .dh-portal-overlay-scope {
 
   --p-status-active: #15803D;
   --p-status-active-soft: rgba(21, 128, 61, 0.10);
+  --p-success: #15803D;
+  --p-success-soft: rgba(21, 128, 61, 0.10);
+  --p-success-border: rgba(21, 128, 61, 0.28);
   --p-status-locked: #B45309;
   --p-status-locked-soft: rgba(180, 83, 9, 0.10);
+  --p-warning: #B45309;
+  --p-warning-soft: rgba(180, 83, 9, 0.10);
+  --p-warning-border: rgba(180, 83, 9, 0.28);
   --p-status-danger: #B91C1C;
   --p-status-danger-soft: rgba(185, 28, 28, 0.10);
+  --p-danger: #B91C1C;
+  --p-danger-soft: rgba(185, 28, 28, 0.10);
+  --p-danger-border: rgba(185, 28, 28, 0.28);
   --p-status-converted-bg: rgba(91, 72, 214, 0.10);
   --p-status-converted-text: #4F3CC9;
+  --p-info: #4F3CC9;
+  --p-info-soft: rgba(91, 72, 214, 0.10);
+  --p-info-border: rgba(91, 72, 214, 0.28);
   --p-status-muted: #5B6779;
 
   --p-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
@@ -105,6 +119,8 @@ html.dark .dh-portal-overlay-scope {
   --p-input-bg: var(--p-grey-850);
   --p-dialog-input-bg: var(--p-grey-850);
   --p-tooltip-bg: var(--p-grey-850);
+  --p-tooltip-text: var(--p-grey-100);
+  --p-logo-mark-bg: var(--p-white);
 
   --p-accent-contrast: var(--p-on-accent);
 
@@ -271,7 +287,7 @@ html.dark .dh-portal-shell .dh-portal-nav-bar {
 
 html[data-theme="dark"] .dh-portal-shell .dh-pill-filter__tab[aria-selected="true"],
 html.dark .dh-portal-shell .dh-pill-filter__tab[aria-selected="true"] {
-  color: var(--p-on-accent, #FFFFFF);
+  color: var(--p-accent-contrast);
 }
 
 html[data-theme="dark"] .dh-portal-shell input[type="checkbox"],
@@ -474,7 +490,7 @@ html.dark .dh-portal-shell .dh-portal-nav-divider {
   height: 28px;
   border-radius: 8px;
   border: 1px solid var(--p-sidebar-border);
-  background-color: #FFFFFF;
+  background-color: var(--p-logo-mark-bg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -664,9 +680,9 @@ html.dark .dh-portal-shell .dh-portal-nav-divider {
   transform: translateY(-50%);
   padding: 6px 10px;
   border-radius: 8px;
-  background-color: var(--p-tooltip-bg, #0F172A);
-  color: #FFFFFF;
-  border: 1px solid var(--p-border-strong, rgba(255, 255, 255, 0.20));
+  background-color: var(--p-tooltip-bg);
+  color: var(--p-tooltip-text);
+  border: 1px solid var(--p-border-strong);
   box-shadow: var(--p-shadow-menu);
   font-size: 12.5px;
   font-weight: 500;

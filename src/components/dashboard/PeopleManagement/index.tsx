@@ -97,7 +97,7 @@ export const PeopleManagementPanel: React.FC = () => {
               )}
               <span className="relative z-10">{tab.label}</span>
               {tab.badge !== undefined && (
-                <span className="relative z-10 px-1.5 py-0.2 rounded-full bg-amber-400 text-slate-950 font-black text-[10px]">
+                <span className="relative z-10 px-1.5 py-0.2 rounded-full bg-[var(--p-warning-soft)] border border-[var(--p-warning-border)] text-[var(--p-status-locked)] font-black text-[10px]">
                   {tab.badge}
                 </span>
               )}

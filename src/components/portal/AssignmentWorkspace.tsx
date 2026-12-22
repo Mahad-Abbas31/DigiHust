@@ -1383,8 +1383,8 @@ export const AssignmentWorkspace: React.FC = () => {
               </div>
 
               {/* Client Info (Confidential) */}
-              <div className="p-4 rounded-2xl bg-purple-500/5 border border-purple-500/20 space-y-3">
-                <div className="text-[11px] font-bold text-purple-400">
+              <div className="p-4 rounded-2xl bg-[var(--p-info-soft)] border border-[var(--p-info-border)] space-y-3">
+                <div className="text-[11px] font-bold text-[var(--p-info)]">
                   Confidential Client Record (CEO & Manager only)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">

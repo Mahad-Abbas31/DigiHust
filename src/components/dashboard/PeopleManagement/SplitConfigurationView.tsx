@@ -86,11 +86,11 @@ export const SplitConfigurationView: React.FC<SplitConfigurationViewProps> = ({ 
               </div>
               <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                 <span className="text-[10px] text-[var(--text-muted)] block">Squad Lead ({ldrPct}%)</span>
-                <strong className="text-cyan-400 font-mono text-sm">${Math.round(1000 * (ldrPct / 100))}</strong>
+                <strong className="text-[var(--p-accent-text)] font-mono text-sm">${Math.round(1000 * (ldrPct / 100))}</strong>
               </div>
               <div className="p-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                 <span className="text-[10px] text-[var(--text-muted)] block">Specialists ({flPct}%)</span>
-                <strong className="text-emerald-400 font-mono text-sm">${Math.round(1000 * (flPct / 100))}</strong>
+                <strong className="text-[var(--p-status-active)] font-mono text-sm">${Math.round(1000 * (flPct / 100))}</strong>
               </div>
             </div>
           </div>
@@ -115,7 +115,7 @@ export const SplitConfigurationView: React.FC<SplitConfigurationViewProps> = ({ 
             <div>
               <div className="flex justify-between text-xs font-semibold text-[var(--text-body)] mb-1">
                 <span>Default Group Leader Cut %</span>
-                <span className="text-cyan-400 font-bold">{ldrPct}%</span>
+                <span className="text-[var(--p-accent-text)] font-bold">{ldrPct}%</span>
               </div>
               <input
                 type="range"
@@ -124,14 +124,14 @@ export const SplitConfigurationView: React.FC<SplitConfigurationViewProps> = ({ 
                 step="1"
                 value={ldrPct}
                 onChange={(e) => setLdrPct(parseFloat(e.target.value))}
-                className="w-full accent-cyan-500"
+                className="w-full accent-[var(--portal-accent)]"
               />
             </div>
 
             <div>
               <div className="flex justify-between text-xs font-semibold text-[var(--text-body)] mb-1">
                 <span>Default Specialist Freelancer Pool %</span>
-                <span className="text-emerald-400 font-bold">{flPct}%</span>
+                <span className="text-[var(--p-status-active)] font-bold">{flPct}%</span>
               </div>
               <input
                 type="range"
@@ -140,14 +140,14 @@ export const SplitConfigurationView: React.FC<SplitConfigurationViewProps> = ({ 
                 step="1"
                 value={flPct}
                 onChange={(e) => setFlPct(parseFloat(e.target.value))}
-                className="w-full accent-emerald-500"
+                className="w-full accent-[var(--p-status-active)]"
               />
             </div>
 
             <div className="pt-2 border-t border-[var(--border-subtle)]/60">
               <div className="flex justify-between text-xs font-semibold text-[var(--text-body)] mb-1">
                 <span>Independent Lead Gen Commission %</span>
-                <span className="text-amber-400 font-bold">{lgPct}%</span>
+                <span className="text-[var(--p-status-locked)] font-bold">{lgPct}%</span>
               </div>
               <input
                 type="range"
@@ -156,7 +156,7 @@ export const SplitConfigurationView: React.FC<SplitConfigurationViewProps> = ({ 
                 step="1"
                 value={lgPct}
                 onChange={(e) => setLgPct(parseFloat(e.target.value))}
-                className="w-full accent-amber-500"
+                className="w-full accent-[var(--p-status-locked)]"
               />
             </div>
           </div>
@@ -164,14 +164,14 @@ export const SplitConfigurationView: React.FC<SplitConfigurationViewProps> = ({ 
           <div className="flex items-center justify-between pt-2">
             <div className="text-xs">
               <span className="text-[var(--text-muted)]">Total Core Split: </span>
-              <strong className={mgmtPct + ldrPct + flPct === 100 ? 'text-emerald-400 font-extrabold' : 'text-rose-400 font-extrabold'}>
+              <strong className={mgmtPct + ldrPct + flPct === 100 ? 'text-[var(--p-status-active)] font-extrabold' : 'text-[var(--p-status-danger)] font-extrabold'}>
                 {mgmtPct + ldrPct + flPct}%
               </strong>
             </div>
 
             <div className="flex items-center space-x-2">
               {savedSuccess && (
-                <span className="text-xs text-emerald-400 font-bold">
+                <span className="text-xs text-[var(--p-status-active)] font-bold">
                   Saved
                 </span>
               )}
@@ -236,7 +236,7 @@ export const SplitConfigurationView: React.FC<SplitConfigurationViewProps> = ({ 
                       </button>
                       <button
                         onClick={() => removeOverride(u.id)}
-                        className="px-2.5 py-1.5 rounded-lg hover:bg-rose-500/20 text-[11px] font-medium text-[var(--text-muted)] hover:text-rose-400 cursor-pointer"
+                        className="px-2.5 py-1.5 rounded-lg hover:bg-[var(--p-danger-soft)] text-[11px] font-medium text-[var(--text-muted)] hover:text-[var(--p-status-danger)] cursor-pointer"
                         title="Reset to Global Default"
                       >
                         Reset
@@ -248,7 +248,7 @@ export const SplitConfigurationView: React.FC<SplitConfigurationViewProps> = ({ 
             </div>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-300">
+          <div className="p-3.5 rounded-xl bg-[var(--p-warning-soft)] border border-[var(--p-warning-border)] text-xs text-[var(--p-status-locked)]">
             Per-person overrides apply when assigning this talent to new project scopes in the Kanban board.
           </div>
         </div>

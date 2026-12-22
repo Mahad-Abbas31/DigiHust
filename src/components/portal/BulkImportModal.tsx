@@ -260,7 +260,7 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
         {step === 'preview' && (
           <div className="space-y-4 my-auto py-2 flex-1 overflow-hidden flex flex-col">
             {importError && (
-              <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+              <div className="p-3 rounded-2xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{importError}</span>
               </div>
@@ -268,11 +268,11 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
 
             <div className="flex items-center justify-between p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs">
               <div className="flex items-center space-x-4">
-                <span className="font-bold text-emerald-400 flex items-center gap-1">
+                <span className="font-bold text-[var(--p-status-active)] flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" /> {validCount} Valid Rows
                 </span>
                 {invalidCount > 0 && (
-                  <span className="font-bold text-rose-400 flex items-center gap-1">
+                  <span className="font-bold text-[var(--p-status-danger)] flex items-center gap-1">
                     <AlertCircle className="w-3.5 h-3.5" /> {invalidCount} Will Be Skipped
                   </span>
                 )}
@@ -287,7 +287,7 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
                   className={`p-2.5 rounded-xl text-xs border flex items-center justify-between gap-2 ${
                     row.isValid
                       ? 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-heading)]'
-                      : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                      : 'bg-[var(--p-danger-soft)] border-[var(--p-danger-border)] text-[var(--p-status-danger)]'
                   }`}
                 >
                   <div className="flex items-center space-x-2.5 truncate">
@@ -298,9 +298,9 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
                   </div>
                   <div className="flex-shrink-0">
                     {row.isValid ? (
-                      <span className="text-[10px] font-bold text-emerald-400">Valid</span>
+                      <span className="text-[10px] font-bold text-[var(--p-status-active)]">Valid</span>
                     ) : (
-                      <span className="text-[10px] font-bold text-rose-400">{row.error}</span>
+                      <span className="text-[10px] font-bold text-[var(--p-status-danger)]">{row.error}</span>
                     )}
                   </div>
                 </div>
@@ -313,10 +313,10 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
           <div className="space-y-4 my-auto py-2 flex-1 overflow-hidden flex flex-col">
             <div className="flex items-center justify-between p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs">
               <div className="flex items-center space-x-4">
-                <span className="font-bold text-emerald-400 flex items-center gap-1">
+                <span className="font-bold text-[var(--p-status-active)] flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" /> {importSummary.createdCount} Invited
                 </span>
-                <span className="font-bold text-amber-400 flex items-center gap-1">
+                <span className="font-bold text-[var(--p-status-locked)] flex items-center gap-1">
                   <AlertCircle className="w-3.5 h-3.5" /> {importSummary.skippedCount} Skipped
                 </span>
               </div>
@@ -329,8 +329,8 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
                   key={item.index}
                   className={`p-2.5 rounded-xl text-xs border flex items-center justify-between gap-2 ${
                     item.status === 'created'
-                      ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300'
-                      : 'bg-rose-500/10 border-rose-500/30 text-rose-400'
+                      ? 'bg-[var(--p-success-soft)] border-[var(--p-success-border)] text-[var(--p-status-active)]'
+                      : 'bg-[var(--p-danger-soft)] border-[var(--p-danger-border)] text-[var(--p-status-danger)]'
                   }`}
                 >
                   <div className="flex items-center space-x-2.5 truncate">

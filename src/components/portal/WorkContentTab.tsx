@@ -609,10 +609,10 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                   }}
                   placeholder="e.g. real-estate-marketplace-portal"
                   className={`w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-page)] border text-sm text-[var(--text-heading)] focus:outline-none ${
-                    slugError ? 'border-red-500' : 'border-[var(--border-subtle)] focus:border-[var(--brand-teal)]'
+                    slugError ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)] focus:border-[var(--brand-teal)]'
                   }`}
                 />
-                {slugError && <p className="text-xs text-red-500 mt-1">{slugError}</p>}
+                {slugError && <p className="text-xs text-[var(--p-status-danger)] mt-1">{slugError}</p>}
               </div>
             </div>
 
@@ -660,11 +660,11 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                   }}
                   placeholder="https://example.demo"
                   className={`w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-page)] border text-sm text-[var(--text-heading)] focus:outline-none ${
-                    urlValidationError ? 'border-red-500' : 'border-[var(--border-subtle)] focus:border-[var(--brand-teal)]'
+                    urlValidationError ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)] focus:border-[var(--brand-teal)]'
                   }`}
                 />
                 {urlValidationError && (
-                  <p className="text-xs text-red-500 mt-1">{urlValidationError}</p>
+                  <p className="text-xs text-[var(--p-status-danger)] mt-1">{urlValidationError}</p>
                 )}
               </div>
             </div>
@@ -722,7 +722,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                 </label>
                 <span
                   className={`text-[11px] font-mono ${
-                    editingProject.shortDescription.length > 140 ? 'text-red-500 font-bold' : 'text-[var(--text-muted)]'
+                    editingProject.shortDescription.length > 140 ? 'text-[var(--p-status-danger)] font-bold' : 'text-[var(--text-muted)]'
                   }`}
                 >
                   {editingProject.shortDescription.length} / 140
@@ -838,7 +838,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                     />
                   </label>
                   {cardImgUploadError && (
-                    <p className="text-xs text-red-500 mt-1">{cardImgUploadError}</p>
+                    <p className="text-xs text-[var(--p-status-danger)] mt-1">{cardImgUploadError}</p>
                   )}
                 </div>
               )}
@@ -960,7 +960,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                     <span
                       className={`text-[11px] font-mono ${
                         (editingProject.caseStudy.summary || '').length > 280
-                          ? 'text-red-500 font-bold'
+                          ? 'text-[var(--p-status-danger)] font-bold'
                           : 'text-[var(--text-muted)]'
                       }`}
                     >
@@ -1055,7 +1055,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                         placeholder="https://..."
                         aria-invalid={Boolean(logoError)}
                         aria-describedby={logoError ? 'cs-logo-error' : undefined}
-                        className={`${CS_INPUT} ${logoError ? 'border-red-500' : ''}`}
+                        className={`${CS_INPUT} ${logoError ? 'border-[var(--p-status-danger)]' : ''}`}
                       />
                     </div>
                     <div>
@@ -1104,7 +1104,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                     </label>
                   </div>
                   {logoError && (
-                    <p id="cs-logo-error" className="text-xs text-red-500">{logoError}</p>
+                    <p id="cs-logo-error" className="text-xs text-[var(--p-status-danger)]">{logoError}</p>
                   )}
                 </fieldset>
 
@@ -1211,7 +1211,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                           <button
                             type="button"
                             onClick={() => updateCS({ stats: arr.filter((_, i) => i !== idx) })}
-                            className="p-1.5 rounded-lg text-red-400 hover:text-red-500 hover:bg-red-500/10"
+                            className="p-1.5 rounded-lg text-[var(--p-status-danger)] hover:opacity-85 hover:bg-[var(--p-danger-soft)]"
                             aria-label={`Remove stat ${idx + 1}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1302,7 +1302,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                           <button
                             type="button"
                             onClick={() => updateCS({ tools: arr.filter((_, i) => i !== idx) })}
-                            className="p-1.5 rounded-lg text-red-400 hover:text-red-500 hover:bg-red-500/10 justify-self-end"
+                            className="p-1.5 rounded-lg text-[var(--p-status-danger)] hover:opacity-85 hover:bg-[var(--p-danger-soft)] justify-self-end"
                             aria-label={`Remove tool ${idx + 1}`}
                           >
                             <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1312,7 +1312,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                     </div>
                   )}
                   {toolError && (
-                    <p id="cs-tool-error" className="text-xs text-red-500 mt-1">{toolError}</p>
+                    <p id="cs-tool-error" className="text-xs text-[var(--p-status-danger)] mt-1">{toolError}</p>
                   )}
                 </div>
 
@@ -1385,7 +1385,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => updateCS({ process: arr.filter((_, i) => i !== idx) })}
-                                className="p-1.5 rounded-lg text-red-400 hover:text-red-500 hover:bg-red-500/10"
+                                className="p-1.5 rounded-lg text-[var(--p-status-danger)] hover:opacity-85 hover:bg-[var(--p-danger-soft)]"
                                 aria-label={`Remove step ${idx + 1}`}
                               >
                                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1542,7 +1542,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                       </div>
 
                       {galleryUploadError && (
-                        <p className="text-xs text-red-500">{galleryUploadError}</p>
+                        <p className="text-xs text-[var(--p-status-danger)]">{galleryUploadError}</p>
                       )}
 
                       <div className="flex justify-end space-x-2 pt-1">
@@ -1616,7 +1616,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                             <button
                               type="button"
                               onClick={() => removeGalleryItem(idx)}
-                              className="p-1 rounded text-red-400 hover:text-red-500 hover:bg-red-500/10"
+                              className="p-1 rounded text-[var(--p-status-danger)] hover:opacity-85 hover:bg-[var(--p-danger-soft)]"
                               title="Remove"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1779,16 +1779,16 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                       {project.category}
                     </span>
                     {hasCaseStudy ? (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 font-semibold">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--p-success-soft)] text-[var(--p-status-active)] border border-[var(--p-success-border)] font-semibold">
                         Case Study Active
                       </span>
                     ) : (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-slate-500/10 text-[var(--text-muted)] border border-slate-500/20 font-semibold">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--p-surface-subtle)] text-[var(--text-muted)] border border-[var(--p-border)] font-semibold">
                         Card Only
                       </span>
                     )}
                     {hasPreview && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-cyan-500/10 text-cyan-400 border border-cyan-500/30 font-semibold flex items-center gap-1">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--p-accent-soft)] text-[var(--p-accent-text)] border border-[var(--p-border)] font-semibold flex items-center gap-1">
                         <ExternalLink className="w-2.5 h-2.5" />
                         <span>Preview Active</span>
                       </span>
@@ -1836,10 +1836,10 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                   type="button"
                   disabled={isSaving}
                   onClick={() => togglePublished(project.id)}
-                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-all cursor-pointer disabled:opacity-50 ${
+                  className={`px-2.5 py-1.5 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition-colors cursor-pointer disabled:opacity-50 ${
                     project.published
-                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30'
-                      : 'bg-slate-500/10 text-[var(--text-muted)] border border-slate-500/20'
+                      ? 'bg-[var(--p-success-soft)] text-[var(--p-status-active)] border border-[var(--p-success-border)]'
+                      : 'bg-[var(--p-surface-subtle)] text-[var(--text-muted)] border border-[var(--p-border)]'
                   }`}
                   title={project.published ? 'Published' : 'Hidden'}
                 >
@@ -1864,7 +1864,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                       type="button"
                       disabled={isSaving}
                       onClick={() => handleDelete(project.id)}
-                      className="px-2 py-1 rounded-lg bg-red-600 text-white text-[11px] font-bold disabled:opacity-50"
+                      className="px-2 py-1 rounded-lg bg-[var(--p-status-danger)] text-white text-[11px] font-bold disabled:opacity-50"
                     >
                       {isSaving ? 'Saving...' : 'Confirm'}
                     </button>
@@ -1880,7 +1880,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                   <button
                     type="button"
                     onClick={() => setDeleteConfirmId(project.id)}
-                    className="p-2 rounded-xl text-red-400 hover:text-red-500 hover:bg-red-500/10 cursor-pointer"
+                    className="p-2 rounded-xl text-[var(--p-status-danger)] hover:opacity-85 hover:bg-[var(--p-danger-soft)] cursor-pointer"
                     title="Delete Project"
                   >
                     <Trash2 className="w-4 h-4" />

@@ -23,7 +23,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
         onClose={onClose}
         labelledBy="role-access-prohibited-title"
         maxWidthClassName="max-w-md"
-        panelClassName="p-6 text-center border-rose-500/30"
+        panelClassName="p-6 text-center border-[var(--p-danger-border)]"
       >
         <h3
           id="role-access-prohibited-title"
@@ -110,8 +110,8 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
         {feedback && (
           <div className={`mb-4 p-3 rounded-2xl text-xs font-semibold ${
             feedback.success
-              ? 'bg-emerald-500/10 border border-emerald-500/30 text-emerald-400'
-              : 'bg-rose-500/10 border border-rose-500/30 text-rose-400'
+              ? 'bg-[var(--p-success-soft)] border border-[var(--p-success-border)] text-[var(--p-status-active)]'
+              : 'bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)]'
           }`}>
             {feedback.message}
           </div>
@@ -130,31 +130,31 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
                   tier: 'ceo' as UserRoleTier, 
                   title: 'CEO / Executive', 
                   desc: 'Root governance, team supervision, role management, platform controls.', 
-                  color: 'border-purple-500/40 text-purple-400' 
+                  color: 'border-[var(--p-info-border)] text-[var(--p-info)]' 
                 },
                 { 
                   tier: 'manager' as UserRoleTier, 
                   title: 'Operations Manager', 
                   desc: 'Lead intake, team allocation, applicants review, certificate issuing.', 
-                  color: 'border-blue-500/40 text-blue-400' 
+                  color: 'border-[var(--p-info-border)] text-[var(--p-info)]' 
                 },
                 { 
                   tier: 'group_leader' as UserRoleTier, 
                   title: 'Squad Group Leader', 
                   desc: 'Sanitized brief execution, sub-task manager, squad announcements.', 
-                  color: 'border-cyan-500/40 text-cyan-400' 
+                  color: 'border-[var(--p-border-strong)] text-[var(--p-accent-text)]' 
                 },
                 { 
                   tier: 'member' as UserRoleTier, 
                   title: 'Domain Specialist Member', 
                   desc: 'Task execution, staging deliverable submissions, verified credentials.', 
-                  color: 'border-emerald-500/40 text-emerald-400' 
+                  color: 'border-[var(--p-success-border)] text-[var(--p-status-active)]' 
                 },
                 { 
                   tier: 'intern' as UserRoleTier, 
                   title: 'Intern Specialist', 
                   desc: 'Learning tracks, supervised sprint tasks, skill development & mentorship.', 
-                  color: 'border-amber-500/40 text-amber-400' 
+                  color: 'border-[var(--p-warning-border)] text-[var(--p-status-locked)]' 
                 },
               ].map((t) => {
                 const isSelected = selectedTier === t.tier;

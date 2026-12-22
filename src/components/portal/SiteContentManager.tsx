@@ -259,8 +259,8 @@ export const SiteContentManager: React.FC = () => {
   if (!canEdit) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
-        <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-rose-500/30 shadow-xl max-w-md mx-auto">
-          <ShieldAlert className="w-12 h-12 text-rose-400 mx-auto mb-3" />
+        <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--p-danger-border)] shadow-xl max-w-md mx-auto">
+          <ShieldAlert className="w-12 h-12 text-[var(--p-status-danger)] mx-auto mb-3" />
           <h2 className="font-display font-bold text-lg text-[var(--text-heading)] mb-1">Restricted Access</h2>
           <p className="text-xs text-[var(--text-body)] mb-4">
             Only management (CEO or managers) can access the Live Website CMS Studio.
@@ -648,7 +648,7 @@ export const SiteContentManager: React.FC = () => {
         </header>
 
         {savedFeedback && (
-          <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-bold flex items-center justify-between animate-in fade-in">
+          <div className="p-3.5 rounded-2xl bg-[var(--p-success-soft)] border border-[var(--p-success-border)] text-[var(--p-status-active)] text-xs font-bold flex items-center justify-between">
             <span className="flex items-center gap-2">
               <Check className="w-4 h-4" />
               <span>{savedFeedback}</span>
@@ -1156,7 +1156,7 @@ export const SiteContentManager: React.FC = () => {
                 type="button"
                 disabled={savingAction !== null}
                 onClick={() => runSaveAction('testimonials-all', () => updateSiteContent('testimonials', safeContent.testimonials || []), 'All client testimonials saved!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
+                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
                 <span>{savingAction === 'testimonials-all' ? 'Saving...' : 'Save All Testimonials'}</span>
@@ -1186,10 +1186,10 @@ export const SiteContentManager: React.FC = () => {
                           className="p-0.5 hover:scale-125 transition-transform cursor-pointer"
                           title={`Set rating to ${star} stars`}
                         >
-                          <Star className={`w-3.5 h-3.5 ${(t.rating || 5) >= star ? 'text-amber-400 fill-amber-400' : 'text-slate-600'}`} />
+                          <Star className={`w-3.5 h-3.5 ${(t.rating || 5) >= star ? 'text-[var(--p-status-locked)] fill-[var(--p-status-locked)]' : 'text-[var(--p-text-3)]'}`} />
                         </button>
                       ))}
-                      <span className="text-[11px] font-bold text-amber-400 ml-1">({t.rating || 5} Stars)</span>
+                      <span className="text-[11px] font-bold text-[var(--p-status-locked)] ml-1">({t.rating || 5} Stars)</span>
                     </div>
                   </div>
                   <button
@@ -1199,7 +1199,7 @@ export const SiteContentManager: React.FC = () => {
                         void runSaveAction(`remove-testimonial-${t.id}`, () => removeItemFromSiteContent('testimonials', t.id), 'Testimonial removed.');
                       }
                     }}
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-rose-400 hover:bg-rose-500/10 cursor-pointer transition-colors disabled:opacity-50"
+                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--p-status-danger)] hover:bg-[var(--p-danger-soft)] cursor-pointer transition-colors disabled:opacity-50"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1320,10 +1320,10 @@ export const SiteContentManager: React.FC = () => {
                         onClick={() => setNewTestimonial({ ...newTestimonial, rating: star })}
                         className="p-1 hover:scale-125 transition-transform cursor-pointer"
                       >
-                        <Star className={`w-5 h-5 ${(newTestimonial.rating || 5) >= star ? 'text-amber-400 fill-amber-400' : 'text-slate-600'}`} />
+                        <Star className={`w-5 h-5 ${(newTestimonial.rating || 5) >= star ? 'text-[var(--p-status-locked)] fill-[var(--p-status-locked)]' : 'text-[var(--p-text-3)]'}`} />
                       </button>
                     ))}
-                    <span className="text-xs font-bold text-amber-400 ml-2">({newTestimonial.rating || 5} Stars)</span>
+                    <span className="text-xs font-bold text-[var(--p-status-locked)] ml-2">({newTestimonial.rating || 5} Stars)</span>
                   </div>
                 </div>
                 <div>
@@ -1372,7 +1372,7 @@ export const SiteContentManager: React.FC = () => {
                 type="button"
                 disabled={savingAction !== null}
                 onClick={() => runSaveAction('blog-all', () => updateSiteContent('blogPosts', safeContent.blogPosts || []), 'All blog posts saved!')}
-                className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md cursor-pointer transition-all disabled:opacity-50"
+                className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
                 <span>{savingAction === 'blog-all' ? 'Saving...' : 'Save All Posts'}</span>
@@ -1424,7 +1424,7 @@ export const SiteContentManager: React.FC = () => {
                             void runSaveAction(`remove-blog-${post.id}`, () => removeItemFromSiteContent('blogPosts', post.id), 'Blog post removed.');
                           }
                         }}
-                        className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
+                        className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-[var(--p-danger-soft)] hover:opacity-85 text-[var(--p-status-danger)] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                         <span>Delete</span>
@@ -1474,7 +1474,7 @@ export const SiteContentManager: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => updateItemInSiteContent('blogPosts', post.id, { imageUrl: '' })}
-                              className="text-[10px] text-rose-500 hover:underline cursor-pointer"
+                              className="text-[10px] text-[var(--p-status-danger)] hover:underline cursor-pointer"
                             >
                               Reset / Clear
                             </button>
@@ -1701,7 +1701,7 @@ export const SiteContentManager: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setNewBlog({ ...newBlog, imageUrl: '' })}
-                        className="text-[10px] text-rose-500 hover:underline cursor-pointer"
+                        className="text-[10px] text-[var(--p-status-danger)] hover:underline cursor-pointer"
                       >
                         Clear
                       </button>
@@ -2145,7 +2145,7 @@ export const SiteContentManager: React.FC = () => {
         <form onSubmit={handleSaveContact} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
             <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Global Contact Information & Social Handles</h3>
-            <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[#1F7A8C] hover:bg-[#186473] text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50">
+            <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50">
               {savingAction === 'contact' ? 'Saving...' : 'Save Contact Details'}
             </button>
           </div>
@@ -2241,7 +2241,7 @@ export const SiteContentManager: React.FC = () => {
                       setCustomImagesDraft(updatedCustomImages);
                     }
                   }}
-                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-rose-500 transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto disabled:opacity-50"
+                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--p-status-danger)] transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto disabled:opacity-50"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>Reset to Default</span>
@@ -2251,7 +2251,7 @@ export const SiteContentManager: React.FC = () => {
 
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-4 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
               {/* Visual Preview */}
-              <div className="w-36 h-48 sm:w-40 sm:h-52 rounded-2xl bg-[#E8F5F6] dark:bg-[var(--bg-subtle)] border border-[#D5E9EC] dark:border-[var(--border-subtle)] overflow-hidden flex items-center justify-center p-2 shrink-0 shadow-sm relative group">
+              <div className="w-36 h-48 sm:w-40 sm:h-52 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center p-2 shrink-0 shadow-sm relative group">
                 <img
                   src={
                     (contactDraft as any).illustrationUrl ||
@@ -2361,7 +2361,7 @@ export const SiteContentManager: React.FC = () => {
                     setCareersDraft({ ...careersDraft, openPositions: newArr });
                   }}
                   aria-label={`Remove position ${pos.title || idx + 1}`}
-                  className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-rose-400"
+                  className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--p-status-danger)]"
                 >
                   <X className="w-4 h-4" aria-hidden="true" />
                 </button>
@@ -2422,9 +2422,9 @@ export const SiteContentManager: React.FC = () => {
                           const newArr = careersDraft.openPositions.map((p, i) => (i === idx ? { ...p, applyUrl: e.target.value } : p));
                           setCareersDraft({ ...careersDraft, openPositions: newArr });
                         }}
-                        className={`w-full bg-[var(--bg-surface)] border rounded-lg px-3 py-2 text-xs ${invalid ? 'border-rose-400' : 'border-[var(--border-subtle)]'}`}
+                        className={`w-full bg-[var(--bg-surface)] border rounded-lg px-3 py-2 text-xs ${invalid ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'}`}
                       />
-                      <p id={hintId} className={`mt-1 text-[11px] ${invalid ? 'text-rose-400' : 'text-[var(--text-muted)]'}`}>
+                      <p id={hintId} className={`mt-1 text-[11px] ${invalid ? 'text-[var(--p-status-danger)]' : 'text-[var(--text-muted)]'}`}>
                         {invalid
                           ? 'Link must start with https://'
                           : url
@@ -2448,7 +2448,7 @@ export const SiteContentManager: React.FC = () => {
             <div>
               <div className="flex items-center space-x-2">
                 <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Newsletter Subscribers</h3>
-                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[#1F7A8C]/15 text-[#1F7A8C]">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-[var(--p-accent-soft)] text-[var(--p-accent-text)]">
                   {newsletterSubscribers.length} total
                 </span>
               </div>
@@ -2461,7 +2461,7 @@ export const SiteContentManager: React.FC = () => {
                 type="button"
                 onClick={handleExportNewsletterCsv}
                 disabled={newsletterSubscribers.length === 0}
-                className="px-4 py-2 rounded-xl bg-[#1F7A8C] hover:bg-[#186473] text-white text-xs font-bold shadow-md flex items-center space-x-2 transition-colors disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold shadow-md flex items-center space-x-2 transition-colors disabled:opacity-50 cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>Export CSV</span>
@@ -2475,7 +2475,7 @@ export const SiteContentManager: React.FC = () => {
               placeholder="Filter by email address..."
               value={newsletterSearch}
               onChange={(e) => setNewsletterSearch(e.target.value)}
-              className="max-w-md w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-xs text-[var(--text-heading)] placeholder-[var(--text-dim)] focus:outline-none focus:border-[#1F7A8C]"
+              className="max-w-md w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-xs text-[var(--text-heading)] placeholder-[var(--text-dim)] focus:outline-none focus:border-[var(--brand-teal)]"
             />
           </div>
 
@@ -2526,11 +2526,11 @@ export const SiteContentManager: React.FC = () => {
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: 20, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9990] flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-emerald-600 dark:bg-emerald-500 text-white font-bold text-xs sm:text-sm shadow-2xl border border-emerald-400/30"
+            className="fixed bottom-8 left-1/2 -translate-x-1/2 z-[9990] flex items-center gap-3 px-6 py-3.5 rounded-2xl bg-[var(--p-surface)] text-[var(--p-text)] font-bold text-xs sm:text-sm shadow-2xl border border-[var(--p-success-border)]"
           >
-            <CheckCircle2 className="w-5 h-5 text-emerald-200 shrink-0" />
+            <CheckCircle2 className="w-5 h-5 text-[var(--p-status-active)] shrink-0" />
             <span>{savedFeedback}</span>
-            <span className="ml-2 px-2 py-0.5 rounded-md bg-white/20 text-[10px] uppercase tracking-wider font-extrabold">
+            <span className="ml-2 px-2 py-0.5 rounded-md bg-[var(--p-success-soft)] text-[var(--p-status-active)] text-[10px] uppercase tracking-wider font-extrabold">
               Saved Live
             </span>
           </motion.div>

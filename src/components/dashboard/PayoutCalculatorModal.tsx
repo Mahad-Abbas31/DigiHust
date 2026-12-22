@@ -98,14 +98,14 @@ Generated via DigiHust Financial Architecture.`;
                 <button 
                   type="button" 
                   onClick={() => setLgSource('independent')}
-                  className={`py-1.5 rounded-lg text-xs font-bold transition-all ${lgSource === 'independent' ? 'bg-[var(--brand-teal)] text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+                  className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${lgSource === 'independent' ? 'bg-[var(--brand-teal)] text-[var(--portal-accent-contrast)] shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
                 >
                   Independent Member
                 </button>
                 <button 
                   type="button" 
                   onClick={() => setLgSource('management')}
-                  className={`py-1.5 rounded-lg text-xs font-bold transition-all ${lgSource === 'management' ? 'bg-purple-600 text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+                  className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${lgSource === 'management' ? 'bg-[var(--p-info)] text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
                 >
                   Management Sourced
                 </button>
@@ -116,7 +116,7 @@ Generated via DigiHust Financial Architecture.`;
               <div>
                 <label className="flex justify-between text-xs font-semibold text-[var(--text-body)] mb-1">
                   <span>Lead Generator Cut %</span>
-                  <span className="text-amber-400 font-bold">{lgPct}%</span>
+                  <span className="text-[var(--p-status-locked)] font-bold">{lgPct}%</span>
                 </label>
                 <input 
                   type="range" 
@@ -124,7 +124,7 @@ Generated via DigiHust Financial Architecture.`;
                   max="20" 
                   value={lgPct} 
                   onChange={(e) => setLgPct(parseFloat(e.target.value))} 
-                  className="w-full accent-amber-400"
+                  className="w-full accent-[var(--p-status-locked)]"
                 />
               </div>
             )}
@@ -133,7 +133,7 @@ Generated via DigiHust Financial Architecture.`;
             <div>
               <label className="flex justify-between text-xs font-semibold text-[var(--text-body)] mb-1">
                 <span>Management Cut % (Baseline 20–25%)</span>
-                <span className="text-purple-400 font-bold">{mgmtPct}%</span>
+                <span className="text-[var(--p-info)] font-bold">{mgmtPct}%</span>
               </label>
               <input 
                 type="range" 
@@ -141,7 +141,7 @@ Generated via DigiHust Financial Architecture.`;
                 max="25" 
                 value={mgmtPct} 
                 onChange={(e) => setMgmtPct(parseFloat(e.target.value))} 
-                className="w-full accent-purple-500"
+                className="w-full accent-[var(--p-info)]"
               />
             </div>
 
@@ -157,7 +157,7 @@ Generated via DigiHust Financial Architecture.`;
                 max="10" 
                 value={ldrPct} 
                 onChange={(e) => setLdrPct(parseFloat(e.target.value))} 
-                className="w-full accent-breeze-teal"
+                className="w-full accent-[var(--portal-accent)]"
               />
             </div>
 
@@ -168,14 +168,14 @@ Generated via DigiHust Financial Architecture.`;
                 <button 
                   type="button" 
                   onClick={() => setDeptStructure('single')}
-                  className={`py-1.5 rounded-lg text-xs font-bold transition-all ${deptStructure === 'single' ? 'bg-[var(--brand-teal)] text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+                  className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${deptStructure === 'single' ? 'bg-[var(--brand-teal)] text-[var(--portal-accent-contrast)] shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
                 >
                   Single Group
                 </button>
                 <button 
                   type="button" 
                   onClick={() => setDeptStructure('multi')}
-                  className={`py-1.5 rounded-lg text-xs font-bold transition-all ${deptStructure === 'multi' ? 'bg-indigo-600 text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+                  className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${deptStructure === 'multi' ? 'bg-[var(--p-info)] text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
                 >
                   Cross-Departmental
                 </button>
@@ -183,11 +183,11 @@ Generated via DigiHust Financial Architecture.`;
             </div>
 
             {deptStructure === 'multi' && (
-              <div className="p-3 bg-[var(--bg-page)] rounded-xl border border-indigo-500/30 space-y-2">
-                <span className="text-xs font-bold text-indigo-300 block">Cross-Group Split Weight</span>
+              <div className="p-3 bg-[var(--bg-page)] rounded-xl border border-[var(--p-info-border)] space-y-2">
+                <span className="text-xs font-bold text-[var(--p-info)] block">Cross-Group Split Weight</span>
                 <label className="flex justify-between text-[11px] text-[var(--text-body)]">
                   <span>Group 1 Weight: <strong className="text-[var(--brand-teal)]">{d1Weight}%</strong></span>
-                  <span>Group 2 Weight: <strong className="text-purple-400">{d2Weight}%</strong></span>
+                  <span>Group 2 Weight: <strong className="text-[var(--p-info)]">{d2Weight}%</strong></span>
                 </label>
                 <input 
                   type="range" 
@@ -195,7 +195,7 @@ Generated via DigiHust Financial Architecture.`;
                   max="90" 
                   value={d1Weight} 
                   onChange={(e) => setD1Weight(parseFloat(e.target.value))} 
-                  className="w-full accent-indigo-400"
+                  className="w-full accent-[var(--p-info)]"
                 />
               </div>
             )}
@@ -207,14 +207,14 @@ Generated via DigiHust Financial Architecture.`;
                 <button 
                   type="button" 
                   onClick={() => setTeamModel('solo')}
-                  className={`py-1.5 rounded-lg text-xs font-bold transition-all ${teamModel === 'solo' ? 'bg-emerald-600 text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+                  className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${teamModel === 'solo' ? 'bg-[var(--p-status-active)] text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
                 >
                   Solo Freelancer
                 </button>
                 <button 
                   type="button" 
                   onClick={() => setTeamModel('group')}
-                  className={`py-1.5 rounded-lg text-xs font-bold transition-all ${teamModel === 'group' ? 'bg-emerald-600 text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+                  className={`py-1.5 rounded-lg text-xs font-bold transition-colors ${teamModel === 'group' ? 'bg-[var(--p-status-active)] text-white shadow' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
                 >
                   Multi-Freelancer Team
                 </button>
@@ -226,34 +226,34 @@ Generated via DigiHust Financial Architecture.`;
           {/* Results Summary Column */}
           <div className="space-y-5 flex flex-col justify-between">
             <div className="space-y-4">
-              <h3 className="text-sm font-bold text-[var(--text-heading)] uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
-                <span>📊 Calculated Payout Cuts</span>
+              <h3 className="text-sm font-bold uppercase tracking-wider text-[var(--p-status-active)] flex items-center gap-1.5">
+                <span>Calculated Payout Cuts</span>
               </h3>
 
               {/* 4 Metric Cards */}
               <div className="grid grid-cols-2 gap-3">
-                <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border-l-4 border-l-amber-500 border border-[var(--border-subtle)]">
+                <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border-l-4 border-l-[var(--p-status-locked)] border border-[var(--border-subtle)]">
                   <p className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Lead Generator</p>
                   <p className="font-display font-extrabold text-xl text-[var(--text-heading)] mt-1">${Math.round(lgPayout).toLocaleString()}</p>
-                  <p className="text-[10px] text-amber-400 mt-0.5">{lgSource === 'independent' ? `${lgPct}% of Net` : '0% (Absorbed)'}</p>
+                  <p className="text-[10px] text-[var(--p-status-locked)] mt-0.5">{lgSource === 'independent' ? `${lgPct}% of Net` : '0% (Absorbed)'}</p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border-l-4 border-l-purple-500 border border-[var(--border-subtle)]">
+                <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border-l-4 border-l-[var(--p-info)] border border-[var(--border-subtle)]">
                   <p className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Management</p>
                   <p className="font-display font-extrabold text-xl text-[var(--text-heading)] mt-1">${Math.round(mgmtPayout).toLocaleString()}</p>
-                  <p className="text-[10px] text-purple-400 mt-0.5">{effectiveMgmtPct}% of Net</p>
+                  <p className="text-[10px] text-[var(--p-info)] mt-0.5">{effectiveMgmtPct}% of Net</p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border-l-4 border-l-breeze-teal border border-[var(--border-subtle)]">
+                <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border-l-4 border-l-[var(--brand-teal)] border border-[var(--border-subtle)]">
                   <p className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Group Leader(s)</p>
                   <p className="font-display font-extrabold text-xl text-[var(--text-heading)] mt-1">${Math.round(totalLdrPayout).toLocaleString()}</p>
                   <p className="text-[10px] text-[var(--brand-teal)] mt-0.5">{ldrPct}% of Net</p>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border-l-4 border-l-emerald-500 border border-[var(--border-subtle)]">
+                <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border-l-4 border-l-[var(--p-status-active)] border border-[var(--border-subtle)]">
                   <p className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Freelancer Pool</p>
                   <p className="font-display font-extrabold text-xl text-[var(--text-heading)] mt-1">${Math.round(flPoolPayout).toLocaleString()}</p>
-                  <p className="text-[10px] text-emerald-400 mt-0.5">{((flPoolPayout / (net || 1)) * 100).toFixed(1)}% of Net</p>
+                  <p className="text-[10px] text-[var(--p-status-active)] mt-0.5">{((flPoolPayout / (net || 1)) * 100).toFixed(1)}% of Net</p>
                 </div>
               </div>
 
@@ -262,11 +262,11 @@ Generated via DigiHust Financial Architecture.`;
                 <span className="text-[11px] font-semibold text-[var(--text-muted)] mb-1 block">Distribution Visualizer</span>
                 <div className="h-3 rounded-full bg-[var(--bg-page)] overflow-hidden flex border border-[var(--border-subtle)]">
                   {lgSource === 'independent' && (
-                    <div style={{ width: `${(lgPayout / (net || 1)) * 100}%` }} className="h-full bg-amber-500" title="Lead Generator" />
+                    <div style={{ width: `${(lgPayout / (net || 1)) * 100}%` }} className="h-full bg-[var(--p-status-locked)]" title="Lead Generator" />
                   )}
-                  <div style={{ width: `${(mgmtPayout / (net || 1)) * 100}%` }} className="h-full bg-purple-500" title="Management" />
+                  <div style={{ width: `${(mgmtPayout / (net || 1)) * 100}%` }} className="h-full bg-[var(--p-info)]" title="Management" />
                   <div style={{ width: `${(totalLdrPayout / (net || 1)) * 100}%` }} className="h-full bg-[var(--brand-teal)]" title="Group Leader" />
-                  <div style={{ width: `${(flPoolPayout / (net || 1)) * 100}%` }} className="h-full bg-emerald-500" title="Freelancer Pool" />
+                  <div style={{ width: `${(flPoolPayout / (net || 1)) * 100}%` }} className="h-full bg-[var(--p-status-active)]" title="Freelancer Pool" />
                 </div>
               </div>
 
@@ -285,13 +285,13 @@ Generated via DigiHust Financial Architecture.`;
                     <tbody className="divide-y divide-breeze-border text-[var(--text-body)]">
                       <tr>
                         <td className="py-2 px-3 font-medium">Lead Generator</td>
-                        <td className="py-2 px-3 text-[10px] text-amber-400">{lgSource === 'independent' ? 'Independent Member' : 'Management Absorbed'}</td>
-                        <td className="py-2 px-3 font-bold text-right text-amber-400">${Math.round(lgPayout).toLocaleString()}</td>
+                        <td className="py-2 px-3 text-[10px] text-[var(--p-status-locked)]">{lgSource === 'independent' ? 'Independent Member' : 'Management Absorbed'}</td>
+                        <td className="py-2 px-3 font-bold text-right text-[var(--p-status-locked)]">${Math.round(lgPayout).toLocaleString()}</td>
                       </tr>
                       <tr>
                         <td className="py-2 px-3 font-medium">Founding Management</td>
-                        <td className="py-2 px-3 text-[10px] text-purple-400">Core Infrastructure & Ops</td>
-                        <td className="py-2 px-3 font-bold text-right text-purple-400">${Math.round(mgmtPayout).toLocaleString()}</td>
+                        <td className="py-2 px-3 text-[10px] text-[var(--p-info)]">Core Infrastructure & Ops</td>
+                        <td className="py-2 px-3 font-bold text-right text-[var(--p-info)]">${Math.round(mgmtPayout).toLocaleString()}</td>
                       </tr>
                       {deptStructure === 'single' ? (
                         <tr>
@@ -316,20 +316,20 @@ Generated via DigiHust Financial Architecture.`;
                       {teamModel === 'solo' ? (
                         <tr>
                           <td className="py-2 px-3 font-medium">Solo Freelancer</td>
-                          <td className="py-2 px-3 text-[10px] text-emerald-400">Single Executor</td>
-                          <td className="py-2 px-3 font-bold text-right text-emerald-400">${Math.round(flPoolPayout).toLocaleString()}</td>
+                          <td className="py-2 px-3 text-[10px] text-[var(--p-status-active)]">Single Executor</td>
+                          <td className="py-2 px-3 font-bold text-right text-[var(--p-status-active)]">${Math.round(flPoolPayout).toLocaleString()}</td>
                         </tr>
                       ) : (
                         <>
                           <tr>
                             <td className="py-2 px-3 font-medium">Lead Freelancer</td>
-                            <td className="py-2 px-3 text-[10px] text-emerald-400">Architect + Bonus (55%)</td>
-                            <td className="py-2 px-3 font-bold text-right text-emerald-400">${Math.round(flPoolPayout * 0.55).toLocaleString()}</td>
+                            <td className="py-2 px-3 text-[10px] text-[var(--p-status-active)]">Architect + Bonus (55%)</td>
+                            <td className="py-2 px-3 font-bold text-right text-[var(--p-status-active)]">${Math.round(flPoolPayout * 0.55).toLocaleString()}</td>
                           </tr>
                           <tr>
                             <td className="py-2 px-3 font-medium">Specialist Freelancer</td>
-                            <td className="py-2 px-3 text-[10px] text-emerald-400">Team Execution (45%)</td>
-                            <td className="py-2 px-3 font-bold text-right text-emerald-400">${Math.round(flPoolPayout * 0.45).toLocaleString()}</td>
+                            <td className="py-2 px-3 text-[10px] text-[var(--p-status-active)]">Team Execution (45%)</td>
+                            <td className="py-2 px-3 font-bold text-right text-[var(--p-status-active)]">${Math.round(flPoolPayout * 0.45).toLocaleString()}</td>
                           </tr>
                         </>
                       )}
