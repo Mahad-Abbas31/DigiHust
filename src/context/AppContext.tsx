@@ -1427,6 +1427,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ): Promise<{ ok: boolean; error?: string }> => {
     const current = assignmentsRef.current.find(a => a.id === assignmentId);
     if (!current) return { ok: false, error: 'Assignment not found' };
+    if (!PERMISSIONS.canTickAssignmentChecklist(currentTier, currentUser, current)) {
+      return { ok: false, error: 'You do not have permission to update this checklist.' };
+    }
     const previousStep = (current.subTasks || []).find(st => st.id === subTaskId);
     if (!previousStep) return { ok: false, error: 'Checklist step not found' };
 

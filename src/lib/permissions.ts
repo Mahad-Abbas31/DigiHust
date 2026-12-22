@@ -43,6 +43,20 @@ export const PERMISSIONS = {
   canCreateAssignment: (tier: UserRoleTier) => tier === 'ceo' || tier === 'manager',
   canManageProjectSubtasks: (tier: UserRoleTier, isAssignedLeader: boolean) => 
     tier === 'ceo' || tier === 'manager' || (tier === 'group_leader' && isAssignedLeader),
+  canTickAssignmentChecklist: (
+    tier: UserRoleTier,
+    user: Pick<User, 'id' | 'role' | 'isCeoMaster'> | null | undefined,
+    assignment: Pick<Assignment, 'assignedLeaderId' | 'assignedMemberIds'> | null | undefined
+  ) => {
+    if (!user || !assignment) return false;
+    if (tier === 'ceo' || tier === 'manager' || user.role === 'management' || user.isCeoMaster === true) {
+      return true;
+    }
+    if (assignment.assignedLeaderId === user.id) {
+      return true;
+    }
+    return Array.isArray(assignment.assignedMemberIds) && assignment.assignedMemberIds.includes(user.id);
+  },
   
   // People & Roster
   canViewAllPeople: (tier: UserRoleTier) => tier === 'ceo' || tier === 'manager',

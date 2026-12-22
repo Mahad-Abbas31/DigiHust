@@ -4,9 +4,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { emailService } from '../../lib/emailService';
 import { Assignment, PipelineStage, GroupId, SubTask } from '../../types';
+import { Check, Loader2 } from 'lucide-react';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
-import { PageHeader, Tag, EmptyState, IdCell, PortalModal } from './ui';
+import {
+  getChecklistProgress,
+  formatChecklistCompletionMeta,
+} from '../../lib/checklistProgress';
+import { PageHeader, Tag, EmptyState, IdCell, PortalModal, PortalProgressBar } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
 
 export const AssignmentWorkspace: React.FC = () => {
@@ -48,6 +53,7 @@ export const AssignmentWorkspace: React.FC = () => {
   const [newTotalBudget, setNewTotalBudget] = useState<number>(3500);
   const [newChecklistSteps, setNewChecklistSteps] = useState<SubTask[]>([]);
   const [isSavingChecklistOrder, setIsSavingChecklistOrder] = useState(false);
+  const [savingStepIds, setSavingStepIds] = useState<Set<string>>(() => new Set());
 
   if (!currentUser) {
     return (
@@ -73,6 +79,11 @@ export const AssignmentWorkspace: React.FC = () => {
 
   const isAssignedLeader = activeRawAssignment?.assignedLeaderId === currentUser.id;
   const canManageSubtasks = PERMISSIONS.canManageProjectSubtasks(currentTier, isAssignedLeader);
+  const canTickChecklist = PERMISSIONS.canTickAssignmentChecklist(
+    currentTier,
+    currentUser,
+    activeRawAssignment
+  );
   const canViewClientInfo = PERMISSIONS.canViewFullClientRecord(currentTier);
 
   // Candidate members for squad (freelancers, specialists, interns)
@@ -132,6 +143,27 @@ export const AssignmentWorkspace: React.FC = () => {
       }
     } finally {
       setIsSavingChecklistOrder(false);
+    }
+  };
+
+  const handleToggleChecklistStep = async (assignmentId: string, stepId: string) => {
+    if (!canTickChecklist || savingStepIds.has(stepId)) return;
+    setSavingStepIds((prev) => {
+      const next = new Set(prev);
+      next.add(stepId);
+      return next;
+    });
+    try {
+      const res = await toggleSubTask(assignmentId, stepId);
+      if (!res.ok) {
+        showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+      }
+    } finally {
+      setSavingStepIds((prev) => {
+        const next = new Set(prev);
+        next.delete(stepId);
+        return next;
+      });
     }
   };
 
@@ -228,6 +260,25 @@ export const AssignmentWorkspace: React.FC = () => {
                   <p className="text-xs line-clamp-2 mb-2.5" style={{ color: 'var(--portal-text-muted)' }}>
                     {asgn.sanitizedBrief.scope}
                   </p>
+
+                  {(() => {
+                    const cardProgress = getChecklistProgress(asgn);
+                    if (cardProgress.total === 0) return null;
+                    return (
+                      <div className="mb-2.5 space-y-1">
+                        <div className="flex items-center justify-between text-[11px]">
+                          <span style={{ color: 'var(--portal-text-secondary)' }}>Checklist</span>
+                          <span className="font-mono" style={{ color: 'var(--portal-text-muted)' }}>
+                            {cardProgress.done}/{cardProgress.total}
+                          </span>
+                        </div>
+                        <PortalProgressBar
+                          value={cardProgress.percent}
+                          label={`${asgn.sanitizedBrief.title} checklist progress`}
+                        />
+                      </div>
+                    );
+                  })()}
 
                   <div
                     className="flex items-center justify-between text-xs pt-2 border-t"
@@ -361,83 +412,167 @@ export const AssignmentWorkspace: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Checklist / Sprint Sub-Tasks */}
-                <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]">
+                {/* Checklist & Progress */}
+                <div className="mt-6 pt-6 border-t border-[var(--border-subtle)] space-y-3">
+                  {(() => {
+                    const detailProgress = getChecklistProgress(activeAssignment);
+                    const allDone =
+                      detailProgress.total > 0 && detailProgress.done === detailProgress.total;
+
+                    return (
+                      <>
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4
+                            className="text-xs font-bold uppercase tracking-wider"
+                            style={{ color: 'var(--portal-text-muted)' }}
+                          >
+                            Checklist
+                          </h4>
+                          <span
+                            className="text-xs font-mono"
+                            style={{ color: 'var(--portal-accent-text)' }}
+                          >
+                            {detailProgress.done} of {detailProgress.total} done · {detailProgress.percent}%
+                          </span>
+                        </div>
+
+                        {detailProgress.total > 0 && (
+                          <PortalProgressBar
+                            value={detailProgress.percent}
+                            label={`${activeAssignment.sanitizedBrief.title} checklist completion`}
+                          />
+                        )}
+
+                        {allDone && (
+                          <div
+                            className="px-3 py-2 border text-xs font-medium"
+                            style={{
+                              backgroundColor: 'var(--p-surface-subtle)',
+                              borderColor: 'var(--portal-border)',
+                              borderRadius: 'var(--portal-radius-sm)',
+                              color: 'var(--portal-text-secondary)',
+                            }}
+                          >
+                            All steps are done.
+                          </div>
+                        )}
+                      </>
+                    );
+                  })()}
+
                   {canManageSubtasks ? (
                     <ChecklistBuilder
                       steps={activeAssignment.subTasks}
                       onChangeSteps={handleDetailChecklistChange}
                       disabled={isSavingChecklistOrder}
+                      showHeader={false}
                       idPrefix={`detail-${activeAssignment.id}`}
-                      renderLeading={(st) => (
-                        <button
-                          type="button"
-                          onClick={async () => {
-                            const res = await toggleSubTask(activeAssignment.id, st.id);
-                            if (!res.ok) {
-                              showToast("Couldn't save. Your change was not kept. Try again.", 'error');
-                            }
-                          }}
-                          aria-label={`Toggle "${st.title}"`}
-                          className={`mt-0.5 w-4 h-4 rounded-md border flex items-center justify-center text-[10px] font-bold shrink-0 cursor-pointer ${
-                            st.status === 'completed'
-                              ? 'bg-emerald-500 border-emerald-500 text-white'
-                              : 'border-[var(--border-subtle)]'
-                          }`}
-                        >
-                          {st.status === 'completed' && '✓'}
-                        </button>
-                      )}
+                      renderLeading={(st) => {
+                        const isDone = st.status === 'completed';
+                        const isSaving = savingStepIds.has(st.id);
+                        return (
+                          <button
+                            type="button"
+                            role="checkbox"
+                            aria-checked={isDone}
+                            aria-label={st.title}
+                            disabled={!canTickChecklist || isSaving}
+                            onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
+                            className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                            style={{
+                              backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
+                              borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
+                              color: 'var(--portal-accent-contrast)',
+                            }}
+                          >
+                            {isSaving ? (
+                              <Loader2
+                                className="w-3 h-3 animate-spin"
+                                style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
+                              />
+                            ) : (
+                              isDone && <Check className="w-3 h-3" strokeWidth={3} />
+                            )}
+                          </button>
+                        );
+                      }}
+                      renderMeta={(st) => {
+                        const metaText = formatChecklistCompletionMeta(st);
+                        if (!metaText) return null;
+                        return (
+                          <p className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                            {metaText}
+                          </p>
+                        );
+                      }}
                     />
                   ) : (
-                    <>
-                      <div className="flex items-center justify-between mb-3">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                          Checklist
-                        </h4>
-                        <span className="text-[10px] font-mono text-[var(--brand-teal)]">
-                          {activeAssignment.subTasks.filter(st => st.status === 'completed').length} / {activeAssignment.subTasks.length} Completed
-                        </span>
-                      </div>
+                    <div className="space-y-2">
+                      {activeAssignment.subTasks.length === 0 ? (
+                        <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                          No checklist steps were added for this assignment.
+                        </p>
+                      ) : (
+                        activeAssignment.subTasks.map((st) => {
+                          const isDone = st.status === 'completed';
+                          const isSaving = savingStepIds.has(st.id);
+                          const metaText = formatChecklistCompletionMeta(st);
 
-                      <div className="space-y-2 mb-4">
-                        {activeAssignment.subTasks.length === 0 ? (
-                          <p className="text-xs text-[var(--text-muted)]">
-                            No checklist steps were added for this assignment.
-                          </p>
-                        ) : (
-                          activeAssignment.subTasks.map((st) => (
-                            <div
+                          return (
+                            <button
                               key={st.id}
-                              onClick={async () => {
-                                const res = await toggleSubTask(activeAssignment.id, st.id);
-                                if (!res.ok) {
-                                  showToast("Couldn't save. Your change was not kept. Try again.", 'error');
-                                }
+                              type="button"
+                              role="checkbox"
+                              aria-checked={isDone}
+                              aria-label={st.title}
+                              disabled={!canTickChecklist || isSaving}
+                              onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
+                              className="w-full text-left p-3 border flex items-start gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                              style={{
+                                backgroundColor: isDone ? 'var(--p-surface-subtle)' : 'var(--portal-surface)',
+                                borderColor: isDone ? 'var(--portal-border)' : 'var(--portal-border)',
+                                borderRadius: 'var(--portal-radius-sm)',
                               }}
-                              className={`p-3 rounded-xl border flex items-center justify-between transition-colors cursor-pointer ${
-                                st.status === 'completed'
-                                  ? 'bg-emerald-500/5 border-emerald-500/30 text-[var(--text-muted)]'
-                                  : 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)]'
-                              }`}
                             >
-                              <div className="flex items-center space-x-2.5">
-                                <div className={`w-4 h-4 rounded-md border flex items-center justify-center text-[10px] font-bold ${
-                                  st.status === 'completed'
-                                    ? 'bg-emerald-500 border-emerald-500 text-white'
-                                    : 'border-[var(--border-subtle)]'
-                                }`}>
-                                  {st.status === 'completed' && '✓'}
-                                </div>
-                                <span className={`text-xs font-semibold ${st.status === 'completed' ? 'line-through opacity-70' : ''}`}>
+                              <span
+                                aria-hidden="true"
+                                className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0"
+                                style={{
+                                  backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
+                                  borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
+                                  color: 'var(--portal-accent-contrast)',
+                                }}
+                              >
+                                {isSaving ? (
+                                  <Loader2
+                                    className="w-3 h-3 animate-spin"
+                                    style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
+                                  />
+                                ) : (
+                                  isDone && <Check className="w-3 h-3" strokeWidth={3} />
+                                )}
+                              </span>
+
+                              <div className="min-w-0 flex-1">
+                                <div
+                                  className={`text-xs font-medium break-words ${
+                                    isDone ? 'line-through opacity-70' : ''
+                                  }`}
+                                  style={{ color: isDone ? 'var(--portal-text-muted)' : 'var(--portal-text)' }}
+                                >
                                   {st.title}
-                                </span>
+                                </div>
+                                {metaText && (
+                                  <div className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                                    {metaText}
+                                  </div>
+                                )}
                               </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
-                    </>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
                   )}
                 </div>
 

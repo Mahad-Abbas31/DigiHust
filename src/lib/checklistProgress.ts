@@ -171,3 +171,27 @@ export function toggleStep(
     };
   });
 }
+
+/**
+ * Formats completion attribution ("Done by {name} · {short date}") only when metadata exists on a completed step.
+ */
+export function formatChecklistCompletionMeta(
+  step: Pick<SubTask, 'status' | 'completedByName' | 'completedAt'> | null | undefined
+): string | null {
+  if (!step || step.status !== 'completed') return null;
+  const name = step.completedByName?.trim();
+  let shortDate: string | null = null;
+  if (step.completedAt) {
+    const parsed = Date.parse(step.completedAt);
+    if (Number.isFinite(parsed)) {
+      shortDate = new Date(parsed).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      });
+    }
+  }
+  if (name && shortDate) return `Done by ${name} · ${shortDate}`;
+  if (name) return `Done by ${name}`;
+  if (shortDate) return `Done · ${shortDate}`;
+  return null;
+}
