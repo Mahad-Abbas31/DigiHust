@@ -108,10 +108,14 @@ export const AssignmentWorkspace: React.FC = () => {
     setCreateModalOpen(false);
   };
 
-  const handleAddSubTaskSubmit = (e: React.FormEvent) => {
+  const handleAddSubTaskSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newSubTaskTitle.trim() || !activeAssignment || !selectedMemberForTask) return;
-    addSubTask(activeAssignment.id, newSubTaskTitle, selectedMemberForTask, newSubTaskDueDate);
+    const res = await addSubTask(activeAssignment.id, newSubTaskTitle, selectedMemberForTask, newSubTaskDueDate);
+    if (!res.ok) {
+      showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+      return;
+    }
     setNewSubTaskTitle('');
     setNewSubTaskDueDate('');
   };
@@ -360,7 +364,12 @@ export const AssignmentWorkspace: React.FC = () => {
                       activeAssignment.subTasks.map((st) => (
                         <div
                           key={st.id}
-                          onClick={() => toggleSubTask(activeAssignment.id, st.id)}
+                          onClick={async () => {
+                            const res = await toggleSubTask(activeAssignment.id, st.id);
+                            if (!res.ok) {
+                              showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+                            }
+                          }}
                           className={`p-3 rounded-xl border flex items-center justify-between transition-all cursor-pointer ${st.status === 'completed'
                               ? 'bg-emerald-500/5 border-emerald-500/30 text-[var(--text-muted)]'
                               : 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)]'

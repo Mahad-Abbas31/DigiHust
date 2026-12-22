@@ -628,11 +628,33 @@ export const dbService = {
   },
 
   // ── 5. Assignments CRUD ──
-  async upsertAssignment(assignment: Assignment) {
-    if (previewReadOnlyMode) return;
-    if (!isSupabaseConfigured || !supabase) return;
+  async fetchAssignmentById(
+    assignmentId: string
+  ): Promise<{ ok: boolean; assignment: Assignment | null; error?: string }> {
+    if (previewReadOnlyMode) return { ok: true, assignment: null };
+    if (!isSupabaseConfigured || !supabase) return { ok: true, assignment: null };
     try {
-      await supabase.from('assignments').upsert({
+      const { data, error } = await supabase
+        .from('assignments')
+        .select('*')
+        .eq('id', assignmentId)
+        .maybeSingle();
+      if (error) {
+        console.error('Failed to fetch assignment in Supabase:', error.message);
+        return { ok: false, assignment: null, error: error.message };
+      }
+      return { ok: true, assignment: data ? mapAssignmentFromDb(data) : null };
+    } catch (err: any) {
+      console.error('Failed to fetch assignment in Supabase:', err);
+      return { ok: false, assignment: null, error: err?.message || 'Network error' };
+    }
+  },
+
+  async upsertAssignment(assignment: Assignment): Promise<{ ok: boolean; error?: string }> {
+    if (previewReadOnlyMode) return { ok: true };
+    if (!isSupabaseConfigured || !supabase) return { ok: true };
+    try {
+      const { error } = await supabase.from('assignments').upsert({
         id: assignment.id,
         project_id: assignment.projectId || assignment.id,
         title: assignment.sanitizedBrief?.title || 'Assignment Sprint',
@@ -661,18 +683,30 @@ export const dbService = {
         comments: assignment.comments || [],
         created_at: assignment.createdAt || new Date().toISOString()
       });
-    } catch (err) {
+      if (error) {
+        console.error('Failed to upsert assignment in Supabase:', error.message);
+        return { ok: false, error: error.message };
+      }
+      return { ok: true };
+    } catch (err: any) {
       console.error('Failed to upsert assignment in Supabase:', err);
+      return { ok: false, error: err?.message || 'Network error' };
     }
   },
 
-  async deleteAssignment(assignmentId: string) {
-    if (previewReadOnlyMode) return;
-    if (!isSupabaseConfigured || !supabase) return;
+  async deleteAssignment(assignmentId: string): Promise<{ ok: boolean; error?: string }> {
+    if (previewReadOnlyMode) return { ok: true };
+    if (!isSupabaseConfigured || !supabase) return { ok: true };
     try {
-      await supabase.from('assignments').delete().eq('id', assignmentId);
-    } catch (err) {
+      const { error } = await supabase.from('assignments').delete().eq('id', assignmentId);
+      if (error) {
+        console.error('Failed to delete assignment in Supabase:', error.message);
+        return { ok: false, error: error.message };
+      }
+      return { ok: true };
+    } catch (err: any) {
       console.error('Failed to delete assignment in Supabase:', err);
+      return { ok: false, error: err?.message || 'Network error' };
     }
   },
 
