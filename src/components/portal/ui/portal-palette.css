@@ -5,11 +5,23 @@
    Edit the hex values below, save the file, and the entire portal dark UI
    updates automatically (main workspace, sidebar, modals, drawers, toasts).
 
-   Note:
-   - Only applies to the portal when dark theme is active (.dh-portal-shell,
-     .dh-portal-overlay-scope, body.dh-portal-body under html[data-theme="dark"]
-     or html.dark).
-   - Does NOT affect the portal light theme or the public website.
+   HOW TO CHANGE COLORS
+   --------------------
+   1. Change the accent color everywhere (~10% accent rule):
+      Edit ONLY `--p-accent` below and save. Hover, light link text, soft tint,
+      focus rings, primary buttons, progress bars, checkboxes, selected borders,
+      and the active sidebar item's icon + label all update automatically.
+   2. Adjust greys / blacks:
+      Edit `--p-black` and `--p-grey-950` .. `--p-grey-100` for lighter or
+      darker backgrounds, borders, and text hierarchy.
+   3. Ready-made alternative accents (copy & paste one line over `--p-accent`
+      and `--p-on-accent` below):
+      Warm Amber: --p-accent: #D6A23A; --p-on-accent: #0a0a0a;
+      Violet:     --p-accent: #7C3AED; --p-on-accent: #ffffff;
+      Green:      --p-accent: #238636; --p-on-accent: #ffffff;
+
+   WARNING: The portal LIGHT theme and the PUBLIC WEBSITE are NOT controlled
+   by this file. Everything below is scoped strictly to the dark portal UI.
 
    Variable Usage Table:
    +----------------------+---------------------------------------------------+
