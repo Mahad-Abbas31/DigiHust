@@ -1,10 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { Check, Copy, Loader2, MoreHorizontal, Pencil, Shield, Trash2 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { emailService } from '../../lib/emailService';
 import { Assignment, PipelineStage, GroupId, SubTask, User } from '../../types';
-import { Check, Loader2, Pencil, Shield } from 'lucide-react';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
 import {
@@ -13,13 +11,17 @@ import {
 } from '../../lib/checklistProgress';
 import { getPickerRoleLabel } from '../../lib/assignmentEditHelpers';
 import {
+  formatAssignmentDueDate,
+  formatAssignmentStatusLabel,
+} from '../../lib/assignmentCardMeta';
+import {
   ASSIGNEE_FILTER_OPTIONS,
   AssigneeRoleFilter,
   assignmentMatchesAssigneeFilter,
   getAssignedPeopleOptions,
 } from '../../lib/assignmentFilters';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
-import { PageHeader, Tag, EmptyState, IdCell, PortalModal, PortalProgressBar } from './ui';
+import { PageHeader, EmptyState, PortalModal, PortalProgressBar } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
@@ -72,6 +74,33 @@ export const AssignmentWorkspace: React.FC = () => {
   const [editModalSection, setEditModalSection] = useState<EditAssignmentFocusSection>('basics');
   const [roleFilter, setRoleFilter] = useState<AssigneeRoleFilter>('all');
   const [assignedPersonId, setAssignedPersonId] = useState<string>('');
+  const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const overflowMenuRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!overflowMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOverflowMenuOpen(false);
+      }
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (overflowMenuRef.current && !overflowMenuRef.current.contains(e.target as Node)) {
+        setOverflowMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [overflowMenuOpen]);
+
+  useEffect(() => {
+    setOverflowMenuOpen(false);
+  }, [selectedAssignmentId]);
 
   const usersById = useMemo(() => {
     const map = new Map<string, User>();
@@ -410,6 +439,268 @@ export const AssignmentWorkspace: React.FC = () => {
           {/* Right Column: Detailed Assignment View */}
           {activeAssignment && (
             <div className="lg:col-span-8 space-y-6">
+              {(() => {
+                const detailProgress = getChecklistProgress(activeAssignment);
+                const dueMeta = formatAssignmentDueDate(
+                  activeAssignment.sanitizedBrief?.deadline,
+                  activeAssignment.status
+                );
+                const squadObj = groups.find((g) => g.id === activeAssignment.squad);
+                const squadLabel = squadObj?.name
+                  ? squadObj.name.split('&')[0].trim()
+                  : activeAssignment.squad;
+                const memberUsers = (activeAssignment.assignedMemberIds || [])
+                  .map((id) => usersById.get(id))
+                  .filter((u): u is User => Boolean(u));
+                const visibleAvatars = memberUsers.slice(0, 3);
+                const extraAvatars = Math.max(0, memberUsers.length - visibleAvatars.length);
+                const isCopied = copiedId === activeAssignment.id;
+
+                return (
+                  <>
+                    {/* 1. HEADER */}
+                    <div
+                      className="p-5 border space-y-3"
+                      style={{
+                        backgroundColor: 'var(--portal-surface)',
+                        borderColor: 'var(--portal-border)',
+                        borderRadius: '14px',
+                      }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span
+                            className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium border rounded-full"
+                            style={{
+                              backgroundColor: 'var(--p-surface-subtle)',
+                              borderColor: 'var(--portal-border)',
+                              color: 'var(--portal-text-secondary)',
+                            }}
+                          >
+                            {formatAssignmentStatusLabel(activeAssignment.status)}
+                          </span>
+                          {isManagementView && squadLabel && (
+                            <span
+                              className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium border rounded-full"
+                              style={{
+                                backgroundColor: 'var(--p-surface-subtle)',
+                                borderColor: 'var(--portal-border)',
+                                color: 'var(--portal-text-muted)',
+                              }}
+                            >
+                              {squadLabel}
+                            </span>
+                          )}
+                        </div>
+
+                        {PERMISSIONS.canCreateAssignment(currentTier) && (
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => openEditDialog('basics')}
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                              style={{
+                                borderRadius: 'var(--portal-radius-sm)',
+                                borderColor: 'var(--portal-border)',
+                                color: 'var(--portal-text)',
+                              }}
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+
+                            <div ref={overflowMenuRef} className="relative">
+                              <button
+                                type="button"
+                                onClick={() => setOverflowMenuOpen((o) => !o)}
+                                aria-label="More assignment actions"
+                                aria-haspopup="menu"
+                                aria-expanded={overflowMenuOpen}
+                                className="inline-flex items-center justify-center w-8 h-8 border cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                                style={{
+                                  borderRadius: 'var(--portal-radius-sm)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-text-secondary)',
+                                }}
+                              >
+                                <MoreHorizontal className="w-4 h-4" />
+                              </button>
+
+                              {overflowMenuOpen && (
+                                <div role="menu" aria-label="Assignment actions" className="dh-portal-overflow-menu">
+                                  <button
+                                    type="button"
+                                    role="menuitem"
+                                    onClick={() => {
+                                      setOverflowMenuOpen(false);
+                                      if (
+                                        confirm(
+                                          `Permanently delete assignment #${activeAssignment.id} (${activeAssignment.sanitizedBrief.title}) from the database?`
+                                        )
+                                      ) {
+                                        deleteAssignment(activeAssignment.id);
+                                      }
+                                    }}
+                                    className="dh-portal-overflow-item"
+                                    style={{ color: 'var(--portal-status-danger)' }}
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                                    <span>Delete assignment</span>
+                                  </button>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+
+                      <h2
+                        className="font-semibold text-2xl sm:text-[28px] leading-tight line-clamp-2 break-words"
+                        style={{ color: 'var(--portal-text)' }}
+                      >
+                        {activeAssignment.sanitizedBrief.title}
+                      </h2>
+
+                      <div
+                        className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs"
+                        style={{ color: 'var(--portal-text-muted)' }}
+                      >
+                        <div className="inline-flex items-center gap-1.5 min-w-0">
+                          <span className="font-mono truncate max-w-[180px]">{activeAssignment.id}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                navigator.clipboard.writeText(activeAssignment.id).catch(() => {});
+                              }
+                              setCopiedId(activeAssignment.id);
+                              window.setTimeout(() => setCopiedId((prev) => (prev === activeAssignment.id ? null : prev)), 1400);
+                            }}
+                            title={isCopied ? 'Copied' : 'Copy ID'}
+                            aria-label="Copy ID"
+                            className="p-1 rounded cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                            style={{ color: isCopied ? 'var(--portal-accent-text)' : 'var(--portal-text-muted)' }}
+                          >
+                            {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          </button>
+                        </div>
+
+                        <div className="inline-flex items-center gap-1.5">
+                          {dueMeta.isOverdue && (
+                            <span
+                              className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full border"
+                              style={{
+                                backgroundColor: 'var(--p-surface-subtle)',
+                                borderColor: 'var(--portal-border)',
+                                color: 'var(--portal-status-danger)',
+                              }}
+                            >
+                              Overdue
+                            </span>
+                          )}
+                          <span
+                            style={{
+                              color: dueMeta.isOverdue
+                                ? 'var(--portal-status-danger)'
+                                : 'var(--portal-text-muted)',
+                            }}
+                          >
+                            {dueMeta.label}
+                          </span>
+                        </div>
+
+                        {memberUsers.length > 0 && (
+                          <div className="inline-flex items-center -space-x-1.5">
+                            {visibleAvatars.map((m) => {
+                              const initials = m.name
+                                .split(/\s+/)
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((p) => p[0]?.toUpperCase() || '')
+                                .join('') || '?';
+                              return (
+                                <span
+                                  key={m.id}
+                                  title={m.name}
+                                  className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[9px] font-semibold border shrink-0 overflow-hidden"
+                                  style={{
+                                    backgroundColor: 'var(--p-surface-subtle)',
+                                    borderColor: 'var(--portal-surface)',
+                                    color: 'var(--portal-text-secondary)',
+                                  }}
+                                >
+                                  {m.avatarUrl ? (
+                                    <img src={m.avatarUrl} alt={m.name} className="w-full h-full object-cover" />
+                                  ) : (
+                                    initials
+                                  )}
+                                </span>
+                              );
+                            })}
+                            {extraAvatars > 0 && (
+                              <span
+                                className="inline-flex items-center justify-center h-5 px-1.5 rounded-full text-[9px] font-semibold border"
+                                style={{
+                                  backgroundColor: 'var(--p-surface-subtle)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-text-secondary)',
+                                }}
+                              >
+                                +{extraAvatars}
+                              </span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* 2. PROGRESS SUMMARY */}
+                    <div
+                      className="p-5 border"
+                      style={{
+                        backgroundColor: 'var(--portal-surface)',
+                        borderColor: 'var(--portal-border)',
+                        borderRadius: '14px',
+                      }}
+                    >
+                      {detailProgress.total === 0 ? (
+                        <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                          No checklist yet
+                        </p>
+                      ) : (
+                        <div className="space-y-3">
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <div className="flex flex-wrap items-baseline gap-2.5">
+                              <span
+                                className="text-2xl font-semibold tabular-nums"
+                                style={{ color: 'var(--portal-text)' }}
+                              >
+                                {detailProgress.percent}%
+                              </span>
+                              <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                                {detailProgress.done} of {detailProgress.total} {detailProgress.total === 1 ? 'step' : 'steps'} done
+                              </span>
+                            </div>
+                            {detailProgress.done === detailProgress.total && (
+                              <span
+                                className="text-xs font-medium"
+                                style={{ color: 'var(--portal-accent-text)' }}
+                              >
+                                All steps are done.
+                              </span>
+                            )}
+                          </div>
+                          <PortalProgressBar
+                            value={detailProgress.percent}
+                            size="lg"
+                            label={`${activeAssignment.sanitizedBrief.title} checklist completion`}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  </>
+                );
+              })()}
 
               {/* Sanitized Project Brief Card */}
               <div
@@ -420,80 +711,6 @@ export const AssignmentWorkspace: React.FC = () => {
                   borderRadius: 'var(--portal-radius-md)',
                 }}
               >
-
-                {/* Top Status & Confidentiality Banner */}
-                <div
-                  className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-4 border-b"
-                  style={{ borderColor: 'var(--portal-border)' }}
-                >
-                  <div>
-                    <div className="mb-1">
-                      <IdCell value={activeAssignment.id} />
-                    </div>
-                    <h2 className="font-semibold text-xl" style={{ color: 'var(--portal-text)' }}>
-                      {activeAssignment.sanitizedBrief.title}
-                    </h2>
-                  </div>
-
-                  <div className="flex items-center gap-3">
-                    {canViewClientInfo ? (
-                      <div
-                        className="p-2.5 px-3 border text-xs"
-                        style={{
-                          backgroundColor: 'var(--portal-bg)',
-                          borderColor: 'var(--portal-border)',
-                          borderRadius: 'var(--portal-radius-sm)',
-                          color: 'var(--portal-text)',
-                        }}
-                      >
-                        <div className="font-medium">
-                          Client: {activeAssignment.clientName} ({activeAssignment.clientCompany})
-                        </div>
-                        <div className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
-                          Budget: ${activeAssignment.totalBudget} · {activeAssignment.clientEmail}
-                        </div>
-                      </div>
-                    ) : (
-                      <Tag>Sanitized Brief (Client Protected)</Tag>
-                    )}
-
-                    {PERMISSIONS.canCreateAssignment(currentTier) && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openEditDialog('basics')}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border text-xs font-medium cursor-pointer"
-                          style={{
-                            borderRadius: 'var(--portal-radius-sm)',
-                            borderColor: 'var(--portal-border)',
-                            color: 'var(--portal-text)',
-                          }}
-                          title="Edit Assignment"
-                        >
-                          <Pencil className="w-3.5 h-3.5" />
-                          <span>Edit</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (confirm(`Permanently delete assignment #${activeAssignment.id} (${activeAssignment.sanitizedBrief.title}) from the database?`)) {
-                              deleteAssignment(activeAssignment.id);
-                            }
-                          }}
-                          className="px-3 py-1.5 border text-xs font-medium cursor-pointer"
-                          style={{
-                            borderRadius: 'var(--portal-radius-sm)',
-                            borderColor: 'var(--portal-border)',
-                            color: 'var(--portal-status-danger)',
-                          }}
-                          title="Delete Assignment from Database"
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
 
                 {/* Scope & Deliverables */}
                 <div className="space-y-4 mb-6">
