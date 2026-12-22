@@ -13,7 +13,6 @@ import {
   MoreHorizontal,
   Search,
   Settings,
-  UserPlus,
   Users,
   X,
   type LucideIcon,
@@ -36,6 +35,7 @@ import { CloudSyncBanner } from '../CloudSyncBanner';
 import { PortalModal } from './PortalModal';
 import { CMS_NAV_GROUPS, parseCmsTab } from '../cmsTabs';
 import { CMS_FIELD_STATUS } from '../cmsStatus';
+import { resolvePortalPageTitle } from '../../../lib/portalNavigation';
 import logoImg from '../../../assets/logo.png';
 import './tokens.css';
 
@@ -239,12 +239,6 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             icon: Users,
           },
           {
-            label: 'Applicants',
-            href: '/portal/dashboard?tab=applicants',
-            show: PERMISSIONS.canReviewApplicants(currentTier),
-            icon: UserPlus,
-          },
-          {
             label: 'Credentials',
             href: '/portal/certificates',
             show: currentTier === 'ceo' || currentTier === 'manager',
@@ -298,23 +292,10 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     return location.pathname === href;
   };
 
-  const pageTitle = useMemo(() => {
-    const tab = new URLSearchParams(location.search).get('tab');
-    if (location.pathname === '/portal/assignments') return 'Assignments';
-    if (location.pathname === '/portal/announcements') return 'Announcements';
-    if (['/portal/roster', '/portal/people', '/portal/directory'].includes(location.pathname)) {
-      return 'Directory';
-    }
-    if (location.pathname === '/portal/certificates') return 'Credentials';
-    if (location.pathname === '/portal/cms') return 'Site CMS';
-    if (location.pathname === '/portal/migration' || tab === 'migration') return 'Settings';
-    if (tab === 'applicants') return 'Applicants';
-    if (tab === 'leads') return 'Client Inquiries';
-    if (tab === 'squads') return 'Squad Matrix';
-    if (tab === 'analytics') return 'Analytics & SLA';
-    if (tab === 'sprints') return 'Active Sprints';
-    return 'Overview';
-  }, [location.pathname, location.search]);
+  const pageTitle = useMemo(
+    () => resolvePortalPageTitle(location.pathname, location.search, currentTier, currentUser),
+    [location.pathname, location.search, currentTier, currentUser]
+  );
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

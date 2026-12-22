@@ -1,14 +1,13 @@
-import React, { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { ForcePasswordReset } from './ForcePasswordReset';
-import { PERMISSIONS } from '../../lib/permissions';
-import { User, Certificate } from '../../types';
+import { resolvePortalTab, type PortalDashboardTabId } from '../../lib/portalNavigation';
+import { User } from '../../types';
 import { PageHeader, Tag, StatusText, IdCell, EmptyState } from './ui';
 
 import { PeopleDirectory } from '../dashboard/PeopleManagement/PeopleDirectory';
 import { UserProfileDrawer } from '../dashboard/PeopleManagement/UserProfileDrawer';
-import { ApplicantWorkflowQueue } from '../dashboard/PeopleManagement/ApplicantWorkflowQueue';
 import { SquadMatrixView } from '../dashboard/PeopleManagement/SquadMatrixView';
 import { PeopleAnalyticsView } from '../dashboard/PeopleManagement/PeopleAnalyticsView';
 import { QuickInviteModal } from '../dashboard/PeopleManagement/QuickInviteModal';
@@ -18,46 +17,35 @@ import { BoxesLoader } from '../ui/BoxesLoader';
 
 export const PortalDashboard: React.FC = () => {
   const { 
-    currentUser, currentTier, users, groups, projects, assignments, 
-    announcements, applicants, leads, certificates 
+    currentUser, currentTier, users, groups, assignments, 
+    announcements, leads, certificates 
   } = useApp();
 
   const isManagement = currentTier === 'ceo' || currentTier === 'manager' || currentUser?.role === 'management';
 
   const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  // Management Tab State
-  const [mgmtTab, setMgmtTab] = useState<'directory' | 'applicants' | 'squads' | 'analytics' | 'sprints' | 'leads' | 'migration'>(
-    () => {
-      const search = new URLSearchParams(location.search);
-      const tab = search.get('tab');
-      if (tab === 'leads' || tab === 'applicants' || tab === 'squads' || tab === 'analytics' || tab === 'sprints' || tab === 'migration' || tab === 'directory') {
-        return tab;
-      }
-      if (location.pathname === '/portal/migration') return 'migration';
-      return 'directory';
-    }
-  );
+  const rawTabParam =
+    location.pathname === '/portal/migration' ? 'migration' : searchParams.get('tab');
 
-  React.useEffect(() => {
-    const search = new URLSearchParams(location.search);
-    const tabParam = search.get('tab');
-    if (location.pathname === '/portal/migration') {
-      setMgmtTab('migration');
-    } else if (
-      tabParam === 'leads' ||
-      tabParam === 'applicants' ||
-      tabParam === 'squads' ||
-      tabParam === 'analytics' ||
-      tabParam === 'sprints' ||
-      tabParam === 'migration' ||
-      tabParam === 'directory'
-    ) {
-      setMgmtTab(tabParam);
-    } else if (!tabParam) {
-      setMgmtTab('directory');
+  const resolvedTab = resolvePortalTab(rawTabParam, currentTier, currentUser);
+  const mgmtTab: PortalDashboardTabId = resolvedTab.tab;
+
+  const setMgmtTab = (nextTab: PortalDashboardTabId) => {
+    if (nextTab === 'overview') {
+      setSearchParams({}, { replace: false });
+      return;
     }
-  }, [location.pathname, location.search]);
+    setSearchParams({ tab: nextTab });
+  };
+
+  useEffect(() => {
+    if (!currentUser) return;
+    if (location.pathname !== '/portal/migration' && resolvedTab.shouldReplaceUrl) {
+      setSearchParams({}, { replace: true });
+    }
+  }, [currentUser, location.pathname, resolvedTab.shouldReplaceUrl, setSearchParams]);
   
   // Staff / Specialist / Intern Tab State
   const [staffTab, setStaffTab] = useState<'my_sprints' | 'my_tasks' | 'my_documents' | 'my_squad' | 'broadcasts'>('my_sprints');
@@ -79,7 +67,6 @@ export const PortalDashboard: React.FC = () => {
     return <ForcePasswordReset />;
   }
 
-  const pendingApplicantsCount = (applicants || []).filter((a) => a.status === 'pending').length;
   const pendingLeadsCount = (leads || []).filter((l) => l.status === 'new_lead' || l.status === 'lead').length;
 
   // Filter assignments based on 4-Tier Access Matrix
@@ -134,7 +121,7 @@ export const PortalDashboard: React.FC = () => {
       {isManagement ? (
         <>
           {/* Executive Metrics */}
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div
               onClick={() => setMgmtTab('leads')}
               className="p-4 border cursor-pointer select-none dh-portal-card-hover"
@@ -199,27 +186,6 @@ export const PortalDashboard: React.FC = () => {
             </div>
 
             <div
-              onClick={() => setMgmtTab('applicants')}
-              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
-              style={{
-                backgroundColor: 'var(--portal-surface)',
-                borderColor: 'var(--portal-border)',
-                borderRadius: 'var(--portal-radius-md)',
-                boxShadow: 'var(--portal-shadow-sm)',
-              }}
-            >
-              <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Applicant Pipeline
-              </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
-                {pendingApplicantsCount}
-              </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Applications pending review
-              </p>
-            </div>
-
-            <div
               onClick={() => setMgmtTab('directory')}
               className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
@@ -245,14 +211,12 @@ export const PortalDashboard: React.FC = () => {
           <div className="min-h-[400px]">
             {mgmtTab === 'leads' && <InboundLeadsManager />}
 
-            {mgmtTab === 'directory' && (
+            {(mgmtTab === 'overview' || mgmtTab === 'directory') && (
               <PeopleDirectory
                 onSelectUser={(u) => setSelectedUser(u)}
                 onOpenQuickInvite={() => setIsInviteOpen(true)}
               />
             )}
-
-            {mgmtTab === 'applicants' && <ApplicantWorkflowQueue />}
 
             {mgmtTab === 'squads' && (
               <SquadMatrixView onSelectUser={(u) => setSelectedUser(u)} />
