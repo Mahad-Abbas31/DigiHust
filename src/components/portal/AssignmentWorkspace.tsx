@@ -1147,71 +1147,8 @@ export const AssignmentWorkspace: React.FC = () => {
                   )}
                 </div>
 
-                {/* Left Bottom: (c) Discussion & Deliverable Submissions */}
+                {/* Left Bottom: Deliverable Submissions + Discussion (Discussion last on mobile) */}
                 <div className="space-y-6 lg:col-start-1">
-                  {/* Team Comment Thread */}
-                  <section
-                    className="p-5 border space-y-3"
-                    style={{
-                      backgroundColor: 'var(--portal-surface)',
-                      borderColor: 'var(--portal-border)',
-                      borderRadius: '14px',
-                    }}
-                  >
-                    <h4
-                      className="text-xs font-semibold uppercase tracking-wider"
-                      style={{ color: 'var(--portal-text-muted)' }}
-                    >
-                      Discussion
-                    </h4>
-
-                    <div className="space-y-3 max-h-64 overflow-y-auto">
-                      {activeAssignment.comments.map((c) => (
-                        <div key={c.id} className="flex items-start space-x-3 p-3 rounded-xl border" style={{ backgroundColor: 'var(--p-surface-subtle)', borderColor: 'var(--portal-border)' }}>
-                          <img src={c.userAvatar} alt={c.userName} className="w-7 h-7 rounded-full object-cover" />
-                          <div className="flex-1 text-xs min-w-0">
-                            <div className="flex items-center justify-between mb-1">
-                              <span className="font-bold" style={{ color: 'var(--portal-text)' }}>{c.userName}</span>
-                              <span className="text-[10px]" style={{ color: 'var(--portal-text-muted)' }}>
-                                {new Date(c.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                              </span>
-                            </div>
-                            <p className="leading-relaxed break-words" style={{ color: 'var(--portal-text-secondary)' }}>{c.text}</p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <form onSubmit={handleAddCommentSubmit} className="space-y-1.5">
-                      <div className="flex items-center space-x-2">
-                        <input
-                          type="text"
-                          value={commentText}
-                          maxLength={1000}
-                          disabled={isSendingComment}
-                          onChange={(e) => {
-                            setCommentText(e.target.value);
-                            if (commentError) setCommentError(null);
-                          }}
-                          placeholder="Write a message to your squad..."
-                          className="dh-profile-dialog__input flex-1 min-w-0"
-                        />
-                        <button
-                          type="submit"
-                          disabled={isSendingComment || !commentText.trim() || commentText.trim().length > 1000}
-                          className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                        >
-                          {isSendingComment ? 'Sending...' : 'Send'}
-                        </button>
-                      </div>
-                      {commentError && (
-                        <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
-                          {commentError}
-                        </p>
-                      )}
-                    </form>
-                  </section>
-
                   {/* Deliverable Submissions */}
                   <section
                     className="p-5 border space-y-3"
@@ -1241,7 +1178,9 @@ export const AssignmentWorkspace: React.FC = () => {
                             }}
                           >
                             <div className="min-w-0">
-                              <div className="text-xs font-semibold break-words" style={{ color: 'var(--portal-text)' }}>{del.title}</div>
+                              <div className="text-xs font-semibold break-words" style={{ color: 'var(--portal-text)' }}>
+                                {del.title}
+                              </div>
                               <div className="text-[11px] break-words" style={{ color: 'var(--portal-text-muted)' }}>
                                 Submitted by {del.submittedByUserName}{del.notes ? ` · ${del.notes}` : ''}
                               </div>
@@ -1258,7 +1197,9 @@ export const AssignmentWorkspace: React.FC = () => {
                                   Open Staging
                                 </a>
                               ) : (
-                                <span className="text-xs font-medium break-all" style={{ color: 'var(--portal-text-muted)' }}>{del.linkUrl}</span>
+                                <span className="text-xs font-medium break-all" style={{ color: 'var(--portal-text-muted)' }}>
+                                  {del.linkUrl}
+                                </span>
                               )
                             )}
                           </div>
@@ -1306,15 +1247,132 @@ export const AssignmentWorkspace: React.FC = () => {
                       <button
                         type="submit"
                         disabled={isSubmittingDeliverable || !deliverableTitle.trim()}
-                        className="px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-                        style={{
-                          borderRadius: 'var(--portal-radius-sm)',
-                          backgroundColor: 'var(--portal-accent)',
-                          color: 'var(--portal-accent-contrast)',
-                        }}
+                        className="dh-profile-dialog__btn dh-profile-dialog__btn--primary text-xs"
                       >
                         {isSubmittingDeliverable ? 'Uploading...' : 'Upload Deliverable for QA'}
                       </button>
+                    </form>
+                  </section>
+
+                  {/* Team Comment Thread (Discussion) */}
+                  <section
+                    className="p-5 border space-y-3"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: '14px',
+                    }}
+                  >
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--portal-text-muted)' }}
+                    >
+                      Discussion
+                    </h4>
+
+                    {activeAssignment.comments.length === 0 ? (
+                      <p className="text-xs py-1" style={{ color: 'var(--portal-text-muted)' }}>
+                        No messages yet. Start the discussion below.
+                      </p>
+                    ) : (
+                      <div className="space-y-3.5 max-h-72 overflow-y-auto pr-1">
+                        {activeAssignment.comments.map((c) => {
+                          const initials = (c.userName || '')
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((p) => p[0]?.toUpperCase() || '')
+                            .join('') || '?';
+                          const roleText = (c.userRole || '')
+                            .replace(/_/g, ' ')
+                            .replace(/\b\w/g, (ch) => ch.toUpperCase());
+
+                          return (
+                            <div key={c.id} className="flex items-start gap-3">
+                              <span
+                                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden mt-0.5"
+                                style={{
+                                  backgroundColor: 'var(--p-surface-subtle)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-text-secondary)',
+                                }}
+                              >
+                                {c.userAvatar ? (
+                                  <img
+                                    src={c.userAvatar}
+                                    alt={c.userName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  initials
+                                )}
+                              </span>
+
+                              <div className="flex-1 min-w-0 text-xs">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1">
+                                  <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
+                                    {c.userName}
+                                  </span>
+                                  {roleText && (
+                                    <span
+                                      className="px-1.5 py-0.5 text-[10px] font-medium rounded-full border"
+                                      style={{
+                                        backgroundColor: 'var(--p-surface-subtle)',
+                                        borderColor: 'var(--portal-border)',
+                                        color: 'var(--portal-text-muted)',
+                                      }}
+                                    >
+                                      {roleText}
+                                    </span>
+                                  )}
+                                  <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                                    {new Date(c.timestamp).toLocaleTimeString([], {
+                                      hour: '2-digit',
+                                      minute: '2-digit',
+                                    })}
+                                  </span>
+                                </div>
+                                <p
+                                  className="text-[13px] leading-relaxed break-words"
+                                  style={{ color: 'var(--portal-text-secondary)' }}
+                                >
+                                  {c.text}
+                                </p>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+
+                    <form onSubmit={handleAddCommentSubmit} className="space-y-1.5 pt-1">
+                      <div className="flex items-center gap-2">
+                        <input
+                          type="text"
+                          value={commentText}
+                          maxLength={1000}
+                          disabled={isSendingComment}
+                          onChange={(e) => {
+                            setCommentText(e.target.value);
+                            if (commentError) setCommentError(null);
+                          }}
+                          placeholder="Write a message to your squad..."
+                          aria-label="Write a message to your squad"
+                          className="dh-profile-dialog__input flex-1 min-w-0"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isSendingComment || !commentText.trim() || commentText.trim().length > 1000}
+                          className="dh-profile-dialog__btn dh-profile-dialog__btn--primary shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                        >
+                          {isSendingComment ? 'Sending...' : 'Send'}
+                        </button>
+                      </div>
+                      {commentError && (
+                        <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
+                          {commentError}
+                        </p>
+                      )}
                     </form>
                   </section>
                 </div>
