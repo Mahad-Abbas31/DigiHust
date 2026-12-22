@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { ChevronUp, ChevronDown, Pencil, Plus, Trash2, Check, X } from 'lucide-react';
 import type { SubTask } from '../../types';
 import {
@@ -23,6 +23,8 @@ export interface ChecklistBuilderProps {
   showHeader?: boolean;
   /** Shows a quiet ghost "+ Add a step" row that opens the input on click/focus. */
   compactAddMode?: boolean;
+  /** Incrementing signal to open and focus the add-step input externally. */
+  focusAddSignal?: number;
   idPrefix?: string;
 }
 
@@ -37,6 +39,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
   renderMeta,
   showHeader = true,
   compactAddMode = false,
+  focusAddSignal = 0,
   idPrefix = 'checklist',
 }) => {
   const [draftTitle, setDraftTitle] = useState('');
@@ -44,6 +47,16 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!focusAddSignal) return;
+    setIsAddOpen(true);
+    const timer = window.setTimeout(() => {
+      const el = document.getElementById(`${idPrefix}-new-step`) as HTMLInputElement | null;
+      el?.focus();
+    }, 30);
+    return () => window.clearTimeout(timer);
+  }, [focusAddSignal, idPrefix]);
 
   const atLimit = steps.length >= MAX_CHECKLIST_STEPS;
 

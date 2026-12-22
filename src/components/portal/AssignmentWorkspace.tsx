@@ -6,7 +6,6 @@ import { Assignment, PipelineStage, GroupId, SubTask, User } from '../../types';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
 import {
-  getChecklistProgress,
   formatChecklistCompletionMeta,
 } from '../../lib/checklistProgress';
 import { getPickerRoleLabel } from '../../lib/assignmentEditHelpers';
@@ -26,6 +25,7 @@ import { ChecklistBuilder } from './ChecklistBuilder';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
 import { AssignmentSelectorCard } from './AssignmentSelectorCard';
+import { AssignmentProgressHero } from './AssignmentProgressHero';
 
 export const AssignmentWorkspace: React.FC = () => {
   const {
@@ -77,6 +77,7 @@ export const AssignmentWorkspace: React.FC = () => {
   const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [copiedClientEmail, setCopiedClientEmail] = useState(false);
+  const [addStepFocusSignal, setAddStepFocusSignal] = useState(0);
   const overflowMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -441,7 +442,6 @@ export const AssignmentWorkspace: React.FC = () => {
           {activeAssignment && (
             <div className="lg:col-span-8 space-y-6">
               {(() => {
-                const detailProgress = getChecklistProgress(activeAssignment);
                 const dueMeta = formatAssignmentDueDate(
                   activeAssignment.sanitizedBrief?.deadline,
                   activeAssignment.status
@@ -655,50 +655,12 @@ export const AssignmentWorkspace: React.FC = () => {
                       </div>
                     </div>
 
-                    {/* 2. PROGRESS SUMMARY */}
-                    <div
-                      className="p-5 border"
-                      style={{
-                        backgroundColor: 'var(--portal-surface)',
-                        borderColor: 'var(--portal-border)',
-                        borderRadius: '14px',
-                      }}
-                    >
-                      {detailProgress.total === 0 ? (
-                        <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                          No checklist yet
-                        </p>
-                      ) : (
-                        <div className="space-y-3">
-                          <div className="flex flex-wrap items-baseline justify-between gap-2">
-                            <div className="flex flex-wrap items-baseline gap-2.5">
-                              <span
-                                className="text-2xl font-semibold tabular-nums"
-                                style={{ color: 'var(--portal-text)' }}
-                              >
-                                {detailProgress.percent}%
-                              </span>
-                              <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                                {detailProgress.done} of {detailProgress.total} {detailProgress.total === 1 ? 'step' : 'steps'} done
-                              </span>
-                            </div>
-                            {detailProgress.done === detailProgress.total && (
-                              <span
-                                className="text-xs font-medium"
-                                style={{ color: 'var(--portal-accent-text)' }}
-                              >
-                                All steps are done.
-                              </span>
-                            )}
-                          </div>
-                          <PortalProgressBar
-                            value={detailProgress.percent}
-                            size="lg"
-                            label={`${activeAssignment.sanitizedBrief.title} checklist completion`}
-                          />
-                        </div>
-                      )}
-                    </div>
+                    {/* 2. PROGRESS HERO */}
+                    <AssignmentProgressHero
+                      assignment={activeAssignment}
+                      canManageSubtasks={canManageSubtasks}
+                      onAddFirstStep={() => setAddStepFocusSignal((s) => s + 1)}
+                    />
                   </>
                 );
               })()}
@@ -754,6 +716,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         disabled={isSavingChecklistOrder}
                         showHeader={false}
                         compactAddMode
+                        focusAddSignal={addStepFocusSignal}
                         idPrefix={`detail-${activeAssignment.id}`}
                         renderLeading={(st) => {
                           const isDone = st.status === 'completed';
