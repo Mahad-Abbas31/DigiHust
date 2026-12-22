@@ -23,6 +23,7 @@ import { createInvitedMember, bulkCreateInvitedMembers, BulkCreateMemberRowResul
 import { createDebouncedStorageWriter } from '../lib/debouncedStorage';
 import { PUBLIC_LEAD_ASSIGNED_TO, SESSION_INACTIVITY_TIMEOUT_MS } from '../config/siteConfig';
 import { clearSensitiveBrowserStorage, scrubLegacySensitiveStorage } from '../lib/sessionStorageCleanup';
+import { toggleStep } from '../lib/checklistProgress';
 import { createInactivityTimer } from '../lib/inactivityTimer';
 import {
   PREVIEW_STORAGE_KEY,
@@ -1422,8 +1423,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     const previousStep = (current.subTasks || []).find(st => st.id === subTaskId);
     if (!previousStep) return { ok: false, error: 'Checklist step not found' };
 
-    const nextStatus: SubTask['status'] = previousStep.status === 'completed' ? 'in_progress' : 'completed';
-    const nextStep: SubTask = { ...previousStep, status: nextStatus };
+    const isCompleting = previousStep.status !== 'completed';
+    const tickTimestamp = isCompleting ? new Date().toISOString() : undefined;
+    const tickActor = {
+      userId: currentUser?.id,
+      userName: currentUser?.name,
+      timestamp: tickTimestamp,
+    };
+
+    const optimisticList = toggleStep(current.subTasks || [], subTaskId, tickActor);
+    const nextStep = optimisticList.find(st => st.id === subTaskId) || previousStep;
     const tickKey = `${assignmentId}:${subTaskId}`;
 
     markAssignmentPending(assignmentId, 1);
@@ -1433,10 +1442,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       list.map(st => (st.id === step.id ? step : st));
 
     assignmentsRef.current = assignmentsRef.current.map(a =>
-      a.id === assignmentId ? { ...a, subTasks: applyLocalStep(a.subTasks || [], nextStep) } : a
+      a.id === assignmentId ? { ...a, subTasks: optimisticList } : a
     );
     setAssignments(prev =>
-      prev.map(a => (a.id === assignmentId ? { ...a, subTasks: applyLocalStep(a.subTasks || [], nextStep) } : a))
+      prev.map(a => (a.id === assignmentId ? { ...a, subTasks: optimisticList } : a))
     );
 
     const rollbackStep = () => {
@@ -1465,7 +1474,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         return { ok: false, error: 'Checklist step no longer exists.' };
       }
 
-      const serverMergedStep: SubTask = { ...latestStep, status: nextStatus };
+      const baseForServerToggle: SubTask = {
+        ...latestStep,
+        status: isCompleting ? 'in_progress' : 'completed',
+      };
+      const [serverMergedStep] = toggleStep([baseForServerToggle], subTaskId, tickActor);
       const toSave: Assignment = {
         ...latestBase,
         subTasks: (latestBase.subTasks || []).map(st => (st.id === subTaskId ? serverMergedStep : st))

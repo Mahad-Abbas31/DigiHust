@@ -240,6 +240,9 @@ export interface SubTask {
   assignedMemberName: string;
   status: 'todo' | 'in_progress' | 'completed';
   dueDate?: string;
+  completedAt?: string;
+  completedByUserId?: string;
+  completedByName?: string;
 }
 
 export interface Milestone {
