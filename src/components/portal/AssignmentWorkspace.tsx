@@ -23,6 +23,7 @@ import { PageHeader, Tag, EmptyState, IdCell, PortalModal, PortalProgressBar } f
 import { ChecklistBuilder } from './ChecklistBuilder';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
+import { AssignmentSelectorCard } from './AssignmentSelectorCard';
 
 export const AssignmentWorkspace: React.FC = () => {
   const {
@@ -389,73 +390,18 @@ export const AssignmentWorkspace: React.FC = () => {
             ) : (
               filteredAssignments.map((asgn) => {
                 const isSelected = asgn.id === activeAssignment?.id;
-                const squadObj = groups.find(g => g.id === asgn.squad);
+                const squadObj = groups.find((g) => g.id === asgn.squad);
 
                 return (
-                  <div
+                  <AssignmentSelectorCard
                     key={asgn.id}
-                    onClick={() => setSelectedAssignmentId(asgn.id)}
-                    className={`p-4 border cursor-pointer dh-portal-card-hover ${
-                      isSelected ? 'dh-portal-card-hover--selected' : ''
-                    }`}
-                    style={{
-                      backgroundColor: isSelected ? 'var(--portal-accent-soft)' : 'var(--portal-surface)',
-                      borderColor: isSelected ? 'var(--portal-accent)' : 'var(--portal-border)',
-                      borderRadius: 'var(--portal-radius-md)',
-                    }}
-                  >
-                    <div className="flex items-center justify-between mb-1.5">
-                      {isManagementView ? (
-                        <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                          {squadObj?.name.split('&')[0] || asgn.squad}
-                        </span>
-                      ) : (
-                        <span />
-                      )}
-                      <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
-                        {asgn.status.replace('_', ' ')}
-                      </span>
-                    </div>
-
-                    <h3 className="font-semibold text-sm mb-1 line-clamp-1" style={{ color: 'var(--portal-text)' }}>
-                      {asgn.sanitizedBrief.title}
-                    </h3>
-
-                    <p className="text-xs line-clamp-2 mb-2.5" style={{ color: 'var(--portal-text-muted)' }}>
-                      {asgn.sanitizedBrief.scope}
-                    </p>
-
-                    {(() => {
-                      const cardProgress = getChecklistProgress(asgn);
-                      if (cardProgress.total === 0) return null;
-                      return (
-                        <div className="mb-2.5 space-y-1">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span style={{ color: 'var(--portal-text-secondary)' }}>Checklist</span>
-                            <span className="font-mono" style={{ color: 'var(--portal-text-muted)' }}>
-                              {cardProgress.done}/{cardProgress.total}
-                            </span>
-                          </div>
-                          <PortalProgressBar
-                            value={cardProgress.percent}
-                            label={`${asgn.sanitizedBrief.title} checklist progress`}
-                          />
-                        </div>
-                      );
-                    })()}
-
-                    <div
-                      className="flex items-center justify-between text-xs pt-2 border-t"
-                      style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
-                    >
-                      {isManagementView ? (
-                        <span>Lead: {asgn.assignedLeaderName}</span>
-                      ) : (
-                        <span />
-                      )}
-                      <span>Due: {asgn.sanitizedBrief.deadline}</span>
-                    </div>
-                  </div>
+                    assignment={asgn}
+                    squad={squadObj}
+                    usersById={usersById}
+                    selected={isSelected}
+                    showSquadChip={isManagementView}
+                    onSelect={() => setSelectedAssignmentId(asgn.id)}
+                  />
                 );
               })
             )}
