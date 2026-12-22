@@ -59,8 +59,13 @@ html.light .dh-portal-overlay-scope {
   --p-sidebar-shadow: 0 2px 10px rgba(16, 24, 40, 0.06);
 
   --p-status-active: #15803D;
+  --p-status-active-soft: rgba(21, 128, 61, 0.10);
   --p-status-locked: #B45309;
+  --p-status-locked-soft: rgba(180, 83, 9, 0.10);
   --p-status-danger: #B91C1C;
+  --p-status-danger-soft: rgba(185, 28, 28, 0.10);
+  --p-status-converted-bg: rgba(91, 72, 214, 0.10);
+  --p-status-converted-text: #4F3CC9;
   --p-status-muted: #5B6779;
 
   --p-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
@@ -111,8 +116,13 @@ html.dark .dh-portal-overlay-scope {
   --p-sidebar-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 2px 0 18px rgba(0, 0, 0, 0.32);
 
   --p-status-active: #4ADE80;
+  --p-status-active-soft: rgba(74, 222, 128, 0.12);
   --p-status-locked: #FBBF24;
+  --p-status-locked-soft: rgba(251, 191, 36, 0.12);
   --p-status-danger: #F87171;
+  --p-status-danger-soft: rgba(248, 113, 113, 0.12);
+  --p-status-converted-bg: rgba(129, 140, 248, 0.14);
+  --p-status-converted-text: #A5B4FC;
   --p-status-muted: #6B8591;
 
   --p-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -170,8 +180,13 @@ html.dark .dh-portal-overlay-scope {
   --portal-accent-soft: var(--p-accent-soft);
   --portal-accent-contrast: var(--p-accent-contrast);
   --portal-status-active: var(--p-status-active);
+  --portal-status-active-soft: var(--p-status-active-soft);
   --portal-status-locked: var(--p-status-locked);
+  --portal-status-locked-soft: var(--p-status-locked-soft);
   --portal-status-danger: var(--p-status-danger);
+  --portal-status-danger-soft: var(--p-status-danger-soft);
+  --portal-status-converted-bg: var(--p-status-converted-bg);
+  --portal-status-converted-text: var(--p-status-converted-text);
   --portal-status-muted: var(--p-status-muted);
   --portal-radius-sm: var(--p-radius-sm);
   --portal-radius-md: var(--p-radius-md);
