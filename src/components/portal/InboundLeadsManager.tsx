@@ -327,10 +327,10 @@ export const InboundLeadsManager: React.FC = () => {
           onChange={(e) => updateLeadStatus(leadId, e.target.value as PipelineStage)}
           className={`appearance-none pl-6 pr-8 py-1 rounded-full text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)] transition-all ${config.color}`}
         >
-          <option value="new_lead" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">New Intake</option>
-          <option value="under_review" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Under Review</option>
-          <option value="assigned" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Converted to Sprint</option>
-          <option value="completed" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Completed / Archived</option>
+          <option value="new_lead" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">New Intake</option>
+          <option value="under_review" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">Under Review</option>
+          <option value="assigned" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">Converted to Sprint</option>
+          <option value="completed" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">Completed / Archived</option>
         </select>
         <span className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full ${config.dot} pointer-events-none`} />
         <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-60 pointer-events-none" />
@@ -535,7 +535,7 @@ export const InboundLeadsManager: React.FC = () => {
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${active ? 'bg-white/20 text-white' : 'bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-muted)]'}`}>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${active ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-[var(--text-muted)]'}`}>
                     {tab.count}
                   </span>
                 </button>

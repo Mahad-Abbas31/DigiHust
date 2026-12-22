@@ -873,7 +873,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                     <span className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">
                       16:9 Preview
                     </span>
-                    <div className="aspect-[16/9] w-full max-w-[200px] rounded-lg overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-subtle)]">
+                    <div className="aspect-[16/9] w-full max-w-[200px] rounded-lg overflow-hidden border border-[var(--border-subtle)] bg-[#081620]">
                       <img
                         src={editingProject.cardImage.src}
                         alt="Preview"
@@ -1581,7 +1581,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                             <img
                               src={item.src}
                               alt={item.alt}
-                              className="w-16 aspect-[16/9] object-cover rounded-md bg-[var(--bg-subtle)]"
+                              className="w-16 aspect-[16/9] object-cover rounded-md bg-[#081620]"
                             />
                             <div className="min-w-0">
                               <p className="text-xs font-bold text-[var(--text-heading)] truncate">
@@ -1765,7 +1765,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
             >
               <div className="flex items-center space-x-4 min-w-0">
                 {/* 16:9 Thumbnail */}
-                <div className="w-24 aspect-[16/9] rounded-xl overflow-hidden bg-[var(--bg-subtle)] border border-[var(--border-subtle)] shrink-0">
+                <div className="w-24 aspect-[16/9] rounded-xl overflow-hidden bg-[#081620] border border-[var(--border-subtle)] shrink-0">
                   <img
                     src={project.cardImage?.src || project.img}
                     alt={project.title}

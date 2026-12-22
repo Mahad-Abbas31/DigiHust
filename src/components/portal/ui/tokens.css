@@ -44,7 +44,6 @@ html.light .dh-portal-overlay-scope {
   --p-text-3: #5B6779;
   --p-input-bg: #FFFFFF;
   --p-dialog-input-bg: #F8FAFC;
-  --p-tooltip-bg: #0F172A;
 
   --p-accent: #1F7A8C;
   --p-accent-hover: #176372;
@@ -67,34 +66,28 @@ html.light .dh-portal-overlay-scope {
   --p-shadow-menu: 0 4px 12px rgba(16, 24, 40, 0.10);
 }
 
-/* Dark Theme (portal-only neutral black palette) */
-html[data-theme="dark"] body.dh-portal-body,
-html.dark body.dh-portal-body {
-  background-color: #000000;
-  color: #A1A1AA;
-}
-
+/* Dark Theme (portal-scoped) */
+:root .dh-portal-shell,
 html[data-theme="dark"] .dh-portal-shell,
 html.dark .dh-portal-shell,
+:root .dh-portal-overlay-scope,
 html[data-theme="dark"] .dh-portal-overlay-scope,
 html.dark .dh-portal-overlay-scope {
-  --p-canvas: #000000;
-  --p-sidebar-bg: #0A0A0B;
-  --p-topbar-bg: #0A0A0B;
-  --p-surface: #0F0F11;
-  --p-surface-subtle: #151518;
-  --p-table-header-bg: #151518;
-  --p-section-bg: #151518;
-  --p-row-hover: #1A1A1E;
-  --p-border: #26262B;
-  --p-border-strong: #38383F;
+  --p-canvas: #0B161E;
+  --p-sidebar-bg: #0E1C26;
+  --p-surface: #10202B;
+  --p-surface-subtle: #162936;
+  --p-table-header-bg: #1B3446;
+  --p-section-bg: #152B3A;
+  --p-row-hover: #152938;
+  --p-border: rgba(255, 255, 255, 0.14);
+  --p-border-strong: rgba(255, 255, 255, 0.26);
 
-  --p-text: #F4F4F5;
-  --p-text-2: #A1A1AA;
-  --p-text-3: #71717A;
-  --p-input-bg: #151518;
-  --p-dialog-input-bg: #151518;
-  --p-tooltip-bg: #151518;
+  --p-text: #E6EDF3;
+  --p-text-2: #C2CEDB;
+  --p-text-3: #92A4B8;
+  --p-input-bg: #0E1C26;
+  --p-dialog-input-bg: #162936;
 
   --p-accent: #1F7A8C;
   --p-accent-hover: #2794AA;
@@ -102,53 +95,19 @@ html.dark .dh-portal-overlay-scope {
   --p-accent-text: #56D4E3;
   --p-accent-contrast: #FFFFFF;
 
-  --p-sidebar-panel-bg: #0A0A0B;
-  --p-sidebar-border: #26262B;
-  --p-sidebar-pill-hover: #1A1A1E;
-  --p-sidebar-pill-active: #1F1F24;
-  --p-sidebar-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+  --p-sidebar-panel-bg: #101E28;
+  --p-sidebar-border: rgba(255, 255, 255, 0.10);
+  --p-sidebar-pill-hover: rgba(255, 255, 255, 0.06);
+  --p-sidebar-pill-active: rgba(255, 255, 255, 0.11);
+  --p-sidebar-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
 
   --p-status-active: #4ADE80;
   --p-status-locked: #FBBF24;
   --p-status-danger: #F87171;
-  --p-status-muted: #71717A;
+  --p-status-muted: #92A4B8;
 
-  --p-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.50);
-  --p-shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.75);
-
-  /* Portal-scoped overrides for generic theme aliases inside portal & portal overlays */
-  --bg-page: #000000;
-  --bg-surface: #0F0F11;
-  --bg-subtle: #151518;
-  --bg-muted: #151518;
-  --border-subtle: #26262B;
-  --border-hover: #38383F;
-  --text-heading: #F4F4F5;
-  --text-body: #A1A1AA;
-  --text-muted: #71717A;
-  --text-dim: #71717A;
-
-  --color-bg: #000000;
-  --color-surface: #0F0F11;
-  --color-surface-hover: #1A1A1E;
-  --color-border: #26262B;
-  --color-border-hover: #38383F;
-  --color-text-primary: #F4F4F5;
-  --color-text-secondary: #A1A1AA;
-  --color-text-muted: #71717A;
-
-  --background: #000000;
-  --foreground: #F4F4F5;
-  --card: #0F0F11;
-  --card-foreground: #F4F4F5;
-  --popover: #0F0F11;
-  --popover-foreground: #F4F4F5;
-  --secondary: #151518;
-  --secondary-foreground: #F4F4F5;
-  --muted: #151518;
-  --muted-foreground: #71717A;
-  --border: #26262B;
-  --input: #26262B;
+  --p-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
+  --p-shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
 
 /* Compatibility aliases inside portal shell & portaled overlays */
@@ -217,13 +176,14 @@ html.light .dh-portal-nav-bar {
   box-shadow: var(--p-shadow-sm);
 }
 
-html[data-theme="dark"] .dh-portal-shell .dh-portal-nav-bar,
-html.dark .dh-portal-shell .dh-portal-nav-bar {
-  background: var(--p-topbar-bg, #0A0A0B);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 1px solid var(--p-border, #26262B);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.72);
+:root .dh-portal-nav-bar,
+html[data-theme="dark"] .dh-portal-nav-bar,
+html.dark .dh-portal-nav-bar {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.65);
 }
 
 .dh-portal-nav-divider {
@@ -239,9 +199,10 @@ html.light .dh-portal-nav-divider {
   background-color: var(--p-border);
 }
 
-html[data-theme="dark"] .dh-portal-shell .dh-portal-nav-divider,
-html.dark .dh-portal-shell .dh-portal-nav-divider {
-  background-color: var(--p-border, #26262B);
+:root .dh-portal-nav-divider,
+html[data-theme="dark"] .dh-portal-nav-divider,
+html.dark .dh-portal-nav-divider {
+  background-color: rgba(255, 255, 255, 0.14);
 }
 
 /* Text wrapping & clamp utilities (portal tables & cards) */
@@ -604,9 +565,9 @@ html.dark .dh-portal-shell .dh-portal-nav-divider {
   transform: translateY(-50%);
   padding: 6px 10px;
   border-radius: 8px;
-  background-color: var(--p-tooltip-bg, #0F172A);
+  background-color: #0F172A;
   color: #FFFFFF;
-  border: 1px solid var(--p-border-strong, rgba(255, 255, 255, 0.20));
+  border: 1px solid rgba(255, 255, 255, 0.20);
   box-shadow: var(--p-shadow-menu);
   font-size: 12.5px;
   font-weight: 500;
@@ -851,30 +812,6 @@ html.dark .dh-portal-shell .dh-portal-nav-divider {
     border-bottom-right-radius: 0;
     border-bottom: none;
   }
-}
-
-/* ── Portal-Scoped Toast Overrides (dark black mode) ── */
-html[data-theme="dark"] .dh-portal-overlay-scope .dh-portal-toast,
-html.dark .dh-portal-overlay-scope .dh-portal-toast {
-  background-color: var(--p-surface, #0F0F11);
-  border-color: var(--p-border, #26262B);
-  color: var(--p-text, #F4F4F5);
-  box-shadow: var(--p-shadow-menu);
-}
-
-html[data-theme="dark"] .dh-portal-overlay-scope .dh-portal-toast--success,
-html.dark .dh-portal-overlay-scope .dh-portal-toast--success {
-  border-color: rgba(74, 222, 128, 0.35);
-}
-
-html[data-theme="dark"] .dh-portal-overlay-scope .dh-portal-toast--error,
-html.dark .dh-portal-overlay-scope .dh-portal-toast--error {
-  border-color: rgba(248, 113, 113, 0.35);
-}
-
-html[data-theme="dark"] .dh-portal-overlay-scope .dh-portal-toast--warning,
-html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
-  border-color: rgba(251, 191, 36, 0.35);
 }
 
 /* ── Edit Profile & Avatar Dialog ── */

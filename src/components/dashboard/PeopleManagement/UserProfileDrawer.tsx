@@ -594,7 +594,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   <div className="relative border-l-2 border-[var(--border-subtle)] ml-3 pl-4 space-y-4">
                     {user.statusHistory.map((item, idx) => (
                       <div key={idx} className="relative">
-                        <div className="absolute -left-[23px] top-1 w-3 h-3 rounded-full bg-[var(--brand-teal)] border-2 border-[var(--bg-surface)]" />
+                        <div className="absolute -left-[23px] top-1 w-3 h-3 rounded-full bg-[var(--brand-teal)] border-2 border-[#071e26]" />
                         <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs">
                           <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] mb-1">
                             <span className="font-bold text-[var(--text-heading)]">
