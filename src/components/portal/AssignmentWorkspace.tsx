@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { emailService } from '../../lib/emailService';
 import { Assignment, PipelineStage, GroupId, SubTask, User } from '../../types';
-import { Check, Loader2, Pencil } from 'lucide-react';
+import { Check, Loader2, Pencil, Shield } from 'lucide-react';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
 import {
@@ -104,14 +104,24 @@ export const AssignmentWorkspace: React.FC = () => {
     return (asgn.assignedMemberIds || []).includes(currentUser.id);
   });
 
-  const assignedPeopleOptions = getAssignedPeopleOptions(visibleAssignments, usersById);
-  const filteredAssignments = visibleAssignments.filter((asgn) =>
-    assignmentMatchesAssigneeFilter(
-      asgn,
-      { roleFilter, personId: assignedPersonId },
-      usersById
-    )
-  );
+  const isManagementView =
+    currentTier === 'ceo' ||
+    currentTier === 'manager' ||
+    currentUser.role === 'management' ||
+    currentUser.isCeoMaster === true;
+
+  const assignedPeopleOptions = isManagementView
+    ? getAssignedPeopleOptions(visibleAssignments, usersById)
+    : [];
+  const filteredAssignments = isManagementView
+    ? visibleAssignments.filter((asgn) =>
+        assignmentMatchesAssigneeFilter(
+          asgn,
+          { roleFilter, personId: assignedPersonId },
+          usersById
+        )
+      )
+    : visibleAssignments;
   const hasActiveFilters = roleFilter !== 'all' || assignedPersonId !== '';
   const clearFilters = () => {
     setRoleFilter('all');
@@ -276,9 +286,9 @@ export const AssignmentWorkspace: React.FC = () => {
       <PageHeader
         title="Project Assignments & Briefs"
         description={
-          canViewClientInfo
+          isManagementView
             ? 'Executive project scope, client contract parameters, and squad team assignments.'
-            : 'Sanitized project briefs, squad sub-tasks, deliverables, and milestone progress.'
+            : 'Your assigned work: briefs, checklist steps and discussion.'
         }
         primaryAction={
           PERMISSIONS.canCreateAssignment(currentTier) ? (
@@ -309,45 +319,47 @@ export const AssignmentWorkspace: React.FC = () => {
 
           {/* Left Column: Assignment Selector Cards */}
           <div className="lg:col-span-4 space-y-3">
-            <div className="space-y-2.5">
-              <div className="flex justify-start">
-                <SegmentedPillFilter
-                  options={ASSIGNEE_FILTER_OPTIONS}
-                  value={roleFilter}
-                  onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
-                  ariaLabel="Filter assignments by team role"
-                />
-              </div>
+            {isManagementView && (
+              <div className="space-y-2.5">
+                <div className="flex justify-start">
+                  <SegmentedPillFilter
+                    options={ASSIGNEE_FILTER_OPTIONS}
+                    value={roleFilter}
+                    onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
+                    ariaLabel="Filter assignments by team role"
+                  />
+                </div>
 
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="assignments-person-filter"
-                  className="text-xs font-medium shrink-0"
-                  style={{ color: 'var(--portal-text-muted)' }}
-                >
-                  Assigned to
-                </label>
-                <select
-                  id="assignments-person-filter"
-                  value={assignedPersonId}
-                  onChange={(e) => setAssignedPersonId(e.target.value)}
-                  className="flex-1 min-w-0 px-3 py-1.5 text-xs font-medium border cursor-pointer focus:outline-none"
-                  style={{
-                    backgroundColor: 'var(--portal-input-bg)',
-                    borderColor: 'var(--portal-border)',
-                    borderRadius: 'var(--portal-radius-sm)',
-                    color: 'var(--portal-text)',
-                  }}
-                >
-                  <option value="">Anyone</option>
-                  {assignedPeopleOptions.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.name} · {person.roleLabel}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="assignments-person-filter"
+                    className="text-xs font-medium shrink-0"
+                    style={{ color: 'var(--portal-text-muted)' }}
+                  >
+                    Assigned to
+                  </label>
+                  <select
+                    id="assignments-person-filter"
+                    value={assignedPersonId}
+                    onChange={(e) => setAssignedPersonId(e.target.value)}
+                    className="flex-1 min-w-0 px-3 py-1.5 text-xs font-medium border cursor-pointer focus:outline-none"
+                    style={{
+                      backgroundColor: 'var(--portal-input-bg)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-sm)',
+                      color: 'var(--portal-text)',
+                    }}
+                  >
+                    <option value="">Anyone</option>
+                    {assignedPeopleOptions.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.name} · {person.roleLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="text-xs font-medium px-1" style={{ color: 'var(--portal-text-muted)' }}>
               Active Projects ({filteredAssignments.length})
@@ -393,9 +405,13 @@ export const AssignmentWorkspace: React.FC = () => {
                     }}
                   >
                     <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                        {squadObj?.name.split('&')[0] || asgn.squad}
-                      </span>
+                      {isManagementView ? (
+                        <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
+                          {squadObj?.name.split('&')[0] || asgn.squad}
+                        </span>
+                      ) : (
+                        <span />
+                      )}
                       <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
                         {asgn.status.replace('_', ' ')}
                       </span>
@@ -432,7 +448,11 @@ export const AssignmentWorkspace: React.FC = () => {
                       className="flex items-center justify-between text-xs pt-2 border-t"
                       style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
                     >
-                      <span>Lead: {asgn.assignedLeaderName}</span>
+                      {isManagementView ? (
+                        <span>Lead: {asgn.assignedLeaderName}</span>
+                      ) : (
+                        <span />
+                      )}
                       <span>Due: {asgn.sanitizedBrief.deadline}</span>
                     </div>
                   </div>
@@ -574,16 +594,46 @@ export const AssignmentWorkspace: React.FC = () => {
 
                       <div className="space-y-2 text-xs">
                         {(() => {
-                          const leadUser = activeAssignment.assignedLeaderId
+                          const hasExplicitDirectMgmt =
+                            !activeAssignment.assignedLeaderId ||
+                            activeAssignment.assignedLeaderName === 'Direct Management';
+                          const leadUser = !hasExplicitDirectMgmt
                             ? users.find((u) => u.id === activeAssignment.assignedLeaderId)
                             : undefined;
-                          const leadName = activeAssignment.assignedLeaderName || 'Direct Management';
-                          const leadInitials = leadName
+
+                          if (!leadUser) {
+                            const label =
+                              activeAssignment.assignedLeaderName &&
+                              activeAssignment.assignedLeaderName !== 'Direct Management' &&
+                              !hasExplicitDirectMgmt
+                                ? activeAssignment.assignedLeaderName
+                                : 'Direct Management';
+                            return (
+                              <div className="flex items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-flex items-center justify-center w-6 h-6 rounded-full border shrink-0"
+                                  style={{
+                                    backgroundColor: 'var(--p-surface-subtle)',
+                                    borderColor: 'var(--portal-border)',
+                                    color: 'var(--portal-text-secondary)',
+                                  }}
+                                >
+                                  <Shield className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
+                                  {label}
+                                </span>
+                              </div>
+                            );
+                          }
+
+                          const leadInitials = leadUser.name
                             .split(/\s+/)
                             .filter(Boolean)
                             .slice(0, 2)
                             .map((p) => p[0]?.toUpperCase() || '')
-                            .join('') || 'DM';
+                            .join('') || '?';
 
                           return (
                             <div className="flex items-center gap-2">
@@ -595,26 +645,22 @@ export const AssignmentWorkspace: React.FC = () => {
                                   color: 'var(--portal-accent-text)',
                                 }}
                               >
-                                {leadUser?.avatarUrl ? (
+                                {leadUser.avatarUrl ? (
                                   <img
                                     src={leadUser.avatarUrl}
-                                    alt={leadName}
+                                    alt={leadUser.name}
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
                                   leadInitials
                                 )}
                               </span>
-                              <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-                                <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
-                                  Squad Lead: {leadName}
-                                </span>
-                                {leadUser && (
-                                  <span style={{ color: 'var(--portal-text-muted)' }}>
-                                    · {getPickerRoleLabel(leadUser)}
-                                  </span>
-                                )}
-                              </div>
+                              <span className="font-semibold truncate" style={{ color: 'var(--portal-text)' }}>
+                                {leadUser.name}
+                              </span>
+                              <span className="shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
+                                · {getPickerRoleLabel(leadUser)}
+                              </span>
                             </div>
                           );
                         })()}

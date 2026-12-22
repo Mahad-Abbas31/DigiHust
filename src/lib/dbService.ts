@@ -1352,7 +1352,10 @@ function mapAssignmentFromDb(row: any): Assignment {
     clientEmail: parsedDetails.clientEmail,
     clientCompany: parsedDetails.clientCompany,
     totalBudget: parsedDetails.totalBudget || Number(row.payout_amount || 0),
-    assignedLeaderId: parsedDetails.assignedLeaderId || row.assigned_to_user_id || FALLBACK_OWNER_USER_ID,
+    assignedLeaderId:
+      typeof parsedDetails.assignedLeaderId === 'string'
+        ? parsedDetails.assignedLeaderId
+        : (row.assigned_to_user_id || FALLBACK_OWNER_USER_ID),
     assignedLeaderName: parsedDetails.assignedLeaderName || 'Lead Coordinator',
     assignedMemberIds: parsedDetails.assignedMemberIds || [row.assigned_to_user_id || FALLBACK_MEMBER_USER_ID],
     squad: (parsedDetails.squad as GroupId) || 'tech',
