@@ -48,7 +48,10 @@ export const AssignmentWorkspace: React.FC = () => {
   const [deliverableTitle, setDeliverableTitle] = useState('');
   const [deliverableLink, setDeliverableLink] = useState('');
   const [deliverableNotes, setDeliverableNotes] = useState('');
+  const [isSubmittingDeliverable, setIsSubmittingDeliverable] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [isSendingComment, setIsSendingComment] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
 
   // Form state for creating assignment (CEO/Manager)
   const [newTitle, setNewTitle] = useState('');
@@ -199,7 +202,12 @@ export const AssignmentWorkspace: React.FC = () => {
     try {
       const res = await toggleSubTask(assignmentId, stepId);
       if (!res.ok) {
-        showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+        showToast(
+          res.missingFunction
+            ? 'This action is not enabled on the server yet. Please tell an admin.'
+            : "Couldn't save. Your change was not kept. Try again.",
+          'error'
+        );
       }
     } finally {
       setSavingStepIds((prev) => {
@@ -210,20 +218,55 @@ export const AssignmentWorkspace: React.FC = () => {
     }
   };
 
-  const handleAddDeliverableSubmit = (e: React.FormEvent) => {
+  const handleAddDeliverableSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!deliverableTitle.trim() || !activeAssignment) return;
-    addAssignmentDeliverable(activeAssignment.id, deliverableTitle, deliverableLink, deliverableNotes);
-    setDeliverableTitle('');
-    setDeliverableLink('');
-    setDeliverableNotes('');
+    if (!deliverableTitle.trim() || !activeAssignment || isSubmittingDeliverable) return;
+    setIsSubmittingDeliverable(true);
+    try {
+      const res = await addAssignmentDeliverable(
+        activeAssignment.id,
+        deliverableTitle,
+        deliverableLink,
+        deliverableNotes
+      );
+      if (!res.ok) {
+        showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+        return;
+      }
+      setDeliverableTitle('');
+      setDeliverableLink('');
+      setDeliverableNotes('');
+    } finally {
+      setIsSubmittingDeliverable(false);
+    }
   };
 
-  const handleAddCommentSubmit = (e: React.FormEvent) => {
+  const handleAddCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim() || !activeAssignment) return;
-    addAssignmentComment(activeAssignment.id, commentText);
-    setCommentText('');
+    if (!activeAssignment || isSendingComment) return;
+    const clean = commentText.trim();
+    if (!clean) return;
+    if (clean.length > 1000) {
+      setCommentError('Message must be 1000 characters or less.');
+      return;
+    }
+
+    setCommentError(null);
+    setIsSendingComment(true);
+    try {
+      const res = await addAssignmentComment(activeAssignment.id, clean);
+      if (!res.ok) {
+        const msg = res.missingFunction
+          ? 'This action is not enabled on the server yet. Please tell an admin.'
+          : "Couldn't save. Your change was not kept. Try again.";
+        setCommentError(msg);
+        showToast(msg, 'error');
+        return;
+      }
+      setCommentText('');
+    } finally {
+      setIsSendingComment(false);
+    }
   };
 
   return (
@@ -855,9 +898,10 @@ export const AssignmentWorkspace: React.FC = () => {
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow transition-all cursor-pointer"
+                      disabled={isSubmittingDeliverable || !deliverableTitle.trim()}
+                      className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      Upload Deliverable for QA
+                      {isSubmittingDeliverable ? 'Uploading...' : 'Upload Deliverable for QA'}
                     </button>
                   </form>
                 </div>
@@ -885,20 +929,33 @@ export const AssignmentWorkspace: React.FC = () => {
                     ))}
                   </div>
 
-                  <form onSubmit={handleAddCommentSubmit} className="flex items-center space-x-2">
-                    <input
-                      type="text"
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="Write a message to your squad..."
-                      className="flex-1 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow transition-all cursor-pointer"
-                    >
-                      Send
-                    </button>
+                  <form onSubmit={handleAddCommentSubmit} className="space-y-1.5">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="text"
+                        value={commentText}
+                        maxLength={1000}
+                        disabled={isSendingComment}
+                        onChange={(e) => {
+                          setCommentText(e.target.value);
+                          if (commentError) setCommentError(null);
+                        }}
+                        placeholder="Write a message to your squad..."
+                        className="flex-1 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none disabled:opacity-60"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isSendingComment || !commentText.trim() || commentText.trim().length > 1000}
+                        className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                      >
+                        {isSendingComment ? 'Sending...' : 'Send'}
+                      </button>
+                    </div>
+                    {commentError && (
+                      <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
+                        {commentError}
+                      </p>
+                    )}
                   </form>
                 </div>
 

@@ -110,12 +110,12 @@ interface AppContextType {
   editAssignment: (assignmentId: string, edits: Partial<AssignmentEditInput>) => Promise<{ ok: boolean; error?: string }>;
   deleteAssignment: (assignmentId: string) => Promise<{ ok: boolean; error?: string }>;
   addSubTask: (assignmentId: string, title: string, assignedMemberId: string, dueDate?: string) => Promise<{ ok: boolean; error?: string }>;
-  toggleSubTask: (assignmentId: string, subTaskId: string) => Promise<{ ok: boolean; error?: string }>;
+  toggleSubTask: (assignmentId: string, subTaskId: string) => Promise<{ ok: boolean; error?: string; missingFunction?: boolean }>;
   updateAssignmentSubTasks: (assignmentId: string, transform: (current: SubTask[]) => SubTask[]) => Promise<{ ok: boolean; error?: string }>;
   addMilestone: (assignmentId: string, title: string, targetDate: string) => Promise<{ ok: boolean; error?: string }>;
   toggleMilestone: (assignmentId: string, milestoneId: string) => Promise<{ ok: boolean; error?: string }>;
   addAssignmentDeliverable: (assignmentId: string, title: string, linkUrl?: string, notes?: string) => Promise<{ ok: boolean; error?: string }>;
-  addAssignmentComment: (assignmentId: string, text: string) => Promise<{ ok: boolean; error?: string }>;
+  addAssignmentComment: (assignmentId: string, text: string) => Promise<{ ok: boolean; error?: string; missingFunction?: boolean }>;
 
   // Certificate & Template Actions
   certificateTemplates: CertificateTemplate[];
@@ -1461,10 +1461,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return saveAssignmentChange(assignmentId, a => ({ ...a, subTasks: [...a.subTasks, newSubTask] }));
   };
 
+  const isManagementWriter =
+    currentTier === 'ceo' ||
+    currentTier === 'manager' ||
+    currentUser?.role === 'management' ||
+    currentUser?.isCeoMaster === true;
+
   const toggleSubTask = async (
     assignmentId: string,
     subTaskId: string
-  ): Promise<{ ok: boolean; error?: string }> => {
+  ): Promise<{ ok: boolean; error?: string; missingFunction?: boolean }> => {
     const current = assignmentsRef.current.find(a => a.id === assignmentId);
     if (!current) return { ok: false, error: 'Assignment not found' };
     if (!PERMISSIONS.canTickAssignmentChecklist(currentTier, currentUser, current)) {
@@ -1509,6 +1515,48 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
 
     try {
+      // Non-CEO/manager path: use dedicated Supabase RPC instead of whole-row upsert
+      if (!isManagementWriter) {
+        const rpcRes = await dbService.rpcToggleAssignmentSubtask(assignmentId, subTaskId, isCompleting);
+        if (!rpcRes.ok) {
+          rollbackStep();
+          return { ok: false, error: rpcRes.error, missingFunction: rpcRes.missingFunction };
+        }
+        const raw = rpcRes.data && typeof rpcRes.data === 'object' ? rpcRes.data : null;
+        const confirmedStatus: SubTask['status'] =
+          raw?.status === 'completed' || raw?.status === 'in_progress' || raw?.status === 'todo'
+            ? raw.status
+            : nextStep.status;
+        const confirmedStep: SubTask = {
+          ...nextStep,
+          id: raw?.id || nextStep.id,
+          title: typeof raw?.title === 'string' ? raw.title : nextStep.title,
+          status: confirmedStatus,
+          completedAt:
+            confirmedStatus === 'completed'
+              ? (raw?.completedAt ?? raw?.completed_at ?? nextStep.completedAt)
+              : undefined,
+          completedByUserId:
+            confirmedStatus === 'completed'
+              ? (raw?.completedByUserId ?? raw?.completed_by_user_id ?? nextStep.completedByUserId)
+              : undefined,
+          completedByName:
+            confirmedStatus === 'completed'
+              ? (raw?.completedByName ?? raw?.completed_by_name ?? nextStep.completedByName)
+              : undefined,
+        };
+        pendingSubTaskTicksRef.current.delete(tickKey);
+        assignmentsRef.current = assignmentsRef.current.map(a =>
+          a.id === assignmentId ? { ...a, subTasks: applyLocalStep(a.subTasks || [], confirmedStep) } : a
+        );
+        setAssignments(prev =>
+          prev.map(a =>
+            a.id === assignmentId ? { ...a, subTasks: applyLocalStep(a.subTasks || [], confirmedStep) } : a
+          )
+        );
+        return { ok: true };
+      }
+
       const fetched = await dbService.fetchAssignmentById(assignmentId);
       if (!fetched.ok) {
         rollbackStep();
@@ -1638,17 +1686,61 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return saveAssignmentChange(assignmentId, a => ({ ...a, deliverables: [newDeliverable, ...a.deliverables] }));
   };
 
-  const addAssignmentComment = (assignmentId: string, text: string) => {
-    const newComment: Comment = {
+  const addAssignmentComment = async (
+    assignmentId: string,
+    text: string
+  ): Promise<{ ok: boolean; error?: string; missingFunction?: boolean }> => {
+    const cleanText = text.trim();
+    if (!cleanText || cleanText.length > 1000) {
+      return { ok: false, error: 'Message must be 1-1000 characters.' };
+    }
+
+    const fallbackComment: Comment = {
       id: `c-${Date.now()}`,
       userId: currentUser?.id || '',
       userName: currentUser?.name || 'System',
       userAvatar: currentUser?.avatarUrl,
       userRole: currentUser?.roleTier || currentUser?.role || 'member',
-      text,
+      text: cleanText,
       timestamp: new Date().toISOString()
     };
-    return saveAssignmentChange(assignmentId, a => ({ ...a, comments: [...a.comments, newComment] }));
+
+    if (!isManagementWriter) {
+      markAssignmentPending(assignmentId, 1);
+      try {
+        const rpcRes = await dbService.rpcAddAssignmentComment(assignmentId, cleanText);
+        if (!rpcRes.ok) {
+          return { ok: false, error: rpcRes.error, missingFunction: rpcRes.missingFunction };
+        }
+        const raw = rpcRes.data && typeof rpcRes.data === 'object' ? rpcRes.data : null;
+        const createdComment: Comment = {
+          id: raw?.id || fallbackComment.id,
+          userId: raw?.userId ?? raw?.user_id ?? fallbackComment.userId,
+          userName: raw?.userName ?? raw?.user_name ?? fallbackComment.userName,
+          userAvatar: raw?.userAvatar ?? raw?.user_avatar ?? fallbackComment.userAvatar,
+          userRole: raw?.userRole ?? raw?.user_role ?? fallbackComment.userRole,
+          text: raw?.text ?? raw?.body ?? fallbackComment.text,
+          timestamp: raw?.timestamp ?? raw?.created_at ?? fallbackComment.timestamp,
+        };
+        assignmentsRef.current = assignmentsRef.current.map(a =>
+          a.id === assignmentId
+            ? { ...a, comments: [...(a.comments || []), createdComment] }
+            : a
+        );
+        setAssignments(prev =>
+          prev.map(a =>
+            a.id === assignmentId
+              ? { ...a, comments: [...(a.comments || []), createdComment] }
+              : a
+          )
+        );
+        return { ok: true };
+      } finally {
+        markAssignmentPending(assignmentId, -1);
+      }
+    }
+
+    return saveAssignmentChange(assignmentId, a => ({ ...a, comments: [...a.comments, fallbackComment] }));
   };
 
   // ── CERTIFICATE & TEMPLATE ACTIONS ────────────────────────────────────────
