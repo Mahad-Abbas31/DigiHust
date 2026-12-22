@@ -24,6 +24,7 @@ import { createDebouncedStorageWriter } from '../lib/debouncedStorage';
 import { PUBLIC_LEAD_ASSIGNED_TO, SESSION_INACTIVITY_TIMEOUT_MS } from '../config/siteConfig';
 import { clearSensitiveBrowserStorage, scrubLegacySensitiveStorage } from '../lib/sessionStorageCleanup';
 import { toggleStep } from '../lib/checklistProgress';
+import { applyAssignmentEdit, type AssignmentEditInput } from '../lib/assignmentEditHelpers';
 import { createInactivityTimer } from '../lib/inactivityTimer';
 import {
   PREVIEW_STORAGE_KEY,
@@ -106,6 +107,7 @@ interface AppContextType {
     }
   ) => Promise<{ ok: boolean; error?: string }>;
   updateAssignmentStatus: (assignmentId: string, newStatus: PipelineStage) => Promise<{ ok: boolean; error?: string }>;
+  editAssignment: (assignmentId: string, edits: Partial<AssignmentEditInput>) => Promise<{ ok: boolean; error?: string }>;
   deleteAssignment: (assignmentId: string) => Promise<{ ok: boolean; error?: string }>;
   addSubTask: (assignmentId: string, title: string, assignedMemberId: string, dueDate?: string) => Promise<{ ok: boolean; error?: string }>;
   toggleSubTask: (assignmentId: string, subTaskId: string) => Promise<{ ok: boolean; error?: string }>;
@@ -1372,6 +1374,44 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const updateAssignmentStatus = (assignmentId: string, newStatus: PipelineStage) =>
     saveAssignmentChange(assignmentId, a => ({ ...a, status: newStatus }));
 
+  const editAssignment = async (
+    assignmentId: string,
+    edits: Partial<AssignmentEditInput>
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const current = assignmentsRef.current.find(a => a.id === assignmentId);
+    if (!current) return { ok: false, error: 'Assignment not found' };
+
+    const optimistic = applyAssignmentEdit(current, edits);
+    markAssignmentPending(assignmentId, 1);
+    assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? optimistic : a));
+    setAssignments(prev => prev.map(a => (a.id === assignmentId ? optimistic : a)));
+
+    const rollback = () => {
+      assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? current : a));
+      setAssignments(prev => prev.map(a => (a.id === assignmentId ? current : a)));
+    };
+
+    try {
+      const fetched = await dbService.fetchAssignmentById(assignmentId);
+      if (!fetched.ok) {
+        rollback();
+        return { ok: false, error: fetched.error || 'Failed to read latest assignment' };
+      }
+      const latestBase = fetched.assignment ?? current;
+      const toSave = applyAssignmentEdit(latestBase, edits);
+      const saveRes = await dbService.upsertAssignment(toSave);
+      if (!saveRes.ok) {
+        rollback();
+        return saveRes;
+      }
+      assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? toSave : a));
+      setAssignments(prev => prev.map(a => (a.id === assignmentId ? toSave : a)));
+      return { ok: true };
+    } finally {
+      markAssignmentPending(assignmentId, -1);
+    }
+  };
+
   const deleteAssignment = async (assignmentId: string): Promise<{ ok: boolean; error?: string }> => {
     const index = assignmentsRef.current.findIndex(a => a.id === assignmentId);
     const removed = index >= 0 ? assignmentsRef.current[index] : undefined;
@@ -2527,6 +2567,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         // Assignment Workspace
         createAssignment,
         updateAssignmentStatus,
+        editAssignment,
         deleteAssignment,
         addSubTask,
         toggleSubTask,

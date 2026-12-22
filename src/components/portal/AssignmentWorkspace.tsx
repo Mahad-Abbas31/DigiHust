@@ -4,21 +4,23 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { emailService } from '../../lib/emailService';
 import { Assignment, PipelineStage, GroupId, SubTask } from '../../types';
-import { Check, Loader2 } from 'lucide-react';
+import { Check, Loader2, Pencil } from 'lucide-react';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
 import {
   getChecklistProgress,
   formatChecklistCompletionMeta,
 } from '../../lib/checklistProgress';
+import { getPickerRoleLabel } from '../../lib/assignmentEditHelpers';
 import { PageHeader, Tag, EmptyState, IdCell, PortalModal, PortalProgressBar } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
+import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
 
 export const AssignmentWorkspace: React.FC = () => {
   const {
     currentUser, currentTier, assignments, users, groups, leads,
-    createAssignment, deleteAssignment, updateAssignmentStatus, toggleSubTask,
+    createAssignment, deleteAssignment, updateAssignmentStatus, editAssignment, toggleSubTask,
     updateAssignmentSubTasks,
     addMilestone, toggleMilestone, addAssignmentDeliverable, addAssignmentComment, showToast
   } = useApp();
@@ -55,6 +57,13 @@ export const AssignmentWorkspace: React.FC = () => {
   const [newChecklistSteps, setNewChecklistSteps] = useState<SubTask[]>([]);
   const [isSavingChecklistOrder, setIsSavingChecklistOrder] = useState(false);
   const [savingStepIds, setSavingStepIds] = useState<Set<string>>(() => new Set());
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editModalSection, setEditModalSection] = useState<EditAssignmentFocusSection>('basics');
+
+  const openEditDialog = (section: EditAssignmentFocusSection = 'basics') => {
+    setEditModalSection(section);
+    setEditModalOpen(true);
+  };
 
   if (!currentUser) {
     return (
@@ -343,23 +352,39 @@ export const AssignmentWorkspace: React.FC = () => {
                     )}
 
                     {PERMISSIONS.canCreateAssignment(currentTier) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (confirm(`Permanently delete assignment #${activeAssignment.id} (${activeAssignment.sanitizedBrief.title}) from the database?`)) {
-                            deleteAssignment(activeAssignment.id);
-                          }
-                        }}
-                        className="px-3 py-1.5 border text-xs font-medium cursor-pointer"
-                        style={{
-                          borderRadius: 'var(--portal-radius-sm)',
-                          borderColor: 'var(--portal-border)',
-                          color: 'var(--portal-status-danger)',
-                        }}
-                        title="Delete Assignment from Database"
-                      >
-                        Delete
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditDialog('basics')}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border text-xs font-medium cursor-pointer"
+                          style={{
+                            borderRadius: 'var(--portal-radius-sm)',
+                            borderColor: 'var(--portal-border)',
+                            color: 'var(--portal-text)',
+                          }}
+                          title="Edit Assignment"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Permanently delete assignment #${activeAssignment.id} (${activeAssignment.sanitizedBrief.title}) from the database?`)) {
+                              deleteAssignment(activeAssignment.id);
+                            }
+                          }}
+                          className="px-3 py-1.5 border text-xs font-medium cursor-pointer"
+                          style={{
+                            borderRadius: 'var(--portal-radius-sm)',
+                            borderColor: 'var(--portal-border)',
+                            color: 'var(--portal-status-danger)',
+                          }}
+                          title="Delete Assignment from Database"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -391,22 +416,117 @@ export const AssignmentWorkspace: React.FC = () => {
                     </div>
 
                     <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                        Assigned Squad Team
-                      </h4>
-                      <div className="space-y-1 text-xs">
-                        <p className="text-[var(--text-heading)] font-bold flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                          <span>Squad Lead: {activeAssignment.assignedLeaderName}</span>
-                        </p>
-                        {activeAssignment.assignedMemberIds.map((mId) => {
-                          const mUser = users.find(u => u.id === mId);
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                          Assigned Squad Team
+                        </h4>
+                        {PERMISSIONS.canCreateAssignment(currentTier) && (
+                          <button
+                            type="button"
+                            onClick={() => openEditDialog('team')}
+                            className="text-xs font-medium hover:underline cursor-pointer"
+                            style={{ color: 'var(--portal-accent-text)' }}
+                          >
+                            Edit team
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 text-xs">
+                        {(() => {
+                          const leadUser = activeAssignment.assignedLeaderId
+                            ? users.find((u) => u.id === activeAssignment.assignedLeaderId)
+                            : undefined;
+                          const leadName = activeAssignment.assignedLeaderName || 'Direct Management';
+                          const leadInitials = leadName
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((p) => p[0]?.toUpperCase() || '')
+                            .join('') || 'DM';
+
                           return (
-                            <p key={mId} className="text-[var(--text-muted)] flex items-center gap-1.5 pl-3.5">
-                              <span>• {mUser ? mUser.name : mId} ({mUser?.title})</span>
-                            </p>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
+                                style={{
+                                  backgroundColor: 'var(--portal-accent-soft)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-accent-text)',
+                                }}
+                              >
+                                {leadUser?.avatarUrl ? (
+                                  <img
+                                    src={leadUser.avatarUrl}
+                                    alt={leadName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  leadInitials
+                                )}
+                              </span>
+                              <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
+                                  Squad Lead: {leadName}
+                                </span>
+                                {leadUser && (
+                                  <span style={{ color: 'var(--portal-text-muted)' }}>
+                                    · {getPickerRoleLabel(leadUser)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           );
-                        })}
+                        })()}
+
+                        {(activeAssignment.assignedMemberIds || []).length === 0 ? (
+                          <p className="pl-8 text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                            No team members yet.
+                          </p>
+                        ) : (
+                          <div className="space-y-1.5 pl-2">
+                            {activeAssignment.assignedMemberIds.map((mId) => {
+                              const mUser = users.find((u) => u.id === mId);
+                              const memberName = mUser?.name || mId;
+                              const memberRole = mUser ? getPickerRoleLabel(mUser) : 'Member';
+                              const initials = memberName
+                                .split(/\s+/)
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((p) => p[0]?.toUpperCase() || '')
+                                .join('') || '?';
+
+                              return (
+                                <div key={mId} className="flex items-center gap-2">
+                                  <span
+                                    className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
+                                    style={{
+                                      backgroundColor: 'var(--p-surface-subtle)',
+                                      borderColor: 'var(--portal-border)',
+                                      color: 'var(--portal-text-secondary)',
+                                    }}
+                                  >
+                                    {mUser?.avatarUrl ? (
+                                      <img
+                                        src={mUser.avatarUrl}
+                                        alt={memberName}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      initials
+                                    )}
+                                  </span>
+                                  <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
+                                    {memberName}
+                                  </span>
+                                  <span className="shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
+                                    · {memberRole}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -850,6 +970,19 @@ export const AssignmentWorkspace: React.FC = () => {
               </div>
             </form>
       </PortalModal>
+
+      <EditAssignmentModal
+        open={editModalOpen}
+        assignment={activeRawAssignment || null}
+        groups={groups}
+        users={users}
+        canEditClientInfo={canViewClientInfo}
+        initialSection={editModalSection}
+        onClose={() => setEditModalOpen(false)}
+        onSave={editAssignment}
+        onErrorToast={(msg) => showToast(msg, 'error')}
+        onSuccessToast={(msg) => showToast(msg, 'success')}
+      />
 
     </div>
   );
