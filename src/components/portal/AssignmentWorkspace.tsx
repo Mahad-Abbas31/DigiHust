@@ -13,6 +13,7 @@ import {
 } from '../../lib/checklistProgress';
 import { PageHeader, Tag, EmptyState, IdCell, PortalModal, PortalProgressBar } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
+import { AssignmentTeamPicker } from './AssignmentTeamPicker';
 
 export const AssignmentWorkspace: React.FC = () => {
   const {
@@ -86,8 +87,7 @@ export const AssignmentWorkspace: React.FC = () => {
   );
   const canViewClientInfo = PERMISSIONS.canViewFullClientRecord(currentTier);
 
-  // Candidate members for squad (freelancers, specialists, interns)
-  const squadMembers = users.filter(u => u.groupId === newSquad && (u.role === 'freelancer' || u.roleTier === 'specialist' || u.roleTier === 'intern' || u.role === 'member'));
+  // Candidate leaders for squad
   const squadLeaders = users.filter(u => u.groupId === newSquad && u.role === 'group_leader');
 
   const handleCreateAssignmentSubmit = async (e: React.FormEvent) => {
@@ -778,7 +778,13 @@ export const AssignmentWorkspace: React.FC = () => {
                   </label>
                   <select
                     value={newLeaderId}
-                    onChange={(e) => setNewLeaderId(e.target.value)}
+                    onChange={(e) => {
+                      const nextLeadId = e.target.value;
+                      setNewLeaderId(nextLeadId);
+                      if (nextLeadId) {
+                        setSelectedMembers((prev) => prev.filter((id) => id !== nextLeadId));
+                      }
+                    }}
                     className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
                   >
                     <option value="">Direct Assignment / No Squad Leader (Optional)</option>
@@ -790,33 +796,20 @@ export const AssignmentWorkspace: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Assign Specific Members (Multi-Select)
+                <label
+                  htmlFor="create-assignment-team-picker"
+                  className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                >
+                  Assign Team Members
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 bg-[var(--bg-page)] rounded-2xl border border-[var(--border-subtle)]">
-                  {squadMembers.map((m) => {
-                    const isSelected = selectedMembers.includes(m.id);
-                    return (
-                      <div
-                        key={m.id}
-                        onClick={() => {
-                          if (isSelected) {
-                            setSelectedMembers(selectedMembers.filter(id => id !== m.id));
-                          } else {
-                            setSelectedMembers([...selectedMembers, m.id]);
-                          }
-                        }}
-                        className={`p-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-between ${isSelected
-                            ? 'bg-[var(--brand-teal)] text-white border-[var(--brand-teal)]'
-                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-heading)]'
-                          }`}
-                      >
-                        <span className="truncate">{m.name}</span>
-                        {isSelected && <span className="ml-1 text-[11px] font-bold flex-shrink-0">✓</span>}
-                      </div>
-                    );
-                  })}
-                </div>
+                <AssignmentTeamPicker
+                  id="create-assignment-team-picker"
+                  users={users}
+                  value={selectedMembers}
+                  onChange={setSelectedMembers}
+                  excludeUserId={newLeaderId}
+                  squadFilter={newSquad}
+                />
               </div>
 
               <div>
