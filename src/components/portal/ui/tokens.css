@@ -1238,6 +1238,10 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   height: 8px;
 }
 
+.dh-portal-progress--xl {
+  height: 10px;
+}
+
 .dh-portal-progress__fill {
   width: 100%;
   height: 100%;

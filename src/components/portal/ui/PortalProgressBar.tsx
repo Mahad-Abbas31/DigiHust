@@ -4,7 +4,7 @@ export interface PortalProgressBarProps {
   value: number;
   max?: number;
   label: string;
-  size?: 'sm' | 'lg';
+  size?: 'sm' | 'lg' | 'xl';
   className?: string;
 }
 
@@ -22,6 +22,13 @@ export const PortalProgressBar: React.FC<PortalProgressBarProps> = ({
   const clampedValue = Math.min(safeMax, Math.max(0, Number.isFinite(value) ? value : 0));
   const scale = clampedValue / safeMax;
 
+  const sizeClass =
+    size === 'xl'
+      ? 'dh-portal-progress--xl'
+      : size === 'lg'
+        ? 'dh-portal-progress--lg'
+        : '';
+
   return (
     <div
       role="progressbar"
@@ -29,7 +36,7 @@ export const PortalProgressBar: React.FC<PortalProgressBarProps> = ({
       aria-valuemin={0}
       aria-valuemax={safeMax}
       aria-valuenow={Math.round(clampedValue)}
-      className={`dh-portal-progress ${size === 'lg' ? 'dh-portal-progress--lg' : ''} ${className}`.trim()}
+      className={`dh-portal-progress ${sizeClass} ${className}`.trim()}
     >
       <div
         className="dh-portal-progress__fill"
