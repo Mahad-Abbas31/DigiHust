@@ -210,7 +210,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                           className="dh-checklist-icon-btn"
                           style={{ color: 'var(--portal-accent-text)' }}
                         >
-                          <Check className="w-3.5 h-3.5" />
+                          <Check className="w-[18px] h-[18px]" />
                         </button>
                         <button
                           type="button"
@@ -220,13 +220,13 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                           className="dh-checklist-icon-btn"
                           style={{ color: 'var(--portal-text-muted)' }}
                         >
-                          <X className="w-3.5 h-3.5" />
+                          <X className="w-[18px] h-[18px]" />
                         </button>
                       </div>
                     ) : (
                       <>
                         <div
-                          className={`text-xs sm:text-[13px] font-normal leading-snug break-words ${
+                          className={`text-sm font-normal leading-snug break-words ${
                             isCompleted ? 'line-through' : ''
                           }`}
                           style={{
@@ -252,7 +252,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       className="dh-checklist-icon-btn"
                       style={{ color: 'var(--portal-text-secondary)' }}
                     >
-                      <Pencil className="w-3.5 h-3.5" />
+                      <Pencil className="w-[18px] h-[18px]" />
                     </button>
                     <button
                       type="button"
@@ -263,7 +263,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       className="dh-checklist-icon-btn"
                       style={{ color: 'var(--portal-text-secondary)' }}
                     >
-                      <ChevronUp className="w-3.5 h-3.5" />
+                      <ChevronUp className="w-[18px] h-[18px]" />
                     </button>
                     <button
                       type="button"
@@ -274,7 +274,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       className="dh-checklist-icon-btn"
                       style={{ color: 'var(--portal-text-secondary)' }}
                     >
-                      <ChevronDown className="w-3.5 h-3.5" />
+                      <ChevronDown className="w-[18px] h-[18px]" />
                     </button>
                     <button
                       type="button"
@@ -285,7 +285,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       className="dh-checklist-icon-btn"
                       style={{ color: 'var(--portal-status-danger)' }}
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-[18px] h-[18px]" />
                     </button>
                   </div>
                 )}
@@ -310,7 +310,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
           className="w-full min-h-[44px] px-3 py-2 text-left text-xs font-medium rounded-[10px] flex items-center gap-2 cursor-pointer transition-colors hover:bg-[var(--p-sidebar-pill-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] disabled:opacity-50 disabled:cursor-not-allowed"
           style={{ color: 'var(--portal-text-muted)' }}
         >
-          <Plus className="w-3.5 h-3.5" />
+          <Plus className="w-[18px] h-[18px]" />
           <span>
             {atLimit ? `Maximum ${MAX_CHECKLIST_STEPS} steps reached` : 'Add a step'}
           </span>
@@ -350,7 +350,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
             style={{
               backgroundColor: 'var(--portal-input-bg)',
               borderColor: 'var(--portal-border)',
-              borderRadius: 'var(--portal-radius-sm)',
+              borderRadius: '8px',
               color: 'var(--portal-text)',
             }}
           />
@@ -359,9 +359,9 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
               type="button"
               onClick={() => void handleAdd()}
               disabled={disabled || atLimit}
-              className="px-3.5 py-2 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3.5 h-8 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
               style={{
-                borderRadius: 'var(--portal-radius-sm)',
+                borderRadius: '8px',
                 backgroundColor: 'var(--portal-accent)',
                 color: 'var(--portal-accent-contrast)',
               }}
@@ -377,9 +377,9 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                   setIsAddOpen(false);
                 }}
                 aria-label="Cancel adding step"
-                className="px-2.5 py-2 text-xs font-medium border cursor-pointer"
+                className="px-2.5 h-8 text-xs font-medium border cursor-pointer"
                 style={{
-                  borderRadius: 'var(--portal-radius-sm)',
+                  borderRadius: '8px',
                   borderColor: 'var(--portal-border)',
                   color: 'var(--portal-text-muted)',
                 }}

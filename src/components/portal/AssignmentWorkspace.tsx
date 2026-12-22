@@ -20,7 +20,7 @@ import {
   getAssignedPeopleOptions,
 } from '../../lib/assignmentFilters';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
-import { PageHeader, EmptyState, PortalModal, PortalProgressBar } from './ui';
+import { PageHeader, EmptyState, PortalModal } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
@@ -350,7 +350,7 @@ export const AssignmentWorkspace: React.FC = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
 
           {/* Left Column: Assignment Selector Cards */}
-          <div className="lg:col-span-4 space-y-3">
+          <div className="lg:col-span-4 xl:col-span-3 space-y-3">
             {isManagementView && (
               <div className="space-y-2.5">
                 <div className="flex justify-start">
@@ -440,7 +440,7 @@ export const AssignmentWorkspace: React.FC = () => {
 
           {/* Right Column: Detailed Assignment View */}
           {activeAssignment && (
-            <div className="lg:col-span-8 space-y-6">
+            <div className="lg:col-span-8 xl:col-span-9 space-y-6">
               {(() => {
                 const dueMeta = formatAssignmentDueDate(
                   activeAssignment.sanitizedBrief?.deadline,
@@ -465,13 +465,13 @@ export const AssignmentWorkspace: React.FC = () => {
                       style={{
                         backgroundColor: 'var(--portal-surface)',
                         borderColor: 'var(--portal-border)',
-                        borderRadius: '14px',
+                        borderRadius: '12px',
                       }}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-3">
                         <div className="flex flex-wrap items-center gap-2">
                           <span
-                            className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium border rounded-full"
+                            className="inline-flex items-center h-6 px-2.5 text-xs font-medium border rounded-full"
                             style={{
                               backgroundColor: 'var(--p-surface-subtle)',
                               borderColor: 'var(--portal-border)',
@@ -482,7 +482,7 @@ export const AssignmentWorkspace: React.FC = () => {
                           </span>
                           {isManagementView && squadLabel && (
                             <span
-                              className="inline-flex items-center px-2.5 py-0.5 text-xs font-medium border rounded-full"
+                              className="inline-flex items-center h-6 px-2.5 text-xs font-medium border rounded-full"
                               style={{
                                 backgroundColor: 'var(--p-surface-subtle)',
                                 borderColor: 'var(--portal-border)',
@@ -499,14 +499,14 @@ export const AssignmentWorkspace: React.FC = () => {
                             <button
                               type="button"
                               onClick={() => openEditDialog('basics')}
-                              className="inline-flex items-center gap-1.5 px-3 py-1.5 border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                              className="inline-flex items-center gap-1.5 px-3 h-8 border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                               style={{
-                                borderRadius: 'var(--portal-radius-sm)',
+                                borderRadius: '8px',
                                 borderColor: 'var(--portal-border)',
                                 color: 'var(--portal-text)',
                               }}
                             >
-                              <Pencil className="w-3.5 h-3.5" />
+                              <Pencil className="w-[18px] h-[18px]" />
                               <span>Edit</span>
                             </button>
 
@@ -519,12 +519,12 @@ export const AssignmentWorkspace: React.FC = () => {
                                 aria-expanded={overflowMenuOpen}
                                 className="inline-flex items-center justify-center w-8 h-8 border cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                                 style={{
-                                  borderRadius: 'var(--portal-radius-sm)',
+                                  borderRadius: '8px',
                                   borderColor: 'var(--portal-border)',
                                   color: 'var(--portal-text-secondary)',
                                 }}
                               >
-                                <MoreHorizontal className="w-4 h-4" />
+                                <MoreHorizontal className="w-[18px] h-[18px]" />
                               </button>
 
                               {overflowMenuOpen && (
@@ -545,7 +545,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                     className="dh-portal-overflow-item"
                                     style={{ color: 'var(--portal-status-danger)' }}
                                   >
-                                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                                    <Trash2 className="w-[18px] h-[18px] shrink-0" />
                                     <span>Delete assignment</span>
                                   </button>
                                 </div>
@@ -556,7 +556,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       </div>
 
                       <h2
-                        className="font-semibold text-2xl sm:text-[28px] leading-tight line-clamp-2 break-words"
+                        className="font-semibold text-[28px] leading-[34px] line-clamp-2 break-words"
                         style={{ color: 'var(--portal-text)' }}
                       >
                         {activeAssignment.sanitizedBrief.title}
@@ -566,30 +566,10 @@ export const AssignmentWorkspace: React.FC = () => {
                         className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs"
                         style={{ color: 'var(--portal-text-muted)' }}
                       >
-                        <div className="inline-flex items-center gap-1.5 min-w-0">
-                          <span className="font-mono truncate max-w-[180px]">{activeAssignment.id}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (typeof navigator !== 'undefined' && navigator.clipboard) {
-                                navigator.clipboard.writeText(activeAssignment.id).catch(() => {});
-                              }
-                              setCopiedId(activeAssignment.id);
-                              window.setTimeout(() => setCopiedId((prev) => (prev === activeAssignment.id ? null : prev)), 1400);
-                            }}
-                            title={isCopied ? 'Copied' : 'Copy ID'}
-                            aria-label="Copy ID"
-                            className="p-1 rounded cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                            style={{ color: isCopied ? 'var(--portal-accent-text)' : 'var(--portal-text-muted)' }}
-                          >
-                            {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                          </button>
-                        </div>
-
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-2">
                           {dueMeta.isOverdue && (
                             <span
-                              className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full border"
+                              className="inline-flex items-center h-6 px-2.5 text-xs font-medium rounded-full border"
                               style={{
                                 backgroundColor: 'var(--p-surface-subtle)',
                                 borderColor: 'var(--portal-border)',
@@ -600,6 +580,7 @@ export const AssignmentWorkspace: React.FC = () => {
                             </span>
                           )}
                           <span
+                            className="tabular-nums"
                             style={{
                               color: dueMeta.isOverdue
                                 ? 'var(--portal-status-danger)'
@@ -611,7 +592,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         </div>
 
                         {memberUsers.length > 0 && (
-                          <div className="inline-flex items-center -space-x-1.5">
+                          <div className="inline-flex items-center -space-x-2">
                             {visibleAvatars.map((m) => {
                               const initials = m.name
                                 .split(/\s+/)
@@ -623,10 +604,10 @@ export const AssignmentWorkspace: React.FC = () => {
                                 <span
                                   key={m.id}
                                   title={m.name}
-                                  className="inline-flex items-center justify-center w-5 h-5 rounded-full text-[9px] font-semibold border shrink-0 overflow-hidden"
+                                  className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold leading-none shrink-0 overflow-hidden"
                                   style={{
                                     backgroundColor: 'var(--p-surface-subtle)',
-                                    borderColor: 'var(--portal-surface)',
+                                    boxShadow: '0 0 0 2px var(--portal-surface)',
                                     color: 'var(--portal-text-secondary)',
                                   }}
                                 >
@@ -640,10 +621,10 @@ export const AssignmentWorkspace: React.FC = () => {
                             })}
                             {extraAvatars > 0 && (
                               <span
-                                className="inline-flex items-center justify-center h-5 px-1.5 rounded-full text-[9px] font-semibold border"
+                                className="inline-flex items-center justify-center min-w-[28px] h-7 px-1.5 rounded-full text-[11px] font-semibold leading-none tabular-nums"
                                 style={{
                                   backgroundColor: 'var(--p-surface-subtle)',
-                                  borderColor: 'var(--portal-border)',
+                                  boxShadow: '0 0 0 2px var(--portal-surface)',
                                   color: 'var(--portal-text-secondary)',
                                 }}
                               >
@@ -652,6 +633,28 @@ export const AssignmentWorkspace: React.FC = () => {
                             )}
                           </div>
                         )}
+
+                        <div className="inline-flex items-center gap-1 min-w-0 sm:ml-auto">
+                          <span className="tabular-nums truncate max-w-[200px]" style={{ color: 'var(--portal-text-muted)' }}>
+                            ID: {activeAssignment.id}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                                navigator.clipboard.writeText(activeAssignment.id).catch(() => {});
+                              }
+                              setCopiedId(activeAssignment.id);
+                              window.setTimeout(() => setCopiedId((prev) => (prev === activeAssignment.id ? null : prev)), 1400);
+                            }}
+                            title={isCopied ? 'Copied' : 'Copy ID'}
+                            aria-label="Copy ID"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-[8px] cursor-pointer hover:bg-[var(--p-sidebar-pill-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                            style={{ color: isCopied ? 'var(--portal-accent-text)' : 'var(--portal-text-muted)' }}
+                          >
+                            {isCopied ? <Check className="w-[18px] h-[18px]" /> : <Copy className="w-[18px] h-[18px]" />}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
@@ -665,8 +668,8 @@ export const AssignmentWorkspace: React.FC = () => {
                 );
               })()}
 
-              {/* 3. BODY: Two-column desktop (62% / 38%), ordered for mobile (Scope -> Checklist -> Side cards -> Discussion) */}
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.63fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-6 items-start">
+              {/* 3. BODY: Two-column desktop (1.8fr / >=320px), mobile order: Scope -> Checklist -> Side cards -> Discussion */}
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.8fr)_minmax(320px,1fr)] lg:grid-rows-[auto_1fr] gap-6 items-start">
 
                 {/* Left Top: (a) Scope of Work + (b) Checklist */}
                 <div className="space-y-6 lg:col-start-1">
@@ -676,7 +679,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     style={{
                       backgroundColor: 'var(--portal-surface)',
                       borderColor: 'var(--portal-border)',
-                      borderRadius: '14px',
+                      borderRadius: '12px',
                     }}
                   >
                     <h4
@@ -686,7 +689,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       Scope of work
                     </h4>
                     <p
-                      className="text-sm leading-relaxed break-words whitespace-pre-line"
+                      className="text-[15px] leading-6 break-words whitespace-pre-line"
                       style={{ color: 'var(--portal-text-secondary)' }}
                     >
                       {activeAssignment.sanitizedBrief.scope}
@@ -699,7 +702,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     style={{
                       backgroundColor: 'var(--portal-surface)',
                       borderColor: 'var(--portal-border)',
-                      borderRadius: '14px',
+                      borderRadius: '12px',
                     }}
                   >
                     <h4
@@ -729,7 +732,7 @@ export const AssignmentWorkspace: React.FC = () => {
                               aria-label={st.title}
                               disabled={!canTickChecklist || isSaving}
                               onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
-                              className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                              className="mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                               style={{
                                 backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
                                 borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
@@ -738,11 +741,11 @@ export const AssignmentWorkspace: React.FC = () => {
                             >
                               {isSaving ? (
                                 <Loader2
-                                  className="w-3 h-3 animate-spin"
+                                  className="w-[18px] h-[18px] animate-spin"
                                   style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
                                 />
                               ) : (
-                                isDone && <Check className="w-3 h-3" strokeWidth={3} />
+                                isDone && <Check className="w-[18px] h-[18px]" strokeWidth={2.5} />
                               )}
                             </button>
                           );
@@ -751,7 +754,10 @@ export const AssignmentWorkspace: React.FC = () => {
                           const metaText = formatChecklistCompletionMeta(st);
                           if (!metaText) return null;
                           return (
-                            <p className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                            <p
+                              className="text-xs mt-0.5 tabular-nums whitespace-normal sm:whitespace-nowrap sm:truncate"
+                              style={{ color: 'var(--portal-text-muted)' }}
+                            >
                               {metaText}
                             </p>
                           );
@@ -782,7 +788,7 @@ export const AssignmentWorkspace: React.FC = () => {
                               >
                                 <span
                                   aria-hidden="true"
-                                  className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0"
+                                  className="mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0"
                                   style={{
                                     backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
                                     borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
@@ -791,17 +797,17 @@ export const AssignmentWorkspace: React.FC = () => {
                                 >
                                   {isSaving ? (
                                     <Loader2
-                                      className="w-3 h-3 animate-spin"
+                                      className="w-[18px] h-[18px] animate-spin"
                                       style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
                                     />
                                   ) : (
-                                    isDone && <Check className="w-3 h-3" strokeWidth={3} />
+                                    isDone && <Check className="w-[18px] h-[18px]" strokeWidth={2.5} />
                                   )}
                                 </span>
 
                                 <div className="min-w-0 flex-1">
                                   <div
-                                    className={`text-xs sm:text-[13px] font-normal leading-snug break-words ${
+                                    className={`text-sm font-normal leading-snug break-words ${
                                       isDone ? 'line-through' : ''
                                     }`}
                                     style={{ color: isDone ? 'var(--portal-text-muted)' : 'var(--portal-text)' }}
@@ -809,7 +815,10 @@ export const AssignmentWorkspace: React.FC = () => {
                                     {st.title}
                                   </div>
                                   {metaText && (
-                                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                                    <div
+                                      className="text-xs mt-0.5 tabular-nums whitespace-normal sm:whitespace-nowrap sm:truncate"
+                                      style={{ color: 'var(--portal-text-muted)' }}
+                                    >
                                       {metaText}
                                     </div>
                                   )}
@@ -831,7 +840,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     style={{
                       backgroundColor: 'var(--portal-surface)',
                       borderColor: 'var(--portal-border)',
-                      borderRadius: '14px',
+                      borderRadius: '12px',
                     }}
                   >
                     <div className="flex items-center justify-between gap-2 mb-3">
@@ -845,16 +854,16 @@ export const AssignmentWorkspace: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => openEditDialog('team')}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] transition-colors hover:bg-[var(--p-sidebar-pill-hover)]"
+                          className="inline-flex items-center gap-1.5 px-2.5 h-8 text-xs font-medium rounded-[8px] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] transition-colors hover:bg-[var(--p-sidebar-pill-hover)]"
                           style={{ color: 'var(--portal-accent-text)' }}
                         >
-                          <Pencil className="w-3 h-3" />
+                          <Pencil className="w-[18px] h-[18px]" />
                           <span>Edit team</span>
                         </button>
                       )}
                     </div>
 
-                    <div className="space-y-2.5 text-xs">
+                    <div className="space-y-3">
                       {(() => {
                         const hasExplicitDirectMgmt =
                           !activeAssignment.assignedLeaderId ||
@@ -871,19 +880,19 @@ export const AssignmentWorkspace: React.FC = () => {
                               ? activeAssignment.assignedLeaderName
                               : 'Direct Management';
                           return (
-                            <div className="flex items-center gap-2.5">
+                            <div className="flex items-center gap-3">
                               <span
                                 aria-hidden="true"
-                                className="inline-flex items-center justify-center w-6 h-6 rounded-full border shrink-0"
+                                className="inline-flex items-center justify-center w-7 h-7 rounded-full border shrink-0"
                                 style={{
                                   backgroundColor: 'var(--p-surface-subtle)',
                                   borderColor: 'var(--portal-border)',
                                   color: 'var(--portal-text-secondary)',
                                 }}
                               >
-                                <Shield className="w-3.5 h-3.5" />
+                                <Shield className="w-[18px] h-[18px]" />
                               </span>
-                              <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
+                              <span className="text-sm font-medium break-words" style={{ color: 'var(--portal-text)' }}>
                                 {label}
                               </span>
                             </div>
@@ -898,51 +907,44 @@ export const AssignmentWorkspace: React.FC = () => {
                           .join('') || '?';
 
                         return (
-                          <div className="flex items-center justify-between gap-2">
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <span
-                                className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
-                                style={{
-                                  backgroundColor: 'var(--portal-accent-soft)',
-                                  borderColor: 'var(--portal-border)',
-                                  color: 'var(--portal-accent-text)',
-                                }}
-                              >
-                                {leadUser.avatarUrl ? (
-                                  <img
-                                    src={leadUser.avatarUrl}
-                                    alt={leadUser.name}
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  leadInitials
-                                )}
-                              </span>
-                              <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
-                                {leadUser.name}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              <span
-                                className="px-2 py-0.5 text-[10px] font-medium rounded-full border"
-                                style={{
-                                  backgroundColor: 'var(--p-surface-subtle)',
-                                  borderColor: 'var(--portal-border)',
-                                  color: 'var(--portal-text-muted)',
-                                }}
-                              >
+                          <div className="flex items-start gap-3">
+                            <span
+                              className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold leading-none border shrink-0 overflow-hidden mt-0.5"
+                              style={{
+                                backgroundColor: 'var(--portal-accent-soft)',
+                                borderColor: 'var(--portal-border)',
+                                color: 'var(--portal-accent-text)',
+                              }}
+                            >
+                              {leadUser.avatarUrl ? (
+                                <img
+                                  src={leadUser.avatarUrl}
+                                  alt={leadUser.name}
+                                  className="w-full h-full object-cover"
+                                />
+                              ) : (
+                                leadInitials
+                              )}
+                            </span>
+                            <div className="min-w-0 flex-1">
+                              <div className="flex flex-wrap items-center gap-2">
+                                <span className="text-sm font-medium leading-snug break-words" style={{ color: 'var(--portal-text)' }}>
+                                  {leadUser.name}
+                                </span>
+                                <span
+                                  className="inline-flex items-center h-6 px-2.5 text-xs font-medium rounded-full border shrink-0"
+                                  style={{
+                                    backgroundColor: 'var(--portal-accent-soft)',
+                                    borderColor: 'var(--portal-border)',
+                                    color: 'var(--portal-accent-text)',
+                                  }}
+                                >
+                                  Lead
+                                </span>
+                              </div>
+                              <div className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
                                 {getPickerRoleLabel(leadUser)}
-                              </span>
-                              <span
-                                className="px-2 py-0.5 text-[10px] font-medium rounded-full border"
-                                style={{
-                                  backgroundColor: 'var(--portal-accent-soft)',
-                                  borderColor: 'var(--portal-border)',
-                                  color: 'var(--portal-accent-text)',
-                                }}
-                              >
-                                Lead
-                              </span>
+                              </div>
                             </div>
                           </div>
                         );
@@ -965,40 +967,33 @@ export const AssignmentWorkspace: React.FC = () => {
                             .join('') || '?';
 
                           return (
-                            <div key={mId} className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <span
-                                  className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
-                                  style={{
-                                    backgroundColor: 'var(--p-surface-subtle)',
-                                    borderColor: 'var(--portal-border)',
-                                    color: 'var(--portal-text-secondary)',
-                                  }}
-                                >
-                                  {mUser?.avatarUrl ? (
-                                    <img
-                                      src={mUser.avatarUrl}
-                                      alt={memberName}
-                                      className="w-full h-full object-cover"
-                                    />
-                                  ) : (
-                                    initials
-                                  )}
-                                </span>
-                                <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
-                                  {memberName}
-                                </span>
-                              </div>
+                            <div key={mId} className="flex items-start gap-3">
                               <span
-                                className="px-2 py-0.5 text-[10px] font-medium rounded-full border shrink-0"
+                                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold leading-none border shrink-0 overflow-hidden mt-0.5"
                                 style={{
                                   backgroundColor: 'var(--p-surface-subtle)',
                                   borderColor: 'var(--portal-border)',
-                                  color: 'var(--portal-text-muted)',
+                                  color: 'var(--portal-text-secondary)',
                                 }}
                               >
-                                {memberRole}
+                                {mUser?.avatarUrl ? (
+                                  <img
+                                    src={mUser.avatarUrl}
+                                    alt={memberName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  initials
+                                )}
                               </span>
+                              <div className="min-w-0 flex-1">
+                                <div className="text-sm font-medium leading-snug break-words" style={{ color: 'var(--portal-text)' }}>
+                                  {memberName}
+                                </div>
+                                <div className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                                  {memberRole}
+                                </div>
+                              </div>
                             </div>
                           );
                         })
@@ -1012,7 +1007,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     style={{
                       backgroundColor: 'var(--portal-surface)',
                       borderColor: 'var(--portal-border)',
-                      borderRadius: '14px',
+                      borderRadius: '12px',
                     }}
                   >
                     <h4
@@ -1030,11 +1025,11 @@ export const AssignmentWorkspace: React.FC = () => {
                         {activeAssignment.sanitizedBrief.deliverables.map((del, i) => (
                           <li
                             key={i}
-                            className="text-xs flex items-start gap-2.5 leading-relaxed"
+                            className="text-sm flex items-start gap-2.5 leading-relaxed"
                             style={{ color: 'var(--portal-text-secondary)' }}
                           >
                             <Check
-                              className="w-3.5 h-3.5 mt-0.5 shrink-0"
+                              className="w-[18px] h-[18px] mt-0.5 shrink-0"
                               style={{ color: 'var(--portal-accent-text)' }}
                             />
                             <span className="break-words min-w-0">{del}</span>
@@ -1051,7 +1046,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       style={{
                         backgroundColor: 'var(--portal-surface)',
                         borderColor: 'var(--portal-border)',
-                        borderRadius: '14px',
+                        borderRadius: '12px',
                       }}
                     >
                       <h4
@@ -1075,7 +1070,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         </div>
                         <div className="flex items-start justify-between gap-3">
                           <dt style={{ color: 'var(--portal-text-muted)' }}>Email</dt>
-                          <dd className="flex items-center gap-1.5 min-w-0 justify-end">
+                          <dd className="flex items-center gap-1 min-w-0 justify-end">
                             <span className="font-medium break-all text-right" style={{ color: 'var(--portal-text)' }}>
                               {activeAssignment.clientEmail || '—'}
                             </span>
@@ -1091,17 +1086,17 @@ export const AssignmentWorkspace: React.FC = () => {
                                 }}
                                 title={copiedClientEmail ? 'Copied' : 'Copy email'}
                                 aria-label="Copy client email"
-                                className="p-1 rounded shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                                className="inline-flex items-center justify-center w-8 h-8 rounded-[8px] shrink-0 cursor-pointer hover:bg-[var(--p-sidebar-pill-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                                 style={{ color: copiedClientEmail ? 'var(--portal-accent-text)' : 'var(--portal-text-muted)' }}
                               >
-                                {copiedClientEmail ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                                {copiedClientEmail ? <Check className="w-[18px] h-[18px]" /> : <Copy className="w-[18px] h-[18px]" />}
                               </button>
                             )}
                           </dd>
                         </div>
                         <div className="flex items-start justify-between gap-3">
                           <dt style={{ color: 'var(--portal-text-muted)' }}>Budget</dt>
-                          <dd className="font-medium font-mono text-right" style={{ color: 'var(--portal-text)' }}>
+                          <dd className="font-medium tabular-nums text-right" style={{ color: 'var(--portal-text)' }}>
                             ${Number(activeAssignment.totalBudget || 0).toLocaleString()}
                           </dd>
                         </div>
@@ -1118,7 +1113,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     style={{
                       backgroundColor: 'var(--portal-surface)',
                       borderColor: 'var(--portal-border)',
-                      borderRadius: '14px',
+                      borderRadius: '12px',
                     }}
                   >
                     <h4
@@ -1137,14 +1132,14 @@ export const AssignmentWorkspace: React.FC = () => {
                             style={{
                               backgroundColor: 'var(--p-surface-subtle)',
                               borderColor: 'var(--portal-border)',
-                              borderRadius: '10px',
+                              borderRadius: '8px',
                             }}
                           >
                             <div className="min-w-0">
                               <div className="text-xs font-semibold break-words" style={{ color: 'var(--portal-text)' }}>
                                 {del.title}
                               </div>
-                              <div className="text-[11px] break-words" style={{ color: 'var(--portal-text-muted)' }}>
+                              <div className="text-xs break-words" style={{ color: 'var(--portal-text-muted)' }}>
                                 Submitted by {del.submittedByUserName}{del.notes ? ` · ${del.notes}` : ''}
                               </div>
                             </div>
@@ -1173,11 +1168,11 @@ export const AssignmentWorkspace: React.FC = () => {
                     {/* Submit Deliverable Form */}
                     <form
                       onSubmit={handleAddDeliverableSubmit}
-                      className="space-y-2.5 p-3.5 border"
+                      className="space-y-2.5 p-4 border"
                       style={{
                         backgroundColor: 'var(--p-surface-subtle)',
                         borderColor: 'var(--portal-border)',
-                        borderRadius: '10px',
+                        borderRadius: '12px',
                       }}
                     >
                       <div className="text-xs font-semibold" style={{ color: 'var(--portal-text)' }}>
@@ -1191,6 +1186,7 @@ export const AssignmentWorkspace: React.FC = () => {
                           placeholder="Deliverable Title (e.g. Next.js Staging v1.2)"
                           required
                           className="dh-profile-dialog__input"
+                          style={{ borderRadius: '8px' }}
                         />
                         <input
                           type="url"
@@ -1198,6 +1194,7 @@ export const AssignmentWorkspace: React.FC = () => {
                           onChange={(e) => setDeliverableLink(e.target.value)}
                           placeholder="Staging URL or GitHub PR Link"
                           className="dh-profile-dialog__input"
+                          style={{ borderRadius: '8px' }}
                         />
                       </div>
                       <input
@@ -1206,11 +1203,13 @@ export const AssignmentWorkspace: React.FC = () => {
                         onChange={(e) => setDeliverableNotes(e.target.value)}
                         placeholder="Notes for Leader / QA verification..."
                         className="dh-profile-dialog__input"
+                        style={{ borderRadius: '8px' }}
                       />
                       <button
                         type="submit"
                         disabled={isSubmittingDeliverable || !deliverableTitle.trim()}
                         className="dh-profile-dialog__btn dh-profile-dialog__btn--primary text-xs"
+                        style={{ borderRadius: '8px' }}
                       >
                         {isSubmittingDeliverable ? 'Uploading...' : 'Upload Deliverable for QA'}
                       </button>
@@ -1223,7 +1222,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     style={{
                       backgroundColor: 'var(--portal-surface)',
                       borderColor: 'var(--portal-border)',
-                      borderRadius: '14px',
+                      borderRadius: '12px',
                     }}
                   >
                     <h4
@@ -1238,7 +1237,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         No messages yet. Start the discussion below.
                       </p>
                     ) : (
-                      <div className="space-y-3.5 max-h-72 overflow-y-auto pr-1">
+                      <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
                         {activeAssignment.comments.map((c) => {
                           const initials = (c.userName || '')
                             .split(/\s+/)
@@ -1253,7 +1252,7 @@ export const AssignmentWorkspace: React.FC = () => {
                           return (
                             <div key={c.id} className="flex items-start gap-3">
                               <span
-                                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden mt-0.5"
+                                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold leading-none border shrink-0 overflow-hidden mt-0.5"
                                 style={{
                                   backgroundColor: 'var(--p-surface-subtle)',
                                   borderColor: 'var(--portal-border)',
@@ -1271,14 +1270,14 @@ export const AssignmentWorkspace: React.FC = () => {
                                 )}
                               </span>
 
-                              <div className="flex-1 min-w-0 text-xs">
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 mb-1">
-                                  <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
+                                  <span className="text-xs font-semibold" style={{ color: 'var(--portal-text)' }}>
                                     {c.userName}
                                   </span>
                                   {roleText && (
                                     <span
-                                      className="px-1.5 py-0.5 text-[10px] font-medium rounded-full border"
+                                      className="inline-flex items-center h-6 px-2.5 text-xs font-medium rounded-full border"
                                       style={{
                                         backgroundColor: 'var(--p-surface-subtle)',
                                         borderColor: 'var(--portal-border)',
@@ -1288,7 +1287,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                       {roleText}
                                     </span>
                                   )}
-                                  <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                                  <span className="text-xs tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
                                     {new Date(c.timestamp).toLocaleTimeString([], {
                                       hour: '2-digit',
                                       minute: '2-digit',
@@ -1296,7 +1295,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                   </span>
                                 </div>
                                 <p
-                                  className="text-[13px] leading-relaxed break-words"
+                                  className="text-[15px] leading-6 break-words"
                                   style={{ color: 'var(--portal-text-secondary)' }}
                                 >
                                   {c.text}
@@ -1322,11 +1321,13 @@ export const AssignmentWorkspace: React.FC = () => {
                           placeholder="Write a message to your squad..."
                           aria-label="Write a message to your squad"
                           className="dh-profile-dialog__input flex-1 min-w-0"
+                          style={{ borderRadius: '8px' }}
                         />
                         <button
                           type="submit"
                           disabled={isSendingComment || !commentText.trim() || commentText.trim().length > 1000}
                           className="dh-profile-dialog__btn dh-profile-dialog__btn--primary shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
+                          style={{ borderRadius: '8px' }}
                         >
                           {isSendingComment ? 'Sending...' : 'Send'}
                         </button>
