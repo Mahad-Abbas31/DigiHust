@@ -8,6 +8,7 @@ import {
   ChevronUp,
   ClipboardList,
   Globe,
+  Layers,
   LayoutDashboard,
   Megaphone,
   MoreHorizontal,
@@ -35,7 +36,7 @@ import { CloudSyncBanner } from '../CloudSyncBanner';
 import { PortalModal } from './PortalModal';
 import { CMS_NAV_GROUPS, parseCmsTab } from '../cmsTabs';
 import { CMS_FIELD_STATUS } from '../cmsStatus';
-import { resolvePortalPageTitle } from '../../../lib/portalNavigation';
+import { resolvePortalPageTitle, isPortalManagementRole } from '../../../lib/portalNavigation';
 import logoImg from '../../../assets/logo.png';
 import './tokens.css';
 
@@ -222,6 +223,12 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             icon: ClipboardList,
           },
           {
+            label: 'Inquiries & Sprints',
+            href: '/portal/dashboard?tab=inquiries',
+            show: isPortalManagementRole(currentTier, currentUser),
+            icon: Layers,
+          },
+          {
             label: 'Announcements',
             href: '/portal/announcements',
             show: true,
@@ -278,7 +285,9 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
   const isNavActive = (href: string): boolean => {
     const currentTab = new URLSearchParams(location.search).get('tab');
     if (href.includes('?tab=')) {
-      return `${location.pathname}${location.search}` === href;
+      const [hrefPath, hrefQuery] = href.split('?');
+      const expectedTab = new URLSearchParams(hrefQuery).get('tab');
+      return location.pathname === hrefPath && currentTab === expectedTab;
     }
     if (href === '/portal/dashboard') {
       return (

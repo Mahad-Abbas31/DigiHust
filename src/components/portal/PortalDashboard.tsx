@@ -12,6 +12,7 @@ import { SquadMatrixView } from '../dashboard/PeopleManagement/SquadMatrixView';
 import { PeopleAnalyticsView } from '../dashboard/PeopleManagement/PeopleAnalyticsView';
 import { QuickInviteModal } from '../dashboard/PeopleManagement/QuickInviteModal';
 import { InboundLeadsManager } from './InboundLeadsManager';
+import { InquiriesAndSprintsView } from './InquiriesAndSprintsView';
 import { MigrationAdminView } from './MigrationAdminView';
 import { BoxesLoader } from '../ui/BoxesLoader';
 
@@ -93,6 +94,10 @@ export const PortalDashboard: React.FC = () => {
   const myAllCerts = (certificates || []).filter(c => c.memberId === currentUser.id);
   const myReleasedCerts = myAllCerts.filter(c => !c.isLocked);
   const myLockedCerts = myAllCerts.filter(c => c.isLocked && !c.isHidden);
+
+  if (isManagement && mgmtTab === 'inquiries') {
+    return <InquiriesAndSprintsView />;
+  }
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">

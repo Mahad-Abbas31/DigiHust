@@ -2,6 +2,7 @@ import type { User, UserRoleTier } from '../types';
 
 export type PortalDashboardTabId =
   | 'overview'
+  | 'inquiries'
   | 'directory'
   | 'leads'
   | 'squads'
@@ -17,6 +18,7 @@ export interface ResolvedPortalTab {
 
 const MANAGEMENT_TAB_TITLES: Record<PortalDashboardTabId, string> = {
   overview: 'Overview',
+  inquiries: 'Inquiries & Sprints',
   directory: 'Directory',
   leads: 'Client Inquiries',
   squads: 'Squad Matrix',
@@ -77,6 +79,7 @@ export function resolvePortalTab(
   }
 
   if (
+    cleanTab === 'inquiries' ||
     cleanTab === 'directory' ||
     cleanTab === 'leads' ||
     cleanTab === 'squads' ||
