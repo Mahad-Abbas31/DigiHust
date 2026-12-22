@@ -29,10 +29,10 @@ const CardAvatar: React.FC<{ user: Pick<User, 'name' | 'avatarUrl'> }> = ({ user
   return (
     <span
       title={user.name}
-      className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
+      className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold leading-none shrink-0 overflow-hidden"
       style={{
         backgroundColor: 'var(--p-surface-subtle)',
-        borderColor: 'var(--portal-surface)',
+        boxShadow: '0 0 0 2px var(--portal-surface)',
         color: 'var(--portal-text-secondary)',
       }}
     >
@@ -83,14 +83,14 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
       style={{
         backgroundColor: selected ? 'var(--portal-accent-soft)' : 'var(--portal-surface)',
         borderColor: selected ? 'var(--portal-accent)' : 'var(--portal-border)',
-        borderRadius: 'var(--portal-radius-md)',
+        borderRadius: '12px',
         boxShadow: 'var(--portal-shadow-sm)',
       }}
     >
       {/* Row 1: Status chip + optional management-only squad chip */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span
-          className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium border rounded-full"
+          className="inline-flex items-center h-6 px-2.5 text-xs font-medium border rounded-full"
           style={{
             backgroundColor: 'var(--p-surface-subtle)',
             borderColor: 'var(--portal-border)',
@@ -102,7 +102,7 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
 
         {showSquadChip && squadLabel && (
           <span
-            className="inline-flex items-center px-2 py-0.5 text-[11px] font-medium border rounded-full truncate max-w-[160px]"
+            className="inline-flex items-center h-6 px-2.5 text-xs font-medium border rounded-full truncate max-w-[160px]"
             style={{
               backgroundColor: 'var(--p-surface-subtle)',
               borderColor: 'var(--portal-border)',
@@ -141,11 +141,15 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
         <div className="space-y-1.5">
           <PortalProgressBar
             value={progress.percent}
+            size="lg"
             label={`${title} checklist progress`}
           />
-          <div className="flex justify-end">
-            <span className="text-[11px] font-medium" style={{ color: 'var(--portal-text-muted)' }}>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
               {progress.done} of {progress.total} {progress.total === 1 ? 'step' : 'steps'}
+            </span>
+            <span className="font-semibold tabular-nums" style={{ color: 'var(--portal-text)' }}>
+              {progress.percent}%
             </span>
           </div>
         </div>
@@ -156,7 +160,7 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
         <div className="flex items-center gap-1.5 min-w-0 text-xs">
           {dueMeta.isOverdue && (
             <span
-              className="px-1.5 py-0.5 text-[10px] font-semibold rounded-full shrink-0"
+              className="inline-flex items-center h-6 px-2 text-xs font-medium rounded-full shrink-0"
               style={{
                 backgroundColor: 'var(--p-surface-subtle)',
                 color: 'var(--portal-status-danger)',
@@ -167,7 +171,7 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
             </span>
           )}
           <span
-            className="truncate"
+            className="truncate tabular-nums"
             style={{
               color: dueMeta.isOverdue
                 ? 'var(--portal-status-danger)'
@@ -179,16 +183,16 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
         </div>
 
         {memberUsers.length > 0 && (
-          <div className="flex items-center -space-x-1.5 shrink-0">
+          <div className="flex items-center -space-x-2 shrink-0">
             {visibleMembers.map((member) => (
               <CardAvatar key={member.id} user={member} />
             ))}
             {extraCount > 0 && (
               <span
-                className="inline-flex items-center justify-center h-6 px-1.5 rounded-full text-[10px] font-semibold border"
+                className="inline-flex items-center justify-center min-w-[28px] h-7 px-1.5 rounded-full text-[11px] font-semibold leading-none tabular-nums"
                 style={{
                   backgroundColor: 'var(--p-surface-subtle)',
-                  borderColor: 'var(--portal-border)',
+                  boxShadow: '0 0 0 2px var(--portal-surface)',
                   color: 'var(--portal-text-secondary)',
                 }}
               >
