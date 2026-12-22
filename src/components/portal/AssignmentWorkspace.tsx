@@ -753,6 +753,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         onChangeSteps={handleDetailChecklistChange}
                         disabled={isSavingChecklistOrder}
                         showHeader={false}
+                        compactAddMode
                         idPrefix={`detail-${activeAssignment.id}`}
                         renderLeading={(st) => {
                           const isDone = st.status === 'completed';
@@ -765,7 +766,7 @@ export const AssignmentWorkspace: React.FC = () => {
                               aria-label={st.title}
                               disabled={!canTickChecklist || isSaving}
                               onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
-                              className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                              className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                               style={{
                                 backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
                                 borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
@@ -794,7 +795,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         }}
                       />
                     ) : (
-                      <div className="space-y-2">
+                      <div className="space-y-1">
                         {activeAssignment.subTasks.length === 0 ? (
                           <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
                             No checklist steps were added for this assignment.
@@ -814,12 +815,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                 aria-label={st.title}
                                 disabled={!canTickChecklist || isSaving}
                                 onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
-                                className="w-full text-left p-3 border flex items-start gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                                style={{
-                                  backgroundColor: isDone ? 'var(--p-surface-subtle)' : 'var(--portal-surface)',
-                                  borderColor: 'var(--portal-border)',
-                                  borderRadius: 'var(--portal-radius-sm)',
-                                }}
+                                className="dh-checklist-row w-full text-left flex items-start gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                               >
                                 <span
                                   aria-hidden="true"
@@ -842,8 +838,8 @@ export const AssignmentWorkspace: React.FC = () => {
 
                                 <div className="min-w-0 flex-1">
                                   <div
-                                    className={`text-xs font-medium break-words ${
-                                      isDone ? 'line-through opacity-70' : ''
+                                    className={`text-xs sm:text-[13px] font-normal leading-snug break-words ${
+                                      isDone ? 'line-through' : ''
                                     }`}
                                     style={{ color: isDone ? 'var(--portal-text-muted)' : 'var(--portal-text)' }}
                                   >

@@ -190,8 +190,8 @@ export function formatChecklistCompletionMeta(
       });
     }
   }
-  if (name && shortDate) return `Done by ${name} · ${shortDate}`;
+  if (name && shortDate) return `Done by ${name} - ${shortDate}`;
   if (name) return `Done by ${name}`;
-  if (shortDate) return `Done · ${shortDate}`;
+  if (shortDate) return `Done - ${shortDate}`;
   return null;
 }

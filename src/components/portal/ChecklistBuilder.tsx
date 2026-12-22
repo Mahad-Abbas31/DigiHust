@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronUp, ChevronDown, Pencil, Trash2, Check, X } from 'lucide-react';
+import { ChevronUp, ChevronDown, Pencil, Plus, Trash2, Check, X } from 'lucide-react';
 import type { SubTask } from '../../types';
 import {
   MAX_CHECKLIST_STEPS,
@@ -21,6 +21,8 @@ export interface ChecklistBuilderProps {
   renderMeta?: (step: SubTask) => React.ReactNode;
   /** Controls whether the header + hint renders (default true). */
   showHeader?: boolean;
+  /** Shows a quiet ghost "+ Add a step" row that opens the input on click/focus. */
+  compactAddMode?: boolean;
   idPrefix?: string;
 }
 
@@ -34,9 +36,11 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
   renderLeading,
   renderMeta,
   showHeader = true,
+  compactAddMode = false,
   idPrefix = 'checklist',
 }) => {
   const [draftTitle, setDraftTitle] = useState('');
+  const [isAddOpen, setIsAddOpen] = useState(!compactAddMode);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingTitle, setEditingTitle] = useState('');
   const [validationError, setValidationError] = useState<string | null>(null);
@@ -130,11 +134,11 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
       )}
 
       {steps.length === 0 ? (
-        <p className="text-xs py-2" style={{ color: 'var(--portal-text-muted)' }}>
+        <p className="text-xs py-1" style={{ color: 'var(--portal-text-muted)' }}>
           No steps yet. Add the first step.
         </p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-1">
           {steps.map((step, index) => {
             const isEditing = editingId === step.id;
             const isCompleted = step.status === 'completed';
@@ -142,12 +146,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
             return (
               <div
                 key={step.id}
-                className="p-2.5 border flex items-start justify-between gap-2.5"
-                style={{
-                  backgroundColor: 'var(--p-surface-subtle)',
-                  borderColor: 'var(--portal-border)',
-                  borderRadius: 'var(--portal-radius-sm)',
-                }}
+                className="dh-checklist-row flex items-center justify-between gap-2.5"
               >
                 <div className="flex items-start gap-2.5 min-w-0 flex-1">
                   {renderLeading ? (
@@ -194,12 +193,9 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                           type="button"
                           onClick={() => void commitRename(step.id)}
                           aria-label="Save step title"
-                          className="p-1.5 border cursor-pointer shrink-0"
-                          style={{
-                            borderRadius: 'var(--portal-radius-sm)',
-                            borderColor: 'var(--portal-border)',
-                            color: 'var(--portal-accent)',
-                          }}
+                          title="Save"
+                          className="dh-checklist-icon-btn"
+                          style={{ color: 'var(--portal-accent-text)' }}
                         >
                           <Check className="w-3.5 h-3.5" />
                         </button>
@@ -207,12 +203,9 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                           type="button"
                           onClick={cancelRename}
                           aria-label="Cancel rename"
-                          className="p-1.5 border cursor-pointer shrink-0"
-                          style={{
-                            borderRadius: 'var(--portal-radius-sm)',
-                            borderColor: 'var(--portal-border)',
-                            color: 'var(--portal-text-muted)',
-                          }}
+                          title="Cancel"
+                          className="dh-checklist-icon-btn"
+                          style={{ color: 'var(--portal-text-muted)' }}
                         >
                           <X className="w-3.5 h-3.5" />
                         </button>
@@ -220,10 +213,12 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                     ) : (
                       <>
                         <div
-                          className={`text-xs font-medium break-words ${
-                            isCompleted ? 'line-through opacity-70' : ''
+                          className={`text-xs sm:text-[13px] font-normal leading-snug break-words ${
+                            isCompleted ? 'line-through' : ''
                           }`}
-                          style={{ color: 'var(--portal-text)' }}
+                          style={{
+                            color: isCompleted ? 'var(--portal-text-muted)' : 'var(--portal-text)',
+                          }}
                         >
                           {step.title}
                         </div>
@@ -234,19 +229,15 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                 </div>
 
                 {!isEditing && (
-                  <div className="flex items-center gap-1 shrink-0">
+                  <div className="dh-checklist-row__actions shrink-0">
                     <button
                       type="button"
                       onClick={() => beginRename(step)}
                       disabled={disabled}
                       aria-label={`Rename "${step.title}"`}
                       title="Rename step"
-                      className="p-1.5 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      style={{
-                        borderRadius: 'var(--portal-radius-sm)',
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-text-secondary)',
-                      }}
+                      className="dh-checklist-icon-btn"
+                      style={{ color: 'var(--portal-text-secondary)' }}
                     >
                       <Pencil className="w-3.5 h-3.5" />
                     </button>
@@ -256,12 +247,8 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       disabled={disabled || index === 0}
                       aria-label={`Move "${step.title}" up`}
                       title="Move up"
-                      className="p-1.5 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      style={{
-                        borderRadius: 'var(--portal-radius-sm)',
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-text-secondary)',
-                      }}
+                      className="dh-checklist-icon-btn"
+                      style={{ color: 'var(--portal-text-secondary)' }}
                     >
                       <ChevronUp className="w-3.5 h-3.5" />
                     </button>
@@ -271,12 +258,8 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       disabled={disabled || index === steps.length - 1}
                       aria-label={`Move "${step.title}" down`}
                       title="Move down"
-                      className="p-1.5 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      style={{
-                        borderRadius: 'var(--portal-radius-sm)',
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-text-secondary)',
-                      }}
+                      className="dh-checklist-icon-btn"
+                      style={{ color: 'var(--portal-text-secondary)' }}
                     >
                       <ChevronDown className="w-3.5 h-3.5" />
                     </button>
@@ -286,12 +269,8 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       disabled={disabled}
                       aria-label={`Remove "${step.title}"`}
                       title="Delete step"
-                      className="p-1.5 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                      style={{
-                        borderRadius: 'var(--portal-radius-sm)',
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-status-danger)',
-                      }}
+                      className="dh-checklist-icon-btn"
+                      style={{ color: 'var(--portal-status-danger)' }}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -309,51 +288,95 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
         </p>
       )}
 
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-        <input
-          id={`${idPrefix}-new-step`}
-          type="text"
-          value={draftTitle}
-          maxLength={MAX_CHECKLIST_TITLE_LENGTH}
-          disabled={disabled || atLimit}
-          onChange={(e) => {
-            setDraftTitle(e.target.value);
-            if (validationError) setValidationError(null);
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              e.stopPropagation();
-              void handleAdd();
-            }
-          }}
-          placeholder={
-            atLimit
-              ? `Maximum ${MAX_CHECKLIST_STEPS} steps reached`
-              : 'Add a checklist step...'
-          }
-          className="flex-1 min-w-0 px-3 py-2 text-xs border focus:outline-none disabled:opacity-60"
-          style={{
-            backgroundColor: 'var(--portal-input-bg)',
-            borderColor: 'var(--portal-border)',
-            borderRadius: 'var(--portal-radius-sm)',
-            color: 'var(--portal-text)',
-          }}
-        />
+      {compactAddMode && !isAddOpen ? (
         <button
           type="button"
-          onClick={() => void handleAdd()}
+          onClick={() => setIsAddOpen(true)}
+          onFocus={() => setIsAddOpen(true)}
           disabled={disabled || atLimit}
-          className="px-3.5 py-2 text-xs font-medium cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-          style={{
-            borderRadius: 'var(--portal-radius-sm)',
-            backgroundColor: 'var(--portal-accent)',
-            color: 'var(--portal-accent-contrast)',
-          }}
+          className="w-full min-h-[44px] px-3 py-2 text-left text-xs font-medium rounded-[10px] flex items-center gap-2 cursor-pointer transition-colors hover:bg-[var(--p-sidebar-pill-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] disabled:opacity-50 disabled:cursor-not-allowed"
+          style={{ color: 'var(--portal-text-muted)' }}
         >
-          Add step
+          <Plus className="w-3.5 h-3.5" />
+          <span>
+            {atLimit ? `Maximum ${MAX_CHECKLIST_STEPS} steps reached` : 'Add a step'}
+          </span>
         </button>
-      </div>
+      ) : (
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+          <input
+            id={`${idPrefix}-new-step`}
+            type="text"
+            value={draftTitle}
+            maxLength={MAX_CHECKLIST_TITLE_LENGTH}
+            autoFocus={compactAddMode}
+            disabled={disabled || atLimit}
+            onChange={(e) => {
+              setDraftTitle(e.target.value);
+              if (validationError) setValidationError(null);
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault();
+                e.stopPropagation();
+                void handleAdd();
+              } else if (e.key === 'Escape' && compactAddMode) {
+                e.preventDefault();
+                e.stopPropagation();
+                setDraftTitle('');
+                setValidationError(null);
+                setIsAddOpen(false);
+              }
+            }}
+            placeholder={
+              atLimit
+                ? `Maximum ${MAX_CHECKLIST_STEPS} steps reached`
+                : 'Step title (Enter to add)...'
+            }
+            className="flex-1 min-w-0 px-3 py-2 text-xs border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] disabled:opacity-60"
+            style={{
+              backgroundColor: 'var(--portal-input-bg)',
+              borderColor: 'var(--portal-border)',
+              borderRadius: 'var(--portal-radius-sm)',
+              color: 'var(--portal-text)',
+            }}
+          />
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleAdd()}
+              disabled={disabled || atLimit}
+              className="px-3.5 py-2 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+              style={{
+                borderRadius: 'var(--portal-radius-sm)',
+                backgroundColor: 'var(--portal-accent)',
+                color: 'var(--portal-accent-contrast)',
+              }}
+            >
+              Add step
+            </button>
+            {compactAddMode && (
+              <button
+                type="button"
+                onClick={() => {
+                  setDraftTitle('');
+                  setValidationError(null);
+                  setIsAddOpen(false);
+                }}
+                aria-label="Cancel adding step"
+                className="px-2.5 py-2 text-xs font-medium border cursor-pointer"
+                style={{
+                  borderRadius: 'var(--portal-radius-sm)',
+                  borderColor: 'var(--portal-border)',
+                  color: 'var(--portal-text-muted)',
+                }}
+              >
+                Cancel
+              </button>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
