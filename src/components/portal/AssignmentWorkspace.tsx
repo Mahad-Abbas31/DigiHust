@@ -3,15 +3,17 @@ import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { emailService } from '../../lib/emailService';
-import { Assignment, PipelineStage, GroupId } from '../../types';
+import { Assignment, PipelineStage, GroupId, SubTask } from '../../types';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
 import { PageHeader, Tag, EmptyState, IdCell, PortalModal } from './ui';
+import { ChecklistBuilder } from './ChecklistBuilder';
 
 export const AssignmentWorkspace: React.FC = () => {
   const {
     currentUser, currentTier, assignments, users, groups, leads,
-    createAssignment, deleteAssignment, updateAssignmentStatus, addSubTask, toggleSubTask,
+    createAssignment, deleteAssignment, updateAssignmentStatus, toggleSubTask,
+    updateAssignmentSubTasks,
     addMilestone, toggleMilestone, addAssignmentDeliverable, addAssignmentComment, showToast
   } = useApp();
 
@@ -28,9 +30,6 @@ export const AssignmentWorkspace: React.FC = () => {
     }
   }, [requestedAssignmentId]);
   const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [newSubTaskTitle, setNewSubTaskTitle] = useState('');
-  const [selectedMemberForTask, setSelectedMemberForTask] = useState('');
-  const [newSubTaskDueDate, setNewSubTaskDueDate] = useState('');
   const [deliverableTitle, setDeliverableTitle] = useState('');
   const [deliverableLink, setDeliverableLink] = useState('');
   const [deliverableNotes, setDeliverableNotes] = useState('');
@@ -47,6 +46,8 @@ export const AssignmentWorkspace: React.FC = () => {
   const [newClientEmail, setNewClientEmail] = useState('');
   const [newClientCompany, setNewClientCompany] = useState('');
   const [newTotalBudget, setNewTotalBudget] = useState<number>(3500);
+  const [newChecklistSteps, setNewChecklistSteps] = useState<SubTask[]>([]);
+  const [isSavingChecklistOrder, setIsSavingChecklistOrder] = useState(false);
 
   if (!currentUser) {
     return (
@@ -78,13 +79,13 @@ export const AssignmentWorkspace: React.FC = () => {
   const squadMembers = users.filter(u => u.groupId === newSquad && (u.role === 'freelancer' || u.roleTier === 'specialist' || u.roleTier === 'intern' || u.role === 'member'));
   const squadLeaders = users.filter(u => u.groupId === newSquad && u.role === 'group_leader');
 
-  const handleCreateAssignmentSubmit = (e: React.FormEvent) => {
+  const handleCreateAssignmentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim()) return;
 
     const leader = newLeaderId ? users.find(u => u.id === newLeaderId) : null;
 
-    createAssignment({
+    const res = await createAssignment({
       projectId: `proj-${Date.now()}`,
       clientName: newClientName || 'Private Client',
       clientEmail: newClientEmail || 'client@domain.com',
@@ -102,22 +103,36 @@ export const AssignmentWorkspace: React.FC = () => {
         deadline: newDeadline || '2026-09-30',
         referenceFiles: ['Architecture_Brief.pdf', 'Design_Tokens.md']
       },
+      subTasks: newChecklistSteps,
       createdBy: currentUser.name
     });
 
-    setCreateModalOpen(false);
-  };
-
-  const handleAddSubTaskSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newSubTaskTitle.trim() || !activeAssignment || !selectedMemberForTask) return;
-    const res = await addSubTask(activeAssignment.id, newSubTaskTitle, selectedMemberForTask, newSubTaskDueDate);
     if (!res.ok) {
       showToast("Couldn't save. Your change was not kept. Try again.", 'error');
       return;
     }
-    setNewSubTaskTitle('');
-    setNewSubTaskDueDate('');
+
+    setNewTitle('');
+    setNewClientName('');
+    setNewClientEmail('');
+    setNewClientCompany('');
+    setNewScope('');
+    setSelectedMembers([]);
+    setNewChecklistSteps([]);
+    setCreateModalOpen(false);
+  };
+
+  const handleDetailChecklistChange = async (nextSteps: SubTask[]) => {
+    if (!activeAssignment) return;
+    setIsSavingChecklistOrder(true);
+    try {
+      const res = await updateAssignmentSubTasks(activeAssignment.id, () => nextSteps);
+      if (!res.ok) {
+        showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+      }
+    } finally {
+      setIsSavingChecklistOrder(false);
+    }
   };
 
   const handleAddDeliverableSubmit = (e: React.FormEvent) => {
@@ -346,85 +361,83 @@ export const AssignmentWorkspace: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Sub-Tasks Breakdown (Managed by Group Leader) */}
+                {/* Checklist / Sprint Sub-Tasks */}
                 <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]">
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                      Sprint Sub-Tasks
-                    </h4>
-                    <span className="text-[10px] font-mono text-[var(--brand-teal)]">
-                      {activeAssignment.subTasks.filter(st => st.status === 'completed').length} / {activeAssignment.subTasks.length} Completed
-                    </span>
-                  </div>
-
-                  <div className="space-y-2 mb-4">
-                    {activeAssignment.subTasks.length === 0 ? (
-                      <p className="text-xs text-[var(--text-muted)] italic">No sub-tasks assigned yet.</p>
-                    ) : (
-                      activeAssignment.subTasks.map((st) => (
-                        <div
-                          key={st.id}
+                  {canManageSubtasks ? (
+                    <ChecklistBuilder
+                      steps={activeAssignment.subTasks}
+                      onChangeSteps={handleDetailChecklistChange}
+                      disabled={isSavingChecklistOrder}
+                      idPrefix={`detail-${activeAssignment.id}`}
+                      renderLeading={(st) => (
+                        <button
+                          type="button"
                           onClick={async () => {
                             const res = await toggleSubTask(activeAssignment.id, st.id);
                             if (!res.ok) {
                               showToast("Couldn't save. Your change was not kept. Try again.", 'error');
                             }
                           }}
-                          className={`p-3 rounded-xl border flex items-center justify-between transition-all cursor-pointer ${st.status === 'completed'
-                              ? 'bg-emerald-500/5 border-emerald-500/30 text-[var(--text-muted)]'
-                              : 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)]'
-                            }`}
+                          aria-label={`Toggle "${st.title}"`}
+                          className={`mt-0.5 w-4 h-4 rounded-md border flex items-center justify-center text-[10px] font-bold shrink-0 cursor-pointer ${
+                            st.status === 'completed'
+                              ? 'bg-emerald-500 border-emerald-500 text-white'
+                              : 'border-[var(--border-subtle)]'
+                          }`}
                         >
-                          <div className="flex items-center space-x-2.5">
-                            <div className={`w-4 h-4 rounded-md border flex items-center justify-center text-[10px] font-bold ${st.status === 'completed'
-                                ? 'bg-emerald-500 border-emerald-500 text-white'
-                                : 'border-[var(--border-subtle)]'
-                              }`}>
-                              {st.status === 'completed' && '✓'}
+                          {st.status === 'completed' && '✓'}
+                        </button>
+                      )}
+                    />
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                          Checklist
+                        </h4>
+                        <span className="text-[10px] font-mono text-[var(--brand-teal)]">
+                          {activeAssignment.subTasks.filter(st => st.status === 'completed').length} / {activeAssignment.subTasks.length} Completed
+                        </span>
+                      </div>
+
+                      <div className="space-y-2 mb-4">
+                        {activeAssignment.subTasks.length === 0 ? (
+                          <p className="text-xs text-[var(--text-muted)]">
+                            No checklist steps were added for this assignment.
+                          </p>
+                        ) : (
+                          activeAssignment.subTasks.map((st) => (
+                            <div
+                              key={st.id}
+                              onClick={async () => {
+                                const res = await toggleSubTask(activeAssignment.id, st.id);
+                                if (!res.ok) {
+                                  showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+                                }
+                              }}
+                              className={`p-3 rounded-xl border flex items-center justify-between transition-colors cursor-pointer ${
+                                st.status === 'completed'
+                                  ? 'bg-emerald-500/5 border-emerald-500/30 text-[var(--text-muted)]'
+                                  : 'bg-[var(--bg-page)] border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)]'
+                              }`}
+                            >
+                              <div className="flex items-center space-x-2.5">
+                                <div className={`w-4 h-4 rounded-md border flex items-center justify-center text-[10px] font-bold ${
+                                  st.status === 'completed'
+                                    ? 'bg-emerald-500 border-emerald-500 text-white'
+                                    : 'border-[var(--border-subtle)]'
+                                }`}>
+                                  {st.status === 'completed' && '✓'}
+                                </div>
+                                <span className={`text-xs font-semibold ${st.status === 'completed' ? 'line-through opacity-70' : ''}`}>
+                                  {st.title}
+                                </span>
+                              </div>
                             </div>
-                            <span className={`text-xs font-semibold ${st.status === 'completed' ? 'line-through opacity-70' : ''}`}>
-                              {st.title}
-                            </span>
-                          </div>
-
-                          <div className="flex items-center space-x-3 text-[10px] text-[var(--text-muted)]">
-                            <span className="font-medium text-[var(--brand-teal)]">{st.assignedMemberName}</span>
-                            {st.dueDate && <span>Due {st.dueDate}</span>}
-                          </div>
-                        </div>
-                      ))
-                    )}
-                  </div>
-
-                  {/* Add Sub-Task Form (Leader / Manager / CEO) */}
-                  {canManageSubtasks && (
-                    <form onSubmit={handleAddSubTaskSubmit} className="grid grid-cols-1 sm:grid-cols-12 gap-2 pt-2">
-                      <input
-                        type="text"
-                        value={newSubTaskTitle}
-                        onChange={(e) => setNewSubTaskTitle(e.target.value)}
-                        placeholder="New sub-task specification..."
-                        className="sm:col-span-6 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                      />
-                      <select
-                        value={selectedMemberForTask}
-                        onChange={(e) => setSelectedMemberForTask(e.target.value)}
-                        required
-                        className="sm:col-span-3 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                      >
-                        <option value="">Assign To...</option>
-                        {activeAssignment.assignedMemberIds.map((mId) => {
-                          const u = users.find(user => user.id === mId);
-                          return <option key={mId} value={mId}>{u?.name || mId}</option>;
-                        })}
-                      </select>
-                      <button
-                        type="submit"
-                        className="sm:col-span-3 px-3 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-xs shadow transition-all cursor-pointer"
-                      >
-                        + Add Subtask
-                      </button>
-                    </form>
+                          ))
+                        )}
+                      </div>
+                    </>
                   )}
                 </div>
 
@@ -681,6 +694,14 @@ export const AssignmentWorkspace: React.FC = () => {
                   placeholder="Detail exact technical requirements, design guidelines, and deliverable format..."
                   rows={3}
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
+                />
+              </div>
+
+              <div className="p-3.5 border rounded-2xl" style={{ borderColor: 'var(--portal-border)', backgroundColor: 'var(--portal-surface)' }}>
+                <ChecklistBuilder
+                  steps={newChecklistSteps}
+                  onChangeSteps={setNewChecklistSteps}
+                  idPrefix="create-assignment"
                 />
               </div>
 

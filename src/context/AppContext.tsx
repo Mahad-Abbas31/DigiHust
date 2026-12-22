@@ -100,11 +100,16 @@ interface AppContextType {
   releaseProjectPayout: (projectId: string) => void;
 
   // Assignment Workspace Actions
-  createAssignment: (assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'>) => Promise<{ ok: boolean; error?: string }>;
+  createAssignment: (
+    assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'> & {
+      subTasks?: SubTask[];
+    }
+  ) => Promise<{ ok: boolean; error?: string }>;
   updateAssignmentStatus: (assignmentId: string, newStatus: PipelineStage) => Promise<{ ok: boolean; error?: string }>;
   deleteAssignment: (assignmentId: string) => Promise<{ ok: boolean; error?: string }>;
   addSubTask: (assignmentId: string, title: string, assignedMemberId: string, dueDate?: string) => Promise<{ ok: boolean; error?: string }>;
   toggleSubTask: (assignmentId: string, subTaskId: string) => Promise<{ ok: boolean; error?: string }>;
+  updateAssignmentSubTasks: (assignmentId: string, transform: (current: SubTask[]) => SubTask[]) => Promise<{ ok: boolean; error?: string }>;
   addMilestone: (assignmentId: string, title: string, targetDate: string) => Promise<{ ok: boolean; error?: string }>;
   toggleMilestone: (assignmentId: string, milestoneId: string) => Promise<{ ok: boolean; error?: string }>;
   addAssignmentDeliverable: (assignmentId: string, title: string, linkUrl?: string, notes?: string) => Promise<{ ok: boolean; error?: string }>;
@@ -1335,12 +1340,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const createAssignment = async (
-    assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'>
+    assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'> & {
+      subTasks?: SubTask[];
+    }
   ): Promise<{ ok: boolean; error?: string }> => {
     const newAssignment: Assignment = {
       ...assignmentData,
       id: `asgn-${Date.now()}`,
-      subTasks: [],
+      subTasks: Array.isArray(assignmentData.subTasks) ? assignmentData.subTasks : [],
       milestones: [],
       deliverables: [],
       comments: [],
@@ -1501,6 +1508,56 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       };
       assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? finalAssignment : a));
       setAssignments(prev => prev.map(a => (a.id === assignmentId ? finalAssignment : a)));
+      return { ok: true };
+    } finally {
+      markAssignmentPending(assignmentId, -1);
+    }
+  };
+
+  const updateAssignmentSubTasks = async (
+    assignmentId: string,
+    transform: (current: SubTask[]) => SubTask[]
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const current = assignmentsRef.current.find(a => a.id === assignmentId);
+    if (!current) return { ok: false, error: 'Assignment not found' };
+
+    const optimisticSubTasks = transform(current.subTasks || []);
+    markAssignmentPending(assignmentId, 1);
+
+    assignmentsRef.current = assignmentsRef.current.map(a =>
+      a.id === assignmentId ? { ...a, subTasks: optimisticSubTasks } : a
+    );
+    setAssignments(prev =>
+      prev.map(a => (a.id === assignmentId ? { ...a, subTasks: optimisticSubTasks } : a))
+    );
+
+    const rollback = () => {
+      assignmentsRef.current = assignmentsRef.current.map(a =>
+        a.id === assignmentId ? current : a
+      );
+      setAssignments(prev =>
+        prev.map(a => (a.id === assignmentId ? current : a))
+      );
+    };
+
+    try {
+      const fetched = await dbService.fetchAssignmentById(assignmentId);
+      if (!fetched.ok) {
+        rollback();
+        return { ok: false, error: fetched.error || 'Failed to read latest assignment' };
+      }
+      const latestBase = fetched.assignment ?? current;
+      const toSave: Assignment = {
+        ...latestBase,
+        subTasks: transform(latestBase.subTasks || []),
+      };
+      const saveRes = await dbService.upsertAssignment(toSave);
+      if (!saveRes.ok) {
+        rollback();
+        return saveRes;
+      }
+      assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? toSave : a));
+      setAssignments(prev => prev.map(a => (a.id === assignmentId ? toSave : a)));
       return { ok: true };
     } finally {
       markAssignmentPending(assignmentId, -1);
@@ -2470,6 +2527,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         deleteAssignment,
         addSubTask,
         toggleSubTask,
+        updateAssignmentSubTasks,
         addMilestone,
         toggleMilestone,
         addAssignmentDeliverable,
