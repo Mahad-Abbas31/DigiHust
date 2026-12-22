@@ -292,10 +292,10 @@ export const InquiriesAndSprintsView: React.FC = () => {
   };
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
+    <div className="max-w-7xl mx-auto pt-1 space-y-6">
       <PageHeader
         title="Inquiries & Sprints"
-        description="Review incoming client briefs and track execution progress across active delivery squads."
+        description="Client inquiries from the contact form and the sprints your squads are delivering."
       />
 
       <div className="flex justify-center">

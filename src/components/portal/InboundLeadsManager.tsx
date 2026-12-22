@@ -339,142 +339,9 @@ export const InboundLeadsManager: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      
-      {/* ── HEADER & KPI CARDS ── */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)] mb-1">
-              <Inbox className="w-4 h-4" />
-              <span>DigiHust Leadership Operations</span>
-            </div>
-            <h2 className="font-display font-black text-2xl sm:text-3xl text-[var(--text-heading)]">
-              Client Inquiries & Project Intakes
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-              Live inbound scopes received from the public intake form, automatically synchronized with WhatsApp and Email.
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setShowGatewayConfig(!showGatewayConfig)}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-xs font-bold text-[var(--text-heading)] bg-[var(--bg-page)] hover:bg-[var(--bg-subtle)] transition-all cursor-pointer shadow-sm"
-            >
-              <Zap className="w-3.5 h-3.5 text-amber-500" />
-              <span>{showGatewayConfig ? 'Hide Gateway Setup' : 'WhatsApp Gateway & Tester'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* ── WHATSAPP ALERT GATEWAY & LIVE TESTER ACCORDION ── */}
-        <AnimatePresence>
-          {showGatewayConfig && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mb-6 pb-6 border-b border-[var(--border-subtle)] space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h4 className="font-display font-extrabold text-sm sm:text-base text-[var(--text-heading)] flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-emerald-500" />
-                    <span>Executive WhatsApp Automation Gateway</span>
-                  </h4>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Direct automated alerts dispatched on submission to DigiHust numbers: <strong className="text-emerald-600 dark:text-emerald-400 font-mono">+923226806396</strong> & <strong className="text-emerald-600 dark:text-emerald-400 font-mono">+923206806396</strong>.
-                  </p>
-                </div>
-                <button
-                  onClick={handleTestWhatsAppDispatch}
-                  disabled={testStatus?.loading}
-                  className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-md cursor-pointer self-start sm:self-auto shrink-0"
-                >
-                  <Send className={`w-3.5 h-3.5 ${testStatus?.loading ? 'animate-spin' : ''}`} />
-                  <span>{testStatus?.loading ? 'Dispatching Test...' : 'Send Live Test Alert to WhatsApp'}</span>
-                </button>
-              </div>
-
-              {testStatus && (
-                <div className={`p-3.5 rounded-2xl text-xs font-medium border flex items-start space-x-2.5 ${
-                  testStatus.success 
-                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300' 
-                    : testStatus.loading
-                    ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-700 dark:text-cyan-300'
-                    : 'bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300'
-                }`}>
-                  {testStatus.success ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  ) : testStatus.loading ? (
-                    <RefreshCw className="w-4 h-4 text-cyan-500 animate-spin shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                  )}
-                  <div className="flex-1">
-                    <p className="font-semibold">{testStatus.message}</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                {/* Method 1: CallMeBot Free WhatsApp API */}
-                <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-xs font-extrabold text-[var(--text-heading)] flex items-center gap-1.5">
-                      <Key className="w-3.5 h-3.5 text-[var(--brand-teal)]" />
-                      <span>Method 1: Free CallMeBot Personal API</span>
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href="https://wa.me/34623786449?text=I%20allow%20callmebot%20to%20send%20me%20messages"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-                      >
-                        <span>Bot #1</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                      <span className="text-[10px] text-[var(--text-muted)]">·</span>
-                      <a
-                        href="https://wa.me/34911061462?text=I%20allow%20callmebot%20to%20send%20me%20messages"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-                      >
-                        <span>Bot #2</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    Receive free WhatsApp alerts directly to your phone. To activate: Send <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[10px]">I allow callmebot to send me messages</code> to <strong>+34 623 78 64 49</strong> or <strong>+34 911 06 14 62</strong> on WhatsApp, then give the returned API key to the site administrator.
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    The key is set on the server as <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[10px]">CALLMEBOT_API_KEY</code>. It is never entered or stored in the portal.
-                  </p>
-                </div>
-
-                {/* Method 2: Custom Webhook Gateway */}
-                <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
-                  <span className="text-xs font-extrabold text-[var(--text-heading)] flex items-center gap-1.5">
-                    <ExternalLink className="w-3.5 h-3.5 text-[var(--brand-teal)]" />
-                    <span>Method 2: Custom Webhook / n8n / Zapier / UltraMsg</span>
-                  </span>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    Forward new client inquiry payloads directly to your custom webhook URL, Telegram bot, or Green-API / UltraMsg instance.
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    The webhook URL is set on the server as <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[10px]">WHATSAPP_WEBHOOK_URL</code>. It is never entered or stored in the portal.
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Executive KPI Grid */}
+    <div className="space-y-6">
+      {/* Executive KPI Grid */}
+      <div className="p-5 border rounded-[12px]" style={{ backgroundColor: 'var(--portal-surface)', borderColor: 'var(--portal-border)' }}>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] dh-portal-card-hover">
             <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1">Total Inbound</span>
@@ -585,8 +452,126 @@ export const InboundLeadsManager: React.FC = () => {
               <option value="oldest">Oldest First</option>
               <option value="highest_budget">Highest Budget</option>
             </select>
+
+            <button
+              type="button"
+              onClick={() => setShowGatewayConfig(!showGatewayConfig)}
+              className="inline-flex items-center gap-1.5 px-3 h-10 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--p-sidebar-pill-hover)]"
+              style={{
+                borderColor: 'var(--portal-border)',
+                backgroundColor: 'var(--portal-surface)',
+                color: 'var(--portal-text)',
+              }}
+            >
+              <Zap className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-secondary)' }} />
+              <span>{showGatewayConfig ? 'Hide Gateway' : 'WhatsApp Gateway & Tester'}</span>
+            </button>
           </div>
         </div>
+
+        {/* ── WHATSAPP ALERT GATEWAY & LIVE TESTER ACCORDION ── */}
+        <AnimatePresence>
+          {showGatewayConfig && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              className="pt-4 border-t border-[var(--border-subtle)] space-y-4 overflow-hidden"
+            >
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h4 className="font-semibold text-sm text-[var(--text-heading)] flex items-center gap-2">
+                    <Zap className="w-[18px] h-[18px]" style={{ color: 'var(--portal-status-active)' }} />
+                    <span>Executive WhatsApp Automation Gateway</span>
+                  </h4>
+                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
+                    Direct automated alerts dispatched on submission to DigiHust numbers: <strong className="tabular-nums">+923226806396</strong> & <strong className="tabular-nums">+923206806396</strong>.
+                  </p>
+                </div>
+                <button
+                  onClick={handleTestWhatsAppDispatch}
+                  disabled={testStatus?.loading}
+                  className="inline-flex items-center gap-2 px-4 h-9 rounded-[8px] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-medium cursor-pointer self-start sm:self-auto shrink-0"
+                >
+                  <Send className={`w-[18px] h-[18px] ${testStatus?.loading ? 'animate-spin' : ''}`} />
+                  <span>{testStatus?.loading ? 'Dispatching Test...' : 'Send Live Test Alert to WhatsApp'}</span>
+                </button>
+              </div>
+
+              {testStatus && (
+                <div className={`p-3.5 rounded-[8px] text-xs font-medium border flex items-start space-x-2.5 ${
+                  testStatus.success
+                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300'
+                    : testStatus.loading
+                    ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-700 dark:text-cyan-300'
+                    : 'bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300'
+                }`}>
+                  {testStatus.success ? (
+                    <CheckCircle2 className="w-[18px] h-[18px] text-emerald-500 shrink-0 mt-0.5" />
+                  ) : testStatus.loading ? (
+                    <RefreshCw className="w-[18px] h-[18px] text-cyan-500 animate-spin shrink-0 mt-0.5" />
+                  ) : (
+                    <AlertCircle className="w-[18px] h-[18px] text-amber-500 shrink-0 mt-0.5" />
+                  )}
+                  <div className="flex-1">
+                    <p className="font-semibold">{testStatus.message}</p>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+                <div className="p-4 rounded-[12px] bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-2.5">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="text-xs font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
+                      <Key className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
+                      <span>Method 1: Free CallMeBot Personal API</span>
+                    </span>
+                    <div className="flex items-center gap-2">
+                      <a
+                        href="https://wa.me/34623786449?text=I%20allow%20callmebot%20to%20send%20me%20messages"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                      >
+                        <span>Bot #1</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <span className="text-xs text-[var(--text-muted)]">·</span>
+                      <a
+                        href="https://wa.me/34911061462?text=I%20allow%20callmebot%20to%20send%20me%20messages"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
+                      >
+                        <span>Bot #2</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    Receive free WhatsApp alerts directly to your phone. Send <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded">I allow callmebot to send me messages</code> to <strong>+34 623 78 64 49</strong> or <strong>+34 911 06 14 62</strong> on WhatsApp, then give the returned API key to the site administrator.
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    The key is set on the server as <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded">CALLMEBOT_API_KEY</code>. It is never entered or stored in the portal.
+                  </p>
+                </div>
+
+                <div className="p-4 rounded-[12px] bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-2.5">
+                  <span className="text-xs font-semibold text-[var(--text-heading)] flex items-center gap-1.5">
+                    <ExternalLink className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
+                    <span>Method 2: Custom Webhook / n8n / Zapier / UltraMsg</span>
+                  </span>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    Forward new client inquiry payloads directly to your custom webhook URL, Telegram bot, or Green-API / UltraMsg instance.
+                  </p>
+                  <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+                    The webhook URL is set on the server as <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded">WHATSAPP_WEBHOOK_URL</code>. It is never entered or stored in the portal.
+                  </p>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
 
       {/* ── INBOUND LEADS LIST ── */}
