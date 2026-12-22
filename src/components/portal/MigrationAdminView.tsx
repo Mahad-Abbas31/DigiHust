@@ -525,35 +525,35 @@ export const MigrationAdminView: React.FC = () => {
 
         {/* 8 Metric Cards Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Total Legacy</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.total || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-emerald-500/30 text-center">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-emerald-500/30 text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-emerald-400 mb-1">Migrated</div>
             <div className="font-display font-black text-xl text-emerald-400">{stats?.completed || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Pending</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.pending || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Notice Sent</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.notice_sent || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Cutover Sent</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.reset_sent || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Reminder 1</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.reminder_1 || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Reminder 2</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.reminder_2 || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-rose-500/30 text-center">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-rose-500/30 text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-rose-400 mb-1">Failed / Needs Attn</div>
             <div className="font-display font-black text-xl text-rose-400">{(stats?.failed || 0) + (stats?.suppressed || 0) + (stats?.needs_attention || 0)}</div>
           </div>

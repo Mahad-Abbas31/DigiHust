@@ -25,7 +25,7 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
       {/* Metric Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div
-          className="p-5 border"
+          className="p-5 border dh-portal-card-hover"
           style={{
             backgroundColor: 'var(--portal-surface)',
             borderColor: 'var(--portal-border)',
@@ -46,7 +46,7 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
         </div>
 
         <div
-          className="p-5 border"
+          className="p-5 border dh-portal-card-hover"
           style={{
             backgroundColor: 'var(--portal-surface)',
             borderColor: 'var(--portal-border)',
@@ -65,7 +65,7 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
         </div>
 
         <div
-          className="p-5 border"
+          className="p-5 border dh-portal-card-hover"
           style={{
             backgroundColor: 'var(--portal-surface)',
             borderColor: 'var(--portal-border)',
@@ -140,7 +140,7 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
               <div
                 key={specialist.id}
                 onClick={() => onSelectUser(specialist)}
-                className="p-3 border hover:bg-[var(--portal-surface-subtle)] flex items-center justify-between cursor-pointer transition-colors"
+                className="p-3 border flex items-center justify-between cursor-pointer dh-portal-card-hover"
                 style={{
                   backgroundColor: 'var(--portal-surface)',
                   borderColor: 'var(--portal-border)',

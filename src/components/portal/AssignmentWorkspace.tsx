@@ -172,7 +172,9 @@ export const AssignmentWorkspace: React.FC = () => {
                 <div
                   key={asgn.id}
                   onClick={() => setSelectedAssignmentId(asgn.id)}
-                  className="p-4 border transition-colors cursor-pointer"
+                  className={`p-4 border cursor-pointer dh-portal-card-hover ${
+                    isSelected ? 'dh-portal-card-hover--selected' : ''
+                  }`}
                   style={{
                     backgroundColor: isSelected ? 'var(--portal-accent-soft)' : 'var(--portal-surface)',
                     borderColor: isSelected ? 'var(--portal-accent)' : 'var(--portal-border)',

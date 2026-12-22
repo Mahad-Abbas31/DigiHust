@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../../context/AppContext';
 import { Applicant, GroupId, UserRole } from '../../../types';
 import { PortalModal, StatusText, Tag } from '../../portal/ui';
@@ -98,11 +97,9 @@ export const ApplicantWorkflowQueue: React.FC = () => {
             const group = groups.find((g) => g.id === app.preferredGroupId);
 
             return (
-              <motion.div
+              <div
                 key={app.id}
-                initial={{ opacity: 0, y: 15 }}
-                animate={{ opacity: 1, y: 0 }}
-                className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col justify-between shadow-xl space-y-4"
+                className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex flex-col justify-between shadow-xl space-y-4 dh-portal-card-hover"
               >
                 <div>
                   <div className="flex items-start justify-between gap-3 mb-2">
@@ -209,7 +206,7 @@ export const ApplicantWorkflowQueue: React.FC = () => {
                     </button>
                   </div>
                 )}
-              </motion.div>
+              </div>
             );
           })}
         </div>

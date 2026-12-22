@@ -65,6 +65,7 @@ html.light .dh-portal-overlay-scope {
 
   --p-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --p-shadow-menu: 0 4px 12px rgba(16, 24, 40, 0.10);
+  --p-card-hover-shadow: 0 10px 24px rgba(16, 24, 40, 0.12);
 }
 
 /* Dark Theme (portal-only midnight navy + teal palette) */
@@ -116,6 +117,7 @@ html.dark .dh-portal-overlay-scope {
 
   --p-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
   --p-shadow-menu: 0 24px 60px rgba(0, 0, 0, 0.55);
+  --p-card-hover-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 28px rgba(0, 0, 0, 0.42);
 
   /* Portal-scoped overrides for generic theme aliases inside portal & portal overlays */
   --bg-page: #050B12;
@@ -1172,5 +1174,36 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   .dh-profile-dialog__textarea,
   .dh-profile-dialog__btn {
     transition: none;
+  }
+}
+
+/* ── Shared Portal Repeating Card Hover ── */
+.dh-portal-shell .dh-portal-card-hover {
+  transition: transform 160ms ease-out, box-shadow 160ms ease-out, border-color 160ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .dh-portal-shell .dh-portal-card-hover:hover,
+  .dh-portal-shell .dh-portal-card-hover:focus-within {
+    border-color: var(--p-border-strong) !important;
+  }
+
+  .dh-portal-shell .dh-portal-card-hover--selected:hover,
+  .dh-portal-shell .dh-portal-card-hover--selected:focus-within {
+    border-color: var(--p-accent) !important;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .dh-portal-shell .dh-portal-card-hover:hover,
+  .dh-portal-shell .dh-portal-card-hover:focus-within {
+    transform: translateY(-2px);
+    box-shadow: var(--p-card-hover-shadow) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-portal-shell .dh-portal-card-hover {
+    transition: border-color 160ms ease-out;
   }
 }

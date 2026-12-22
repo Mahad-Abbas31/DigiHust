@@ -137,7 +137,7 @@ export const PortalDashboard: React.FC = () => {
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             <div
               onClick={() => setMgmtTab('leads')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -158,7 +158,7 @@ export const PortalDashboard: React.FC = () => {
 
             <div
               onClick={() => setMgmtTab('squads')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -179,7 +179,7 @@ export const PortalDashboard: React.FC = () => {
 
             <div
               onClick={() => setMgmtTab('sprints')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -200,7 +200,7 @@ export const PortalDashboard: React.FC = () => {
 
             <div
               onClick={() => setMgmtTab('applicants')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -221,7 +221,7 @@ export const PortalDashboard: React.FC = () => {
 
             <div
               onClick={() => setMgmtTab('directory')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -287,7 +287,7 @@ export const PortalDashboard: React.FC = () => {
                           <Link
                             key={asgn.id}
                             to="/portal/assignments"
-                            className="block p-4 border hover:bg-[var(--portal-surface-subtle)] transition-colors"
+                            className="block p-4 border cursor-pointer dh-portal-card-hover"
                             style={{
                               backgroundColor: 'var(--portal-surface)',
                               borderColor: 'var(--portal-border)',
@@ -339,7 +339,7 @@ export const PortalDashboard: React.FC = () => {
                       announcements.slice(0, 3).map((ann) => (
                         <div
                           key={ann.id}
-                          className="p-4 border space-y-1.5"
+                          className="p-4 border space-y-1.5 dh-portal-card-hover"
                           style={{
                             backgroundColor: 'var(--portal-surface)',
                             borderColor: 'var(--portal-border)',
@@ -374,7 +374,7 @@ export const PortalDashboard: React.FC = () => {
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div
               onClick={() => setStaffTab('my_squad')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -395,7 +395,7 @@ export const PortalDashboard: React.FC = () => {
 
             <div
               onClick={() => setStaffTab('my_sprints')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -416,7 +416,7 @@ export const PortalDashboard: React.FC = () => {
 
             <div
               onClick={() => setStaffTab('my_tasks')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -437,7 +437,7 @@ export const PortalDashboard: React.FC = () => {
 
             <div
               onClick={() => setStaffTab('my_documents')}
-              className="p-4 border cursor-pointer select-none transition-colors hover:bg-[var(--portal-surface-subtle)]"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -483,7 +483,7 @@ export const PortalDashboard: React.FC = () => {
                       return (
                         <div
                           key={asgn.id}
-                          className="p-5 border space-y-4 flex flex-col justify-between"
+                          className="p-5 border space-y-4 flex flex-col justify-between dh-portal-card-hover"
                           style={{
                             backgroundColor: 'var(--portal-surface)',
                             borderColor: 'var(--portal-border)',
@@ -557,7 +557,7 @@ export const PortalDashboard: React.FC = () => {
                     {mySubTasks.map((task) => (
                       <div
                         key={task.id}
-                        className="p-4 border flex items-center justify-between gap-4"
+                        className="p-4 border flex items-center justify-between gap-4 dh-portal-card-hover"
                         style={{
                           backgroundColor: 'var(--portal-surface)',
                           borderColor: 'var(--portal-border)',
@@ -619,7 +619,7 @@ export const PortalDashboard: React.FC = () => {
                       {myReleasedCerts.map((cert) => (
                         <div
                           key={cert.id}
-                          className="p-5 border space-y-4 flex flex-col justify-between"
+                          className="p-5 border space-y-4 flex flex-col justify-between dh-portal-card-hover"
                           style={{
                             backgroundColor: 'var(--portal-surface)',
                             borderColor: 'var(--portal-border)',
@@ -690,7 +690,7 @@ export const PortalDashboard: React.FC = () => {
                           {myLockedCerts.map((cert) => (
                             <div
                               key={cert.id}
-                              className="p-4 border space-y-2"
+                              className="p-4 border space-y-2 dh-portal-card-hover"
                               style={{
                                 backgroundColor: 'var(--portal-surface)',
                                 borderColor: 'var(--portal-border)',
@@ -842,7 +842,7 @@ export const PortalDashboard: React.FC = () => {
                     announcements.map((ann) => (
                       <div
                         key={ann.id}
-                        className="p-4 border space-y-1.5"
+                        className="p-4 border space-y-1.5 dh-portal-card-hover"
                         style={{
                           backgroundColor: 'var(--portal-surface)',
                           borderColor: 'var(--portal-border)',
