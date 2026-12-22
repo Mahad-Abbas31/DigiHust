@@ -76,6 +76,7 @@ export const AssignmentWorkspace: React.FC = () => {
   const [assignedPersonId, setAssignedPersonId] = useState<string>('');
   const [overflowMenuOpen, setOverflowMenuOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [copiedClientEmail, setCopiedClientEmail] = useState(false);
   const overflowMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -702,104 +703,244 @@ export const AssignmentWorkspace: React.FC = () => {
                 );
               })()}
 
-              {/* Sanitized Project Brief Card */}
-              <div
-                className="border p-6"
-                style={{
-                  backgroundColor: 'var(--portal-surface)',
-                  borderColor: 'var(--portal-border)',
-                  borderRadius: 'var(--portal-radius-md)',
-                }}
-              >
+              {/* 3. BODY: Two-column desktop (62% / 38%), ordered for mobile (Scope -> Checklist -> Side cards -> Discussion) */}
+              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.63fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] gap-6 items-start">
 
-                {/* Scope & Deliverables */}
-                <div className="space-y-4 mb-6">
-                  <div>
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                      Scope of Work
+                {/* Left Top: (a) Scope of Work + (b) Checklist */}
+                <div className="space-y-6 lg:col-start-1">
+                  {/* (a) SCOPE OF WORK */}
+                  <section
+                    className="p-5 border"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: '14px',
+                    }}
+                  >
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider mb-3"
+                      style={{ color: 'var(--portal-text-muted)' }}
+                    >
+                      Scope of work
                     </h4>
-                    <p className="text-xs sm:text-sm text-[var(--text-body)] leading-relaxed bg-[var(--bg-page)] p-4 rounded-2xl border border-[var(--border-subtle)]">
+                    <p
+                      className="text-sm leading-relaxed break-words whitespace-pre-line"
+                      style={{ color: 'var(--portal-text-secondary)' }}
+                    >
                       {activeAssignment.sanitizedBrief.scope}
                     </p>
-                  </div>
+                  </section>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                        Key Deliverables
-                      </h4>
-                      <ul className="space-y-1.5">
-                        {activeAssignment.sanitizedBrief.deliverables.map((del, i) => (
-                          <li key={i} className="text-xs text-[var(--text-body)] flex items-center gap-2">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[var(--brand-teal)] flex-shrink-0" />
-                            <span>{del}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                  {/* (b) CHECKLIST */}
+                  <section
+                    className="p-5 border space-y-3"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: '14px',
+                    }}
+                  >
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--portal-text-muted)' }}
+                    >
+                      Checklist
+                    </h4>
 
-                    <div>
-                      <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                          Assigned Squad Team
-                        </h4>
-                        {PERMISSIONS.canCreateAssignment(currentTier) && (
-                          <button
-                            type="button"
-                            onClick={() => openEditDialog('team')}
-                            className="text-xs font-medium hover:underline cursor-pointer"
-                            style={{ color: 'var(--portal-accent-text)' }}
-                          >
-                            Edit team
-                          </button>
-                        )}
-                      </div>
+                    {canManageSubtasks ? (
+                      <ChecklistBuilder
+                        steps={activeAssignment.subTasks}
+                        onChangeSteps={handleDetailChecklistChange}
+                        disabled={isSavingChecklistOrder}
+                        showHeader={false}
+                        idPrefix={`detail-${activeAssignment.id}`}
+                        renderLeading={(st) => {
+                          const isDone = st.status === 'completed';
+                          const isSaving = savingStepIds.has(st.id);
+                          return (
+                            <button
+                              type="button"
+                              role="checkbox"
+                              aria-checked={isDone}
+                              aria-label={st.title}
+                              disabled={!canTickChecklist || isSaving}
+                              onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
+                              className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                              style={{
+                                backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
+                                borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
+                                color: 'var(--portal-accent-contrast)',
+                              }}
+                            >
+                              {isSaving ? (
+                                <Loader2
+                                  className="w-3 h-3 animate-spin"
+                                  style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
+                                />
+                              ) : (
+                                isDone && <Check className="w-3 h-3" strokeWidth={3} />
+                              )}
+                            </button>
+                          );
+                        }}
+                        renderMeta={(st) => {
+                          const metaText = formatChecklistCompletionMeta(st);
+                          if (!metaText) return null;
+                          return (
+                            <p className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                              {metaText}
+                            </p>
+                          );
+                        }}
+                      />
+                    ) : (
+                      <div className="space-y-2">
+                        {activeAssignment.subTasks.length === 0 ? (
+                          <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                            No checklist steps were added for this assignment.
+                          </p>
+                        ) : (
+                          activeAssignment.subTasks.map((st) => {
+                            const isDone = st.status === 'completed';
+                            const isSaving = savingStepIds.has(st.id);
+                            const metaText = formatChecklistCompletionMeta(st);
 
-                      <div className="space-y-2 text-xs">
-                        {(() => {
-                          const hasExplicitDirectMgmt =
-                            !activeAssignment.assignedLeaderId ||
-                            activeAssignment.assignedLeaderName === 'Direct Management';
-                          const leadUser = !hasExplicitDirectMgmt
-                            ? users.find((u) => u.id === activeAssignment.assignedLeaderId)
-                            : undefined;
-
-                          if (!leadUser) {
-                            const label =
-                              activeAssignment.assignedLeaderName &&
-                              activeAssignment.assignedLeaderName !== 'Direct Management' &&
-                              !hasExplicitDirectMgmt
-                                ? activeAssignment.assignedLeaderName
-                                : 'Direct Management';
                             return (
-                              <div className="flex items-center gap-2">
+                              <button
+                                key={st.id}
+                                type="button"
+                                role="checkbox"
+                                aria-checked={isDone}
+                                aria-label={st.title}
+                                disabled={!canTickChecklist || isSaving}
+                                onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
+                                className="w-full text-left p-3 border flex items-start gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                                style={{
+                                  backgroundColor: isDone ? 'var(--p-surface-subtle)' : 'var(--portal-surface)',
+                                  borderColor: 'var(--portal-border)',
+                                  borderRadius: 'var(--portal-radius-sm)',
+                                }}
+                              >
                                 <span
                                   aria-hidden="true"
-                                  className="inline-flex items-center justify-center w-6 h-6 rounded-full border shrink-0"
+                                  className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0"
                                   style={{
-                                    backgroundColor: 'var(--p-surface-subtle)',
-                                    borderColor: 'var(--portal-border)',
-                                    color: 'var(--portal-text-secondary)',
+                                    backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
+                                    borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
+                                    color: 'var(--portal-accent-contrast)',
                                   }}
                                 >
-                                  <Shield className="w-3.5 h-3.5" />
+                                  {isSaving ? (
+                                    <Loader2
+                                      className="w-3 h-3 animate-spin"
+                                      style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
+                                    />
+                                  ) : (
+                                    isDone && <Check className="w-3 h-3" strokeWidth={3} />
+                                  )}
                                 </span>
-                                <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
-                                  {label}
-                                </span>
-                              </div>
+
+                                <div className="min-w-0 flex-1">
+                                  <div
+                                    className={`text-xs font-medium break-words ${
+                                      isDone ? 'line-through opacity-70' : ''
+                                    }`}
+                                    style={{ color: isDone ? 'var(--portal-text-muted)' : 'var(--portal-text)' }}
+                                  >
+                                    {st.title}
+                                  </div>
+                                  {metaText && (
+                                    <div className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                                      {metaText}
+                                    </div>
+                                  )}
+                                </div>
+                              </button>
                             );
-                          }
+                          })
+                        )}
+                      </div>
+                    )}
+                  </section>
+                </div>
 
-                          const leadInitials = leadUser.name
-                            .split(/\s+/)
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map((p) => p[0]?.toUpperCase() || '')
-                            .join('') || '?';
+                {/* Right Column: (a) Team, (b) Key Deliverables, (c) Client */}
+                <div className="space-y-6 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+                  {/* (a) TEAM */}
+                  <section
+                    className="p-5 border"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: '14px',
+                    }}
+                  >
+                    <div className="flex items-center justify-between gap-2 mb-3">
+                      <h4
+                        className="text-xs font-semibold uppercase tracking-wider"
+                        style={{ color: 'var(--portal-text-muted)' }}
+                      >
+                        Team
+                      </h4>
+                      {PERMISSIONS.canCreateAssignment(currentTier) && (
+                        <button
+                          type="button"
+                          onClick={() => openEditDialog('team')}
+                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] transition-colors hover:bg-[var(--p-sidebar-pill-hover)]"
+                          style={{ color: 'var(--portal-accent-text)' }}
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit team</span>
+                        </button>
+                      )}
+                    </div>
 
+                    <div className="space-y-2.5 text-xs">
+                      {(() => {
+                        const hasExplicitDirectMgmt =
+                          !activeAssignment.assignedLeaderId ||
+                          activeAssignment.assignedLeaderName === 'Direct Management';
+                        const leadUser = !hasExplicitDirectMgmt
+                          ? users.find((u) => u.id === activeAssignment.assignedLeaderId)
+                          : undefined;
+
+                        if (!leadUser) {
+                          const label =
+                            activeAssignment.assignedLeaderName &&
+                            activeAssignment.assignedLeaderName !== 'Direct Management' &&
+                            !hasExplicitDirectMgmt
+                              ? activeAssignment.assignedLeaderName
+                              : 'Direct Management';
                           return (
-                            <div className="flex items-center gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <span
+                                aria-hidden="true"
+                                className="inline-flex items-center justify-center w-6 h-6 rounded-full border shrink-0"
+                                style={{
+                                  backgroundColor: 'var(--p-surface-subtle)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-text-secondary)',
+                                }}
+                              >
+                                <Shield className="w-3.5 h-3.5" />
+                              </span>
+                              <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
+                                {label}
+                              </span>
+                            </div>
+                          );
+                        }
+
+                        const leadInitials = leadUser.name
+                          .split(/\s+/)
+                          .filter(Boolean)
+                          .slice(0, 2)
+                          .map((p) => p[0]?.toUpperCase() || '')
+                          .join('') || '?';
+
+                        return (
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
                               <span
                                 className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
                                 style={{
@@ -818,354 +959,368 @@ export const AssignmentWorkspace: React.FC = () => {
                                   leadInitials
                                 )}
                               </span>
-                              <span className="font-semibold truncate" style={{ color: 'var(--portal-text)' }}>
+                              <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
                                 {leadUser.name}
                               </span>
-                              <span className="shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
-                                · {getPickerRoleLabel(leadUser)}
-                              </span>
                             </div>
-                          );
-                        })()}
-
-                        {(activeAssignment.assignedMemberIds || []).length === 0 ? (
-                          <p className="pl-8 text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                            No team members yet.
-                          </p>
-                        ) : (
-                          <div className="space-y-1.5 pl-2">
-                            {activeAssignment.assignedMemberIds.map((mId) => {
-                              const mUser = users.find((u) => u.id === mId);
-                              const memberName = mUser?.name || mId;
-                              const memberRole = mUser ? getPickerRoleLabel(mUser) : 'Member';
-                              const initials = memberName
-                                .split(/\s+/)
-                                .filter(Boolean)
-                                .slice(0, 2)
-                                .map((p) => p[0]?.toUpperCase() || '')
-                                .join('') || '?';
-
-                              return (
-                                <div key={mId} className="flex items-center gap-2">
-                                  <span
-                                    className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
-                                    style={{
-                                      backgroundColor: 'var(--p-surface-subtle)',
-                                      borderColor: 'var(--portal-border)',
-                                      color: 'var(--portal-text-secondary)',
-                                    }}
-                                  >
-                                    {mUser?.avatarUrl ? (
-                                      <img
-                                        src={mUser.avatarUrl}
-                                        alt={memberName}
-                                        className="w-full h-full object-cover"
-                                      />
-                                    ) : (
-                                      initials
-                                    )}
-                                  </span>
-                                  <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
-                                    {memberName}
-                                  </span>
-                                  <span className="shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
-                                    · {memberRole}
-                                  </span>
-                                </div>
-                              );
-                            })}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Checklist & Progress */}
-                <div className="mt-6 pt-6 border-t border-[var(--border-subtle)] space-y-3">
-                  {(() => {
-                    const detailProgress = getChecklistProgress(activeAssignment);
-                    const allDone =
-                      detailProgress.total > 0 && detailProgress.done === detailProgress.total;
-
-                    return (
-                      <>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <h4
-                            className="text-xs font-bold uppercase tracking-wider"
-                            style={{ color: 'var(--portal-text-muted)' }}
-                          >
-                            Checklist
-                          </h4>
-                          <span
-                            className="text-xs font-mono"
-                            style={{ color: 'var(--portal-accent-text)' }}
-                          >
-                            {detailProgress.done} of {detailProgress.total} done · {detailProgress.percent}%
-                          </span>
-                        </div>
-
-                        {detailProgress.total > 0 && (
-                          <PortalProgressBar
-                            value={detailProgress.percent}
-                            label={`${activeAssignment.sanitizedBrief.title} checklist completion`}
-                          />
-                        )}
-
-                        {allDone && (
-                          <div
-                            className="px-3 py-2 border text-xs font-medium"
-                            style={{
-                              backgroundColor: 'var(--p-surface-subtle)',
-                              borderColor: 'var(--portal-border)',
-                              borderRadius: 'var(--portal-radius-sm)',
-                              color: 'var(--portal-text-secondary)',
-                            }}
-                          >
-                            All steps are done.
-                          </div>
-                        )}
-                      </>
-                    );
-                  })()}
-
-                  {canManageSubtasks ? (
-                    <ChecklistBuilder
-                      steps={activeAssignment.subTasks}
-                      onChangeSteps={handleDetailChecklistChange}
-                      disabled={isSavingChecklistOrder}
-                      showHeader={false}
-                      idPrefix={`detail-${activeAssignment.id}`}
-                      renderLeading={(st) => {
-                        const isDone = st.status === 'completed';
-                        const isSaving = savingStepIds.has(st.id);
-                        return (
-                          <button
-                            type="button"
-                            role="checkbox"
-                            aria-checked={isDone}
-                            aria-label={st.title}
-                            disabled={!canTickChecklist || isSaving}
-                            onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
-                            className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-                            style={{
-                              backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
-                              borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
-                              color: 'var(--portal-accent-contrast)',
-                            }}
-                          >
-                            {isSaving ? (
-                              <Loader2
-                                className="w-3 h-3 animate-spin"
-                                style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
-                              />
-                            ) : (
-                              isDone && <Check className="w-3 h-3" strokeWidth={3} />
-                            )}
-                          </button>
-                        );
-                      }}
-                      renderMeta={(st) => {
-                        const metaText = formatChecklistCompletionMeta(st);
-                        if (!metaText) return null;
-                        return (
-                          <p className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
-                            {metaText}
-                          </p>
-                        );
-                      }}
-                    />
-                  ) : (
-                    <div className="space-y-2">
-                      {activeAssignment.subTasks.length === 0 ? (
-                        <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                          No checklist steps were added for this assignment.
-                        </p>
-                      ) : (
-                        activeAssignment.subTasks.map((st) => {
-                          const isDone = st.status === 'completed';
-                          const isSaving = savingStepIds.has(st.id);
-                          const metaText = formatChecklistCompletionMeta(st);
-
-                          return (
-                            <button
-                              key={st.id}
-                              type="button"
-                              role="checkbox"
-                              aria-checked={isDone}
-                              aria-label={st.title}
-                              disabled={!canTickChecklist || isSaving}
-                              onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
-                              className="w-full text-left p-3 border flex items-start gap-2.5 transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                              style={{
-                                backgroundColor: isDone ? 'var(--p-surface-subtle)' : 'var(--portal-surface)',
-                                borderColor: isDone ? 'var(--portal-border)' : 'var(--portal-border)',
-                                borderRadius: 'var(--portal-radius-sm)',
-                              }}
-                            >
+                            <div className="flex items-center gap-1.5 shrink-0">
                               <span
-                                aria-hidden="true"
-                                className="mt-0.5 w-4 h-4 rounded border flex items-center justify-center shrink-0"
+                                className="px-2 py-0.5 text-[10px] font-medium rounded-full border"
                                 style={{
-                                  backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
-                                  borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
-                                  color: 'var(--portal-accent-contrast)',
+                                  backgroundColor: 'var(--p-surface-subtle)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-text-muted)',
                                 }}
                               >
-                                {isSaving ? (
-                                  <Loader2
-                                    className="w-3 h-3 animate-spin"
-                                    style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
-                                  />
-                                ) : (
-                                  isDone && <Check className="w-3 h-3" strokeWidth={3} />
-                                )}
+                                {getPickerRoleLabel(leadUser)}
                               </span>
+                              <span
+                                className="px-2 py-0.5 text-[10px] font-medium rounded-full border"
+                                style={{
+                                  backgroundColor: 'var(--portal-accent-soft)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-accent-text)',
+                                }}
+                              >
+                                Lead
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })()}
 
-                              <div className="min-w-0 flex-1">
-                                <div
-                                  className={`text-xs font-medium break-words ${
-                                    isDone ? 'line-through opacity-70' : ''
-                                  }`}
-                                  style={{ color: isDone ? 'var(--portal-text-muted)' : 'var(--portal-text)' }}
+                      {(activeAssignment.assignedMemberIds || []).length === 0 ? (
+                        <p className="text-xs pt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                          No team members yet.
+                        </p>
+                      ) : (
+                        activeAssignment.assignedMemberIds.map((mId) => {
+                          const mUser = users.find((u) => u.id === mId);
+                          const memberName = mUser?.name || mId;
+                          const memberRole = mUser ? getPickerRoleLabel(mUser) : 'Member';
+                          const initials = memberName
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((p) => p[0]?.toUpperCase() || '')
+                            .join('') || '?';
+
+                          return (
+                            <div key={mId} className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <span
+                                  className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
+                                  style={{
+                                    backgroundColor: 'var(--p-surface-subtle)',
+                                    borderColor: 'var(--portal-border)',
+                                    color: 'var(--portal-text-secondary)',
+                                  }}
                                 >
-                                  {st.title}
-                                </div>
-                                {metaText && (
-                                  <div className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
-                                    {metaText}
-                                  </div>
-                                )}
+                                  {mUser?.avatarUrl ? (
+                                    <img
+                                      src={mUser.avatarUrl}
+                                      alt={memberName}
+                                      className="w-full h-full object-cover"
+                                    />
+                                  ) : (
+                                    initials
+                                  )}
+                                </span>
+                                <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
+                                  {memberName}
+                                </span>
                               </div>
-                            </button>
+                              <span
+                                className="px-2 py-0.5 text-[10px] font-medium rounded-full border shrink-0"
+                                style={{
+                                  backgroundColor: 'var(--p-surface-subtle)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-text-muted)',
+                                }}
+                              >
+                                {memberRole}
+                              </span>
+                            </div>
                           );
                         })
                       )}
                     </div>
+                  </section>
+
+                  {/* (b) KEY DELIVERABLES */}
+                  <section
+                    className="p-5 border"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: '14px',
+                    }}
+                  >
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider mb-3"
+                      style={{ color: 'var(--portal-text-muted)' }}
+                    >
+                      Key deliverables
+                    </h4>
+                    {(activeAssignment.sanitizedBrief.deliverables || []).length === 0 ? (
+                      <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                        No deliverables listed yet.
+                      </p>
+                    ) : (
+                      <ul className="space-y-2.5">
+                        {activeAssignment.sanitizedBrief.deliverables.map((del, i) => (
+                          <li
+                            key={i}
+                            className="text-xs flex items-start gap-2.5 leading-relaxed"
+                            style={{ color: 'var(--portal-text-secondary)' }}
+                          >
+                            <Check
+                              className="w-3.5 h-3.5 mt-0.5 shrink-0"
+                              style={{ color: 'var(--portal-accent-text)' }}
+                            />
+                            <span className="break-words min-w-0">{del}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </section>
+
+                  {/* (c) CLIENT (Management only) */}
+                  {isManagementView && canViewClientInfo && (
+                    <section
+                      className="p-5 border"
+                      style={{
+                        backgroundColor: 'var(--portal-surface)',
+                        borderColor: 'var(--portal-border)',
+                        borderRadius: '14px',
+                      }}
+                    >
+                      <h4
+                        className="text-xs font-semibold uppercase tracking-wider mb-3"
+                        style={{ color: 'var(--portal-text-muted)' }}
+                      >
+                        Client
+                      </h4>
+                      <dl className="space-y-2.5 text-xs">
+                        <div className="flex items-start justify-between gap-3">
+                          <dt style={{ color: 'var(--portal-text-muted)' }}>Client</dt>
+                          <dd className="font-medium text-right break-words min-w-0" style={{ color: 'var(--portal-text)' }}>
+                            {activeAssignment.clientName || '—'}
+                          </dd>
+                        </div>
+                        <div className="flex items-start justify-between gap-3">
+                          <dt style={{ color: 'var(--portal-text-muted)' }}>Company</dt>
+                          <dd className="font-medium text-right break-words min-w-0" style={{ color: 'var(--portal-text)' }}>
+                            {activeAssignment.clientCompany || '—'}
+                          </dd>
+                        </div>
+                        <div className="flex items-start justify-between gap-3">
+                          <dt style={{ color: 'var(--portal-text-muted)' }}>Email</dt>
+                          <dd className="flex items-center gap-1.5 min-w-0 justify-end">
+                            <span className="font-medium break-all text-right" style={{ color: 'var(--portal-text)' }}>
+                              {activeAssignment.clientEmail || '—'}
+                            </span>
+                            {activeAssignment.clientEmail && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (typeof navigator !== 'undefined' && navigator.clipboard && activeAssignment.clientEmail) {
+                                    navigator.clipboard.writeText(activeAssignment.clientEmail).catch(() => {});
+                                  }
+                                  setCopiedClientEmail(true);
+                                  window.setTimeout(() => setCopiedClientEmail(false), 1400);
+                                }}
+                                title={copiedClientEmail ? 'Copied' : 'Copy email'}
+                                aria-label="Copy client email"
+                                className="p-1 rounded shrink-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                                style={{ color: copiedClientEmail ? 'var(--portal-accent-text)' : 'var(--portal-text-muted)' }}
+                              >
+                                {copiedClientEmail ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                              </button>
+                            )}
+                          </dd>
+                        </div>
+                        <div className="flex items-start justify-between gap-3">
+                          <dt style={{ color: 'var(--portal-text-muted)' }}>Budget</dt>
+                          <dd className="font-medium font-mono text-right" style={{ color: 'var(--portal-text)' }}>
+                            ${Number(activeAssignment.totalBudget || 0).toLocaleString()}
+                          </dd>
+                        </div>
+                      </dl>
+                    </section>
                   )}
                 </div>
 
-                {/* Deliverable Submissions */}
-                <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-3">
-                    Deliverables & Staging Links
-                  </h4>
-
-                  <div className="space-y-2 mb-4">
-                    {activeAssignment.deliverables.map((del) => (
-                      <div key={del.id} className="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] flex items-center justify-between">
-                        <div>
-                          <div className="text-xs font-bold text-[var(--text-heading)]">{del.title}</div>
-                          <div className="text-[10px] text-[var(--text-muted)]">
-                            Submitted by {del.submittedByUserName} · {del.notes}
-                          </div>
-                        </div>
-                        {del.linkUrl && (
-                          safeUrl(del.linkUrl) ? (
-                            <a
-                              href={safeUrl(del.linkUrl)!}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="text-xs text-[var(--brand-teal)] hover:underline font-bold"
-                            >
-                              Open Staging
-                            </a>
-                          ) : (
-                            <span className="text-xs text-[var(--text-muted)] font-bold break-all">{del.linkUrl}</span>
-                          )
-                        )}
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Submit Deliverable Form */}
-                  <form onSubmit={handleAddDeliverableSubmit} className="space-y-2 bg-[var(--bg-page)] p-3.5 rounded-2xl border border-[var(--border-subtle)]">
-                    <div className="text-[11px] font-bold text-[var(--text-heading)]">Submit Sprint Deliverable</div>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                      <input
-                        type="text"
-                        value={deliverableTitle}
-                        onChange={(e) => setDeliverableTitle(e.target.value)}
-                        placeholder="Deliverable Title (e.g. Next.js Staging v1.2)"
-                        required
-                        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                      />
-                      <input
-                        type="url"
-                        value={deliverableLink}
-                        onChange={(e) => setDeliverableLink(e.target.value)}
-                        placeholder="Staging URL or GitHub PR Link"
-                        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                      />
-                    </div>
-                    <input
-                      type="text"
-                      value={deliverableNotes}
-                      onChange={(e) => setDeliverableNotes(e.target.value)}
-                      placeholder="Notes for Leader / QA verification..."
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      disabled={isSubmittingDeliverable || !deliverableTitle.trim()}
-                      className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                {/* Left Bottom: (c) Discussion & Deliverable Submissions */}
+                <div className="space-y-6 lg:col-start-1">
+                  {/* Team Comment Thread */}
+                  <section
+                    className="p-5 border space-y-3"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: '14px',
+                    }}
+                  >
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--portal-text-muted)' }}
                     >
-                      {isSubmittingDeliverable ? 'Uploading...' : 'Upload Deliverable for QA'}
-                    </button>
-                  </form>
-                </div>
+                      Discussion
+                    </h4>
 
-                {/* Team Comment Thread */}
-                <div className="mt-6 pt-6 border-t border-[var(--border-subtle)]">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-3">
-                    Squad Discussion
-                  </h4>
-
-                  <div className="space-y-3 mb-4 max-h-60 overflow-y-auto">
-                    {activeAssignment.comments.map((c) => (
-                      <div key={c.id} className="flex items-start space-x-3 p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)]">
-                        <img src={c.userAvatar} alt={c.userName} className="w-7 h-7 rounded-full object-cover" />
-                        <div className="flex-1 text-xs">
-                          <div className="flex items-center justify-between mb-1">
-                            <span className="font-bold text-[var(--text-heading)]">{c.userName}</span>
-                            <span className="text-[10px] text-[var(--text-muted)]">
-                              {new Date(c.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                            </span>
+                    <div className="space-y-3 max-h-64 overflow-y-auto">
+                      {activeAssignment.comments.map((c) => (
+                        <div key={c.id} className="flex items-start space-x-3 p-3 rounded-xl border" style={{ backgroundColor: 'var(--p-surface-subtle)', borderColor: 'var(--portal-border)' }}>
+                          <img src={c.userAvatar} alt={c.userName} className="w-7 h-7 rounded-full object-cover" />
+                          <div className="flex-1 text-xs min-w-0">
+                            <div className="flex items-center justify-between mb-1">
+                              <span className="font-bold" style={{ color: 'var(--portal-text)' }}>{c.userName}</span>
+                              <span className="text-[10px]" style={{ color: 'var(--portal-text-muted)' }}>
+                                {new Date(c.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                              </span>
+                            </div>
+                            <p className="leading-relaxed break-words" style={{ color: 'var(--portal-text-secondary)' }}>{c.text}</p>
                           </div>
-                          <p className="text-[var(--text-body)] leading-relaxed">{c.text}</p>
                         </div>
-                      </div>
-                    ))}
-                  </div>
+                      ))}
+                    </div>
 
-                  <form onSubmit={handleAddCommentSubmit} className="space-y-1.5">
-                    <div className="flex items-center space-x-2">
+                    <form onSubmit={handleAddCommentSubmit} className="space-y-1.5">
+                      <div className="flex items-center space-x-2">
+                        <input
+                          type="text"
+                          value={commentText}
+                          maxLength={1000}
+                          disabled={isSendingComment}
+                          onChange={(e) => {
+                            setCommentText(e.target.value);
+                            if (commentError) setCommentError(null);
+                          }}
+                          placeholder="Write a message to your squad..."
+                          className="dh-profile-dialog__input flex-1 min-w-0"
+                        />
+                        <button
+                          type="submit"
+                          disabled={isSendingComment || !commentText.trim() || commentText.trim().length > 1000}
+                          className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                        >
+                          {isSendingComment ? 'Sending...' : 'Send'}
+                        </button>
+                      </div>
+                      {commentError && (
+                        <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
+                          {commentError}
+                        </p>
+                      )}
+                    </form>
+                  </section>
+
+                  {/* Deliverable Submissions */}
+                  <section
+                    className="p-5 border space-y-3"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: '14px',
+                    }}
+                  >
+                    <h4
+                      className="text-xs font-semibold uppercase tracking-wider"
+                      style={{ color: 'var(--portal-text-muted)' }}
+                    >
+                      Deliverables & Staging Links
+                    </h4>
+
+                    {activeAssignment.deliverables.length > 0 && (
+                      <div className="space-y-2">
+                        {activeAssignment.deliverables.map((del) => (
+                          <div
+                            key={del.id}
+                            className="p-3.5 border flex items-center justify-between gap-3"
+                            style={{
+                              backgroundColor: 'var(--p-surface-subtle)',
+                              borderColor: 'var(--portal-border)',
+                              borderRadius: '10px',
+                            }}
+                          >
+                            <div className="min-w-0">
+                              <div className="text-xs font-semibold break-words" style={{ color: 'var(--portal-text)' }}>{del.title}</div>
+                              <div className="text-[11px] break-words" style={{ color: 'var(--portal-text-muted)' }}>
+                                Submitted by {del.submittedByUserName}{del.notes ? ` · ${del.notes}` : ''}
+                              </div>
+                            </div>
+                            {del.linkUrl && (
+                              safeUrl(del.linkUrl) ? (
+                                <a
+                                  href={safeUrl(del.linkUrl)!}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-xs hover:underline font-semibold shrink-0"
+                                  style={{ color: 'var(--portal-accent-text)' }}
+                                >
+                                  Open Staging
+                                </a>
+                              ) : (
+                                <span className="text-xs font-medium break-all" style={{ color: 'var(--portal-text-muted)' }}>{del.linkUrl}</span>
+                              )
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Submit Deliverable Form */}
+                    <form
+                      onSubmit={handleAddDeliverableSubmit}
+                      className="space-y-2.5 p-3.5 border"
+                      style={{
+                        backgroundColor: 'var(--p-surface-subtle)',
+                        borderColor: 'var(--portal-border)',
+                        borderRadius: '10px',
+                      }}
+                    >
+                      <div className="text-xs font-semibold" style={{ color: 'var(--portal-text)' }}>
+                        Submit Sprint Deliverable
+                      </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="text"
+                          value={deliverableTitle}
+                          onChange={(e) => setDeliverableTitle(e.target.value)}
+                          placeholder="Deliverable Title (e.g. Next.js Staging v1.2)"
+                          required
+                          className="dh-profile-dialog__input"
+                        />
+                        <input
+                          type="url"
+                          value={deliverableLink}
+                          onChange={(e) => setDeliverableLink(e.target.value)}
+                          placeholder="Staging URL or GitHub PR Link"
+                          className="dh-profile-dialog__input"
+                        />
+                      </div>
                       <input
                         type="text"
-                        value={commentText}
-                        maxLength={1000}
-                        disabled={isSendingComment}
-                        onChange={(e) => {
-                          setCommentText(e.target.value);
-                          if (commentError) setCommentError(null);
-                        }}
-                        placeholder="Write a message to your squad..."
-                        className="flex-1 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none disabled:opacity-60"
+                        value={deliverableNotes}
+                        onChange={(e) => setDeliverableNotes(e.target.value)}
+                        placeholder="Notes for Leader / QA verification..."
+                        className="dh-profile-dialog__input"
                       />
                       <button
                         type="submit"
-                        disabled={isSendingComment || !commentText.trim() || commentText.trim().length > 1000}
-                        className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                        disabled={isSubmittingDeliverable || !deliverableTitle.trim()}
+                        className="px-4 py-2 text-xs font-medium cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
+                        style={{
+                          borderRadius: 'var(--portal-radius-sm)',
+                          backgroundColor: 'var(--portal-accent)',
+                          color: 'var(--portal-accent-contrast)',
+                        }}
                       >
-                        {isSendingComment ? 'Sending...' : 'Send'}
+                        {isSubmittingDeliverable ? 'Uploading...' : 'Upload Deliverable for QA'}
                       </button>
-                    </div>
-                    {commentError && (
-                      <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
-                        {commentError}
-                      </p>
-                    )}
-                  </form>
+                    </form>
+                  </section>
                 </div>
 
               </div>
