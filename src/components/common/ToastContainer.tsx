@@ -16,8 +16,17 @@ interface ToastContainerProps {
 }
 
 export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismiss }) => {
+  const isPortal =
+    typeof window !== 'undefined' &&
+    (window.location.pathname.startsWith('/portal') ||
+      document.body.classList.contains('dh-portal-body'));
+
   return (
-    <div className="fixed bottom-5 right-5 z-[9999] flex flex-col space-y-3 max-w-sm w-full pointer-events-none px-4 sm:px-0">
+    <div
+      className={`fixed bottom-5 right-5 z-[9999] flex flex-col space-y-3 max-w-sm w-full pointer-events-none px-4 sm:px-0 ${
+        isPortal ? 'dh-portal-overlay-scope' : ''
+      }`}
+    >
       <AnimatePresence>
         {toasts.map((t) => {
           const isSuccess = t.type === 'success';
@@ -42,6 +51,14 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
             ? 'border-amber-500/30 bg-amber-950/90 text-amber-100'
             : 'border-[var(--brand-teal)]/30 bg-[#022B3A]/95 text-white';
 
+          const portalToneClass = isSuccess
+            ? 'dh-portal-toast--success'
+            : isError
+            ? 'dh-portal-toast--error'
+            : isWarning
+            ? 'dh-portal-toast--warning'
+            : '';
+
           return (
             <motion.div
               key={t.id}
@@ -49,7 +66,11 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 15, scale: 0.95 }}
               transition={{ duration: 0.25 }}
-              className={`pointer-events-auto p-4 rounded-2xl border shadow-2xl backdrop-blur-md flex items-start space-x-3.5 ${borderColor}`}
+              className={`pointer-events-auto p-4 rounded-2xl border shadow-2xl flex items-start space-x-3.5 ${
+                isPortal
+                  ? `dh-portal-toast ${portalToneClass} ${borderColor}`
+                  : `backdrop-blur-md ${borderColor}`
+              }`}
             >
               <div className="mt-0.5">{icon}</div>
               <div className="flex-1 min-w-0">
@@ -64,7 +85,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
               </div>
               <button
                 onClick={() => onDismiss(t.id)}
-                className="p-1 rounded-lg hover:bg-white/10 text-white/70 hover:text-white transition-colors cursor-pointer"
+                className="p-1 rounded-lg hover:bg-white/10 text-current opacity-70 hover:opacity-100 transition-colors cursor-pointer"
                 aria-label="Dismiss notification"
               >
                 <X className="w-4 h-4" />

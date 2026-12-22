@@ -44,6 +44,7 @@ html.light .dh-portal-overlay-scope {
   --p-text-3: #5B6779;
   --p-input-bg: #FFFFFF;
   --p-dialog-input-bg: #F8FAFC;
+  --p-tooltip-bg: #0F172A;
 
   --p-accent: #1F7A8C;
   --p-accent-hover: #176372;
@@ -66,28 +67,35 @@ html.light .dh-portal-overlay-scope {
   --p-shadow-menu: 0 4px 12px rgba(16, 24, 40, 0.10);
 }
 
-/* Dark Theme (portal-scoped) */
-:root .dh-portal-shell,
+/* Dark Theme (portal-only midnight navy + teal palette) */
+html[data-theme="dark"] body.dh-portal-body,
+html.dark body.dh-portal-body {
+  background-color: #050B12;
+  color: #9DB2BC;
+}
+
 html[data-theme="dark"] .dh-portal-shell,
 html.dark .dh-portal-shell,
-:root .dh-portal-overlay-scope,
 html[data-theme="dark"] .dh-portal-overlay-scope,
 html.dark .dh-portal-overlay-scope {
-  --p-canvas: #0B161E;
-  --p-sidebar-bg: #0E1C26;
-  --p-surface: #10202B;
-  --p-surface-subtle: #162936;
-  --p-table-header-bg: #1B3446;
-  --p-section-bg: #152B3A;
-  --p-row-hover: #152938;
-  --p-border: rgba(255, 255, 255, 0.14);
-  --p-border-strong: rgba(255, 255, 255, 0.26);
+  --p-canvas: #050B12;
+  --p-sidebar-bg: #08111B;
+  --p-topbar-bg: #08111B;
+  --p-surface: #0C1824;
+  --p-surface-subtle: #101E2C;
+  --p-table-header-bg: #101E2C;
+  --p-section-bg: #101E2C;
+  --p-row-hover: #132233;
+  --p-row-selected: rgba(31, 122, 140, 0.16);
+  --p-border: rgba(130, 200, 210, 0.10);
+  --p-border-strong: rgba(130, 200, 210, 0.18);
 
-  --p-text: #E6EDF3;
-  --p-text-2: #C2CEDB;
-  --p-text-3: #92A4B8;
-  --p-input-bg: #0E1C26;
-  --p-dialog-input-bg: #162936;
+  --p-text: #EAF4F6;
+  --p-text-2: #9DB2BC;
+  --p-text-3: #6B8591;
+  --p-input-bg: #101E2C;
+  --p-dialog-input-bg: #101E2C;
+  --p-tooltip-bg: #101E2C;
 
   --p-accent: #1F7A8C;
   --p-accent-hover: #2794AA;
@@ -95,19 +103,53 @@ html.dark .dh-portal-overlay-scope {
   --p-accent-text: #56D4E3;
   --p-accent-contrast: #FFFFFF;
 
-  --p-sidebar-panel-bg: #101E28;
-  --p-sidebar-border: rgba(255, 255, 255, 0.10);
-  --p-sidebar-pill-hover: rgba(255, 255, 255, 0.06);
-  --p-sidebar-pill-active: rgba(255, 255, 255, 0.11);
-  --p-sidebar-shadow: 0 10px 28px rgba(0, 0, 0, 0.42);
+  --p-sidebar-panel-bg: #08111B;
+  --p-sidebar-border: rgba(130, 200, 210, 0.10);
+  --p-sidebar-pill-hover: #132233;
+  --p-sidebar-pill-active: rgba(31, 122, 140, 0.16);
+  --p-sidebar-shadow: 0 12px 32px rgba(0, 0, 0, 0.48), 2px 0 18px rgba(0, 0, 0, 0.32);
 
   --p-status-active: #4ADE80;
   --p-status-locked: #FBBF24;
   --p-status-danger: #F87171;
-  --p-status-muted: #92A4B8;
+  --p-status-muted: #6B8591;
 
-  --p-shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.28);
-  --p-shadow-menu: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --p-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --p-shadow-menu: 0 24px 60px rgba(0, 0, 0, 0.55);
+
+  /* Portal-scoped overrides for generic theme aliases inside portal & portal overlays */
+  --bg-page: #050B12;
+  --bg-surface: #0C1824;
+  --bg-subtle: #101E2C;
+  --bg-muted: #101E2C;
+  --border-subtle: rgba(130, 200, 210, 0.10);
+  --border-hover: rgba(130, 200, 210, 0.18);
+  --text-heading: #EAF4F6;
+  --text-body: #9DB2BC;
+  --text-muted: #6B8591;
+  --text-dim: #6B8591;
+
+  --color-bg: #050B12;
+  --color-surface: #0C1824;
+  --color-surface-hover: #132233;
+  --color-border: rgba(130, 200, 210, 0.10);
+  --color-border-hover: rgba(130, 200, 210, 0.18);
+  --color-text-primary: #EAF4F6;
+  --color-text-secondary: #9DB2BC;
+  --color-text-muted: #6B8591;
+
+  --background: #050B12;
+  --foreground: #EAF4F6;
+  --card: #0C1824;
+  --card-foreground: #EAF4F6;
+  --popover: #0C1824;
+  --popover-foreground: #EAF4F6;
+  --secondary: #101E2C;
+  --secondary-foreground: #EAF4F6;
+  --muted: #101E2C;
+  --muted-foreground: #6B8591;
+  --border: rgba(130, 200, 210, 0.10);
+  --input: rgba(130, 200, 210, 0.10);
 }
 
 /* Compatibility aliases inside portal shell & portaled overlays */
@@ -176,14 +218,26 @@ html.light .dh-portal-nav-bar {
   box-shadow: var(--p-shadow-sm);
 }
 
-:root .dh-portal-nav-bar,
-html[data-theme="dark"] .dh-portal-nav-bar,
-html.dark .dh-portal-nav-bar {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.65);
+html[data-theme="dark"] .dh-portal-shell .dh-portal-main,
+html.dark .dh-portal-shell .dh-portal-main {
+  background-color: var(--p-canvas, #050B12);
+  background-image:
+    radial-gradient(ellipse 680px 480px at 8% 4%, rgba(31, 122, 140, 0.13), transparent 70%),
+    radial-gradient(ellipse 640px 460px at 94% 96%, rgba(18, 48, 86, 0.16), transparent 70%);
+}
+
+html[data-theme="dark"] .dh-portal-shell .dh-portal-nav-bar,
+html.dark .dh-portal-shell .dh-portal-nav-bar {
+  background: var(--p-topbar-bg, #08111B);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border: 1px solid var(--p-border);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+html[data-theme="dark"] .dh-portal-shell [class*="bg-[var(--bg-surface)]"][class*="border-[var(--border-subtle)]"],
+html.dark .dh-portal-shell [class*="bg-[var(--bg-surface)]"][class*="border-[var(--border-subtle)]"] {
+  box-shadow: var(--p-shadow-sm);
 }
 
 .dh-portal-nav-divider {
@@ -199,10 +253,9 @@ html.light .dh-portal-nav-divider {
   background-color: var(--p-border);
 }
 
-:root .dh-portal-nav-divider,
-html[data-theme="dark"] .dh-portal-nav-divider,
-html.dark .dh-portal-nav-divider {
-  background-color: rgba(255, 255, 255, 0.14);
+html[data-theme="dark"] .dh-portal-shell .dh-portal-nav-divider,
+html.dark .dh-portal-shell .dh-portal-nav-divider {
+  background-color: var(--p-border);
 }
 
 /* Text wrapping & clamp utilities (portal tables & cards) */
@@ -565,9 +618,9 @@ html.dark .dh-portal-nav-divider {
   transform: translateY(-50%);
   padding: 6px 10px;
   border-radius: 8px;
-  background-color: #0F172A;
+  background-color: var(--p-tooltip-bg, #0F172A);
   color: #FFFFFF;
-  border: 1px solid rgba(255, 255, 255, 0.20);
+  border: 1px solid var(--p-border-strong, rgba(255, 255, 255, 0.20));
   box-shadow: var(--p-shadow-menu);
   font-size: 12.5px;
   font-weight: 500;
@@ -609,6 +662,11 @@ html.dark .dh-portal-nav-divider {
 .dh-portal-nav-item:hover .dh-portal-nav-item__icon,
 .dh-portal-nav-item--active .dh-portal-nav-item__icon {
   color: var(--p-text);
+}
+
+html[data-theme="dark"] .dh-portal-shell .dh-portal-nav-item--active .dh-portal-nav-item__icon,
+html.dark .dh-portal-shell .dh-portal-nav-item--active .dh-portal-nav-item__icon {
+  color: var(--p-accent-text);
 }
 
 .dh-portal-nav-item__label {
@@ -668,9 +726,33 @@ html.dark .dh-portal-nav-divider {
   font-weight: 600;
 }
 
-.dh-portal-cms-subitem:focus-visible {
+.dh-portal-cms-subitem--active:focus-visible {
   outline: 2px solid var(--p-accent);
   outline-offset: 1px;
+}
+
+/* ── Portal-Scoped Toast Overrides (dark midnight mode) ── */
+html[data-theme="dark"] .dh-portal-overlay-scope .dh-portal-toast,
+html.dark .dh-portal-overlay-scope .dh-portal-toast {
+  background-color: var(--p-surface, #0C1824);
+  border-color: var(--p-border);
+  color: var(--p-text, #EAF4F6);
+  box-shadow: var(--p-shadow-menu);
+}
+
+html[data-theme="dark"] .dh-portal-overlay-scope .dh-portal-toast--success,
+html.dark .dh-portal-overlay-scope .dh-portal-toast--success {
+  border-color: rgba(74, 222, 128, 0.35);
+}
+
+html[data-theme="dark"] .dh-portal-overlay-scope .dh-portal-toast--error,
+html.dark .dh-portal-overlay-scope .dh-portal-toast--error {
+  border-color: rgba(248, 113, 113, 0.35);
+}
+
+html[data-theme="dark"] .dh-portal-overlay-scope .dh-portal-toast--warning,
+html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
+  border-color: rgba(251, 191, 36, 0.35);
 }
 
 .dh-portal-cms-subitem__label {

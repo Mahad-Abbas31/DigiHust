@@ -604,7 +604,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                       className="border-b last:border-b-0 hover:bg-[var(--p-row-hover)] cursor-pointer transition-colors"
                       style={{
                         borderColor: 'var(--p-border)',
-                        backgroundColor: isSelected ? 'var(--p-accent-soft)' : undefined,
+                        backgroundColor: isSelected ? 'var(--p-row-selected, var(--p-accent-soft))' : undefined,
                       }}
                     >
                       {isManagement && (

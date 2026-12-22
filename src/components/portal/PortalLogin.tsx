@@ -32,6 +32,14 @@ export const PortalLogin: React.FC = () => {
   const globalAnnouncements = (announcements || []).filter(a => a.scope === 'global');
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.add('dh-portal-body');
+    return () => {
+      document.body.classList.remove('dh-portal-body');
+    };
+  }, []);
+
+  useEffect(() => {
     if (!authLoading && isAuthenticated && currentUser) {
       navigate(from, { replace: true });
     }
@@ -107,15 +115,11 @@ export const PortalLogin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col justify-between pt-12 pb-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="dh-portal-shell dh-portal-main min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col justify-between pt-12 pb-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       <SEOHead
         title="Staff Portal Login | DigiHust"
         description="Internal access portal for DigiHust CEO, Managers, Group Leaders, and Specialists."
       />
-
-      {/* Ambient background glows */}
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[var(--brand-teal)]/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header Logo */}
       <div className="max-w-6xl mx-auto w-full flex items-center justify-between py-4">
