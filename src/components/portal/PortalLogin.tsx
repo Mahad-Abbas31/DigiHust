@@ -115,7 +115,7 @@ export const PortalLogin: React.FC = () => {
   };
 
   return (
-    <div className="dh-portal-shell min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col justify-between pt-12 pb-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="dh-portal-shell dh-portal-main min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col justify-between pt-12 pb-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       <SEOHead
         title="Staff Portal Login | DigiHust"
         description="Internal access portal for DigiHust CEO, Managers, Group Leaders, and Specialists."

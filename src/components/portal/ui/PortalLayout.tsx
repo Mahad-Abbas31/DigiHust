@@ -742,7 +742,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
       {/* Main Column */}
       <div
-        className={`flex-1 min-w-0 flex flex-col ${
+        className={`dh-portal-main flex-1 min-w-0 flex flex-col ${
           sidebarCollapsed ? 'lg:pl-[92px]' : 'lg:pl-[240px]'
         }`}
       >
