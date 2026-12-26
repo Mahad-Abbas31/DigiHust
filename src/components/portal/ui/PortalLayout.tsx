@@ -8,12 +8,12 @@ import {
   ChevronUp,
   ClipboardList,
   Globe,
+  Layers,
   LayoutDashboard,
   Megaphone,
   MoreHorizontal,
   Search,
   Settings,
-  UserPlus,
   Users,
   X,
   type LucideIcon,
@@ -36,6 +36,7 @@ import { CloudSyncBanner } from '../CloudSyncBanner';
 import { PortalModal } from './PortalModal';
 import { CMS_NAV_GROUPS, parseCmsTab } from '../cmsTabs';
 import { CMS_FIELD_STATUS } from '../cmsStatus';
+import { resolvePortalPageTitle, isPortalManagementRole } from '../../../lib/portalNavigation';
 import logoImg from '../../../assets/logo.png';
 import './tokens.css';
 
@@ -222,6 +223,12 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             icon: ClipboardList,
           },
           {
+            label: 'Inquiries & Sprints',
+            href: '/portal/dashboard?tab=inquiries',
+            show: isPortalManagementRole(currentTier, currentUser),
+            icon: Layers,
+          },
+          {
             label: 'Announcements',
             href: '/portal/announcements',
             show: true,
@@ -237,12 +244,6 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             href: '/portal/roster',
             show: currentTier !== 'member',
             icon: Users,
-          },
-          {
-            label: 'Applicants',
-            href: '/portal/dashboard?tab=applicants',
-            show: PERMISSIONS.canReviewApplicants(currentTier),
-            icon: UserPlus,
           },
           {
             label: 'Credentials',
@@ -284,7 +285,9 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
   const isNavActive = (href: string): boolean => {
     const currentTab = new URLSearchParams(location.search).get('tab');
     if (href.includes('?tab=')) {
-      return `${location.pathname}${location.search}` === href;
+      const [hrefPath, hrefQuery] = href.split('?');
+      const expectedTab = new URLSearchParams(hrefQuery).get('tab');
+      return location.pathname === hrefPath && currentTab === expectedTab;
     }
     if (href === '/portal/dashboard') {
       return (
@@ -298,23 +301,10 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     return location.pathname === href;
   };
 
-  const pageTitle = useMemo(() => {
-    const tab = new URLSearchParams(location.search).get('tab');
-    if (location.pathname === '/portal/assignments') return 'Assignments';
-    if (location.pathname === '/portal/announcements') return 'Announcements';
-    if (['/portal/roster', '/portal/people', '/portal/directory'].includes(location.pathname)) {
-      return 'Directory';
-    }
-    if (location.pathname === '/portal/certificates') return 'Credentials';
-    if (location.pathname === '/portal/cms') return 'Site CMS';
-    if (location.pathname === '/portal/migration' || tab === 'migration') return 'Settings';
-    if (tab === 'applicants') return 'Applicants';
-    if (tab === 'leads') return 'Client Inquiries';
-    if (tab === 'squads') return 'Squad Matrix';
-    if (tab === 'analytics') return 'Analytics & SLA';
-    if (tab === 'sprints') return 'Active Sprints';
-    return 'Overview';
-  }, [location.pathname, location.search]);
+  const pageTitle = useMemo(
+    () => resolvePortalPageTitle(location.pathname, location.search, currentTier, currentUser),
+    [location.pathname, location.search, currentTier, currentUser]
+  );
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();

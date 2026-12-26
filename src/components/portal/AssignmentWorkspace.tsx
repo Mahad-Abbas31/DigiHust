@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { emailService } from '../../lib/emailService';
@@ -14,7 +15,18 @@ export const AssignmentWorkspace: React.FC = () => {
     addMilestone, toggleMilestone, addAssignmentDeliverable, addAssignmentComment, showToast
   } = useApp();
 
-  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(assignments[0]?.id || '');
+  const [searchParams] = useSearchParams();
+  const requestedAssignmentId = searchParams.get('id');
+
+  const [selectedAssignmentId, setSelectedAssignmentId] = useState<string>(
+    () => requestedAssignmentId || assignments[0]?.id || ''
+  );
+
+  useEffect(() => {
+    if (requestedAssignmentId) {
+      setSelectedAssignmentId(requestedAssignmentId);
+    }
+  }, [requestedAssignmentId]);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [newSubTaskTitle, setNewSubTaskTitle] = useState('');
   const [selectedMemberForTask, setSelectedMemberForTask] = useState('');

@@ -9,6 +9,8 @@ export { StatusText } from './StatusText';
 export type { StatusTone } from './StatusText';
 export { EmptyState } from './EmptyState';
 export { Tag } from './Tag';
+export { PortalProgressBar } from './PortalProgressBar';
+export type { PortalProgressBarProps } from './PortalProgressBar';
 export {
   HIERARCHY_TIER_LABELS,
   getHierarchyBucket,
