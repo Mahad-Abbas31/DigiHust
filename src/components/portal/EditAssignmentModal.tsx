@@ -626,7 +626,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                       ) : (
                         <>
                           <span
-                            className="text-xs font-medium break-words min-w-0 flex-1"
+                            className="text-xs font-medium dh-wrap-anywhere min-w-0 flex-1"
                             style={{ color: 'var(--portal-text)' }}
                           >
                             {item}

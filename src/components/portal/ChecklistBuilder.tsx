@@ -156,9 +156,9 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
             return (
               <div
                 key={step.id}
-                className="dh-checklist-row flex items-center justify-between gap-2.5"
+                className={`dh-checklist-row ${!isEditing ? 'dh-checklist-row--has-actions' : ''}`.trim()}
               >
-                <div className="flex items-start gap-2.5 min-w-0 flex-1">
+                <div className="dh-checklist-row__leading">
                   {renderLeading ? (
                     renderLeading(step, index)
                   ) : (
@@ -169,77 +169,77 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       {index + 1}.
                     </span>
                   )}
+                </div>
 
-                  <div className="min-w-0 flex-1">
-                    {isEditing ? (
-                      <div className="flex items-center gap-1.5">
-                        <input
-                          type="text"
-                          value={editingTitle}
-                          maxLength={MAX_CHECKLIST_TITLE_LENGTH}
-                          autoFocus
-                          onChange={(e) => setEditingTitle(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              void commitRename(step.id);
-                            } else if (e.key === 'Escape') {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              cancelRename();
-                            }
-                          }}
-                          aria-label={`Edit step "${step.title}"`}
-                          className="min-w-0 flex-1 px-2.5 py-1 text-xs border focus:outline-none"
-                          style={{
-                            backgroundColor: 'var(--portal-input-bg)',
-                            borderColor: 'var(--portal-accent)',
-                            borderRadius: 'var(--portal-radius-sm)',
-                            color: 'var(--portal-text)',
-                          }}
-                        />
-                        <button
-                          type="button"
-                          onClick={() => void commitRename(step.id)}
-                          aria-label="Save step title"
-                          title="Save"
-                          className="dh-checklist-icon-btn"
-                          style={{ color: 'var(--portal-accent-text)' }}
-                        >
-                          <Check className="w-[18px] h-[18px]" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={cancelRename}
-                          aria-label="Cancel rename"
-                          title="Cancel"
-                          className="dh-checklist-icon-btn"
-                          style={{ color: 'var(--portal-text-muted)' }}
-                        >
-                          <X className="w-[18px] h-[18px]" />
-                        </button>
+                <div className="dh-checklist-row__content">
+                  {isEditing ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="text"
+                        value={editingTitle}
+                        maxLength={MAX_CHECKLIST_TITLE_LENGTH}
+                        autoFocus
+                        onChange={(e) => setEditingTitle(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            void commitRename(step.id);
+                          } else if (e.key === 'Escape') {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            cancelRename();
+                          }
+                        }}
+                        aria-label={`Edit step "${step.title}"`}
+                        className="min-w-0 flex-1 px-2.5 py-1 text-xs border focus:outline-none"
+                        style={{
+                          backgroundColor: 'var(--portal-input-bg)',
+                          borderColor: 'var(--portal-accent)',
+                          borderRadius: 'var(--portal-radius-sm)',
+                          color: 'var(--portal-text)',
+                        }}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => void commitRename(step.id)}
+                        aria-label="Save step title"
+                        title="Save"
+                        className="dh-checklist-icon-btn"
+                        style={{ color: 'var(--portal-accent-text)' }}
+                      >
+                        <Check className="w-[18px] h-[18px]" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={cancelRename}
+                        aria-label="Cancel rename"
+                        title="Cancel"
+                        className="dh-checklist-icon-btn"
+                        style={{ color: 'var(--portal-text-muted)' }}
+                      >
+                        <X className="w-[18px] h-[18px]" />
+                      </button>
+                    </div>
+                  ) : (
+                    <>
+                      <div
+                        className={`dh-checklist-row__title text-sm font-normal ${
+                          isCompleted ? 'line-through' : ''
+                        }`}
+                        style={{
+                          color: isCompleted ? 'var(--portal-text-muted)' : 'var(--portal-text)',
+                        }}
+                      >
+                        {step.title}
                       </div>
-                    ) : (
-                      <>
-                        <div
-                          className={`text-sm font-normal leading-snug break-words ${
-                            isCompleted ? 'line-through' : ''
-                          }`}
-                          style={{
-                            color: isCompleted ? 'var(--portal-text-muted)' : 'var(--portal-text)',
-                          }}
-                        >
-                          {step.title}
-                        </div>
-                        {renderMeta && renderMeta(step)}
-                      </>
-                    )}
-                  </div>
+                      {renderMeta && renderMeta(step)}
+                    </>
+                  )}
                 </div>
 
                 {!isEditing && (
-                  <div className="dh-checklist-row__actions shrink-0">
+                  <div className="dh-checklist-row__actions">
                     <button
                       type="button"
                       onClick={() => beginRename(step)}

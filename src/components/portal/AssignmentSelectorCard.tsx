@@ -111,7 +111,7 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
 
       {/* Row 2: Title (up to 2 lines) */}
       <h3
-        className="font-semibold text-sm leading-snug line-clamp-2 break-words"
+        className="font-semibold text-sm leading-snug line-clamp-2 dh-wrap-anywhere"
         style={{ color: 'var(--portal-text)' }}
       >
         {title}
@@ -120,7 +120,7 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
       {/* Row 3: Scope (muted, up to 2 lines) */}
       {scope && (
         <p
-          className="text-xs leading-relaxed line-clamp-2 break-words"
+          className="text-xs leading-relaxed line-clamp-2 dh-wrap-anywhere"
           style={{ color: 'var(--portal-text-muted)' }}
         >
           {scope}

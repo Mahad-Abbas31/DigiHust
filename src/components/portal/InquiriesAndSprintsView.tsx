@@ -547,7 +547,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
               <div
                 role="table"
                 aria-label="Sprints list"
-                className="hidden lg:block border rounded-[12px]"
+                className="hidden xl:block border rounded-[12px]"
                 style={{
                   backgroundColor: 'var(--portal-surface)',
                   borderColor: 'var(--portal-border)',
@@ -556,7 +556,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
               >
                 <div
                   role="row"
-                  className="sticky top-[60px] z-10 grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_124px_148px_132px_276px] items-center gap-4 px-4 py-2.5 border-b rounded-t-[11px] text-[11px] font-semibold uppercase tracking-[0.06em]"
+                  className="sticky top-[60px] z-10 grid grid-cols-[minmax(200px,2fr)_minmax(110px,1fr)_116px_140px_124px_minmax(200px,260px)] items-center gap-4 px-4 py-2.5 border-b rounded-t-[11px] text-[11px] font-semibold uppercase tracking-[0.06em]"
                   style={{
                     backgroundColor: 'var(--p-surface-subtle)',
                     borderColor: 'var(--portal-border)',
@@ -584,11 +584,11 @@ export const InquiriesAndSprintsView: React.FC = () => {
                       key={assignment.id}
                       role="row"
                       to={`/portal/assignments?id=${encodeURIComponent(assignment.id)}`}
-                      className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)_124px_148px_132px_276px] items-center gap-4 px-4 py-3.5 border-b last:border-b-0 last:rounded-b-[11px] transition-colors duration-150 hover:bg-[var(--p-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--portal-accent)]"
+                      className="grid grid-cols-[minmax(200px,2fr)_minmax(110px,1fr)_116px_140px_124px_minmax(200px,260px)] items-center gap-4 px-4 py-3.5 border-b last:border-b-0 last:rounded-b-[11px] transition-colors duration-150 hover:bg-[var(--p-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--portal-accent)]"
                       style={{ borderColor: 'var(--portal-border)' }}
                     >
                       <div role="cell" className="min-w-0">
-                        <div className="text-sm font-semibold truncate" style={{ color: 'var(--portal-text)' }}>
+                        <div className="text-sm font-semibold dh-wrap-anywhere line-clamp-2" style={{ color: 'var(--portal-text)' }}>
                           {title}
                         </div>
                         <div className="text-xs truncate mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
@@ -679,7 +679,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
               </div>
 
               {/* Mobile / Tablet Responsive Cards */}
-              <div className="lg:hidden space-y-3">
+              <div className="xl:hidden space-y-3">
                 {filteredSprints.map((item) => {
                   const { assignment, squadName, leadName, assignees, dueMeta, isOverdue, statusMeta, progress } = item;
                   const title = assignment.sanitizedBrief?.title || 'Untitled Sprint';
@@ -700,8 +700,8 @@ export const InquiriesAndSprintsView: React.FC = () => {
                       }}
                     >
                       <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <h3 className="text-sm font-semibold truncate" style={{ color: 'var(--portal-text)' }}>
+                        <div className="min-w-0 flex-1">
+                          <h3 className="text-sm font-semibold dh-wrap-anywhere line-clamp-2" style={{ color: 'var(--portal-text)' }}>
                             {title}
                           </h3>
                           <p className="text-xs truncate mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>

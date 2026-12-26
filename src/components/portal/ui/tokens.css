@@ -1397,11 +1397,61 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   outline: none;
 }
 
+/* ── Text Wrapping & Assignment Detail Responsive Layout ── */
+.dh-wrap-anywhere {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: none;
+}
+
+.dh-assignment-detail {
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.dh-assignment-detail__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+@container (min-width: 900px) {
+  .dh-assignment-detail__body {
+    grid-template-columns: minmax(380px, 1.8fr) minmax(300px, 1fr);
+    grid-template-rows: auto 1fr;
+  }
+
+  .dh-assignment-detail__primary {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .dh-assignment-detail__aside {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    min-width: 0;
+  }
+
+  .dh-assignment-detail__bottom {
+    grid-column: 1;
+    grid-row: 2;
+    min-width: 0;
+  }
+}
+
 /* ── Assignment Detail Checklist Rows ── */
 .dh-checklist-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  column-gap: 10px;
+  align-items: start;
   min-height: 48px;
   padding: 10px 12px;
   border-radius: 10px;
+  background-color: transparent;
   transition: background-color 150ms ease;
 }
 
@@ -1409,22 +1459,67 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   background-color: var(--p-sidebar-pill-hover);
 }
 
+.dh-checklist-row__leading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  min-height: 22px;
+}
+
+.dh-checklist-row__content {
+  min-width: min(100%, 12ch);
+}
+
+.dh-checklist-row__title {
+  overflow-wrap: anywhere;
+  word-break: normal;
+  hyphens: none;
+  line-height: 1.4;
+  min-width: min(100%, 12ch);
+}
+
 .dh-checklist-row__actions {
+  position: absolute;
+  top: 6px;
+  right: 8px;
+  z-index: 2;
   display: flex;
   align-items: center;
   gap: 4px;
+  padding: 2px;
+  border-radius: 8px;
+  background-color: var(--p-sidebar-pill-hover);
   opacity: 0;
+  pointer-events: none;
   transition: opacity 150ms ease;
+}
+
+.dh-checklist-row--has-actions:hover,
+.dh-checklist-row--has-actions:focus-within {
+  padding-right: clamp(12px, calc(100% - 12ch - 48px), 152px);
 }
 
 .dh-checklist-row:hover .dh-checklist-row__actions,
 .dh-checklist-row:focus-within .dh-checklist-row__actions {
   opacity: 1;
+  pointer-events: auto;
 }
 
 @media (hover: none), (pointer: coarse) {
+  .dh-checklist-row--has-actions {
+    padding-right: clamp(12px, calc(100% - 12ch - 48px), 152px);
+  }
+
   .dh-checklist-row__actions {
     opacity: 1;
+    pointer-events: auto;
+    background-color: var(--portal-surface);
+  }
+
+  .dh-checklist-row:hover .dh-checklist-row__actions,
+  .dh-checklist-row:focus-within .dh-checklist-row__actions {
+    background-color: var(--p-sidebar-pill-hover);
   }
 }
 
