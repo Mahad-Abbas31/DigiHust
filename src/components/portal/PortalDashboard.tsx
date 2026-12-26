@@ -3,8 +3,9 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import { ForcePasswordReset } from './ForcePasswordReset';
 import { resolvePortalTab, type PortalDashboardTabId } from '../../lib/portalNavigation';
+import { getChecklistProgress } from '../../lib/checklistProgress';
 import { User } from '../../types';
-import { PageHeader, Tag, StatusText, IdCell, EmptyState } from './ui';
+import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar } from './ui';
 
 import { PeopleDirectory } from '../dashboard/PeopleManagement/PeopleDirectory';
 import { UserProfileDrawer } from '../dashboard/PeopleManagement/UserProfileDrawer';
@@ -252,10 +253,11 @@ export const PortalDashboard: React.FC = () => {
                     ) : (
                       visibleAssignments.map((asgn) => {
                         const squadObj = groups.find(g => g.id === asgn.squad);
+                        const progress = getChecklistProgress(asgn);
                         return (
                           <Link
                             key={asgn.id}
-                            to="/portal/assignments"
+                            to={`/portal/assignments?id=${encodeURIComponent(asgn.id)}`}
                             className="block p-4 border cursor-pointer dh-portal-card-hover"
                             style={{
                               backgroundColor: 'var(--portal-surface)',
@@ -277,6 +279,20 @@ export const PortalDashboard: React.FC = () => {
                             <p className="text-xs line-clamp-1 mb-2.5" style={{ color: 'var(--portal-text-muted)' }}>
                               {asgn.sanitizedBrief.scope}
                             </p>
+                            {progress.total > 0 && (
+                              <div className="mb-2.5 space-y-1">
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span style={{ color: 'var(--portal-text-secondary)' }}>Checklist</span>
+                                  <span className="font-mono" style={{ color: 'var(--portal-text-muted)' }}>
+                                    {progress.done}/{progress.total}
+                                  </span>
+                                </div>
+                                <PortalProgressBar
+                                  value={progress.percent}
+                                  label={`${asgn.sanitizedBrief.title} checklist progress`}
+                                />
+                              </div>
+                            )}
                             <div
                               className="flex items-center justify-between text-xs pt-2 border-t"
                               style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
@@ -449,6 +465,7 @@ export const PortalDashboard: React.FC = () => {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {visibleAssignments.map((asgn) => {
                       const squadObj = groups.find(g => g.id === asgn.squad);
+                      const progress = getChecklistProgress(asgn);
                       return (
                         <div
                           key={asgn.id}
@@ -475,6 +492,20 @@ export const PortalDashboard: React.FC = () => {
                             <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--portal-text-secondary)' }}>
                               {asgn.sanitizedBrief.scope}
                             </p>
+                            {progress.total > 0 && (
+                              <div className="pt-1 space-y-1">
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span style={{ color: 'var(--portal-text-secondary)' }}>Checklist</span>
+                                  <span className="font-mono" style={{ color: 'var(--portal-text-muted)' }}>
+                                    {progress.done}/{progress.total}
+                                  </span>
+                                </div>
+                                <PortalProgressBar
+                                  value={progress.percent}
+                                  label={`${asgn.sanitizedBrief.title} checklist progress`}
+                                />
+                              </div>
+                            )}
                           </div>
 
                           <div
@@ -485,7 +516,7 @@ export const PortalDashboard: React.FC = () => {
                               Lead: {asgn.assignedLeaderName || 'Direct Management'}
                             </div>
                             <Link
-                              to="/portal/assignments"
+                              to={`/portal/assignments?id=${encodeURIComponent(asgn.id)}`}
                               className="px-3 py-1.5 text-xs font-medium"
                               style={{
                                 borderRadius: 'var(--portal-radius-sm)',

@@ -23,6 +23,7 @@ import { createInvitedMember, bulkCreateInvitedMembers, BulkCreateMemberRowResul
 import { createDebouncedStorageWriter } from '../lib/debouncedStorage';
 import { PUBLIC_LEAD_ASSIGNED_TO, SESSION_INACTIVITY_TIMEOUT_MS } from '../config/siteConfig';
 import { clearSensitiveBrowserStorage, scrubLegacySensitiveStorage } from '../lib/sessionStorageCleanup';
+import { toggleStep } from '../lib/checklistProgress';
 import { createInactivityTimer } from '../lib/inactivityTimer';
 import {
   PREVIEW_STORAGE_KEY,
@@ -99,15 +100,20 @@ interface AppContextType {
   releaseProjectPayout: (projectId: string) => void;
 
   // Assignment Workspace Actions
-  createAssignment: (assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'>) => void;
-  updateAssignmentStatus: (assignmentId: string, newStatus: PipelineStage) => void;
-  deleteAssignment: (assignmentId: string) => void;
-  addSubTask: (assignmentId: string, title: string, assignedMemberId: string, dueDate?: string) => void;
-  toggleSubTask: (assignmentId: string, subTaskId: string) => void;
-  addMilestone: (assignmentId: string, title: string, targetDate: string) => void;
-  toggleMilestone: (assignmentId: string, milestoneId: string) => void;
-  addAssignmentDeliverable: (assignmentId: string, title: string, linkUrl?: string, notes?: string) => void;
-  addAssignmentComment: (assignmentId: string, text: string) => void;
+  createAssignment: (
+    assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'> & {
+      subTasks?: SubTask[];
+    }
+  ) => Promise<{ ok: boolean; error?: string }>;
+  updateAssignmentStatus: (assignmentId: string, newStatus: PipelineStage) => Promise<{ ok: boolean; error?: string }>;
+  deleteAssignment: (assignmentId: string) => Promise<{ ok: boolean; error?: string }>;
+  addSubTask: (assignmentId: string, title: string, assignedMemberId: string, dueDate?: string) => Promise<{ ok: boolean; error?: string }>;
+  toggleSubTask: (assignmentId: string, subTaskId: string) => Promise<{ ok: boolean; error?: string }>;
+  updateAssignmentSubTasks: (assignmentId: string, transform: (current: SubTask[]) => SubTask[]) => Promise<{ ok: boolean; error?: string }>;
+  addMilestone: (assignmentId: string, title: string, targetDate: string) => Promise<{ ok: boolean; error?: string }>;
+  toggleMilestone: (assignmentId: string, milestoneId: string) => Promise<{ ok: boolean; error?: string }>;
+  addAssignmentDeliverable: (assignmentId: string, title: string, linkUrl?: string, notes?: string) => Promise<{ ok: boolean; error?: string }>;
+  addAssignmentComment: (assignmentId: string, text: string) => Promise<{ ok: boolean; error?: string }>;
 
   // Certificate & Template Actions
   certificateTemplates: CertificateTemplate[];
@@ -265,6 +271,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const [projects, setProjects] = useState<Project[]>(() => INITIAL_PROJECTS);
 
   const [assignments, setAssignments] = useState<Assignment[]>(() => INITIAL_ASSIGNMENTS);
+  const assignmentsRef = useRef<Assignment[]>(assignments);
+  useEffect(() => {
+    assignmentsRef.current = assignments;
+  }, [assignments]);
+
+  // Tracks in-flight assignment mutations so overlapping realtime refetches don't overwrite optimistic ticks
+  const pendingAssignmentOpsRef = useRef<Map<string, number>>(new Map());
+  const pendingSubTaskTicksRef = useRef<Map<string, SubTask>>(new Map());
+  const markAssignmentPending = (assignmentId: string, delta: 1 | -1) => {
+    const prevCount = pendingAssignmentOpsRef.current.get(assignmentId) || 0;
+    const nextCount = prevCount + delta;
+    if (nextCount <= 0) {
+      pendingAssignmentOpsRef.current.delete(assignmentId);
+    } else {
+      pendingAssignmentOpsRef.current.set(assignmentId, nextCount);
+    }
+  };
 
   const [certificates, setCertificates] = useState<Certificate[]>(() => INITIAL_CERTIFICATES);
 
@@ -435,9 +458,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           setProjects(cloudData.projects);
         }
 
-        // 4. ASSIGNMENTS — Cloud authoritative (READ-ONLY on mount)
+        // 4. ASSIGNMENTS — Cloud authoritative (READ-ONLY on mount), guarded while saves are in flight
         if (cloudData.assignments) {
-          setAssignments(cloudData.assignments);
+          setAssignments((prev) => {
+            const pending = pendingAssignmentOpsRef.current;
+            if (pending.size === 0) return cloudData.assignments!;
+            const prevById = new Map(prev.map((a) => [a.id, a]));
+            return cloudData.assignments!.map((cloudItem) =>
+              (pending.get(cloudItem.id) ?? 0) > 0 && prevById.has(cloudItem.id)
+                ? prevById.get(cloudItem.id)!
+                : cloudItem
+            );
+          });
         }
 
         // 5. CERTIFICATES — Cloud authoritative (READ-ONLY on mount)
@@ -1284,39 +1316,99 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // ── ASSIGNMENT WORKSPACE ACTIONS ───────────────────────────────────────────
 
   // PERF-003: build the saved row outside the state updater (updaters stay side-effect free)
-  const saveAssignmentChange = (assignmentId: string, change: (a: Assignment) => Assignment) => {
-    const current = assignments.find(a => a.id === assignmentId);
-    if (!current) return;
+  const saveAssignmentChange = async (
+    assignmentId: string,
+    change: (a: Assignment) => Assignment
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const current = assignmentsRef.current.find(a => a.id === assignmentId);
+    if (!current) return { ok: false, error: 'Assignment not found' };
     const updated = change(current);
+    markAssignmentPending(assignmentId, 1);
+    assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? updated : a));
     setAssignments(prev => prev.map(a => (a.id === assignmentId ? updated : a)));
-    dbService.upsertAssignment(updated);
+    try {
+      const res = await dbService.upsertAssignment(updated);
+      if (!res.ok) {
+        assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? current : a));
+        setAssignments(prev => prev.map(a => (a.id === assignmentId ? current : a)));
+        return res;
+      }
+      return { ok: true };
+    } finally {
+      markAssignmentPending(assignmentId, -1);
+    }
   };
 
-  const createAssignment = (assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'>) => {
+  const createAssignment = async (
+    assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'> & {
+      subTasks?: SubTask[];
+    }
+  ): Promise<{ ok: boolean; error?: string }> => {
     const newAssignment: Assignment = {
       ...assignmentData,
       id: `asgn-${Date.now()}`,
-      subTasks: [],
+      subTasks: Array.isArray(assignmentData.subTasks) ? assignmentData.subTasks : [],
       milestones: [],
       deliverables: [],
       comments: [],
       createdAt: new Date().toISOString()
     };
+    markAssignmentPending(newAssignment.id, 1);
+    assignmentsRef.current = [newAssignment, ...assignmentsRef.current];
     setAssignments(prev => [newAssignment, ...prev]);
-    dbService.upsertAssignment(newAssignment);
+    try {
+      const res = await dbService.upsertAssignment(newAssignment);
+      if (!res.ok) {
+        assignmentsRef.current = assignmentsRef.current.filter(a => a.id !== newAssignment.id);
+        setAssignments(prev => prev.filter(a => a.id !== newAssignment.id));
+        return res;
+      }
+      return { ok: true };
+    } finally {
+      markAssignmentPending(newAssignment.id, -1);
+    }
   };
 
-  const updateAssignmentStatus = (assignmentId: string, newStatus: PipelineStage) => {
+  const updateAssignmentStatus = (assignmentId: string, newStatus: PipelineStage) =>
     saveAssignmentChange(assignmentId, a => ({ ...a, status: newStatus }));
-  };
 
-  const deleteAssignment = (assignmentId: string) => {
+  const deleteAssignment = async (assignmentId: string): Promise<{ ok: boolean; error?: string }> => {
+    const index = assignmentsRef.current.findIndex(a => a.id === assignmentId);
+    const removed = index >= 0 ? assignmentsRef.current[index] : undefined;
+    markAssignmentPending(assignmentId, 1);
+    assignmentsRef.current = assignmentsRef.current.filter(a => a.id !== assignmentId);
     setAssignments(prev => prev.filter(a => a.id !== assignmentId));
-    dbService.deleteAssignment(assignmentId);
-    showToast('Sprint assignment removed from workspace.', 'info', 'Assignment Deleted');
+    try {
+      const res = await dbService.deleteAssignment(assignmentId);
+      if (!res.ok) {
+        if (removed) {
+          const restored = [...assignmentsRef.current];
+          if (!restored.some(a => a.id === assignmentId)) {
+            restored.splice(Math.min(index, restored.length), 0, removed);
+          }
+          assignmentsRef.current = restored;
+          setAssignments(prev => {
+            if (prev.some(a => a.id === assignmentId)) return prev;
+            const next = [...prev];
+            next.splice(Math.min(index, next.length), 0, removed);
+            return next;
+          });
+        }
+        return res;
+      }
+      showToast('Sprint assignment removed from workspace.', 'info', 'Assignment Deleted');
+      return { ok: true };
+    } finally {
+      markAssignmentPending(assignmentId, -1);
+    }
   };
 
-  const addSubTask = (assignmentId: string, title: string, assignedMemberId: string, dueDate?: string) => {
+  const addSubTask = (
+    assignmentId: string,
+    title: string,
+    assignedMemberId: string,
+    dueDate?: string
+  ): Promise<{ ok: boolean; error?: string }> => {
     const member = users.find(u => u.id === assignedMemberId);
     const newSubTask: SubTask = {
       id: `st-${Date.now()}`,
@@ -1326,20 +1418,153 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       status: 'todo',
       dueDate
     };
-    saveAssignmentChange(assignmentId, a => ({ ...a, subTasks: [...a.subTasks, newSubTask] }));
+    return saveAssignmentChange(assignmentId, a => ({ ...a, subTasks: [...a.subTasks, newSubTask] }));
   };
 
-  const toggleSubTask = (assignmentId: string, subTaskId: string) => {
-    saveAssignmentChange(assignmentId, a => ({
-      ...a,
-      subTasks: a.subTasks.map(st => {
-        if (st.id === subTaskId) {
-          const nextStatus = st.status === 'completed' ? 'in_progress' : 'completed';
-          return { ...st, status: nextStatus as any };
-        }
-        return st;
-      })
-    }));
+  const toggleSubTask = async (
+    assignmentId: string,
+    subTaskId: string
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const current = assignmentsRef.current.find(a => a.id === assignmentId);
+    if (!current) return { ok: false, error: 'Assignment not found' };
+    if (!PERMISSIONS.canTickAssignmentChecklist(currentTier, currentUser, current)) {
+      return { ok: false, error: 'You do not have permission to update this checklist.' };
+    }
+    const previousStep = (current.subTasks || []).find(st => st.id === subTaskId);
+    if (!previousStep) return { ok: false, error: 'Checklist step not found' };
+
+    const isCompleting = previousStep.status !== 'completed';
+    const tickTimestamp = isCompleting ? new Date().toISOString() : undefined;
+    const tickActor = {
+      userId: currentUser?.id,
+      userName: currentUser?.name,
+      timestamp: tickTimestamp,
+    };
+
+    const optimisticList = toggleStep(current.subTasks || [], subTaskId, tickActor);
+    const nextStep = optimisticList.find(st => st.id === subTaskId) || previousStep;
+    const tickKey = `${assignmentId}:${subTaskId}`;
+
+    markAssignmentPending(assignmentId, 1);
+    pendingSubTaskTicksRef.current.set(tickKey, nextStep);
+
+    const applyLocalStep = (list: SubTask[], step: SubTask): SubTask[] =>
+      list.map(st => (st.id === step.id ? step : st));
+
+    assignmentsRef.current = assignmentsRef.current.map(a =>
+      a.id === assignmentId ? { ...a, subTasks: optimisticList } : a
+    );
+    setAssignments(prev =>
+      prev.map(a => (a.id === assignmentId ? { ...a, subTasks: optimisticList } : a))
+    );
+
+    const rollbackStep = () => {
+      pendingSubTaskTicksRef.current.delete(tickKey);
+      assignmentsRef.current = assignmentsRef.current.map(a =>
+        a.id === assignmentId ? { ...a, subTasks: applyLocalStep(a.subTasks || [], previousStep) } : a
+      );
+      setAssignments(prev =>
+        prev.map(a => (a.id === assignmentId ? { ...a, subTasks: applyLocalStep(a.subTasks || [], previousStep) } : a))
+      );
+    };
+
+    try {
+      const fetched = await dbService.fetchAssignmentById(assignmentId);
+      if (!fetched.ok) {
+        rollbackStep();
+        return { ok: false, error: fetched.error || 'Failed to read latest assignment' };
+      }
+
+      const latestBase = fetched.assignment ?? current;
+      const latestStep = (latestBase.subTasks || []).find(st => st.id === subTaskId);
+      if (!latestStep) {
+        pendingSubTaskTicksRef.current.delete(tickKey);
+        assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? latestBase : a));
+        setAssignments(prev => prev.map(a => (a.id === assignmentId ? latestBase : a)));
+        return { ok: false, error: 'Checklist step no longer exists.' };
+      }
+
+      const baseForServerToggle: SubTask = {
+        ...latestStep,
+        status: isCompleting ? 'in_progress' : 'completed',
+      };
+      const [serverMergedStep] = toggleStep([baseForServerToggle], subTaskId, tickActor);
+      const toSave: Assignment = {
+        ...latestBase,
+        subTasks: (latestBase.subTasks || []).map(st => (st.id === subTaskId ? serverMergedStep : st))
+      };
+
+      const saveRes = await dbService.upsertAssignment(toSave);
+      if (!saveRes.ok) {
+        rollbackStep();
+        return saveRes;
+      }
+
+      pendingSubTaskTicksRef.current.delete(tickKey);
+      // Merge saved assignment with any other still-in-flight step ticks on the same assignment
+      const finalAssignment: Assignment = {
+        ...toSave,
+        subTasks: toSave.subTasks.map(st => {
+          const otherPending = pendingSubTaskTicksRef.current.get(`${assignmentId}:${st.id}`);
+          return otherPending ?? st;
+        })
+      };
+      assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? finalAssignment : a));
+      setAssignments(prev => prev.map(a => (a.id === assignmentId ? finalAssignment : a)));
+      return { ok: true };
+    } finally {
+      markAssignmentPending(assignmentId, -1);
+    }
+  };
+
+  const updateAssignmentSubTasks = async (
+    assignmentId: string,
+    transform: (current: SubTask[]) => SubTask[]
+  ): Promise<{ ok: boolean; error?: string }> => {
+    const current = assignmentsRef.current.find(a => a.id === assignmentId);
+    if (!current) return { ok: false, error: 'Assignment not found' };
+
+    const optimisticSubTasks = transform(current.subTasks || []);
+    markAssignmentPending(assignmentId, 1);
+
+    assignmentsRef.current = assignmentsRef.current.map(a =>
+      a.id === assignmentId ? { ...a, subTasks: optimisticSubTasks } : a
+    );
+    setAssignments(prev =>
+      prev.map(a => (a.id === assignmentId ? { ...a, subTasks: optimisticSubTasks } : a))
+    );
+
+    const rollback = () => {
+      assignmentsRef.current = assignmentsRef.current.map(a =>
+        a.id === assignmentId ? current : a
+      );
+      setAssignments(prev =>
+        prev.map(a => (a.id === assignmentId ? current : a))
+      );
+    };
+
+    try {
+      const fetched = await dbService.fetchAssignmentById(assignmentId);
+      if (!fetched.ok) {
+        rollback();
+        return { ok: false, error: fetched.error || 'Failed to read latest assignment' };
+      }
+      const latestBase = fetched.assignment ?? current;
+      const toSave: Assignment = {
+        ...latestBase,
+        subTasks: transform(latestBase.subTasks || []),
+      };
+      const saveRes = await dbService.upsertAssignment(toSave);
+      if (!saveRes.ok) {
+        rollback();
+        return saveRes;
+      }
+      assignmentsRef.current = assignmentsRef.current.map(a => (a.id === assignmentId ? toSave : a));
+      setAssignments(prev => prev.map(a => (a.id === assignmentId ? toSave : a)));
+      return { ok: true };
+    } finally {
+      markAssignmentPending(assignmentId, -1);
+    }
   };
 
   const addMilestone = (assignmentId: string, title: string, targetDate: string) => {
@@ -1349,11 +1574,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       targetDate,
       isCompleted: false
     };
-    saveAssignmentChange(assignmentId, a => ({ ...a, milestones: [...a.milestones, newMilestone] }));
+    return saveAssignmentChange(assignmentId, a => ({ ...a, milestones: [...a.milestones, newMilestone] }));
   };
 
   const toggleMilestone = (assignmentId: string, milestoneId: string) => {
-    saveAssignmentChange(assignmentId, a => ({
+    return saveAssignmentChange(assignmentId, a => ({
       ...a,
       milestones: a.milestones.map(m => m.id === milestoneId ? { ...m, isCompleted: !m.isCompleted } : m)
     }));
@@ -1370,7 +1595,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       status: 'pending',
       notes
     };
-    saveAssignmentChange(assignmentId, a => ({ ...a, deliverables: [newDeliverable, ...a.deliverables] }));
+    return saveAssignmentChange(assignmentId, a => ({ ...a, deliverables: [newDeliverable, ...a.deliverables] }));
   };
 
   const addAssignmentComment = (assignmentId: string, text: string) => {
@@ -1383,7 +1608,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       text,
       timestamp: new Date().toISOString()
     };
-    saveAssignmentChange(assignmentId, a => ({ ...a, comments: [...a.comments, newComment] }));
+    return saveAssignmentChange(assignmentId, a => ({ ...a, comments: [...a.comments, newComment] }));
   };
 
   // ── CERTIFICATE & TEMPLATE ACTIONS ────────────────────────────────────────
@@ -2305,6 +2530,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         deleteAssignment,
         addSubTask,
         toggleSubTask,
+        updateAssignmentSubTasks,
         addMilestone,
         toggleMilestone,
         addAssignmentDeliverable,
