@@ -1,16 +1,16 @@
-import React, { useState, useMemo, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
-  Inbox, Search, Filter, MessageSquare, Mail, Calendar, ArrowRight,
-  CheckCircle2, Clock, AlertCircle, Trash2, ExternalLink, Paperclip,
-  Building, DollarSign, Shield, ChevronDown, ChevronUp, Copy, Check,
-  Briefcase, Sparkles, RefreshCw, X, Phone, Settings, Zap, Send, Key, HelpCircle
+  Inbox, Search, MessageSquare, Mail,
+  CheckCircle2, AlertCircle, Trash2, ExternalLink, Paperclip,
+  ChevronDown, ChevronUp, Copy, Check,
+  Briefcase, RefreshCw, X, Phone, Zap, Send, Key, MoreHorizontal
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Lead, GroupId, PipelineStage } from '../../types';
 import { notificationService } from '../../lib/notificationService';
 import { dbService } from '../../lib/dbService';
 import { safeUrl } from '../../lib/safeUrl';
+import { formatPipelineCurrency, formatLeadBudget } from '../../lib/inquiryFormatters';
 import { PortalModal } from './ui';
 
 export const InboundLeadsManager: React.FC = () => {
@@ -36,8 +36,34 @@ export const InboundLeadsManager: React.FC = () => {
   const [phonePromptLead, setPhonePromptLead] = useState<Lead | null>(null);
   const [manualPhoneInput, setManualPhoneInput] = useState<string>('');
 
-  // Email action dropdown state
+  // Email action & overflow dropdown state
   const [activeEmailDropdownLeadId, setActiveEmailDropdownLeadId] = useState<string | null>(null);
+  const [overflowLeadId, setOverflowLeadId] = useState<string | null>(null);
+  const [expandedLongScopeIds, setExpandedLongScopeIds] = useState<Set<string>>(() => new Set());
+  const menusContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!activeEmailDropdownLeadId && !overflowLeadId) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveEmailDropdownLeadId(null);
+        setOverflowLeadId(null);
+      }
+    };
+    const onMouseDown = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target?.closest('[data-lead-menu-root="true"]')) {
+        setActiveEmailDropdownLeadId(null);
+        setOverflowLeadId(null);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('mousedown', onMouseDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('mousedown', onMouseDown);
+    };
+  }, [activeEmailDropdownLeadId, overflowLeadId]);
 
   // WhatsApp Gateway Configuration & Live Tester state
   const [showGatewayConfig, setShowGatewayConfig] = useState<boolean>(false);
@@ -297,269 +323,224 @@ export const InboundLeadsManager: React.FC = () => {
   const renderStatusBadge = (rawStatus: string, leadId: string) => {
     const status = getNormalizedStatus(rawStatus);
 
-    const config = {
+    const styleMap = {
       new_lead: {
-        label: 'New Intake',
-        color: 'bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 border-cyan-500/30',
-        dot: 'bg-cyan-500 animate-pulse'
+        backgroundColor: 'var(--portal-accent-soft)',
+        color: 'var(--p-accent-text)',
+        borderColor: 'var(--portal-border)',
       },
       under_review: {
-        label: 'Under Review',
-        color: 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30',
-        dot: 'bg-amber-500'
+        backgroundColor: 'var(--portal-status-locked-soft)',
+        color: 'var(--portal-status-locked)',
+        borderColor: 'var(--portal-border)',
       },
       assigned: {
-        label: 'Converted to Sprint',
-        color: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/30',
-        dot: 'bg-emerald-500'
+        backgroundColor: 'var(--portal-status-converted-bg)',
+        color: 'var(--portal-status-converted-text)',
+        borderColor: 'var(--portal-border)',
       },
       completed: {
-        label: 'Completed / Archived',
-        color: 'bg-purple-500/10 text-purple-600 dark:text-purple-400 border-purple-500/30',
-        dot: 'bg-purple-500'
-      }
+        backgroundColor: 'var(--portal-status-active-soft)',
+        color: 'var(--portal-status-active)',
+        borderColor: 'var(--portal-border)',
+      },
     }[status];
 
     return (
-      <div className="relative inline-block">
+      <div className="relative inline-flex items-center">
         <select
           value={status}
           onChange={(e) => updateLeadStatus(leadId, e.target.value as PipelineStage)}
-          className={`appearance-none pl-6 pr-8 py-1 rounded-full text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)] transition-all ${config.color}`}
+          aria-label="Inquiry status"
+          className="appearance-none h-7 pl-3 pr-7 rounded-full text-xs font-medium border cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] transition-colors"
+          style={styleMap}
         >
-          <option value="new_lead" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">New Intake</option>
-          <option value="under_review" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Under Review</option>
-          <option value="assigned" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Converted to Sprint</option>
-          <option value="completed" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Completed / Archived</option>
+          <option value="new_lead" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">New</option>
+          <option value="under_review" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Under review</option>
+          <option value="assigned" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Converted</option>
+          <option value="completed" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Completed</option>
         </select>
-        <span className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full ${config.dot} pointer-events-none`} />
-        <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-60 pointer-events-none" />
+        <ChevronDown
+          className="w-[18px] h-[18px] right-1.5 top-1/2 -translate-y-1/2 absolute opacity-70 pointer-events-none"
+          style={{ color: styleMap.color }}
+        />
       </div>
     );
   };
 
-  return (
-    <div className="space-y-6 animate-in fade-in duration-300">
-      
-      {/* ── HEADER & KPI CARDS ── */}
-      <div className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl relative overflow-hidden">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <div>
-            <div className="flex items-center space-x-2 text-xs font-bold uppercase tracking-wider text-[var(--brand-teal)] mb-1">
-              <Inbox className="w-4 h-4" />
-              <span>DigiHust Leadership Operations</span>
-            </div>
-            <h2 className="font-display font-black text-2xl sm:text-3xl text-[var(--text-heading)]">
-              Client Inquiries & Project Intakes
-            </h2>
-            <p className="text-xs sm:text-sm text-[var(--text-muted)] mt-1">
-              Live inbound scopes received from the public intake form, automatically synchronized with WhatsApp and Email.
-            </p>
-          </div>
+  const pipelineFormatted = formatPipelineCurrency(stats.totalEstimatedValue);
+  const hasActiveLeadFilters = Boolean(searchQuery.trim() || filterStatus !== 'all' || filterSquad !== 'all');
+  const clearLeadFilters = () => {
+    setSearchQuery('');
+    setFilterStatus('all');
+    setFilterSquad('all');
+  };
 
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              onClick={() => setShowGatewayConfig(!showGatewayConfig)}
-              className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-xs font-bold text-[var(--text-heading)] bg-[var(--bg-page)] hover:bg-[var(--bg-subtle)] transition-all cursor-pointer shadow-sm"
-            >
-              <Zap className="w-3.5 h-3.5 text-amber-500" />
-              <span>{showGatewayConfig ? 'Hide Gateway Setup' : 'WhatsApp Gateway & Tester'}</span>
-            </button>
+  return (
+    <div ref={menusContainerRef} className="space-y-6">
+      {/* Stat Strip: Five Equal Neutral Tiles */}
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div
+          className="p-4 border dh-portal-card-hover"
+          style={{
+            backgroundColor: 'var(--portal-surface)',
+            borderColor: 'var(--portal-border)',
+            borderRadius: '12px',
+          }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider block" style={{ color: 'var(--portal-text-muted)' }}>
+            Total inbound
+          </span>
+          <div className="text-2xl font-semibold tabular-nums mt-1.5" style={{ color: 'var(--portal-text)' }}>
+            {stats.total}
           </div>
         </div>
 
-        {/* ── WHATSAPP ALERT GATEWAY & LIVE TESTER ACCORDION ── */}
-        <AnimatePresence>
-          {showGatewayConfig && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              className="mb-6 pb-6 border-b border-[var(--border-subtle)] space-y-4"
-            >
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div>
-                  <h4 className="font-display font-extrabold text-sm sm:text-base text-[var(--text-heading)] flex items-center gap-2">
-                    <Zap className="w-4 h-4 text-emerald-500" />
-                    <span>Executive WhatsApp Automation Gateway</span>
-                  </h4>
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                    Direct automated alerts dispatched on submission to DigiHust numbers: <strong className="text-emerald-600 dark:text-emerald-400 font-mono">+923226806396</strong> & <strong className="text-emerald-600 dark:text-emerald-400 font-mono">+923206806396</strong>.
-                  </p>
-                </div>
-                <button
-                  onClick={handleTestWhatsAppDispatch}
-                  disabled={testStatus?.loading}
-                  className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-bold transition-all shadow-md cursor-pointer self-start sm:self-auto shrink-0"
-                >
-                  <Send className={`w-3.5 h-3.5 ${testStatus?.loading ? 'animate-spin' : ''}`} />
-                  <span>{testStatus?.loading ? 'Dispatching Test...' : 'Send Live Test Alert to WhatsApp'}</span>
-                </button>
-              </div>
-
-              {testStatus && (
-                <div className={`p-3.5 rounded-2xl text-xs font-medium border flex items-start space-x-2.5 ${
-                  testStatus.success 
-                    ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300' 
-                    : testStatus.loading
-                    ? 'bg-cyan-500/10 border-cyan-500/20 text-cyan-700 dark:text-cyan-300'
-                    : 'bg-amber-500/10 border-amber-500/20 text-amber-700 dark:text-amber-300'
-                }`}>
-                  {testStatus.success ? (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-                  ) : testStatus.loading ? (
-                    <RefreshCw className="w-4 h-4 text-cyan-500 animate-spin shrink-0 mt-0.5" />
-                  ) : (
-                    <AlertCircle className="w-4 h-4 text-amber-500 shrink-0 mt-0.5" />
-                  )}
-                  <div className="flex-1">
-                    <p className="font-semibold">{testStatus.message}</p>
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
-                {/* Method 1: CallMeBot Free WhatsApp API */}
-                <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-xs font-extrabold text-[var(--text-heading)] flex items-center gap-1.5">
-                      <Key className="w-3.5 h-3.5 text-[var(--brand-teal)]" />
-                      <span>Method 1: Free CallMeBot Personal API</span>
-                    </span>
-                    <div className="flex items-center gap-2">
-                      <a
-                        href="https://wa.me/34623786449?text=I%20allow%20callmebot%20to%20send%20me%20messages"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-                      >
-                        <span>Bot #1</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                      <span className="text-[10px] text-[var(--text-muted)]">·</span>
-                      <a
-                        href="https://wa.me/34911061462?text=I%20allow%20callmebot%20to%20send%20me%20messages"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1"
-                      >
-                        <span>Bot #2</span>
-                        <ExternalLink className="w-2.5 h-2.5" />
-                      </a>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    Receive free WhatsApp alerts directly to your phone. To activate: Send <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[10px]">I allow callmebot to send me messages</code> to <strong>+34 623 78 64 49</strong> or <strong>+34 911 06 14 62</strong> on WhatsApp, then give the returned API key to the site administrator.
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    The key is set on the server as <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[10px]">CALLMEBOT_API_KEY</code>. It is never entered or stored in the portal.
-                  </p>
-                </div>
-
-                {/* Method 2: Custom Webhook Gateway */}
-                <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
-                  <span className="text-xs font-extrabold text-[var(--text-heading)] flex items-center gap-1.5">
-                    <ExternalLink className="w-3.5 h-3.5 text-[var(--brand-teal)]" />
-                    <span>Method 2: Custom Webhook / n8n / Zapier / UltraMsg</span>
-                  </span>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    Forward new client inquiry payloads directly to your custom webhook URL, Telegram bot, or Green-API / UltraMsg instance.
-                  </p>
-                  <p className="text-[11px] text-[var(--text-muted)] leading-relaxed">
-                    The webhook URL is set on the server as <code className="bg-black/10 dark:bg-white/10 px-1 py-0.5 rounded text-[10px]">WHATSAPP_WEBHOOK_URL</code>. It is never entered or stored in the portal.
-                  </p>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Executive KPI Grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] dh-portal-card-hover">
-            <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1">Total Inbound</span>
-            <div className="font-display font-black text-2xl text-[var(--text-heading)]">{stats.total}</div>
-            <span className="text-[10px] text-[var(--text-muted)]">All-time intakes</span>
+        <div
+          className="p-4 border dh-portal-card-hover"
+          style={{
+            backgroundColor: 'var(--portal-surface)',
+            borderColor: 'var(--portal-border)',
+            borderRadius: '12px',
+          }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider flex items-center gap-1.5" style={{ color: 'var(--portal-text-muted)' }}>
+            {stats.newCount > 0 && (
+              <span
+                aria-hidden="true"
+                className="w-1.5 h-1.5 rounded-full shrink-0"
+                style={{ backgroundColor: 'var(--portal-status-locked)' }}
+              />
+            )}
+            <span>New leads</span>
+          </span>
+          <div
+            className="text-2xl font-semibold tabular-nums mt-1.5"
+            style={{ color: stats.newCount > 0 ? 'var(--portal-status-locked)' : 'var(--portal-text)' }}
+          >
+            {stats.newCount}
           </div>
+        </div>
 
-          <div className="p-4 rounded-2xl bg-cyan-500/5 border border-cyan-500/20 dh-portal-card-hover">
-            <span className="text-[11px] font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider block mb-1">New Leads</span>
-            <div className="font-display font-black text-2xl text-cyan-600 dark:text-cyan-400">{stats.newCount}</div>
-            <span className="text-[10px] text-[var(--text-muted)]">Requires review</span>
+        <div
+          className="p-4 border dh-portal-card-hover"
+          style={{
+            backgroundColor: 'var(--portal-surface)',
+            borderColor: 'var(--portal-border)',
+            borderRadius: '12px',
+          }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider block" style={{ color: 'var(--portal-text-muted)' }}>
+            In review
+          </span>
+          <div className="text-2xl font-semibold tabular-nums mt-1.5" style={{ color: 'var(--portal-text)' }}>
+            {stats.reviewCount}
           </div>
+        </div>
 
-          <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 dh-portal-card-hover">
-            <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-1">In Review</span>
-            <div className="font-display font-black text-2xl text-amber-600 dark:text-amber-400">{stats.reviewCount}</div>
-            <span className="text-[10px] text-[var(--text-muted)]">Discovery active</span>
+        <div
+          className="p-4 border dh-portal-card-hover"
+          style={{
+            backgroundColor: 'var(--portal-surface)',
+            borderColor: 'var(--portal-border)',
+            borderRadius: '12px',
+          }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider block" style={{ color: 'var(--portal-text-muted)' }}>
+            Converted
+          </span>
+          <div className="text-2xl font-semibold tabular-nums mt-1.5" style={{ color: 'var(--portal-text)' }}>
+            {stats.assignedCount}
           </div>
+        </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 dh-portal-card-hover">
-            <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block mb-1">Converted</span>
-            <div className="font-display font-black text-2xl text-emerald-600 dark:text-emerald-400">{stats.assignedCount}</div>
-            <span className="text-[10px] text-[var(--text-muted)]">Active sprints</span>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] col-span-2 sm:col-span-1 dh-portal-card-hover">
-            <span className="text-[11px] font-bold text-[var(--brand-teal)] uppercase tracking-wider block mb-1">Pipeline Value</span>
-            <div className="font-display font-black text-xl text-[var(--brand-teal)] truncate">
-              ${stats.totalEstimatedValue.toLocaleString()}
-            </div>
-            <span className="text-[10px] text-[var(--text-muted)]">Approx USD</span>
+        <div
+          className="p-4 border col-span-2 sm:col-span-1 dh-portal-card-hover"
+          style={{
+            backgroundColor: 'var(--portal-surface)',
+            borderColor: 'var(--portal-border)',
+            borderRadius: '12px',
+          }}
+        >
+          <span className="text-xs font-semibold uppercase tracking-wider block" style={{ color: 'var(--portal-text-muted)' }}>
+            Pipeline value
+          </span>
+          <div
+            title={pipelineFormatted.full}
+            className="text-2xl font-semibold tabular-nums mt-1.5 break-words"
+            style={{ color: 'var(--portal-text)' }}
+          >
+            {pipelineFormatted.display}
           </div>
         </div>
       </div>
 
-      {/* ── TOOLBAR: SEARCH & FILTERS ── */}
-      <div className="p-4 sm:p-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm space-y-4">
-        <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
-          
-          {/* Status Filter Tabs */}
-          <div className="flex items-center space-x-1.5 overflow-x-auto pb-1 lg:pb-0">
+      {/* Toolbar: Wrapping status pills (NO counts, NO horizontal scrollbar) + Search / Selects / WhatsApp button */}
+      <div
+        className="p-4 border space-y-4"
+        style={{
+          backgroundColor: 'var(--portal-surface)',
+          borderColor: 'var(--portal-border)',
+          borderRadius: '12px',
+        }}
+      >
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter inquiries by status">
             {[
-              { id: 'all', label: 'All Inquiries', count: stats.total },
-              { id: 'new_lead', label: 'New', count: stats.newCount },
-              { id: 'under_review', label: 'In Review', count: stats.reviewCount },
-              { id: 'assigned', label: 'Converted', count: stats.assignedCount },
-              { id: 'completed', label: 'Completed', count: stats.completedCount },
+              { id: 'all', label: 'All' },
+              { id: 'new_lead', label: 'New' },
+              { id: 'under_review', label: 'In review' },
+              { id: 'assigned', label: 'Converted' },
+              { id: 'completed', label: 'Completed' },
             ].map((tab) => {
               const active = filterStatus === tab.id;
               return (
                 <button
                   key={tab.id}
+                  type="button"
+                  aria-pressed={active}
                   onClick={() => setFilterStatus(tab.id)}
-                  className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 transition-all cursor-pointer whitespace-nowrap ${
-                    active
-                      ? 'bg-[var(--brand-teal)] text-white shadow-md'
-                      : 'bg-[var(--bg-page)] hover:bg-[var(--bg-subtle)] text-[var(--text-body)] border border-[var(--border-subtle)]'
-                  }`}
+                  className="px-3.5 h-9 rounded-full text-xs font-medium border cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                  style={{
+                    backgroundColor: active ? 'var(--portal-accent)' : 'var(--p-surface-subtle)',
+                    borderColor: active ? 'var(--portal-accent)' : 'var(--portal-border)',
+                    color: active ? 'var(--portal-accent-contrast)' : 'var(--portal-text-secondary)',
+                  }}
                 >
-                  <span>{tab.label}</span>
-                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${active ? 'bg-white/20 text-white' : 'bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-muted)]'}`}>
-                    {tab.count}
-                  </span>
+                  {tab.label}
                 </button>
               );
             })}
           </div>
 
-          {/* Search & Sort Controls */}
           <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 sm:w-64">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+            <div className="relative flex-1 min-w-[200px] sm:w-56">
+              <Search
+                className="w-[18px] h-[18px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                style={{ color: 'var(--portal-text-muted)' }}
+              />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search client, email, scope..."
-                className="w-full pl-9 pr-3 py-2 rounded-xl text-xs bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] placeholder:text-[var(--text-muted)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)]"
+                aria-label="Search inquiries"
+                className="w-full h-10 pl-9 pr-8 rounded-[8px] border text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                style={{
+                  backgroundColor: 'var(--portal-input-bg)',
+                  borderColor: 'var(--portal-border)',
+                  color: 'var(--portal-text)',
+                }}
               />
               {searchQuery && (
                 <button
+                  type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                  aria-label="Clear search"
+                  className="w-7 h-7 inline-flex items-center justify-center rounded-[8px] absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                  style={{ color: 'var(--portal-text-muted)' }}
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-[18px] h-[18px]" />
                 </button>
               )}
             </div>
@@ -567,7 +548,13 @@ export const InboundLeadsManager: React.FC = () => {
             <select
               value={filterSquad}
               onChange={(e) => setFilterSquad(e.target.value)}
-              className="px-3 py-2 rounded-xl text-xs font-bold bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)]"
+              aria-label="Filter by division"
+              className="h-10 px-3 rounded-[8px] border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+              style={{
+                backgroundColor: 'var(--portal-input-bg)',
+                borderColor: 'var(--portal-border)',
+                color: 'var(--portal-text)',
+              }}
             >
               <option value="all">All Divisions</option>
               <option value="tech">Tech & Engineering</option>
@@ -579,284 +566,593 @@ export const InboundLeadsManager: React.FC = () => {
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as any)}
-              className="px-3 py-2 rounded-xl text-xs font-bold bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)]"
+              aria-label="Sort inquiries"
+              className="h-10 px-3 rounded-[8px] border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+              style={{
+                backgroundColor: 'var(--portal-input-bg)',
+                borderColor: 'var(--portal-border)',
+                color: 'var(--portal-text)',
+              }}
             >
               <option value="newest">Newest First</option>
               <option value="oldest">Oldest First</option>
               <option value="highest_budget">Highest Budget</option>
             </select>
+
+            <button
+              type="button"
+              onClick={() => setShowGatewayConfig(!showGatewayConfig)}
+              className="inline-flex items-center gap-1.5 px-3 h-10 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--p-sidebar-pill-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+              style={{
+                borderColor: 'var(--portal-border)',
+                backgroundColor: 'var(--portal-surface)',
+                color: 'var(--portal-text)',
+              }}
+            >
+              <Zap className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-secondary)' }} />
+              <span>{showGatewayConfig ? 'Hide Gateway' : 'WhatsApp Gateway & Tester'}</span>
+            </button>
           </div>
         </div>
-      </div>
 
-      {/* ── INBOUND LEADS LIST ── */}
-      <div className="space-y-4">
-        {filteredLeads.length === 0 ? (
-          <div className="p-12 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-center space-y-3">
-            <Inbox className="w-12 h-12 text-[var(--text-muted)] mx-auto opacity-40" />
-            <h3 className="font-display font-bold text-lg text-[var(--text-heading)]">No Inquiries Found</h3>
-            <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
-              {searchQuery || filterStatus !== 'all' || filterSquad !== 'all'
-                ? 'No client inquiries match your active search or filter criteria.'
-                : 'There are currently no inbound project inquiries. Submissions from the public Contact page will appear here instantly.'}
-            </p>
-            {(searchQuery || filterStatus !== 'all' || filterSquad !== 'all') && (
+        {showGatewayConfig && (
+          <div className="pt-4 border-t space-y-4" style={{ borderColor: 'var(--portal-border)' }}>
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h4 className="font-semibold text-sm flex items-center gap-2" style={{ color: 'var(--portal-text)' }}>
+                  <Zap className="w-[18px] h-[18px]" style={{ color: 'var(--portal-status-active)' }} />
+                  <span>Executive WhatsApp Automation Gateway</span>
+                </h4>
+                <p className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                  Direct automated alerts dispatched on submission to DigiHust numbers: <strong className="tabular-nums">+923226806396</strong> & <strong className="tabular-nums">+923206806396</strong>.
+                </p>
+              </div>
               <button
-                onClick={() => {
-                  setSearchQuery('');
-                  setFilterStatus('all');
-                  setFilterSquad('all');
-                }}
-                className="mt-2 px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold hover:bg-[var(--brand-teal-hover)] transition-all cursor-pointer"
+                type="button"
+                onClick={handleTestWhatsAppDispatch}
+                disabled={testStatus?.loading}
+                className="inline-flex items-center gap-2 px-4 h-9 rounded-[8px] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-medium cursor-pointer self-start sm:self-auto shrink-0"
               >
-                Reset All Filters
+                <Send className={`w-[18px] h-[18px] ${testStatus?.loading ? 'animate-spin' : ''}`} />
+                <span>{testStatus?.loading ? 'Dispatching Test...' : 'Send Live Test Alert to WhatsApp'}</span>
               </button>
-            )}
-          </div>
-        ) : (
-          filteredLeads.map((lead) => {
-            const isExpanded = expandedLeadId === lead.id;
-            const normStatus = getNormalizedStatus(lead.status);
-            const clientName = lead.clientName || 'Anonymous Client';
-            const clientEmail = lead.clientEmail || lead.email || '';
-            const company = lead.clientCompany || lead.companyName || '';
-            const budgetDisplay = lead.budgetRange || (lead.budgetEstimate ? `$${lead.budgetEstimate.toLocaleString()}` : 'Flexible');
-            const currency = lead.currency || 'USD';
-            const timeline = lead.timeline || 'Flexible';
-            const fullScope = lead.brief || lead.scopeDescription || '';
-            const attachmentUrl = lead.attachmentUrl;
-            const attachmentName = lead.attachmentName || 'Attached Document';
-            const squadId = lead.suggestedGroupId || lead.groupId || lead.targetGroupId || 'tech';
-            const squadObj = groups.find(g => g.id === squadId);
-            const clientPhone = getEffectiveLeadPhone(lead);
+            </div>
 
-            return (
+            {testStatus && (
               <div
-                key={lead.id}
-                className={`p-5 sm:p-6 rounded-3xl bg-[var(--bg-surface)] border dh-portal-card-hover ${
-                  normStatus === 'new_lead'
-                    ? 'border-cyan-500/40 shadow-[0_8px_30px_rgba(31,122,140,0.06)]'
-                    : 'border-[var(--border-subtle)]'
-                } ${activeEmailDropdownLeadId === lead.id ? 'relative z-20' : ''}`}
+                className="p-3.5 rounded-[8px] text-xs font-medium border flex items-start gap-2.5"
+                style={{
+                  backgroundColor: 'var(--p-surface-subtle)',
+                  borderColor: 'var(--portal-border)',
+                  color: 'var(--portal-text)',
+                }}
               >
-                {/* Top Row: Client Info & Status Selector */}
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
-                  <div className="flex items-center space-x-3.5">
-                    <div className="w-11 h-11 rounded-2xl bg-[var(--brand-teal-subtle)] border border-[var(--brand-teal)]/30 flex items-center justify-center font-display font-extrabold text-base text-[var(--brand-teal)] shrink-0">
-                      {clientName.charAt(0).toUpperCase()}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <h4 className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                          {clientName}
-                        </h4>
-                        {company && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-muted)] bg-[var(--bg-page)] px-2 py-0.5 rounded-lg border border-[var(--border-subtle)]">
-                            <Building className="w-3 h-3 text-[var(--brand-teal)]" />
-                            <span>{company}</span>
-                          </span>
-                        )}
-                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                          {lead.createdAt ? new Date(lead.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : 'Recent'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-3 mt-0.5 flex-wrap">
-                        <p className="text-xs text-[var(--text-muted)] font-mono flex items-center gap-1.5">
-                          <Mail className="w-3 h-3 text-[var(--brand-teal)]" />
-                          <span>{clientEmail}</span>
-                          <button
-                            onClick={() => handleCopyEmail(clientEmail)}
-                            className="hover:text-[var(--brand-teal)] transition-colors cursor-pointer"
-                            title="Copy Email"
-                          >
-                            {copiedEmail === clientEmail ? (
-                              <Check className="w-3 h-3 text-emerald-500" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                          </button>
-                        </p>
-                        {clientPhone && (
-                          <p className="text-xs text-emerald-600 dark:text-emerald-400 font-mono font-semibold flex items-center gap-1.5">
-                            <Phone className="w-3 h-3" />
-                            <span>{clientPhone}</span>
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 self-start sm:self-auto">
-                    {renderStatusBadge(lead.status, lead.id)}
-                  </div>
-                </div>
-
-                {/* Middle Row: Key Inquiry Specifications */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 my-4">
-                  <div className="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)]">
-                    <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-0.5">Budget</span>
-                    <span className="font-extrabold text-xs text-[var(--text-heading)] flex items-center gap-1">
-                      <DollarSign className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                      <span className="truncate">{budgetDisplay}</span>
-                    </span>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)]">
-                    <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-0.5">Timeline</span>
-                    <span className="font-extrabold text-xs text-[var(--text-heading)] flex items-center gap-1 truncate">
-                      <Clock className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                      <span className="truncate">{timeline}</span>
-                    </span>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)]">
-                    <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-0.5">Target Division</span>
-                    <span className="font-extrabold text-xs text-[var(--brand-teal)] flex items-center gap-1 truncate">
-                      <Shield className="w-3.5 h-3.5 shrink-0" />
-                      <span className="truncate">{squadObj?.name.split('&')[0] || squadId.toUpperCase()}</span>
-                    </span>
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)]">
-                    <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-0.5">Attachment</span>
-                    {attachmentUrl ? (
-                      safeUrl(attachmentUrl) ? (
-                        <a
-                          href={safeUrl(attachmentUrl)!}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="font-extrabold text-xs text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 truncate"
-                        >
-                          <Paperclip className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">{attachmentName}</span>
-                          <ExternalLink className="w-2.5 h-2.5 shrink-0" />
-                        </a>
-                      ) : (
-                        <span className="font-extrabold text-xs text-[var(--text-muted)] flex items-center gap-1 truncate">
-                          <Paperclip className="w-3.5 h-3.5 shrink-0" />
-                          <span className="truncate">{attachmentName}</span>
-                        </span>
-                      )
-                    ) : (
-                      <span className="text-xs text-[var(--text-muted)] font-medium">None Attached</span>
-                    )}
-                  </div>
-                </div>
-
-                {/* Project Brief Scope Preview */}
-                <div className="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-xs text-[var(--text-body)]">
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[10px] font-extrabold uppercase tracking-wider text-[var(--text-muted)]">
-                      Project Scope & Description
-                    </span>
-                    <button
-                      onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
-                      className="text-[11px] font-bold text-[var(--brand-teal)] hover:underline flex items-center gap-1 cursor-pointer"
-                    >
-                      <span>{isExpanded ? 'Collapse Scope' : 'Read Full Scope'}</span>
-                      {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-                    </button>
-                  </div>
-                  <p className={`whitespace-pre-line leading-relaxed ${isExpanded ? '' : 'line-clamp-2'}`}>
-                    {fullScope || 'No detailed scope provided.'}
-                  </p>
-                </div>
-
-                {/* Bottom Row: Executive Action Triggers */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-4 mt-4 border-t border-[var(--border-subtle)]">
-                  <div className="flex flex-wrap items-center gap-2">
-                    {/* WhatsApp Client: direct launch with fallback modal */}
-                    <button
-                      onClick={() => handleWhatsAppClient(lead)}
-                      className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-sm cursor-pointer hover:scale-[1.02] active:scale-[0.98]"
-                      title={clientPhone ? `Start WhatsApp conversation with ${clientPhone}` : 'Connect with client on WhatsApp'}
-                    >
-                      <MessageSquare className="w-3.5 h-3.5" />
-                      <span>WhatsApp Client</span>
-                      {clientPhone && (
-                        <span className="hidden sm:inline-block text-[10px] bg-emerald-700/60 px-1.5 py-0.2 rounded-md font-mono">
-                          {clientPhone}
-                        </span>
-                      )}
-                    </button>
-
-                    {/* Email Client: launches Gmail Web compose in new tab with pre-drafted discovery alignment email */}
-                    <div className="relative">
-                      <div className="inline-flex rounded-xl shadow-sm">
-                        <button
-                          onClick={() => handleEmailClient(lead, 'gmail')}
-                          className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-l-xl border border-r-0 border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)] bg-[var(--bg-page)] hover:bg-[var(--bg-subtle)] text-xs font-bold transition-all cursor-pointer"
-                          title="Open Gmail Web Compose with pre-drafted discovery email"
-                        >
-                          <Mail className="w-3.5 h-3.5 text-[var(--brand-teal)]" />
-                          <span>Email Client</span>
-                        </button>
-                        <button
-                          onClick={() => setActiveEmailDropdownLeadId(activeEmailDropdownLeadId === lead.id ? null : lead.id)}
-                          className="px-2 py-1.5 rounded-r-xl border border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)] bg-[var(--bg-page)] hover:bg-[var(--bg-subtle)] text-xs transition-all cursor-pointer"
-                          title="More email options"
-                        >
-                          <ChevronDown className="w-3 h-3" />
-                        </button>
-                      </div>
-
-                      {/* Email Client Options Dropdown */}
-                      {activeEmailDropdownLeadId === lead.id && (
-                        <div className="absolute left-0 mt-1.5 w-60 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl p-1.5 z-30 animate-in fade-in zoom-in-95 duration-100">
-                          <button
-                            onClick={() => handleEmailClient(lead, 'gmail')}
-                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[var(--text-heading)] hover:bg-[var(--bg-page)] flex items-center justify-between cursor-pointer"
-                          >
-                            <span className="flex items-center gap-2">
-                              <Mail className="w-3.5 h-3.5 text-rose-500" />
-                              <span>Open in Gmail Web</span>
-                            </span>
-                            <span className="text-[10px] font-mono text-[var(--brand-teal)] font-bold">1-Click</span>
-                          </button>
-                          <button
-                            onClick={() => handleEmailClient(lead, 'mailto')}
-                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[var(--text-heading)] hover:bg-[var(--bg-page)] flex items-center gap-2 cursor-pointer"
-                          >
-                            <ExternalLink className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                            <span>Default Mail App (mailto:)</span>
-                          </button>
-                          <button
-                            onClick={() => handleCopyEmailDraft(lead)}
-                            className="w-full text-left px-3 py-2 rounded-xl text-xs font-semibold text-[var(--text-heading)] hover:bg-[var(--bg-page)] flex items-center gap-2 cursor-pointer border-t border-[var(--border-subtle)] mt-1 pt-1.5"
-                          >
-                            <Copy className="w-3.5 h-3.5 text-[var(--text-muted)]" />
-                            <span>Copy Discovery Draft Template</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center space-x-2">
-                    {normStatus !== 'assigned' && normStatus !== 'completed' && (
-                      <button
-                        onClick={() => openConvertModal(lead)}
-                        className="inline-flex items-center space-x-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-md cursor-pointer"
-                      >
-                        <Briefcase className="w-3.5 h-3.5" />
-                        <span>Convert to Project / Sprint</span>
-                      </button>
-                    )}
-
-                    <button
-                      onClick={() => setDeleteConfirmId(lead.id)}
-                      className="p-1.5 rounded-xl text-rose-500 hover:bg-rose-500/10 transition-colors cursor-pointer"
-                      title="Delete Lead"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  </div>
+                {testStatus.success ? (
+                  <CheckCircle2 className="w-[18px] h-[18px] shrink-0 mt-0.5" style={{ color: 'var(--portal-status-active)' }} />
+                ) : testStatus.loading ? (
+                  <RefreshCw className="w-[18px] h-[18px] animate-spin shrink-0 mt-0.5" style={{ color: 'var(--portal-accent-text)' }} />
+                ) : (
+                  <AlertCircle className="w-[18px] h-[18px] shrink-0 mt-0.5" style={{ color: 'var(--portal-status-locked)' }} />
+                )}
+                <div className="flex-1">
+                  <p className="font-semibold">{testStatus.message}</p>
                 </div>
               </div>
-            );
-          })
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+              <div
+                className="p-4 border space-y-2"
+                style={{
+                  backgroundColor: 'var(--p-surface-subtle)',
+                  borderColor: 'var(--portal-border)',
+                  borderRadius: '12px',
+                }}
+              >
+                <div className="flex items-center justify-between flex-wrap gap-2">
+                  <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--portal-text)' }}>
+                    <Key className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
+                    <span>Method 1: Free CallMeBot Personal API</span>
+                  </span>
+                  <div className="flex items-center gap-2 text-xs">
+                    <a
+                      href="https://wa.me/34623786449?text=I%20allow%20callmebot%20to%20send%20me%20messages"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium hover:underline flex items-center gap-1"
+                      style={{ color: 'var(--portal-accent-text)' }}
+                    >
+                      <span>Bot #1</span>
+                      <ExternalLink className="w-[18px] h-[18px]" />
+                    </a>
+                    <span style={{ color: 'var(--portal-text-muted)' }}>·</span>
+                    <a
+                      href="https://wa.me/34911061462?text=I%20allow%20callmebot%20to%20send%20me%20messages"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-medium hover:underline flex items-center gap-1"
+                      style={{ color: 'var(--portal-accent-text)' }}
+                    >
+                      <span>Bot #2</span>
+                      <ExternalLink className="w-[18px] h-[18px]" />
+                    </a>
+                  </div>
+                </div>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
+                  Receive free WhatsApp alerts directly to your phone. Send <code className="px-1 py-0.5 rounded">I allow callmebot to send me messages</code> to <strong>+34 623 78 64 49</strong> or <strong>+34 911 06 14 62</strong> on WhatsApp, then give the returned API key to the site administrator.
+                </p>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
+                  The key is set on the server as <code className="px-1 py-0.5 rounded">CALLMEBOT_API_KEY</code>. It is never entered or stored in the portal.
+                </p>
+              </div>
+
+              <div
+                className="p-4 border space-y-2"
+                style={{
+                  backgroundColor: 'var(--p-surface-subtle)',
+                  borderColor: 'var(--portal-border)',
+                  borderRadius: '12px',
+                }}
+              >
+                <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--portal-text)' }}>
+                  <ExternalLink className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
+                  <span>Method 2: Custom Webhook / n8n / Zapier / UltraMsg</span>
+                </span>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
+                  Forward new client inquiry payloads directly to your custom webhook URL, Telegram bot, or Green-API / UltraMsg instance.
+                </p>
+                <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
+                  The webhook URL is set on the server as <code className="px-1 py-0.5 rounded">WHATSAPP_WEBHOOK_URL</code>. It is never entered or stored in the portal.
+                </p>
+              </div>
+            </div>
+          </div>
         )}
       </div>
+
+      {/* Inquiry List (Desktop table-like rows + mobile cards; NO nested dark boxes) */}
+      {filteredLeads.length === 0 ? (
+        <div
+          className="p-12 border text-center space-y-3"
+          style={{
+            backgroundColor: 'var(--portal-surface)',
+            borderColor: 'var(--portal-border)',
+            borderRadius: '12px',
+          }}
+        >
+          <span
+            aria-hidden="true"
+            className="w-9 h-9 rounded-full border inline-flex items-center justify-center mx-auto"
+            style={{
+              backgroundColor: 'var(--p-surface-subtle)',
+              borderColor: 'var(--portal-border)',
+              color: 'var(--portal-text-muted)',
+            }}
+          >
+            <Inbox className="w-[18px] h-[18px]" />
+          </span>
+          <p className="text-sm font-medium" style={{ color: 'var(--portal-text-muted)' }}>
+            {hasActiveLeadFilters
+              ? 'No client inquiries match your current search or filter criteria.'
+              : 'No client inquiries submitted yet.'}
+          </p>
+          {hasActiveLeadFilters && (
+            <button
+              type="button"
+              onClick={clearLeadFilters}
+              className="px-3.5 h-8 rounded-[8px] text-xs font-medium cursor-pointer"
+              style={{
+                backgroundColor: 'var(--portal-accent)',
+                color: 'var(--portal-accent-contrast)',
+              }}
+            >
+              Clear filters
+            </button>
+          )}
+        </div>
+      ) : (
+        <div
+          className="border overflow-visible"
+          style={{
+            backgroundColor: 'var(--portal-surface)',
+            borderColor: 'var(--portal-border)',
+            borderRadius: '12px',
+          }}
+        >
+          {/* Desktop Column Headers */}
+          <div
+            className="hidden lg:grid lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1.25fr)_minmax(0,1fr)_168px_auto] gap-4 px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b"
+            style={{
+              backgroundColor: 'var(--p-surface-subtle)',
+              borderColor: 'var(--portal-border)',
+              color: 'var(--portal-text-muted)',
+              borderTopLeftRadius: '12px',
+              borderTopRightRadius: '12px',
+            }}
+          >
+            <span>Client</span>
+            <span>Budget & timeline</span>
+            <span>Division</span>
+            <span>Status</span>
+            <span className="text-right">Actions</span>
+          </div>
+
+          <div className="divide-y" style={{ borderColor: 'var(--portal-border)' }}>
+            {filteredLeads.map((lead) => {
+              const isExpanded = expandedLeadId === lead.id;
+              const isScopeLongExpanded = expandedLongScopeIds.has(lead.id);
+              const normStatus = getNormalizedStatus(lead.status);
+              const clientName = lead.clientName || 'Anonymous Client';
+              const clientEmail = lead.clientEmail || lead.email || '';
+              const company = (lead.clientCompany || lead.companyName || '').trim();
+              const budgetMeta = formatLeadBudget(lead.budgetRange, lead.budgetEstimate, lead.currency);
+              const timeline = lead.timeline || 'Flexible';
+              const fullScope = (lead.brief || lead.scopeDescription || '').trim();
+              const attachmentUrl = lead.attachmentUrl;
+              const attachmentName = lead.attachmentName || 'Attached Document';
+              const squadId = lead.suggestedGroupId || lead.groupId || lead.targetGroupId || 'tech';
+              const squadObj = groups.find(g => g.id === squadId);
+              const clientPhone = getEffectiveLeadPhone(lead);
+              const isLongScope = fullScope.length > 220;
+              const dateLabel = lead.createdAt
+                ? new Date(lead.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+                : 'Recent';
+
+              return (
+                <div key={lead.id} style={{ borderColor: 'var(--portal-border)' }}>
+                  <div className="p-4 lg:px-5 lg:py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1.25fr)_minmax(0,1fr)_168px_auto] gap-3 lg:gap-4 items-center transition-colors hover:bg-[var(--p-sidebar-pill-hover)]">
+                    {/* Col 1: Client */}
+                    <button
+                      type="button"
+                      onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
+                      className="flex items-start gap-3 text-left min-w-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded-[8px]"
+                    >
+                      <span
+                        className="w-8 h-8 rounded-full inline-flex items-center justify-center text-xs font-semibold shrink-0 mt-0.5"
+                        style={{
+                          backgroundColor: 'var(--p-surface-subtle)',
+                          border: '1px solid var(--portal-border)',
+                          color: 'var(--portal-text-secondary)',
+                        }}
+                      >
+                        {clientName.charAt(0).toUpperCase()}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          {normStatus === 'new_lead' && (
+                            <span
+                              aria-label="Unreviewed inquiry"
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: 'var(--portal-accent)' }}
+                            />
+                          )}
+                          <span className="text-sm font-semibold break-words" style={{ color: 'var(--portal-text)' }}>
+                            {clientName}
+                          </span>
+                        </div>
+                        {company && (
+                          <div className="text-xs break-words" style={{ color: 'var(--portal-text-muted)' }}>
+                            {company}
+                          </div>
+                        )}
+                        <div className="text-xs tabular-nums mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                          {dateLabel}
+                        </div>
+                      </div>
+                    </button>
+
+                    {/* Col 2: Budget & Timeline */}
+                    <div
+                      onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
+                      className="min-w-0 cursor-pointer"
+                    >
+                      <div
+                        title={budgetMeta.full}
+                        className="text-xs font-semibold tabular-nums break-words"
+                        style={{ color: 'var(--portal-text)' }}
+                      >
+                        {budgetMeta.display}
+                      </div>
+                      <div className="text-xs tabular-nums truncate" style={{ color: 'var(--portal-text-muted)' }}>
+                        {timeline}
+                      </div>
+                    </div>
+
+                    {/* Col 3: Division */}
+                    <div
+                      onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
+                      className="text-xs font-medium cursor-pointer truncate"
+                      style={{ color: 'var(--portal-text-secondary)' }}
+                    >
+                      {squadObj?.name.split('&')[0].trim() || squadId.toUpperCase()}
+                    </div>
+
+                    {/* Col 4: Status */}
+                    <div className="flex items-center">
+                      {renderStatusBadge(lead.status, lead.id)}
+                    </div>
+
+                    {/* Col 5: Actions */}
+                    <div data-lead-menu-root="true" className="flex flex-wrap items-center lg:justify-end gap-1.5">
+                      {normStatus !== 'assigned' && normStatus !== 'completed' && (
+                        <button
+                          type="button"
+                          onClick={() => openConvertModal(lead)}
+                          className="inline-flex items-center gap-1.5 px-3 h-8 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                          style={{
+                            borderColor: 'var(--portal-accent)',
+                            color: 'var(--portal-accent-text)',
+                            backgroundColor: 'transparent',
+                          }}
+                        >
+                          <Briefcase className="w-[18px] h-[18px]" />
+                          <span>Convert to sprint</span>
+                        </button>
+                      )}
+
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleWhatsAppClient(lead)}
+                          aria-label={`WhatsApp ${clientName}`}
+                          title={clientPhone ? `WhatsApp ${clientPhone}` : 'WhatsApp Client'}
+                          className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                          style={{
+                            borderColor: 'var(--portal-border)',
+                            color: 'var(--portal-text-secondary)',
+                          }}
+                        >
+                          <MessageSquare className="w-[18px] h-[18px]" />
+                        </button>
+
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setOverflowLeadId(null);
+                              setActiveEmailDropdownLeadId(activeEmailDropdownLeadId === lead.id ? null : lead.id);
+                            }}
+                            aria-label={`Email options for ${clientName}`}
+                            aria-haspopup="menu"
+                            aria-expanded={activeEmailDropdownLeadId === lead.id}
+                            title="Email client"
+                            className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                            style={{
+                              borderColor: 'var(--portal-border)',
+                              color: 'var(--portal-text-secondary)',
+                            }}
+                          >
+                            <Mail className="w-[18px] h-[18px]" />
+                          </button>
+
+                          {activeEmailDropdownLeadId === lead.id && (
+                            <div role="menu" aria-label="Email options" className="dh-portal-overflow-menu" style={{ minWidth: '210px' }}>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleEmailClient(lead, 'gmail')}
+                                className="dh-portal-overflow-item"
+                                style={{ color: 'var(--portal-text)' }}
+                              >
+                                <Mail className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
+                                <span>Open in Gmail Web</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleEmailClient(lead, 'mailto')}
+                                className="dh-portal-overflow-item"
+                                style={{ color: 'var(--portal-text)' }}
+                              >
+                                <ExternalLink className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-muted)' }} />
+                                <span>Default Mail App</span>
+                              </button>
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => handleCopyEmailDraft(lead)}
+                                className="dh-portal-overflow-item"
+                                style={{ color: 'var(--portal-text)' }}
+                              >
+                                <Copy className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-muted)' }} />
+                                <span>Copy Discovery Draft</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => clientEmail && handleCopyEmail(clientEmail)}
+                          disabled={!clientEmail}
+                          aria-label={clientEmail ? `Copy email ${clientEmail}` : 'No email to copy'}
+                          title={copiedEmail === clientEmail ? 'Copied' : 'Copy email'}
+                          className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                          style={{
+                            borderColor: 'var(--portal-border)',
+                            color: copiedEmail === clientEmail ? 'var(--portal-accent-text)' : 'var(--portal-text-secondary)',
+                          }}
+                        >
+                          {copiedEmail === clientEmail ? (
+                            <Check className="w-[18px] h-[18px]" />
+                          ) : (
+                            <Copy className="w-[18px] h-[18px]" />
+                          )}
+                        </button>
+
+                        <div className="relative">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setActiveEmailDropdownLeadId(null);
+                              setOverflowLeadId(overflowLeadId === lead.id ? null : lead.id);
+                            }}
+                            aria-label={`More actions for ${clientName}`}
+                            aria-haspopup="menu"
+                            aria-expanded={overflowLeadId === lead.id}
+                            className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                            style={{
+                              borderColor: 'var(--portal-border)',
+                              color: 'var(--portal-text-secondary)',
+                            }}
+                          >
+                            <MoreHorizontal className="w-[18px] h-[18px]" />
+                          </button>
+
+                          {overflowLeadId === lead.id && (
+                            <div role="menu" aria-label="More inquiry actions" className="dh-portal-overflow-menu">
+                              <button
+                                type="button"
+                                role="menuitem"
+                                onClick={() => {
+                                  setOverflowLeadId(null);
+                                  setDeleteConfirmId(lead.id);
+                                }}
+                                className="dh-portal-overflow-item"
+                                style={{ color: 'var(--portal-status-danger)' }}
+                              >
+                                <Trash2 className="w-[18px] h-[18px] shrink-0" />
+                                <span>Delete inquiry</span>
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
+                          aria-expanded={isExpanded}
+                          aria-label={isExpanded ? `Collapse ${clientName} details` : `Expand ${clientName} details`}
+                          className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                          style={{
+                            borderColor: 'var(--portal-border)',
+                            color: 'var(--portal-text-secondary)',
+                          }}
+                        >
+                          {isExpanded ? (
+                            <ChevronUp className="w-[18px] h-[18px]" />
+                          ) : (
+                            <ChevronDown className="w-[18px] h-[18px]" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Expanded Detail Area (clean surface, NO nested boxes) */}
+                  {isExpanded && (
+                    <div
+                      className="px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-6"
+                      style={{ backgroundColor: 'var(--p-surface-subtle)' }}
+                    >
+                      <div className="space-y-1.5 min-w-0">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--portal-text-muted)' }}>
+                            Project scope
+                          </span>
+                          {isLongScope && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setExpandedLongScopeIds((prev) => {
+                                  const next = new Set(prev);
+                                  if (next.has(lead.id)) next.delete(lead.id);
+                                  else next.add(lead.id);
+                                  return next;
+                                });
+                              }}
+                              className="text-xs font-medium hover:underline cursor-pointer"
+                              style={{ color: 'var(--portal-accent-text)' }}
+                            >
+                              {isScopeLongExpanded ? 'Collapse scope' : 'Read more'}
+                            </button>
+                          )}
+                        </div>
+                        <p
+                          className={`text-sm leading-relaxed whitespace-pre-line break-words ${
+                            isLongScope && !isScopeLongExpanded ? 'line-clamp-4' : ''
+                          }`}
+                          style={{ color: 'var(--portal-text-secondary)' }}
+                        >
+                          {fullScope || 'No detailed scope provided.'}
+                        </p>
+                      </div>
+
+                      <dl className="space-y-2.5 text-xs">
+                        <div className="flex items-start justify-between gap-4">
+                          <dt className="uppercase tracking-wider font-semibold shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
+                            Email
+                          </dt>
+                          <dd className="flex items-center gap-1.5 min-w-0 justify-end">
+                            <span className="tabular-nums break-all text-right" style={{ color: 'var(--portal-text)' }}>
+                              {clientEmail || 'Not provided'}
+                            </span>
+                            {clientEmail && (
+                              <button
+                                type="button"
+                                onClick={() => handleCopyEmail(clientEmail)}
+                                aria-label="Copy client email"
+                                title={copiedEmail === clientEmail ? 'Copied' : 'Copy email'}
+                                className="w-7 h-7 rounded-[8px] inline-flex items-center justify-center shrink-0 cursor-pointer"
+                                style={{ color: copiedEmail === clientEmail ? 'var(--portal-accent-text)' : 'var(--portal-text-muted)' }}
+                              >
+                                {copiedEmail === clientEmail ? (
+                                  <Check className="w-[18px] h-[18px]" />
+                                ) : (
+                                  <Copy className="w-[18px] h-[18px]" />
+                                )}
+                              </button>
+                            )}
+                          </dd>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-4">
+                          <dt className="uppercase tracking-wider font-semibold shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
+                            Phone
+                          </dt>
+                          <dd className="tabular-nums text-right break-words" style={{ color: 'var(--portal-text)' }}>
+                            {clientPhone || 'Not provided'}
+                          </dd>
+                        </div>
+
+                        <div className="flex items-start justify-between gap-4">
+                          <dt className="uppercase tracking-wider font-semibold shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
+                            Attachment
+                          </dt>
+                          <dd className="min-w-0 text-right">
+                            {attachmentUrl ? (
+                              safeUrl(attachmentUrl) ? (
+                                <a
+                                  href={safeUrl(attachmentUrl)!}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 font-medium hover:underline break-all"
+                                  style={{ color: 'var(--portal-accent-text)' }}
+                                >
+                                  <Paperclip className="w-[18px] h-[18px] shrink-0" />
+                                  <span>{attachmentName}</span>
+                                  <ExternalLink className="w-[18px] h-[18px] shrink-0" />
+                                </a>
+                              ) : (
+                                <span className="inline-flex items-center gap-1.5 break-all" style={{ color: 'var(--portal-text-muted)' }}>
+                                  <Paperclip className="w-[18px] h-[18px] shrink-0" />
+                                  <span>{attachmentName}</span>
+                                </span>
+                              )
+                            ) : (
+                              <span style={{ color: 'var(--portal-text-muted)' }}>None attached</span>
+                            )}
+                          </dd>
+                        </div>
+                      </dl>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
 
       {/* ── CONVERT LEAD TO PROJECT / SPRINT MODAL ── */}
       <PortalModal
@@ -991,14 +1287,14 @@ export const InboundLeadsManager: React.FC = () => {
               <div className="flex items-center justify-end space-x-3 pt-4 border-t border-[var(--border-subtle)]">
                 <button
                   onClick={() => setConvertingLead(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-page)] transition-all cursor-pointer"
+                  className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-page)] transition-colors duration-150 cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleConfirmConvert}
                   disabled={isConverting}
-                  className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-md flex items-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+                  className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-colors duration-150 shadow-md flex items-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>{isConverting ? 'Launching…' : 'Launch Sprint in Workspace'}</span>
@@ -1041,7 +1337,7 @@ export const InboundLeadsManager: React.FC = () => {
                   deleteLead(deleteConfirmId);
                   setDeleteConfirmId(null);
                 }}
-                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors duration-150 shadow-md cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -1136,7 +1432,7 @@ export const InboundLeadsManager: React.FC = () => {
                 </button>
                 <button
                   onClick={handleSaveManualPhoneAndLaunch}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer flex items-center space-x-1.5"
+                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors duration-150 shadow-md cursor-pointer flex items-center space-x-1.5"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>Start WhatsApp Chat</span>
