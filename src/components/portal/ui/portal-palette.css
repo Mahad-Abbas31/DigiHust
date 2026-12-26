@@ -59,11 +59,11 @@ html.dark .dh-portal-overlay-scope,
 html[data-theme="dark"] body.dh-portal-body,
 html.dark body.dh-portal-body {
   /* ── Neutral Blacks & Greys (zero blue/teal tint) ── */
-  --p-black: #000000;
-  --p-grey-950: #0a0a0a;
-  --p-grey-900: #111111;
-  --p-grey-850: #171717;
-  --p-grey-800: #1e1e1e;
+  --p-black: #0f0f0f;
+  --p-grey-950: #000000;
+  --p-grey-900: #000000;
+  --p-grey-850: #181818;
+  --p-grey-800: #000000;
   --p-grey-700: #2a2a2a;
   --p-grey-600: #3d3d3d;
   --p-grey-500: #707070;
@@ -75,7 +75,7 @@ html.dark body.dh-portal-body {
      Note: Adjusted slightly from #2BA3B8 to #1E7D8E so white button text
      (--p-on-accent: #ffffff) clears 4.5:1 WCAG AA contrast (4.80:1 vs 2.99:1).
      If you pick a bright accent like amber or #2BA3B8, set --p-on-accent: #0a0a0a. */
-  --p-accent: #1E7D8E;
+  --p-accent: #00ffcc;
   --p-accent-hover: color-mix(in srgb, var(--p-accent) 88%, var(--p-white));
   --p-accent-text: color-mix(in srgb, var(--p-accent) 72%, var(--p-white));
   --p-accent-soft: color-mix(in srgb, var(--p-accent) 14%, transparent);
