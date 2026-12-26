@@ -116,12 +116,12 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
           <div>
             <div className="flex items-center space-x-2">
               <span className={`text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded-full ${
-                project.status === 'new_lead' ? 'bg-amber-500/20 text-amber-300' :
-                project.status === 'under_review' ? 'bg-indigo-500/20 text-indigo-300' :
-                project.status === 'assigned' ? 'bg-blue-500/20 text-blue-300' :
-                project.status === 'in_progress' ? 'bg-cyan-500/20 text-cyan-300' :
-                project.status === 'completed' ? 'bg-emerald-500/20 text-emerald-300' :
-                'bg-purple-500/20 text-purple-300'
+                project.status === 'new_lead' ? 'bg-[var(--p-warning-soft)] text-[var(--p-status-locked)]' :
+                project.status === 'under_review' ? 'bg-[var(--p-info-soft)] text-[var(--p-info)]' :
+                project.status === 'assigned' ? 'bg-[var(--p-accent-soft)] text-[var(--p-accent-text)]' :
+                project.status === 'in_progress' ? 'bg-[var(--p-accent-soft)] text-[var(--p-accent-text)]' :
+                project.status === 'completed' ? 'bg-[var(--p-success-soft)] text-[var(--p-status-active)]' :
+                'bg-[var(--p-info-soft)] text-[var(--p-info)]'
               }`}>
                 Stage: {project.status.replace('_', ' ')}
               </span>
@@ -153,25 +153,25 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
         <div className="flex space-x-2 border-b border-[var(--border-subtle)] pb-3 mb-6">
           <button 
             onClick={() => setActiveTab('overview')} 
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'overview' ? 'bg-cyan-500/20 text-cyan-400 border border-cyan-500/30' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'}`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === 'overview' ? 'bg-[var(--p-accent-soft)] text-[var(--p-accent-text)] border border-[var(--portal-accent)]' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'}`}
           >
             Brief & Financial Split
           </button>
           <button 
             onClick={() => setActiveTab('team')} 
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'team' ? 'bg-purple-500/20 text-purple-400 border border-purple-500/30' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'}`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === 'team' ? 'bg-[var(--p-info-soft)] text-[var(--p-info)] border border-[var(--p-info-border)]' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'}`}
           >
             Team Assignment ({project.assignments.length})
           </button>
           <button 
             onClick={() => setActiveTab('deliverables')} 
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'deliverables' ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'}`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === 'deliverables' ? 'bg-[var(--p-success-soft)] text-[var(--p-status-active)] border border-[var(--p-success-border)]' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'}`}
           >
             Deliverables ({project.deliverables.length})
           </button>
           <button 
             onClick={() => setActiveTab('comments')} 
-            className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${activeTab === 'comments' ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'}`}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${activeTab === 'comments' ? 'bg-[var(--p-warning-soft)] text-[var(--p-status-locked)] border border-[var(--p-warning-border)]' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)]'}`}
           >
             Team Discussion ({project.comments.length})
           </button>
@@ -190,12 +190,12 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Department Group</span>
-                <p className="text-sm font-bold text-cyan-400 mt-0.5">{activeGroup.name}</p>
+                <p className="text-sm font-bold text-[var(--p-accent-text)] mt-0.5">{activeGroup.name}</p>
                 <p className="text-xs text-[var(--text-muted)]">Leader: {project.assignedLeaderName}</p>
               </div>
               <div>
                 <span className="text-[10px] uppercase font-bold text-[var(--text-muted)]">Gross Budget</span>
-                <p className="text-sm font-bold text-emerald-400 mt-0.5">${project.totalValue?.toLocaleString() || 0} USD</p>
+                <p className="text-sm font-bold text-[var(--p-status-active)] mt-0.5">${project.totalValue?.toLocaleString() || 0} USD</p>
                 <p className="text-xs text-[var(--text-muted)]">Net Revenue: ${project.netRevenue?.toLocaleString() || 0}</p>
               </div>
             </div>
@@ -213,7 +213,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                   Project Financial Split & Percentage Allocation
                 </h3>
                 {currentUser?.role === 'management' && (
-                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-purple-500/20 text-purple-300">
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--p-info-soft)] text-[var(--p-info)]">
                     Management Control Active
                   </span>
                 )}
@@ -228,7 +228,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                         type="number" 
                         value={totalVal}
                         onChange={(e) => setTotalVal(parseFloat(e.target.value) || 0)}
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
                       />
                     </div>
                     <div>
@@ -236,7 +236,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                       <select
                         value={selectedLeaderId}
                         onChange={(e) => setSelectedLeaderId(e.target.value)}
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-1.5 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
                       >
                         {groupLeaders.map(l => (
                           <option key={l.id} value={l.id}>{l.name} ({l.title})</option>
@@ -249,7 +249,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                     <div>
                       <label className="text-xs font-semibold text-[var(--text-body)] mb-1 flex justify-between">
                         <span>Management %</span>
-                        <span className="text-purple-400 font-bold">{mgmtSplit}%</span>
+                        <span className="text-[var(--p-info)] font-bold">{mgmtSplit}%</span>
                       </label>
                       <input 
                         type="range" 
@@ -257,14 +257,14 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                         max="35" 
                         value={mgmtSplit} 
                         onChange={(e) => setMgmtSplit(parseFloat(e.target.value))}
-                        className="w-full accent-purple-500"
+                        className="w-full accent-[var(--p-info)]"
                       />
                     </div>
 
                     <div>
                       <label className="text-xs font-semibold text-[var(--text-body)] mb-1 flex justify-between">
                         <span>Leader %</span>
-                        <span className="text-cyan-400 font-bold">{ldrSplit}%</span>
+                        <span className="text-[var(--p-accent-text)] font-bold">{ldrSplit}%</span>
                       </label>
                       <input 
                         type="range" 
@@ -272,14 +272,14 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                         max="15" 
                         value={ldrSplit} 
                         onChange={(e) => setLdrSplit(parseFloat(e.target.value))}
-                        className="w-full accent-cyan-400"
+                        className="w-full accent-[var(--portal-accent)]"
                       />
                     </div>
 
                     <div>
                       <label className="text-xs font-semibold text-[var(--text-body)] mb-1 flex justify-between">
                         <span>Freelancer Pool %</span>
-                        <span className="text-emerald-400 font-bold">{flSplit}%</span>
+                        <span className="text-[var(--p-status-active)] font-bold">{flSplit}%</span>
                       </label>
                       <input 
                         type="range" 
@@ -287,16 +287,16 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                         max="80" 
                         value={flSplit} 
                         onChange={(e) => setFlSplit(parseFloat(e.target.value))}
-                        className="w-full accent-emerald-400"
+                        className="w-full accent-[var(--p-status-active)]"
                       />
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between text-xs p-2 rounded-xl bg-[var(--bg-subtle)] border border-white/5">
-                    <span>Total Split Sum: <strong className={Math.abs(totalSplitSum - 100) < 0.1 ? 'text-emerald-400' : 'text-rose-400'}>{totalSplitSum}%</strong></span>
+                  <div className="flex items-center justify-between text-xs p-2 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
+                    <span>Total Split Sum: <strong className={Math.abs(totalSplitSum - 100) < 0.1 ? 'text-[var(--p-status-active)]' : 'text-[var(--p-status-danger)]'}>{totalSplitSum}%</strong></span>
                     <button 
                       onClick={handleSaveManagementReview}
-                      className="px-4 py-1.5 rounded-lg bg-gradient-to-r from-cyan-500 to-blue-600 text-slate-950 font-bold text-xs"
+                      className="px-4 py-1.5 rounded-lg bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] text-[var(--portal-accent-contrast)] font-bold text-xs"
                     >
                       Confirm Split & Route Leader
                     </button>
@@ -305,20 +305,20 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
               ) : (
                 /* Read-Only Split Breakdown for Non-Management Users */
                 <div className="grid grid-cols-3 gap-4 text-center">
-                  <div className="p-3 rounded-xl bg-purple-500/10 border border-purple-500/20">
-                    <span className="text-[10px] uppercase font-bold text-purple-300">Management Cut</span>
+                  <div className="p-3 rounded-xl bg-[var(--p-info-soft)] border border-[var(--p-info-border)]">
+                    <span className="text-[10px] uppercase font-bold text-[var(--p-info)]">Management Cut</span>
                     <p className="text-lg font-bold text-[var(--text-heading)] mt-1">{project.splitManagementPct}%</p>
-                    <p className="text-xs text-purple-400">${Math.round(project.netRevenue * (project.splitManagementPct / 100)).toLocaleString()}</p>
+                    <p className="text-xs text-[var(--p-info)]">${Math.round(project.netRevenue * (project.splitManagementPct / 100)).toLocaleString()}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-cyan-500/10 border border-cyan-500/20">
-                    <span className="text-[10px] uppercase font-bold text-cyan-300">Leader Cut</span>
+                  <div className="p-3 rounded-xl bg-[var(--p-accent-soft)] border border-[var(--p-border)]">
+                    <span className="text-[10px] uppercase font-bold text-[var(--p-accent-text)]">Leader Cut</span>
                     <p className="text-lg font-bold text-[var(--text-heading)] mt-1">{project.splitLeaderPct}%</p>
-                    <p className="text-xs text-cyan-400">${Math.round(project.netRevenue * (project.splitLeaderPct / 100)).toLocaleString()}</p>
+                    <p className="text-xs text-[var(--p-accent-text)]">${Math.round(project.netRevenue * (project.splitLeaderPct / 100)).toLocaleString()}</p>
                   </div>
-                  <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
-                    <span className="text-[10px] uppercase font-bold text-emerald-300">Freelancer Pool</span>
+                  <div className="p-3 rounded-xl bg-[var(--p-success-soft)] border border-[var(--p-success-border)]">
+                    <span className="text-[10px] uppercase font-bold text-[var(--p-status-active)]">Freelancer Pool</span>
                     <p className="text-lg font-bold text-[var(--text-heading)] mt-1">{project.splitFreelancerPct}%</p>
-                    <p className="text-xs text-emerald-400">${Math.round(project.netRevenue * (project.splitFreelancerPct / 100)).toLocaleString()}</p>
+                    <p className="text-xs text-[var(--p-status-active)]">${Math.round(project.netRevenue * (project.splitFreelancerPct / 100)).toLocaleString()}</p>
                   </div>
                 </div>
               )}
@@ -326,7 +326,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
 
             {/* Payout Trigger Button if Completed */}
             {project.status === 'completed' && (
-              <div className="p-4 rounded-2xl bg-gradient-to-r from-emerald-500/15 via-teal-500/15 to-cyan-500/15 border border-emerald-500/30 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--p-success-border)] flex items-center justify-between">
                 <div>
                   <h4 className="font-bold text-[var(--text-heading)] text-sm">
                     Project Complete & Approved
@@ -335,7 +335,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                 </div>
                 <button
                   onClick={() => releaseProjectPayout(project.id)}
-                  className="px-5 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20"
+                  className="px-5 py-2 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white font-bold text-xs shadow-lg"
                 >
                   Disburse Financial Payout
                 </button>
@@ -367,7 +367,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                       sharePct: 0
                     }
                   ])}
-                  className="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 border border-purple-500/30 text-xs font-semibold hover:bg-purple-500/30 cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--p-info-soft)] text-[var(--p-info)] border border-[var(--p-info-border)] text-xs font-semibold hover:opacity-85 cursor-pointer"
                 >
                   Add Team Member
                 </button>
@@ -388,7 +388,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                         updated[index].freelancerName = sel ? sel.name : 'Specialist';
                         setAssignments(updated);
                       }}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
                     >
                       {groupFreelancers.map(f => (
                         <option key={f.id} value={f.id}>{f.name} | {f.title}</option>
@@ -406,7 +406,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                         updated[index].roleTitle = e.target.value;
                         setAssignments(updated);
                       }}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-cyan-400 focus:outline-none"
+                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
                     />
                   </div>
 
@@ -422,7 +422,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                         updated[index].sharePct = parseFloat(e.target.value) || 0;
                         setAssignments(updated);
                       }}
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] text-center focus:border-cyan-400 focus:outline-none font-bold"
+                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-sm text-[var(--text-heading)] text-center focus:border-[var(--portal-accent)] focus:outline-none font-bold"
                     />
                   </div>
                 </div>
@@ -432,13 +432,13 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
             {(currentUser?.role === 'group_leader' || currentUser?.role === 'management') && (
               <div className="flex items-center justify-between p-3 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
                 <span className="text-xs text-[var(--text-body)]">
-                  Pool Sub-Allocation Total: <strong className={assignments.reduce((sum, a) => sum + a.sharePct, 0) === 100 ? 'text-emerald-400' : 'text-amber-400'}>
+                  Pool Sub-Allocation Total: <strong className={assignments.reduce((sum, a) => sum + a.sharePct, 0) === 100 ? 'text-[var(--p-status-active)]' : 'text-[var(--p-status-locked)]'}>
                     {assignments.reduce((sum, a) => sum + a.sharePct, 0)}%
                   </strong>
                 </span>
                 <button
                   onClick={handleSaveTeamAssignments}
-                  className="px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-bold text-xs shadow-lg shadow-purple-600/20"
+                  className="px-4 py-2 rounded-xl bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] text-[var(--portal-accent-contrast)] font-bold text-xs shadow-lg"
                 >
                   Save Team Assignments
                 </button>
@@ -475,7 +475,7 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                         href={del.linkUrl} 
                         target="_blank" 
                         rel="noreferrer"
-                        className="px-3 py-1.5 rounded-lg bg-cyan-500/20 text-cyan-400 hover:bg-cyan-500/30 text-xs font-semibold border border-cyan-500/30"
+                        className="px-3 py-1.5 rounded-lg bg-[var(--p-accent-soft)] text-[var(--p-accent-text)] hover:opacity-85 text-xs font-semibold border border-[var(--p-border)]"
                       >
                         View Asset
                       </a>
@@ -494,14 +494,14 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                   placeholder="Deliverable Title (e.g. Final Figma Prototype)"
                   value={delivTitle}
                   onChange={(e) => setDelivTitle(e.target.value)}
-                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:outline-none focus:border-cyan-400"
+                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--portal-accent)]"
                 />
                 <input 
                   type="url"
                   placeholder="Asset URL (GitHub / Figma / Google Drive)"
                   value={delivUrl}
                   onChange={(e) => setDelivUrl(e.target.value)}
-                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:outline-none focus:border-cyan-400"
+                  className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--portal-accent)]"
                 />
               </div>
               <textarea 
@@ -509,11 +509,11 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                 rows={2}
                 value={delivNotes}
                 onChange={(e) => setDelivNotes(e.target.value)}
-                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-2 text-xs text-[var(--text-heading)] focus:outline-none focus:border-cyan-400"
+                className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl p-2 text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--portal-accent)]"
               />
               <button 
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
+                className="px-4 py-2 rounded-xl bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] text-[var(--portal-accent-contrast)] font-bold text-xs"
               >
                 Upload Deliverable
               </button>
@@ -553,11 +553,11 @@ export const ProjectDetailModal: React.FC<Props> = ({ project, onClose }) => {
                 placeholder="Write a message to team members..."
                 value={commentText}
                 onChange={(e) => setCommentText(e.target.value)}
-                className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-xs text-[var(--text-heading)] focus:outline-none focus:border-cyan-400"
+                className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-4 py-2 text-xs text-[var(--text-heading)] focus:outline-none focus:border-[var(--portal-accent)]"
               />
               <button 
                 type="submit"
-                className="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] text-[var(--portal-accent-contrast)] font-bold text-xs cursor-pointer"
               >
                 Send
               </button>

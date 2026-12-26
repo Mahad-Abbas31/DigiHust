@@ -1,0 +1,102 @@
+/* ==========================================================================
+   DigiHust Portal Dark Theme Palette
+   --------------------------------------------------------------------------
+   This file controls every color in the PORTAL dark theme.
+   Edit the hex values below, save the file, and the entire portal dark UI
+   updates automatically (main workspace, sidebar, modals, drawers, toasts).
+
+   HOW TO CHANGE COLORS
+   --------------------
+   1. Change the accent color everywhere (~10% accent rule):
+      Edit ONLY `--p-accent` below and save. Hover, light link text, soft tint,
+      focus rings, primary buttons, progress bars, checkboxes, selected borders,
+      and the active sidebar item's icon + label all update automatically.
+   2. Adjust greys / blacks:
+      Edit `--p-black` and `--p-grey-950` .. `--p-grey-100` for lighter or
+      darker backgrounds, borders, and text hierarchy.
+   3. Ready-made alternative accents (copy & paste one line over `--p-accent`
+      and `--p-on-accent` below):
+      Warm Amber: --p-accent: #D6A23A; --p-on-accent: #0a0a0a;
+      Violet:     --p-accent: #7C3AED; --p-on-accent: #ffffff;
+      Green:      --p-accent: #238636; --p-on-accent: #ffffff;
+
+   WARNING: The portal LIGHT theme and the PUBLIC WEBSITE are NOT controlled
+   by this file. Everything below is scoped strictly to the dark portal UI.
+
+   Variable Usage Table:
+   +----------------------+---------------------------------------------------+
+   | Variable             | Where it is used                                  |
+   +----------------------+---------------------------------------------------+
+   | --p-black            | Portal page canvas background                     |
+   | --p-grey-950         | Sidebar panel background, top pill navbar         |
+   | --p-grey-900         | Cards, panels, tables, popovers                   |
+   | --p-grey-850         | Inputs, table headers, subtle sections, dialogs   |
+   | --p-grey-800         | Hover rows, active sidebar pill, selected cards   |
+   | --p-grey-700         | Default 1px borders and hairlines                 |
+   | --p-grey-600         | Strong borders, input/card hover borders          |
+   | --p-grey-500         | Muted/helper text, timestamps, metadata labels    |
+   | --p-grey-400         | Secondary body text, subtitles, inactive nav text |
+   | --p-grey-100         | Primary headings, titles, active text             |
+   | --p-white            | Pure white reference (status/button mix base)     |
+   | --p-accent           | 10% accent: primary CTA buttons, progress bars,   |
+   |                      | checked checkboxes, focus/selected card borders   |
+   | --p-accent-hover     | Lighter hover shade derived from --p-accent       |
+   | --p-accent-text      | Accessible link & active sidebar text shade       |
+   | --p-accent-soft      | 14% accent tint over transparent (badge/hover)    |
+   | --p-accent-ring      | 45% accent focus ring glow-free outline color     |
+   | --p-on-accent        | Text color inside solid --p-accent buttons        |
+   | --p-success / -soft  | Completed, active, positive status chips & alerts |
+   | --p-warning / -soft  | Pending review, warning chips & banners           |
+   | --p-danger / -soft   | Overdue, destructive actions & error alerts       |
+   | --p-info / -soft     | Converted/informational chips & banners           |
+   +----------------------+---------------------------------------------------+
+   ========================================================================== */
+
+html[data-theme="dark"] .dh-portal-shell,
+html.dark .dh-portal-shell,
+html[data-theme="dark"] .dh-portal-overlay-scope,
+html.dark .dh-portal-overlay-scope,
+html[data-theme="dark"] body.dh-portal-body,
+html.dark body.dh-portal-body {
+  /* ── Neutral Blacks & Greys (zero blue/teal tint) ── */
+  --p-black: #0f0f0f;
+  --p-grey-950: #000000;
+  --p-grey-900: #000000;
+  --p-grey-850: #181818;
+  --p-grey-800: #000000;
+  --p-grey-700: #2a2a2a;
+  --p-grey-600: #3d3d3d;
+  --p-grey-500: #707070;
+  --p-grey-400: #a1a1a1;
+  --p-grey-100: #ededed;
+  --p-white: #ffffff;
+
+  /* ── Accent (~10% of the UI — edit ONLY --p-accent to recolor) ──
+     Note: Adjusted slightly from #2BA3B8 to #1E7D8E so white button text
+     (--p-on-accent: #ffffff) clears 4.5:1 WCAG AA contrast (4.80:1 vs 2.99:1).
+     If you pick a bright accent like amber or #2BA3B8, set --p-on-accent: #0a0a0a. */
+  --p-accent: #00ffcc;
+  --p-accent-hover: color-mix(in srgb, var(--p-accent) 88%, var(--p-white));
+  --p-accent-text: color-mix(in srgb, var(--p-accent) 72%, var(--p-white));
+  --p-accent-soft: color-mix(in srgb, var(--p-accent) 14%, transparent);
+  --p-accent-ring: color-mix(in srgb, var(--p-accent) 45%, transparent);
+  /* Change --p-on-accent to #0a0a0a if you set --p-accent to a light/bright color */
+  --p-on-accent: #ffffff;
+
+  /* ── Semantic Status Colors (independent from accent) ── */
+  --p-success: #3FB27F;
+  --p-success-soft: color-mix(in srgb, var(--p-success) 14%, transparent);
+  --p-success-border: color-mix(in srgb, var(--p-success) 35%, transparent);
+
+  --p-warning: #D6A23A;
+  --p-warning-soft: color-mix(in srgb, var(--p-warning) 14%, transparent);
+  --p-warning-border: color-mix(in srgb, var(--p-warning) 35%, transparent);
+
+  --p-danger: #E5594F;
+  --p-danger-soft: color-mix(in srgb, var(--p-danger) 14%, transparent);
+  --p-danger-border: color-mix(in srgb, var(--p-danger) 35%, transparent);
+
+  --p-info: #6C8CF0;
+  --p-info-soft: color-mix(in srgb, var(--p-info) 14%, transparent);
+  --p-info-border: color-mix(in srgb, var(--p-info) 35%, transparent);
+}

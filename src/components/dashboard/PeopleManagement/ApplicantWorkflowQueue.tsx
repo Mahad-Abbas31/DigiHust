@@ -158,13 +158,13 @@ export const ApplicantWorkflowQueue: React.FC = () => {
 
                   {/* Follow-up / Rejection Context */}
                   {app.status === 'more_info_requested' && app.followUpNotes && (
-                    <div className="p-3 rounded-xl bg-blue-500/10 border border-blue-500/30 text-xs text-blue-300 mt-2">
+                    <div className="p-3 rounded-xl bg-[var(--p-info-soft)] border border-[var(--p-info-border)] text-xs text-[var(--p-info)] mt-2">
                       <strong>Follow-up Note:</strong> {app.followUpNotes}
                     </div>
                   )}
 
                   {app.status === 'rejected' && app.rejectionReason && (
-                    <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-rose-300 mt-2">
+                    <div className="p-3 rounded-xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-xs text-[var(--p-status-danger)] mt-2">
                       <strong>Rejection Reason:</strong> {app.rejectionReason}
                     </div>
                   )}
@@ -176,7 +176,7 @@ export const ApplicantWorkflowQueue: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         onClick={() => handleApprove(app.id, app.preferredGroupId, 'freelancer')}
-                        className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
                         title="Approve as full Specialist member"
                       >
                         Approve Specialist
@@ -184,7 +184,7 @@ export const ApplicantWorkflowQueue: React.FC = () => {
 
                       <button
                         onClick={() => handleApprove(app.id, app.preferredGroupId, 'intern')}
-                        className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-500 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[var(--p-status-locked)] hover:opacity-90 text-white font-bold text-xs shadow-md transition-colors cursor-pointer"
                         title="Approve as Intern Specialist"
                       >
                         Approve Intern
@@ -192,7 +192,7 @@ export const ApplicantWorkflowQueue: React.FC = () => {
 
                       <button
                         onClick={() => setInfoModalAppId(app.id)}
-                        className="px-3 py-1.5 rounded-xl bg-blue-600/20 hover:bg-blue-600/30 border border-blue-500/40 text-blue-300 font-bold text-xs transition-colors cursor-pointer"
+                        className="px-3 py-1.5 rounded-xl bg-[var(--p-info-soft)] hover:opacity-85 border border-[var(--p-info-border)] text-[var(--p-info)] font-bold text-xs transition-colors cursor-pointer"
                       >
                         Request Info
                       </button>
@@ -200,7 +200,7 @@ export const ApplicantWorkflowQueue: React.FC = () => {
 
                     <button
                       onClick={() => setRejectModalAppId(app.id)}
-                      className="px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-bold text-xs transition-colors"
+                      className="px-3 py-1.5 rounded-xl bg-[var(--p-danger-soft)] hover:opacity-85 border border-[var(--p-danger-border)] text-[var(--p-status-danger)] font-bold text-xs transition-colors"
                     >
                       Reject
                     </button>
@@ -245,7 +245,7 @@ export const ApplicantWorkflowQueue: React.FC = () => {
               <button
                 type="button"
                 onClick={handleRejectSubmit}
-                className="px-5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs"
+                className="px-5 py-2 rounded-xl bg-[var(--p-status-danger)] hover:opacity-90 text-white font-bold text-xs"
               >
                 Confirm Rejection
               </button>

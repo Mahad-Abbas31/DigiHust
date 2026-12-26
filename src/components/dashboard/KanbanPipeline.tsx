@@ -5,12 +5,12 @@ import { ProjectDetailModal } from './ProjectDetailModal';
 import { NewLeadModal } from './NewLeadModal';
 
 const STAGES: { id: PipelineStage; label: string; badgeBg: string; textCol: string }[] = [
-  { id: 'new_lead', label: '1. New Lead', badgeBg: 'bg-amber-500/15 border-amber-500/30', textCol: 'text-amber-300' },
-  { id: 'under_review', label: '2. Under Review', badgeBg: 'bg-indigo-500/15 border-indigo-500/30', textCol: 'text-indigo-300' },
-  { id: 'assigned', label: '3. Assigned', badgeBg: 'bg-[var(--brand-teal)]/20 border-[var(--brand-teal)]/40', textCol: 'text-[var(--brand-teal)]' },
-  { id: 'in_progress', label: '4. In Progress', badgeBg: 'bg-breeze-sky/15 border-breeze-sky/30', textCol: 'text-[var(--brand-teal)]' },
-  { id: 'completed', label: '5. Completed', badgeBg: 'bg-emerald-500/15 border-emerald-500/30', textCol: 'text-emerald-300' },
-  { id: 'paid', label: '6. Paid & Ledgered', badgeBg: 'bg-purple-500/15 border-purple-500/30', textCol: 'text-purple-300' }
+  { id: 'new_lead', label: '1. New Lead', badgeBg: 'bg-[var(--p-warning-soft)] border-[var(--p-warning-border)]', textCol: 'text-[var(--p-status-locked)]' },
+  { id: 'under_review', label: '2. Under Review', badgeBg: 'bg-[var(--p-info-soft)] border-[var(--p-info-border)]', textCol: 'text-[var(--p-info)]' },
+  { id: 'assigned', label: '3. Assigned', badgeBg: 'bg-[var(--p-accent-soft)] border-[var(--p-border)]', textCol: 'text-[var(--p-accent-text)]' },
+  { id: 'in_progress', label: '4. In Progress', badgeBg: 'bg-[var(--p-accent-soft)] border-[var(--p-border)]', textCol: 'text-[var(--p-accent-text)]' },
+  { id: 'completed', label: '5. Completed', badgeBg: 'bg-[var(--p-success-soft)] border-[var(--p-success-border)]', textCol: 'text-[var(--p-status-active)]' },
+  { id: 'paid', label: '6. Paid & Ledgered', badgeBg: 'bg-[var(--p-info-soft)] border-[var(--p-info-border)]', textCol: 'text-[var(--p-info)]' }
 ];
 
 export const KanbanPipeline: React.FC = () => {
@@ -166,7 +166,7 @@ export const KanbanPipeline: React.FC = () => {
                           <span className="text-[9px] uppercase font-extrabold px-2 py-0.5 rounded bg-[var(--bg-page)] text-[var(--brand-teal)] border border-[var(--border-subtle)]">
                             {item.groupId}
                           </span>
-                          <span className="text-[10px] font-bold text-emerald-400">
+                          <span className="text-[10px] font-bold text-[var(--p-status-active)]">
                             ${item.budget.toLocaleString()}
                           </span>
                         </div>

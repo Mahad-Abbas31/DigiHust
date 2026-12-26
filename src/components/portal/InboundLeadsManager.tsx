@@ -611,7 +611,7 @@ export const InboundLeadsManager: React.FC = () => {
                 type="button"
                 onClick={handleTestWhatsAppDispatch}
                 disabled={testStatus?.loading}
-                className="inline-flex items-center gap-2 px-4 h-9 rounded-[8px] bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white text-xs font-medium cursor-pointer self-start sm:self-auto shrink-0"
+                className="inline-flex items-center gap-2 px-4 h-9 rounded-[8px] bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] disabled:opacity-50 text-[var(--portal-accent-contrast)] text-xs font-medium cursor-pointer self-start sm:self-auto shrink-0"
               >
                 <Send className={`w-[18px] h-[18px] ${testStatus?.loading ? 'animate-spin' : ''}`} />
                 <span>{testStatus?.loading ? 'Dispatching Test...' : 'Send Live Test Alert to WhatsApp'}</span>
@@ -1274,11 +1274,11 @@ export const InboundLeadsManager: React.FC = () => {
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                       <span className="text-[10px] text-[var(--text-muted)] font-bold block uppercase">Squad Lead</span>
-                      <span className="font-extrabold text-sm text-cyan-600 dark:text-cyan-400">{splitLeader}%</span>
+                      <span className="font-extrabold text-sm text-[var(--p-accent-text)]">{splitLeader}%</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
                       <span className="text-[10px] text-[var(--text-muted)] font-bold block uppercase">Specialists</span>
-                      <span className="font-extrabold text-sm text-emerald-500">{splitFreelancer}%</span>
+                      <span className="font-extrabold text-sm text-[var(--p-status-active)]">{splitFreelancer}%</span>
                     </div>
                   </div>
                 </div>
@@ -1314,7 +1314,7 @@ export const InboundLeadsManager: React.FC = () => {
       >
         {deleteConfirmId && (
           <>
-            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] flex items-center justify-center mx-auto">
               <Trash2 className="w-6 h-6" />
             </div>
             <h3 id="lead-delete-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">
@@ -1337,7 +1337,7 @@ export const InboundLeadsManager: React.FC = () => {
                   deleteLead(deleteConfirmId);
                   setDeleteConfirmId(null);
                 }}
-                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-colors duration-150 shadow-md cursor-pointer"
+                className="px-5 py-2.5 rounded-xl bg-[var(--p-status-danger)] hover:opacity-90 text-white text-xs font-bold transition-colors duration-150 shadow-md cursor-pointer"
               >
                 Confirm Delete
               </button>
@@ -1358,7 +1358,7 @@ export const InboundLeadsManager: React.FC = () => {
           <>
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
               <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-2xl bg-[var(--p-success-soft)] border border-[var(--p-success-border)] text-[var(--p-status-active)] flex items-center justify-center">
                   <MessageSquare className="w-5 h-5" />
                 </div>
                 <div>
@@ -1390,13 +1390,13 @@ export const InboundLeadsManager: React.FC = () => {
                     Client Phone / WhatsApp Number
                   </label>
                   <div className="relative">
-                    <Phone className="w-4 h-4 text-[#94A3B8] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <Phone className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <input
                       type="tel"
                       value={manualPhoneInput}
                       onChange={(e) => setManualPhoneInput(e.target.value)}
                       placeholder="e.g. +92 322 6806396 or +1 415 555 2671"
-                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] text-xs text-[var(--text-heading)] bg-[var(--bg-page)] focus:outline-none focus:border-emerald-500 font-mono"
+                      className="w-full pl-10 pr-3.5 py-2.5 rounded-xl border border-[var(--border-subtle)] text-xs text-[var(--text-heading)] bg-[var(--bg-page)] focus:outline-none focus:border-[var(--portal-accent)] font-mono"
                     />
                   </div>
                 </div>
@@ -1411,7 +1411,7 @@ export const InboundLeadsManager: React.FC = () => {
                         navigator.clipboard.writeText(waGreeting);
                         showToast('Greeting message copied to clipboard!', 'success', 'Copied');
                       }}
-                      className="text-[10px] font-bold text-emerald-600 hover:underline flex items-center gap-1 cursor-pointer"
+                      className="text-[10px] font-bold text-[var(--p-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-2.5 h-2.5" />
                       <span>Copy Text</span>
@@ -1432,7 +1432,7 @@ export const InboundLeadsManager: React.FC = () => {
                 </button>
                 <button
                   onClick={handleSaveManualPhoneAndLaunch}
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-colors duration-150 shadow-md cursor-pointer flex items-center space-x-1.5"
+                  className="px-5 py-2 rounded-xl bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold transition-colors duration-150 shadow-md cursor-pointer flex items-center space-x-1.5"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
                   <span>Start WhatsApp Chat</span>

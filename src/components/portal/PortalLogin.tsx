@@ -127,7 +127,7 @@ export const PortalLogin: React.FC = () => {
           <img 
             src={logoImg} 
             alt="DigiHust Logo" 
-            className="h-9 sm:h-10 w-auto max-w-[44px] object-contain drop-shadow-sm dark:drop-shadow-[0_0_8px_rgba(255,255,255,0.75)]" 
+            className="h-9 sm:h-10 w-auto max-w-[44px] object-contain" 
           />
           <div>
             <span className="font-display font-extrabold text-xl text-[var(--text-heading)] tracking-tight">DigiHust</span>
@@ -174,7 +174,7 @@ export const PortalLogin: React.FC = () => {
             <CloudSyncBanner className="mb-5" />
 
             {(errorMessage || authError) && (
-              <div className="mb-5 p-3.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+              <div className="mb-5 p-3.5 rounded-xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{errorMessage || authError}</span>
               </div>
@@ -236,7 +236,7 @@ export const PortalLogin: React.FC = () => {
               <button
                 type="submit"
                 disabled={isLoggingIn}
-                className="w-full py-3.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 text-white font-bold text-sm shadow-lg flex items-center justify-center space-x-2 transition-all cursor-pointer mt-4"
+                className="w-full py-3.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 text-[var(--portal-accent-contrast)] font-bold text-sm shadow-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer mt-4"
               >
                 {isLoggingIn ? (
                   <>
@@ -340,7 +340,7 @@ export const PortalLogin: React.FC = () => {
             </div>
 
             {resetError && (
-              <div className="mb-4 p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+              <div className="mb-4 p-3 rounded-2xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{resetError}</span>
               </div>
@@ -348,7 +348,7 @@ export const PortalLogin: React.FC = () => {
 
             {resetSentMessage ? (
               <div className="text-center space-y-4 py-2">
-                <div className="w-14 h-14 rounded-full bg-emerald-500/20 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mx-auto">
+                <div className="w-14 h-14 rounded-full bg-[var(--p-success-soft)] border border-[var(--p-success-border)] flex items-center justify-center text-[var(--p-status-active)] mx-auto">
                   <CheckCircle2 className="w-7 h-7" />
                 </div>
                 <p className="text-xs text-[var(--text-body)] leading-relaxed">
@@ -357,7 +357,7 @@ export const PortalLogin: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setResetModalOpen(false)}
-                  className="w-full py-3 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-lg transition-all cursor-pointer"
+                  className="w-full py-3 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold shadow-lg transition-colors cursor-pointer"
                 >
                   Back to Login
                 </button>

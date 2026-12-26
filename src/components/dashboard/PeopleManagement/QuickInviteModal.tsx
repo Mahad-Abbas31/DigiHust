@@ -127,7 +127,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
           {/* Form Body */}
           <form onSubmit={handleSubmit} className="p-6 space-y-5">
             {formError && (
-              <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs font-semibold">
+              <div className="p-3 rounded-xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] text-xs font-semibold">
                 {formError}
               </div>
             )}

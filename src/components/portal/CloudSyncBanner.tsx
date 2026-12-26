@@ -14,9 +14,9 @@ export const CloudSyncBanner: React.FC<{ className?: string }> = ({ className = 
   return (
     <div
       role="alert"
-      className={`p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-xs text-[var(--text-body)] flex flex-wrap items-center gap-2 ${className}`}
+      className={`p-3 rounded-xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-xs text-[var(--text-body)] flex flex-wrap items-center gap-2 ${className}`}
     >
-      <AlertCircle className="w-4 h-4 flex-shrink-0 text-rose-400" aria-hidden="true" />
+      <AlertCircle className="w-4 h-4 flex-shrink-0 text-[var(--p-status-danger)]" aria-hidden="true" />
       <span className="flex-1 min-w-[12rem]">
         Couldn&apos;t sync with the server. You may be seeing out-of-date data.
       </span>

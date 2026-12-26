@@ -330,7 +330,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                     selected ? 'dh-portal-card-hover--selected' : ''
                   }`}
                   style={{
-                    backgroundColor: selected ? 'var(--portal-accent-soft)' : 'var(--portal-surface)',
+                    backgroundColor: selected ? 'var(--portal-card-selected, var(--portal-accent-soft))' : 'var(--portal-surface)',
                     borderColor: selected ? 'var(--portal-accent)' : 'var(--portal-border)',
                     boxShadow: 'var(--portal-shadow-sm)',
                   }}

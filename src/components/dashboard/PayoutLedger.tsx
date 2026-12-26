@@ -52,7 +52,7 @@ export const PayoutLedger: React.FC = () => {
       {/* Page Banner */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 breeze-card p-6 rounded-2xl">
         <div>
-          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-emerald-300 uppercase tracking-widest">
+          <span className="text-[10px] font-bold px-2.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--p-status-active)] uppercase tracking-widest">
             Financial Ledger Engine
           </span>
           <h1 className="font-display font-extrabold text-3xl text-[var(--text-heading)] mt-1">Itemized Payout & Revenue Ledger</h1>
@@ -79,8 +79,8 @@ export const PayoutLedger: React.FC = () => {
         </div>
 
         <div className="p-5 rounded-2xl breeze-card">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-purple-300">Management Share</span>
-          <p className="font-display font-extrabold text-3xl text-purple-400 mt-2">${mgmtDisbursed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--p-info)]">Management Share</span>
+          <p className="font-display font-extrabold text-3xl text-[var(--p-info)] mt-2">${mgmtDisbursed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           <span className="text-xs text-[var(--text-muted)] mt-1 block">Founding Management Cut</span>
         </div>
 
@@ -91,8 +91,8 @@ export const PayoutLedger: React.FC = () => {
         </div>
 
         <div className="p-5 rounded-2xl breeze-card">
-          <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-300">Freelancer Pool Share</span>
-          <p className="font-display font-extrabold text-3xl text-emerald-400 mt-2">${flDisbursed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
+          <span className="text-[10px] uppercase font-bold tracking-wider text-[var(--p-status-active)]">Freelancer Pool Share</span>
+          <p className="font-display font-extrabold text-3xl text-[var(--p-status-active)] mt-2">${flDisbursed.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</p>
           <span className="text-xs text-[var(--text-muted)] mt-1 block">Execution Team & Hunters</span>
         </div>
 
@@ -114,25 +114,25 @@ export const PayoutLedger: React.FC = () => {
         <div className="flex items-center space-x-1 bg-[var(--bg-page)] p-1 rounded-xl border border-[var(--border-subtle)] text-xs w-full sm:w-auto overflow-x-auto">
           <button 
             onClick={() => setRoleFilter('all')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${roleFilter === 'all' ? 'bg-[var(--brand-teal)] text-white font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${roleFilter === 'all' ? 'bg-[var(--brand-teal)] text-[var(--portal-accent-contrast)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
           >
             All Roles
           </button>
           <button 
             onClick={() => setRoleFilter('management')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${roleFilter === 'management' ? 'bg-purple-600 text-white font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${roleFilter === 'management' ? 'bg-[var(--p-info)] text-white font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
           >
             Management
           </button>
           <button 
             onClick={() => setRoleFilter('group_leader')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${roleFilter === 'group_leader' ? 'bg-[var(--brand-teal)] text-white font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${roleFilter === 'group_leader' ? 'bg-[var(--brand-teal)] text-[var(--portal-accent-contrast)] font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
           >
             Leaders
           </button>
           <button 
             onClick={() => setRoleFilter('freelancer')}
-            className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${roleFilter === 'freelancer' ? 'bg-emerald-600 text-white font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
+            className={`px-3 py-1.5 rounded-lg font-semibold transition-colors ${roleFilter === 'freelancer' ? 'bg-[var(--p-status-active)] text-white font-bold' : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'}`}
           >
             Freelancers
           </button>
@@ -180,7 +180,7 @@ export const PayoutLedger: React.FC = () => {
                     <td className="py-3.5 px-4 text-[var(--text-muted)]">
                       {p.roleDescription}
                     </td>
-                    <td className="py-3.5 px-4 font-display font-extrabold text-right text-emerald-400 text-sm">
+                    <td className="py-3.5 px-4 font-display font-extrabold text-right text-[var(--p-status-active)] text-sm">
                       ${p.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                     <td className="py-3.5 px-4 text-right text-[var(--text-muted)]">

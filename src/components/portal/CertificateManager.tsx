@@ -930,7 +930,7 @@ export const CertificateManager: React.FC = () => {
                         <button
                           type="button"
                           onClick={() => handleRemoveEntry(entry.id)}
-                          className="px-2 py-1 rounded-lg text-rose-400 hover:bg-rose-500/10 text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
+                          className="px-2 py-1 rounded-lg text-[var(--p-status-danger)] hover:bg-[var(--p-danger-soft)] text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                           <span className="hidden sm:inline">Remove</span>
@@ -979,7 +979,7 @@ export const CertificateManager: React.FC = () => {
                       {/* Custom Category Input (Revealed when type is 'other') */}
                       {entry.type === 'other' ? (
                         <div>
-                          <label className="block text-[11px] font-bold uppercase tracking-wider text-purple-400 mb-1">
+                          <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--p-info)] mb-1">
                             Mention Others Category *
                           </label>
                           <input
@@ -994,7 +994,7 @@ export const CertificateManager: React.FC = () => {
                               });
                             }}
                             placeholder="e.g. Recommendation Letter, Diploma..."
-                            className="w-full bg-[var(--bg-surface)] border-2 border-purple-500/40 rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-purple-500 focus:outline-none"
+                            className="w-full bg-[var(--bg-surface)] border-2 border-[var(--p-info-border)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
                           />
                         </div>
                       ) : (
@@ -1113,10 +1113,10 @@ export const CertificateManager: React.FC = () => {
                         {/* 1. Released */}
                         <div
                           onClick={() => handleUpdateEntry(entry.id, { visibility: 'released' })}
-                          className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                          className={`p-3 rounded-xl border transition-colors cursor-pointer ${
                             entry.visibility === 'released'
-                              ? 'bg-emerald-500/10 border-emerald-500/50 text-emerald-400 shadow-sm ring-1 ring-emerald-500/40'
-                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-subtle)]'
+                              ? 'bg-[var(--p-success-soft)] border-[var(--p-success-border)] text-[var(--p-status-active)] shadow-sm'
+                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-hover)]'
                           }`}
                         >
                           <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
@@ -1129,10 +1129,10 @@ export const CertificateManager: React.FC = () => {
                         {/* 2. Locked & Visible */}
                         <div
                           onClick={() => handleUpdateEntry(entry.id, { visibility: 'locked_visible' })}
-                          className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                          className={`p-3 rounded-xl border transition-colors cursor-pointer ${
                             entry.visibility === 'locked_visible'
-                              ? 'bg-amber-500/10 border-amber-500/50 text-amber-400 shadow-sm ring-1 ring-amber-500/40'
-                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-subtle)]'
+                              ? 'bg-[var(--p-warning-soft)] border-[var(--p-warning-border)] text-[var(--p-status-locked)] shadow-sm'
+                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-hover)]'
                           }`}
                         >
                           <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
@@ -1145,10 +1145,10 @@ export const CertificateManager: React.FC = () => {
                         {/* 3. Completely Hidden */}
                         <div
                           onClick={() => handleUpdateEntry(entry.id, { visibility: 'locked_hidden' })}
-                          className={`p-3 rounded-xl border transition-all cursor-pointer ${
+                          className={`p-3 rounded-xl border transition-colors cursor-pointer ${
                             entry.visibility === 'locked_hidden'
-                              ? 'bg-purple-500/10 border-purple-500/50 text-purple-400 shadow-sm ring-1 ring-purple-500/40'
-                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-subtle)]'
+                              ? 'bg-[var(--p-info-soft)] border-[var(--p-info-border)] text-[var(--p-info)] shadow-sm'
+                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-hover)]'
                           }`}
                         >
                           <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
@@ -1339,7 +1339,7 @@ export const CertificateManager: React.FC = () => {
                     deleteCertificate(editModalCert.id);
                     setEditModalCert(null);
                   }}
-                  className="px-3 py-2 rounded-xl bg-rose-500/10 text-rose-400 font-bold hover:bg-rose-500/20 text-xs flex items-center gap-1 cursor-pointer"
+                  className="px-3 py-2 rounded-xl bg-[var(--p-danger-soft)] text-[var(--p-status-danger)] font-bold hover:opacity-85 text-xs flex items-center gap-1 cursor-pointer"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Delete</span>

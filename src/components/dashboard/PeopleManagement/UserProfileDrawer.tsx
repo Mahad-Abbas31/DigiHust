@@ -182,16 +182,16 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
   const getStatusBadge = (st: UserStatus) => {
     switch (st) {
       case 'active':
-        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">Active</span>;
+        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-success-soft)] text-[var(--p-status-active)] border border-[var(--p-success-border)]">Active</span>;
       case 'on_leave':
-        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-500/30">On Leave</span>;
+        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-warning-soft)] text-[var(--p-status-locked)] border border-[var(--p-warning-border)]">On Leave</span>;
       case 'suspended':
-        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-500/20 text-rose-300 border border-rose-500/30">Suspended</span>;
+        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-danger-soft)] text-[var(--p-status-danger)] border border-[var(--p-danger-border)]">Suspended</span>;
       case 'pending_onboarding':
-        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-purple-500/20 text-purple-300 border border-purple-500/30">Pending Onboarding</span>;
+        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-info-soft)] text-[var(--p-info)] border border-[var(--p-info-border)]">Pending Onboarding</span>;
       case 'inactive':
       default:
-        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-500/20 text-[var(--text-body)] border border-slate-500/30">Inactive</span>;
+        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-surface-subtle)] text-[var(--text-body)] border border-[var(--p-border)]">Inactive</span>;
     }
   };
 
@@ -271,7 +271,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                 </button>
                 <button
                   onClick={handleDeleteMember}
-                  className="px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-xs font-bold text-rose-400 border border-rose-500/30 transition-colors cursor-pointer ml-auto"
+                  className="px-3 py-1.5 rounded-lg bg-[var(--p-danger-soft)] hover:opacity-85 text-xs font-bold text-[var(--p-status-danger)] border border-[var(--p-danger-border)] transition-colors cursor-pointer ml-auto"
                 >
                   Remove Member
                 </button>
@@ -433,11 +433,11 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                         aria-invalid={!!editPortfolioError}
                         aria-describedby={editPortfolioError ? 'drawer-portfolio-url-error' : undefined}
                         className={`w-full px-3 py-2 rounded-xl bg-[var(--bg-page)] border text-[var(--text-heading)] text-xs font-mono ${
-                          editPortfolioError ? 'border-rose-500' : 'border-[var(--border-subtle)]'
+                          editPortfolioError ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
                         }`}
                       />
                       {editPortfolioError && (
-                        <p id="drawer-portfolio-url-error" role="alert" className="mt-1 text-[11px] font-semibold text-rose-500">
+                        <p id="drawer-portfolio-url-error" role="alert" className="mt-1 text-[11px] font-semibold text-[var(--p-status-danger)]">
                           {editPortfolioError}
                         </p>
                       )}
@@ -560,7 +560,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                     >
                       <div>
                         <div className="flex items-center space-x-2">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-300 uppercase">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--p-accent-soft)] text-[var(--p-accent-text)] uppercase">
                             {p.status.replace('_', ' ')}
                           </span>
                         </div>
@@ -659,7 +659,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       {isManagement && (
                         <button
                           onClick={() => deleteUserNote(user.id, note.id)}
-                          className="p-1 rounded text-[var(--text-dim)] hover:text-rose-400"
+                          className="p-1 rounded text-[var(--text-dim)] hover:text-[var(--p-status-danger)]"
                           title="Delete note"
                           aria-label="Delete note"
                         >

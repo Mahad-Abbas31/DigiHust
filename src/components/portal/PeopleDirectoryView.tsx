@@ -689,7 +689,7 @@ export const PeopleDirectoryView: React.FC = () => {
             </div>
 
             {/* Letterhead Render */}
-            <div className="flex justify-center bg-slate-100 p-4 sm:p-6 rounded-2xl overflow-x-auto">
+            <div className="flex justify-center bg-[var(--p-surface-subtle)] p-4 sm:p-6 rounded-2xl overflow-x-auto">
               <CertificatePrintView 
                 certificate={generatedCertPreview} 
                 verificationUrl={generatedCertPreview?.id ? `${origin}/verify/${generatedCertPreview.id}` : undefined} 

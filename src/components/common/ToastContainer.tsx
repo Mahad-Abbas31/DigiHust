@@ -33,7 +33,8 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
           const isError = t.type === 'error';
           const isWarning = t.type === 'warning';
 
-          const icon = isSuccess ? (
+          /* @public-toast-start */
+          const publicIcon = isSuccess ? (
             <CheckCircle2 className="w-5 h-5 text-emerald-400 flex-shrink-0" />
           ) : isError ? (
             <AlertCircle className="w-5 h-5 text-rose-400 flex-shrink-0" />
@@ -43,13 +44,26 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
             <Info className="w-5 h-5 text-[var(--brand-teal)] flex-shrink-0" />
           );
 
-          const borderColor = isSuccess
+          const publicBorderColor = isSuccess
             ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-100'
             : isError
             ? 'border-rose-500/30 bg-rose-950/90 text-rose-100'
             : isWarning
             ? 'border-amber-500/30 bg-amber-950/90 text-amber-100'
             : 'border-[var(--brand-teal)]/30 bg-[#022B3A]/95 text-white';
+          /* @public-toast-end */
+
+          const portalIcon = isSuccess ? (
+            <CheckCircle2 className="w-5 h-5 text-[var(--p-status-active)] flex-shrink-0" />
+          ) : isError ? (
+            <AlertCircle className="w-5 h-5 text-[var(--p-status-danger)] flex-shrink-0" />
+          ) : isWarning ? (
+            <AlertTriangle className="w-5 h-5 text-[var(--p-status-locked)] flex-shrink-0" />
+          ) : (
+            <Info className="w-5 h-5 text-[var(--p-accent-text)] flex-shrink-0" />
+          );
+
+          const icon = isPortal ? portalIcon : publicIcon;
 
           const portalToneClass = isSuccess
             ? 'dh-portal-toast--success'
@@ -68,8 +82,8 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
               transition={{ duration: 0.25 }}
               className={`pointer-events-auto p-4 rounded-2xl border shadow-2xl flex items-start space-x-3.5 ${
                 isPortal
-                  ? `dh-portal-toast ${portalToneClass} ${borderColor}`
-                  : `backdrop-blur-md ${borderColor}`
+                  ? `dh-portal-toast bg-[var(--p-surface)] text-[var(--p-text)] border-[var(--p-border)] ${portalToneClass}`
+                  : `backdrop-blur-md ${publicBorderColor}`
               }`}
             >
               <div className="mt-0.5">{icon}</div>

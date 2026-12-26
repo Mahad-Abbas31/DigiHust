@@ -381,7 +381,7 @@ export const MigrationAdminView: React.FC = () => {
           animate={{ opacity: 1, y: 0 }}
           className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl relative text-center"
         >
-          <div className="w-14 h-14 mx-auto rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-500 mb-5">
+          <div className="w-14 h-14 mx-auto rounded-2xl bg-[var(--p-warning-soft)] border border-[var(--p-warning-border)] flex items-center justify-center text-[var(--p-status-locked)] mb-5">
             <Lock className="w-7 h-7" />
           </div>
 
@@ -393,7 +393,7 @@ export const MigrationAdminView: React.FC = () => {
           </p>
 
           {mfaError && (
-            <div className="mb-5 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center justify-center gap-2">
+            <div className="mb-5 p-3 rounded-xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] text-xs flex items-center justify-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{mfaError}</span>
             </div>
@@ -474,17 +474,17 @@ export const MigrationAdminView: React.FC = () => {
         {/* Status Indicators & Refresh */}
         <div className="flex items-center gap-3 flex-wrap">
           {isPaused ? (
-            <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-rose-500/15 text-rose-400 border border-rose-500/30 flex items-center gap-1.5">
+            <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[var(--p-danger-soft)] text-[var(--p-status-danger)] border border-[var(--p-danger-border)] flex items-center gap-1.5">
               <Pause className="w-3.5 h-3.5" />
               PAUSED VIA KILL SWITCH
             </span>
           ) : isApproved ? (
-            <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 flex items-center gap-1.5">
+            <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[var(--p-success-soft)] text-[var(--p-status-active)] border border-[var(--p-success-border)] flex items-center gap-1.5">
               <Play className="w-3.5 h-3.5" />
               CAMPAIGN ACTIVE & SCHEDULED
             </span>
           ) : (
-            <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-amber-500/15 text-amber-400 border border-amber-500/30 flex items-center gap-1.5">
+            <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[var(--p-warning-soft)] text-[var(--p-status-locked)] border border-[var(--p-warning-border)] flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" />
               PENDING OWNER APPROVAL
             </span>
@@ -529,9 +529,9 @@ export const MigrationAdminView: React.FC = () => {
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Total Legacy</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.total || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-emerald-500/30 text-center dh-portal-card-hover">
-            <div className="text-[10px] font-bold uppercase text-emerald-400 mb-1">Migrated</div>
-            <div className="font-display font-black text-xl text-emerald-400">{stats?.completed || 0}</div>
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--p-success-border)] text-center dh-portal-card-hover">
+            <div className="text-[10px] font-bold uppercase text-[var(--p-status-active)] mb-1">Migrated</div>
+            <div className="font-display font-black text-xl text-[var(--p-status-active)]">{stats?.completed || 0}</div>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Pending</div>
@@ -553,9 +553,9 @@ export const MigrationAdminView: React.FC = () => {
             <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Reminder 2</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.reminder_2 || 0}</div>
           </div>
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-rose-500/30 text-center dh-portal-card-hover">
-            <div className="text-[10px] font-bold uppercase text-rose-400 mb-1">Failed / Needs Attn</div>
-            <div className="font-display font-black text-xl text-rose-400">{(stats?.failed || 0) + (stats?.suppressed || 0) + (stats?.needs_attention || 0)}</div>
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--p-danger-border)] text-center dh-portal-card-hover">
+            <div className="text-[10px] font-bold uppercase text-[var(--p-status-danger)] mb-1">Failed / Needs Attn</div>
+            <div className="font-display font-black text-xl text-[var(--p-status-danger)]">{(stats?.failed || 0) + (stats?.suppressed || 0) + (stats?.needs_attention || 0)}</div>
           </div>
         </div>
       </div>
@@ -663,11 +663,11 @@ export const MigrationAdminView: React.FC = () => {
                 Step 1: Test Email Verification
               </span>
               {hasTested ? (
-                <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
+                <span className="text-[10px] font-bold text-[var(--p-status-active)] flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" /> Verified
                 </span>
               ) : (
-                <span className="text-[10px] font-bold text-amber-400">Required</span>
+                <span className="text-[10px] font-bold text-[var(--p-status-locked)]">Required</span>
               )}
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
@@ -700,11 +700,11 @@ export const MigrationAdminView: React.FC = () => {
                 Step 2: Simulation Dry Run
               </span>
               {hasDryRun ? (
-                <span className="text-[10px] font-bold text-emerald-400 flex items-center gap-1">
+                <span className="text-[10px] font-bold text-[var(--p-status-active)] flex items-center gap-1">
                   <Check className="w-3.5 h-3.5" /> Completed
                 </span>
               ) : (
-                <span className="text-[10px] font-bold text-amber-400">Required</span>
+                <span className="text-[10px] font-bold text-[var(--p-status-locked)]">Required</span>
               )}
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
@@ -727,7 +727,7 @@ export const MigrationAdminView: React.FC = () => {
               type="button"
               onClick={() => setApproveConfirmOpen(true)}
               disabled={!canApprove || isApproving}
-              className="w-full sm:w-1/2 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center space-x-2 transition-all cursor-pointer"
+              className="w-full sm:w-1/2 py-3.5 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 disabled:opacity-40 text-white font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer"
               title={!canApprove ? 'Must send test email and execute dry run before approval' : ''}
             >
               <CheckCircle2 className="w-4 h-4" />
@@ -738,7 +738,7 @@ export const MigrationAdminView: React.FC = () => {
               type="button"
               onClick={handleTogglePause}
               disabled={isTogglingPause}
-              className={`w-full sm:w-1/2 py-3.5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center space-x-2 transition-all cursor-pointer text-white ${isPaused ? 'bg-amber-600 hover:bg-amber-500' : 'bg-rose-600 hover:bg-rose-500'
+              className={`w-full sm:w-1/2 py-3.5 rounded-xl font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer text-white ${isPaused ? 'bg-[var(--p-status-locked)] hover:opacity-90' : 'bg-[var(--p-status-danger)] hover:opacity-90'
                 }`}
             >
               {isTogglingPause ? (
@@ -854,19 +854,19 @@ export const MigrationAdminView: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4">
                       <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${acc.status === 'completed'
-                          ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/30'
+                          ? 'bg-[var(--p-success-soft)] text-[var(--p-status-active)] border border-[var(--p-success-border)]'
                           : acc.status === 'reset_sent'
-                            ? 'bg-blue-500/15 text-blue-400 border border-blue-500/30'
+                            ? 'bg-[var(--p-info-soft)] text-[var(--p-info)] border border-[var(--p-info-border)]'
                             : acc.status === 'notice_sent'
-                              ? 'bg-amber-500/15 text-amber-400 border border-amber-500/30'
+                              ? 'bg-[var(--p-warning-soft)] text-[var(--p-status-locked)] border border-[var(--p-warning-border)]'
                               : acc.status === 'needs_attention' || acc.status === 'failed'
-                                ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
-                                : 'bg-slate-500/15 text-slate-400 border border-slate-500/30'
+                                ? 'bg-[var(--p-danger-soft)] text-[var(--p-status-danger)] border border-[var(--p-danger-border)]'
+                                : 'bg-[var(--p-surface-subtle)] text-[var(--p-text-3)] border border-[var(--p-border)]'
                         }`}>
                         {acc.status.replace('_', ' ')}
                       </span>
                       {acc.needs_attention_reason && (
-                        <div className="text-[10px] text-rose-400 mt-0.5">
+                        <div className="text-[10px] text-[var(--p-status-danger)] mt-0.5">
                           {acc.needs_attention_reason}
                         </div>
                       )}
@@ -876,7 +876,7 @@ export const MigrationAdminView: React.FC = () => {
                     </td>
                     <td className="py-3.5 px-4 text-[11px] text-[var(--text-muted)]">
                       {acc.completed_at ? (
-                        <span className="text-emerald-400">Migrated {new Date(acc.completed_at).toLocaleDateString()}</span>
+                        <span className="text-[var(--p-status-active)]">Migrated {new Date(acc.completed_at).toLocaleDateString()}</span>
                       ) : acc.reset_sent_at ? (
                         `Reset link ${new Date(acc.reset_sent_at).toLocaleDateString()}`
                       ) : acc.notice_sent_at ? (
@@ -942,7 +942,7 @@ export const MigrationAdminView: React.FC = () => {
                         <span className="font-mono text-[var(--brand-teal)]">{c.legacy_id}</span>
                         <span className="ml-2 text-[var(--text-muted)]">{c.masked_email}</span>
                       </div>
-                      <span className="text-[11px] font-bold text-emerald-400">{c.action}</span>
+                      <span className="text-[11px] font-bold text-[var(--p-status-active)]">{c.action}</span>
                     </div>
                   ))
                 )}
@@ -968,7 +968,7 @@ export const MigrationAdminView: React.FC = () => {
         maxWidthClassName="max-w-md"
         panelClassName="p-6 sm:p-8"
       >
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-emerald-400 mb-4 mx-auto">
+            <div className="w-12 h-12 rounded-2xl bg-[var(--p-success-soft)] border border-[var(--p-success-border)] flex items-center justify-center text-[var(--p-status-active)] mb-4 mx-auto">
               <CheckCircle2 className="w-6 h-6" />
             </div>
 
@@ -991,7 +991,7 @@ export const MigrationAdminView: React.FC = () => {
                 type="button"
                 onClick={handleApproveCampaign}
                 disabled={isApproving}
-                className="w-1/2 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition-all cursor-pointer flex items-center justify-center space-x-1.5"
+                className="w-1/2 py-3 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center space-x-1.5"
               >
                 {isApproving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <span>Confirm & Activate</span>}
               </button>
@@ -1008,7 +1008,7 @@ export const MigrationAdminView: React.FC = () => {
       >
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
               <div className="flex items-center space-x-2">
-                <Lock className="w-4 h-4 text-amber-400" />
+                <Lock className="w-4 h-4 text-[var(--p-status-locked)]" />
                 <h3 id="mig-csv-reauth-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
                   Admin Re-Authentication Required
                 </h3>
@@ -1028,7 +1028,7 @@ export const MigrationAdminView: React.FC = () => {
             </p>
 
             {csvError && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-400 text-xs flex items-center gap-2">
+              <div className="mb-4 p-3 rounded-xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] text-xs flex items-center gap-2">
                 <AlertCircle className="w-4 h-4 flex-shrink-0" />
                 <span>{csvError}</span>
               </div>
