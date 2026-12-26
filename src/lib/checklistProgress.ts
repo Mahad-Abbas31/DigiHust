@@ -195,3 +195,44 @@ export function formatChecklistCompletionMeta(
   if (shortDate) return `Done - ${shortDate}`;
   return null;
 }
+
+/**
+ * Returns a concise label for the most recent checklist completion ("Name · Dec 22")
+ * or "No activity yet" when no completion metadata is present.
+ */
+export function getLatestChecklistActivity(
+  subTasks: readonly SubTask[] | null | undefined
+): string {
+  const list = Array.isArray(subTasks) ? subTasks : [];
+  let latestStep: SubTask | null = null;
+  let latestMs = -1;
+
+  for (const step of list) {
+    if (!step || step.status !== 'completed') continue;
+    if (step.completedAt) {
+      const parsed = Date.parse(step.completedAt);
+      if (Number.isFinite(parsed) && parsed > latestMs) {
+        latestMs = parsed;
+        latestStep = step;
+      }
+    } else if (!latestStep && step.completedByName) {
+      latestStep = step;
+    }
+  }
+
+  if (!latestStep) return 'No activity yet';
+
+  const name = latestStep.completedByName?.trim();
+  const dateLabel =
+    latestMs >= 0
+      ? new Date(latestMs).toLocaleDateString('en-US', {
+          month: 'short',
+          day: 'numeric',
+        })
+      : null;
+
+  if (name && dateLabel) return `${name} · ${dateLabel}`;
+  if (name) return name;
+  if (dateLabel) return dateLabel;
+  return 'No activity yet';
+}

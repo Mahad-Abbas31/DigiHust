@@ -52,26 +52,46 @@ function parseDeadlineLocalDate(raw?: string | null): Date | null {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
+export interface AssignmentDueDateMeta {
+  label: string;
+  shortDate: string;
+  relativeText: string | null;
+  isOverdue: boolean;
+}
+
 /**
- * Formats an assignment deadline into "Due 30 Sep 2026" and reports whether it is overdue.
+ * Formats an assignment deadline into "Due 30 Sep 2026", relative remaining/overdue text,
+ * and whether it is overdue.
  */
 export function formatAssignmentDueDate(
   deadline?: string | null,
   status?: PipelineStage | string | null,
   referenceNow: Date = new Date()
-): { label: string; isOverdue: boolean } {
+): AssignmentDueDateMeta {
   if (!deadline || !deadline.trim()) {
-    return { label: 'No due date', isOverdue: false };
+    return {
+      label: 'No due date',
+      shortDate: 'No due date',
+      relativeText: null,
+      isOverdue: false,
+    };
   }
 
   const parsed = parseDeadlineLocalDate(deadline);
   if (!parsed) {
-    return { label: `Due ${deadline.trim()}`, isOverdue: false };
+    const raw = deadline.trim();
+    return {
+      label: `Due ${raw}`,
+      shortDate: raw,
+      relativeText: null,
+      isOverdue: false,
+    };
   }
 
   const day = parsed.getDate();
   const month = MONTHS_SHORT[parsed.getMonth()];
   const year = parsed.getFullYear();
+  const shortDate = `${day} ${month} ${year}`;
 
   const todayStart = new Date(
     referenceNow.getFullYear(),
@@ -80,10 +100,22 @@ export function formatAssignmentDueDate(
   ).getTime();
 
   const isCompleted = status ? COMPLETED_STATUSES.has(String(status).toLowerCase()) : false;
-  const isOverdue = !isCompleted && parsed.getTime() < todayStart;
+  const diffDays = Math.round((parsed.getTime() - todayStart) / 86400000);
+  const isOverdue = !isCompleted && diffDays < 0;
+
+  let relativeText: string | null = null;
+  if (!isCompleted) {
+    if (diffDays > 1) relativeText = `${diffDays} days left`;
+    else if (diffDays === 1) relativeText = '1 day left';
+    else if (diffDays === 0) relativeText = 'Due today';
+    else if (diffDays === -1) relativeText = '1 day overdue';
+    else relativeText = `${Math.abs(diffDays)} days overdue`;
+  }
 
   return {
-    label: `Due ${day} ${month} ${year}`,
+    label: `Due ${shortDate}`,
+    shortDate,
+    relativeText,
     isOverdue,
   };
 }
