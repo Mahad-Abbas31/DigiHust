@@ -28,7 +28,7 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({
   if (authLoading) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center bg-[var(--bg-page)] px-4">
-        <BoxesLoader size={36} showBrandText subtitle="Verifying session" />
+        <BoxesLoader size={36} showBrandText subtitle="Checking sign-in" />
       </div>
     );
   }

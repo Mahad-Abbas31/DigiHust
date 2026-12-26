@@ -842,7 +842,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
               {/* Quick Link to Public Website */}
               <a
                 href="/"
-                title="Public Website"
+                title="Public site"
                 className="hidden md:inline-flex items-center px-2.5 h-8 rounded-full text-xs font-medium transition-colors hover:bg-[var(--portal-surface-subtle)]"
                 style={{ color: 'var(--portal-text-secondary)' }}
               >
@@ -930,7 +930,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                       className="w-full flex items-center px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--portal-surface-subtle)] rounded cursor-pointer text-left"
                       style={{ color: 'var(--portal-text)' }}
                     >
-                      <span>Edit My Profile & Avatar</span>
+                      <span>Edit profile</span>
                     </button>
 
                     <button
@@ -942,7 +942,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                       className="w-full flex items-center px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--portal-surface-subtle)] rounded cursor-pointer text-left"
                       style={{ color: 'var(--portal-text)' }}
                     >
-                      <span>Change Password</span>
+                      <span>Change password</span>
                     </button>
 
                     <a
@@ -950,7 +950,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                       className="w-full flex items-center px-2.5 py-1.5 text-xs font-medium hover:bg-[var(--portal-surface-subtle)] rounded"
                       style={{ color: 'var(--portal-text)' }}
                     >
-                      <span>Public Website</span>
+                      <span>Public site</span>
                     </a>
 
                     <div
@@ -997,10 +997,10 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
           className="font-semibold text-base mb-1"
           style={{ color: 'var(--portal-text)' }}
         >
-          Update Account Password
+          Change password
         </h3>
         <p className="text-xs mb-4" style={{ color: 'var(--portal-text-muted)' }}>
-          Enter a new secure password (minimum 6 characters) for{' '}
+          Enter a new password (at least 6 characters) for{' '}
           <span className="font-mono">{currentUser.memberId}</span>.
         </p>
 
@@ -1016,7 +1016,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             }}
           >
             <span>
-              {pwdFeedback.success ? 'Password successfully updated!' : pwdFeedback.error}
+              {pwdFeedback.success ? 'Password updated.' : pwdFeedback.error}
             </span>
           </div>
         )}
@@ -1027,7 +1027,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
               className="block text-xs font-medium mb-1"
               style={{ color: 'var(--portal-text-secondary)' }}
             >
-              New Password
+              New password
             </label>
             <div className="relative">
               <input
@@ -1078,7 +1078,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                 color: 'var(--portal-accent-contrast)',
               }}
             >
-              Save Password
+              Save password
             </button>
           </div>
         </form>
@@ -1097,10 +1097,10 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
         <div className="dh-profile-dialog__head">
           <div>
             <h3 id="edit-profile-modal-title" className="dh-profile-dialog__title">
-              Edit Profile & Avatar
+              Edit profile
             </h3>
             <p id="edit-profile-modal-subtitle" className="dh-profile-dialog__subtitle">
-              Update your personal profile information and avatar
+              Update your photo, role, and contact info.
             </p>
           </div>
           <button
@@ -1140,16 +1140,16 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
               if (err.includes('users_portfolio_url_https_chk')) {
                 setPortfolioUrlError(PORTFOLIO_URL_ERROR);
                 portfolioInputRef.current?.focus();
-                showToast(PORTFOLIO_URL_ERROR, 'error', 'Save Failed');
+                showToast(PORTFOLIO_URL_ERROR, 'error', 'Save failed');
               } else if (err.includes('users_short_info_len_chk')) {
-                showToast(`Short info must be 1–${SHORT_INFO_MAX} characters.`, 'error', 'Save Failed');
+                showToast(`Short info must be 1–${SHORT_INFO_MAX} characters.`, 'error', 'Save failed');
               } else {
-                showToast(err || 'Your profile could not be saved. Please try again.', 'error', 'Save Failed');
+                showToast(err || 'Could not save your profile. Try again.', 'error', 'Save failed');
               }
               return;
             }
             setEditProfileOpen(false);
-            showToast('Your profile and avatar picture have been updated!', 'success', 'Profile Saved');
+            showToast('Profile saved.', 'success', 'Profile saved');
           }}
           className="dh-profile-dialog__body"
         >
@@ -1176,22 +1176,22 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                     const file = e.target.files?.[0];
                     if (!file) return;
                     try {
-                      showToast('Uploading photo to cloud...', 'info');
+                      showToast('Uploading photo...', 'info');
                       const cloudUrl = await dbService.uploadAvatar(currentUser.id, file);
                       if (cloudUrl) {
                         setProfileAvatarUrl(cloudUrl);
                         showToast(
-                          'Photo uploaded to cloud! Visible on all devices.',
+                          'Photo saved.',
                           'success'
                         );
                       } else {
                         const optimizedUrl = await compressAvatarFile(file, 320, 0.85);
                         setProfileAvatarUrl(optimizedUrl);
-                        showToast('Photo loaded locally.', 'info');
+                        showToast('Photo ready.', 'info');
                       }
                     } catch (err) {
                       console.error('Avatar upload error:', err);
-                      showToast('Failed to load image. Please try another.', 'error');
+                      showToast('Could not load that image. Try another.', 'error');
                     }
                   }}
                 />
@@ -1211,7 +1211,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                         profileName || currentUser.name
                       )}&background=1F7A8C&color=fff&size=256`;
                       setProfileAvatarUrl(initialsUrl);
-                      showToast('Reset to clean initials avatar.', 'info');
+                      showToast('Photo removed.', 'info');
                     }}
                     className="dh-profile-avatar-text-btn dh-profile-avatar-text-btn--muted"
                   >
@@ -1220,7 +1220,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                 </div>
 
                 <p className="mt-1 text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                  Any image file (PNG, JPG, WebP, or SVG; scaled to 320px if stored locally)
+                  PNG, JPG, WebP, or SVG.
                 </p>
               </div>
             </div>
@@ -1251,7 +1251,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
             <div>
               <label htmlFor="profile-avatar-url" className="dh-profile-dialog__label">
-                <span>Direct Image URL</span>
+                <span>Photo link</span>
               </label>
               <input
                 id="profile-avatar-url"
@@ -1267,7 +1267,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
           <div className="dh-profile-dialog__row">
             <div>
               <label htmlFor="profile-full-name" className="dh-profile-dialog__label">
-                <span>Full Name</span>
+                <span>Full name</span>
                 <span className="dh-profile-dialog__required" aria-hidden="true">*</span>
               </label>
               <input
@@ -1282,7 +1282,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
             <div>
               <label htmlFor="profile-job-title" className="dh-profile-dialog__label">
-                <span>Job Title / Specialty</span>
+                <span>Job title</span>
                 <span className="dh-profile-dialog__required" aria-hidden="true">*</span>
               </label>
               <input
@@ -1299,7 +1299,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
           <div className="dh-profile-dialog__row">
             <div>
               <label htmlFor="profile-phone" className="dh-profile-dialog__label">
-                <span>Phone / WhatsApp Contact</span>
+                <span>Phone or WhatsApp</span>
               </label>
               <input
                 id="profile-phone"
@@ -1313,7 +1313,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
             <div>
               <label htmlFor="profile-portfolio-url" className="dh-profile-dialog__label">
-                <span>Portfolio Link</span>
+                <span>Portfolio link</span>
               </label>
               <input
                 id="profile-portfolio-url"
@@ -1353,7 +1353,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
           <div>
             <label htmlFor="profile-short-info" className="dh-profile-dialog__label">
-              <span>Short Info</span>
+              <span>Short info</span>
             </label>
             <input
               id="profile-short-info"
@@ -1375,14 +1375,14 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
 
           <div>
             <label htmlFor="profile-bio" className="dh-profile-dialog__label">
-              <span>Professional Bio</span>
+              <span>Short bio</span>
             </label>
             <textarea
               id="profile-bio"
               rows={4}
               value={profileBio}
               onChange={(e) => setProfileBio(e.target.value)}
-              placeholder="Brief overview of your experience, domain expertise, and role responsibilities..."
+              placeholder="Tell visitors about your experience and work."
               className="dh-profile-dialog__textarea"
             />
           </div>
@@ -1403,7 +1403,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             aria-busy={profileSaving}
             className="dh-profile-dialog__btn dh-profile-dialog__btn--primary"
           >
-            {profileSaving ? 'Saving…' : 'Save Profile'}
+            {profileSaving ? 'Saving…' : 'Save profile'}
           </button>
         </div>
       </PortalModal>

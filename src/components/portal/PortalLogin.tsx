@@ -58,11 +58,11 @@ export const PortalLogin: React.FC = () => {
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMessage('Please enter a valid registered email address.');
+      setErrorMessage('Enter a valid email address.');
       return;
     }
     if (!password) {
-      setErrorMessage('Please enter your account password.');
+      setErrorMessage('Enter your password.');
       return;
     }
 
@@ -75,7 +75,7 @@ export const PortalLogin: React.FC = () => {
         setErrorMessage(res.error || 'Email or password is incorrect.');
       }
     } catch {
-      setErrorMessage('Authentication failed. Please try again.');
+      setErrorMessage('Sign-in failed. Try again.');
     } finally {
       setIsLoggingIn(false);
     }
@@ -95,7 +95,7 @@ export const PortalLogin: React.FC = () => {
     setResetError('');
     const cleanEmail = resetEmail.trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setResetError('Please enter a valid registered email address.');
+      setResetError('Enter a valid email address.');
       return;
     }
 
@@ -105,10 +105,10 @@ export const PortalLogin: React.FC = () => {
       if (res.success) {
         setResetSentMessage(res.message);
       } else {
-        setResetError(res.message || 'Unable to process password reset request.');
+        setResetError(res.message || 'Could not send reset email.');
       }
     } catch {
-      setResetError('Failed to process password reset request. Please try again.');
+      setResetError('Could not send reset email. Try again.');
     } finally {
       setResetLoading(false);
     }
@@ -140,7 +140,7 @@ export const PortalLogin: React.FC = () => {
           href="/"
           className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--brand-teal)] transition-colors flex items-center gap-1"
         >
-          ← Return to Public Website
+          ← Back to website
         </a>
       </div>
 
@@ -156,10 +156,10 @@ export const PortalLogin: React.FC = () => {
           >
             <div className="mb-6">
               <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[var(--text-heading)] mb-2">
-                Sign In to Portal
+                Sign in
               </h1>
               <p className="text-xs sm:text-sm text-[var(--text-body)]">
-                Enter your registered DigiHust Email and password to access your workspace.
+                Enter your DigiHust email and password.
               </p>
             </div>
 
@@ -167,7 +167,7 @@ export const PortalLogin: React.FC = () => {
             <div className="mb-5 p-3.5 rounded-2xl bg-[var(--brand-teal-subtle)] border border-[var(--border-subtle)] flex items-start gap-2.5">
               <Shield className="w-4 h-4 text-[var(--brand-teal)] flex-shrink-0 mt-0.5" />
               <p className="text-xs text-[var(--text-body)] leading-relaxed">
-                <strong className="text-[var(--text-heading)]">Account Security Upgrade:</strong> Sign in with your registered email and password, or use &ldquo;Forgot password&rdquo; to set a new password.
+                Use your DigiHust email and password, or click &ldquo;Forgot password?&rdquo; to set a new one.
               </p>
             </div>
 
@@ -183,7 +183,7 @@ export const PortalLogin: React.FC = () => {
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Registered Email
+                  Email
                 </label>
                 <div className="relative">
                   <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-3" />
@@ -209,7 +209,7 @@ export const PortalLogin: React.FC = () => {
                     onClick={handleOpenResetModal}
                     className="text-xs text-[var(--brand-teal)] hover:underline font-semibold cursor-pointer"
                   >
-                    Forgot Password?
+                    Forgot password?
                   </button>
                 </div>
                 <div className="relative">
@@ -241,11 +241,11 @@ export const PortalLogin: React.FC = () => {
                 {isLoggingIn ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Verifying Credentials...</span>
+                    <span>Signing in...</span>
                   </>
                 ) : (
                   <>
-                    <span>Authorize & Enter</span>
+                    <span>Sign in</span>
                     <ArrowRight className="w-4 h-4" />
                   </>
                 )}
@@ -265,16 +265,16 @@ export const PortalLogin: React.FC = () => {
                 <div className="flex items-center space-x-2">
                   <Bell className="w-4 h-4 text-[var(--brand-teal)]" />
                   <h2 className="font-display font-bold text-sm text-[var(--text-heading)]">
-                    Company-Wide Broadcasts
+                    Company updates
                   </h2>
                 </div>
                 <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-muted)] uppercase">
-                  Staff Bulletin
+                  Updates
                 </span>
               </div>
 
               {globalAnnouncements.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)] italic">No active public announcements at this time.</p>
+                <p className="text-xs text-[var(--text-muted)] italic">No announcements yet.</p>
               ) : (
                 <div className="space-y-4">
                   {globalAnnouncements.map((ann) => (
@@ -322,10 +322,10 @@ export const PortalLogin: React.FC = () => {
                 </div>
                 <div>
                   <h3 id="portal-login-reset-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                    Reset Your Password
+                    Reset password
                   </h3>
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    {resetSentMessage ? 'Check your email inbox' : 'We will send a secure recovery link'}
+                    {resetSentMessage ? 'Check your email inbox' : 'We will send you a reset link'}
                   </p>
                 </div>
               </div>
@@ -359,18 +359,18 @@ export const PortalLogin: React.FC = () => {
                   onClick={() => setResetModalOpen(false)}
                   className="w-full py-3 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold shadow-lg transition-colors cursor-pointer"
                 >
-                  Back to Login
+                  Back to sign in
                 </button>
               </div>
             ) : (
               <form onSubmit={handleSendResetLink} className="space-y-4">
                 <p className="text-xs text-[var(--text-body)] leading-relaxed">
-                  Enter your registered email address and we will send a secure one-time password reset link to your inbox.
+                  Enter your email to get a password reset link.
                 </p>
 
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                    Registered Email *
+                    Email *
                   </label>
                   <div className="relative">
                     <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-3" />
@@ -402,11 +402,11 @@ export const PortalLogin: React.FC = () => {
                     {resetLoading ? (
                       <>
                         <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Sending Link...</span>
+                        <span>Sending...</span>
                       </>
                     ) : (
                       <>
-                        <span>Send Reset Link</span>
+                        <span>Send link</span>
                         <ArrowRight className="w-3.5 h-3.5" />
                       </>
                     )}
@@ -418,7 +418,7 @@ export const PortalLogin: React.FC = () => {
 
       {/* Footer */}
       <div className="max-w-6xl mx-auto w-full text-center text-xs text-[var(--text-muted)] pt-4 border-t border-[var(--border-subtle)]">
-        DigiHust Internal Operations Platform · Restricted to Authorized Staff Only
+        DigiHust Staff Portal · Authorized team only
       </div>
     </div>
   );

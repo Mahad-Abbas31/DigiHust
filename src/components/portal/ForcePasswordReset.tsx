@@ -44,10 +44,10 @@ export const ForcePasswordReset: React.FC = () => {
         id="force-password-reset-title"
         className="font-display font-extrabold text-2xl text-[var(--text-heading)] mb-1.5"
       >
-        Set Permanent Password
+        Set your password
       </h2>
         <p className="text-xs text-[var(--text-body)] mb-6">
-          Welcome to DigiHust, <strong className="text-[var(--text-heading)]">{currentUser.name}</strong> (<span className="font-mono text-[var(--brand-teal)]">{currentUser.memberId}</span>). Because this is your first time logging in with a temporary password, you must establish a permanent password before continuing.
+          Hi <strong className="text-[var(--text-heading)]">{currentUser.name}</strong> (<span className="font-mono text-[var(--brand-teal)]">{currentUser.memberId}</span>). Set a new password before you continue.
         </p>
 
         {error && (
@@ -59,7 +59,7 @@ export const ForcePasswordReset: React.FC = () => {
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-              New Permanent Password
+              New password
             </label>
             <div className="relative">
               <input
@@ -83,7 +83,7 @@ export const ForcePasswordReset: React.FC = () => {
 
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-              Confirm Permanent Password
+              Confirm password
             </label>
             <div className="relative">
               <input
@@ -109,7 +109,7 @@ export const ForcePasswordReset: React.FC = () => {
             type="submit"
             className="w-full py-3.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-md transition-all flex items-center justify-center mt-4 cursor-pointer"
           >
-            Save & Enter Workspace
+            Save password
           </button>
         </form>
     </PortalModal>
