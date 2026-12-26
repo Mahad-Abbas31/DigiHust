@@ -52,16 +52,29 @@ function parseDeadlineLocalDate(raw?: string | null): Date | null {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate());
 }
 
+export type DueTone = 'overdue' | 'soon' | 'normal';
+
 export interface AssignmentDueDateMeta {
   label: string;
+  compactLabel: string;
   shortDate: string;
   relativeText: string | null;
   isOverdue: boolean;
+  tone: DueTone;
 }
 
 /**
- * Formats an assignment deadline into "Due 30 Sep 2026", relative remaining/overdue text,
- * and whether it is overdue.
+ * Maps a due-date tone to the portal CSS variable for relative due/overdue copy.
+ */
+export function getDueRelativeTextColor(tone: DueTone): string {
+  if (tone === 'overdue') return 'var(--portal-overdue-text)';
+  if (tone === 'soon') return 'var(--portal-due-soon-text)';
+  return 'var(--portal-text-secondary)';
+}
+
+/**
+ * Formats an assignment deadline into "Due 30 Sep 2026", compact "Due 30 Sep",
+ * relative remaining/overdue copy, and an independent due tone ('overdue' | 'soon' | 'normal').
  */
 export function formatAssignmentDueDate(
   deadline?: string | null,
@@ -71,9 +84,11 @@ export function formatAssignmentDueDate(
   if (!deadline || !deadline.trim()) {
     return {
       label: 'No due date',
+      compactLabel: 'No due date',
       shortDate: 'No due date',
       relativeText: null,
       isOverdue: false,
+      tone: 'normal',
     };
   }
 
@@ -82,9 +97,11 @@ export function formatAssignmentDueDate(
     const raw = deadline.trim();
     return {
       label: `Due ${raw}`,
+      compactLabel: `Due ${raw}`,
       shortDate: raw,
       relativeText: null,
       isOverdue: false,
+      tone: 'normal',
     };
   }
 
@@ -92,6 +109,7 @@ export function formatAssignmentDueDate(
   const month = MONTHS_SHORT[parsed.getMonth()];
   const year = parsed.getFullYear();
   const shortDate = `${day} ${month} ${year}`;
+  const compactDate = `${day} ${month}`;
 
   const todayStart = new Date(
     referenceNow.getFullYear(),
@@ -102,6 +120,11 @@ export function formatAssignmentDueDate(
   const isCompleted = status ? COMPLETED_STATUSES.has(String(status).toLowerCase()) : false;
   const diffDays = Math.round((parsed.getTime() - todayStart) / 86400000);
   const isOverdue = !isCompleted && diffDays < 0;
+  const tone: DueTone = isOverdue
+    ? 'overdue'
+    : !isCompleted && diffDays >= 0 && diffDays <= 3
+      ? 'soon'
+      : 'normal';
 
   let relativeText: string | null = null;
   if (!isCompleted) {
@@ -114,8 +137,10 @@ export function formatAssignmentDueDate(
 
   return {
     label: `Due ${shortDate}`,
+    compactLabel: `Due ${compactDate}`,
     shortDate,
     relativeText,
     isOverdue,
+    tone,
   };
 }

@@ -5,7 +5,7 @@ import {
   getChecklistProgress,
   getLatestChecklistActivity,
 } from '../../lib/checklistProgress';
-import { formatAssignmentDueDate } from '../../lib/assignmentCardMeta';
+import { formatAssignmentDueDate, getDueRelativeTextColor } from '../../lib/assignmentCardMeta';
 
 export interface AssignmentProgressHeroProps {
   assignment: Assignment;
@@ -69,10 +69,10 @@ export const AssignmentProgressHero: React.FC<AssignmentProgressHeroProps> = ({
           )}
         </div>
       ) : (
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-6">
-          {/* Left: Hero Percentage + Thick Segmented / Continuous Bar */}
-          <div className="flex-1 min-w-0 space-y-4">
-            <div className="space-y-1.5">
+        <div className="space-y-5">
+          <div className="flex flex-col xl:flex-row xl:items-end justify-between gap-5">
+            {/* Left: Hero Percentage & Step Count */}
+            <div className="space-y-1.5 min-w-0">
               <div
                 className="text-xs font-semibold uppercase tracking-wider"
                 style={{ color: 'var(--portal-text-muted)' }}
@@ -113,105 +113,105 @@ export const AssignmentProgressHero: React.FC<AssignmentProgressHeroProps> = ({
               </p>
             </div>
 
-            <div
-              role="progressbar"
-              aria-label={`${assignment.sanitizedBrief?.title || 'Assignment'} completion (${done} of ${total} steps complete)`}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={percent}
-            >
-              {total <= 12 ? (
+            {/* Right: Due / Remaining / Last Update */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 xl:gap-6 shrink-0">
+              <div className="space-y-1">
                 <div
-                  className="dh-hero-progress__segments"
-                  style={{
-                    gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
-                  }}
+                  className="text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--portal-text-muted)' }}
                 >
-                  {Array.from({ length: total }).map((_, idx) => {
-                    const filled = idx < done;
-                    return (
-                      <div key={idx} className="dh-hero-progress__track">
-                        <div
-                          className={`dh-hero-progress__fill ${
-                            isComplete ? 'dh-hero-progress__fill--complete' : ''
-                          }`}
-                          style={{ transform: `scaleX(${filled ? 1 : 0})` }}
-                        />
-                      </div>
-                    );
-                  })}
+                  Due
                 </div>
-              ) : (
-                <div className="dh-hero-progress__track">
+                <div
+                  className="text-sm font-medium tabular-nums"
+                  style={{ color: 'var(--portal-due-date-text)' }}
+                >
+                  {dueMeta.shortDate}
+                </div>
+                {dueMeta.relativeText && (
                   <div
-                    className={`dh-hero-progress__fill ${
-                      isComplete ? 'dh-hero-progress__fill--complete' : ''
-                    }`}
-                    style={{ transform: `scaleX(${percent / 100})` }}
-                  />
+                    className="text-xs tabular-nums"
+                    style={{
+                      color: getDueRelativeTextColor(dueMeta.tone),
+                    }}
+                  >
+                    {dueMeta.relativeText}
+                  </div>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <div
+                  className="text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--portal-text-muted)' }}
+                >
+                  Remaining
                 </div>
-              )}
+                <div
+                  className="text-sm font-medium tabular-nums"
+                  style={{ color: 'var(--portal-text)' }}
+                >
+                  {remaining} {remaining === 1 ? 'step' : 'steps'}
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <div
+                  className="text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--portal-text-muted)' }}
+                >
+                  Last update
+                </div>
+                <div
+                  className="text-sm font-medium break-words"
+                  style={{ color: 'var(--portal-text)' }}
+                >
+                  {lastUpdate}
+                </div>
+              </div>
             </div>
           </div>
 
-          {/* Right: Due / Remaining / Last Update */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 xl:gap-6 shrink-0">
-            <div className="space-y-1">
+          {/* Full-Width Prominent Segmented / Continuous Progress Bar */}
+          <div
+            role="progressbar"
+            aria-label={`${assignment.sanitizedBrief?.title || 'Assignment'} completion (${done} of ${total} steps complete)`}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            className="w-full"
+          >
+            {total <= 12 ? (
               <div
-                className="text-xs font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--portal-text-muted)' }}
+                className="dh-hero-progress__segments"
+                style={{
+                  gridTemplateColumns: `repeat(${total}, minmax(0, 1fr))`,
+                }}
               >
-                Due
+                {Array.from({ length: total }).map((_, idx) => {
+                  const filled = idx < done;
+                  return (
+                    <div key={idx} className="dh-hero-progress__track">
+                      <div
+                        className={`dh-hero-progress__fill ${
+                          isComplete ? 'dh-hero-progress__fill--complete' : ''
+                        }`}
+                        style={{ transform: `scaleX(${filled ? 1 : 0})` }}
+                      />
+                    </div>
+                  );
+                })}
               </div>
-              <div
-                className="text-sm font-medium tabular-nums"
-                style={{ color: 'var(--portal-text)' }}
-              >
-                {dueMeta.shortDate}
-              </div>
-              {dueMeta.relativeText && (
+            ) : (
+              <div className="dh-hero-progress__track">
                 <div
-                  className="text-xs tabular-nums"
-                  style={{
-                    color: dueMeta.isOverdue
-                      ? 'var(--portal-status-danger)'
-                      : 'var(--portal-text-muted)',
-                  }}
-                >
-                  {dueMeta.relativeText}
-                </div>
-              )}
-            </div>
-
-            <div className="space-y-1">
-              <div
-                className="text-xs font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--portal-text-muted)' }}
-              >
-                Remaining
+                  className={`dh-hero-progress__fill ${
+                    isComplete ? 'dh-hero-progress__fill--complete' : ''
+                  }`}
+                  style={{ transform: `scaleX(${percent / 100})` }}
+                />
               </div>
-              <div
-                className="text-sm font-medium tabular-nums"
-                style={{ color: 'var(--portal-text)' }}
-              >
-                {remaining} {remaining === 1 ? 'step' : 'steps'}
-              </div>
-            </div>
-
-            <div className="space-y-1">
-              <div
-                className="text-xs font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--portal-text-muted)' }}
-              >
-                Last update
-              </div>
-              <div
-                className="text-sm font-medium break-words"
-                style={{ color: 'var(--portal-text)' }}
-              >
-                {lastUpdate}
-              </div>
-            </div>
+            )}
           </div>
         </div>
       )}

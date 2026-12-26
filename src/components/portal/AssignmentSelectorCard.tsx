@@ -27,15 +27,7 @@ const CardAvatar: React.FC<{ user: Pick<User, 'name' | 'avatarUrl'> }> = ({ user
   const [failed, setFailed] = useState(false);
 
   return (
-    <span
-      title={user.name}
-      className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold leading-none shrink-0 overflow-hidden"
-      style={{
-        backgroundColor: 'var(--p-surface-subtle)',
-        boxShadow: '0 0 0 2px var(--portal-surface)',
-        color: 'var(--portal-text-secondary)',
-      }}
-    >
+    <span title={user.name} className="dh-avatar-chip">
       {user.avatarUrl && !failed ? (
         <img
           src={user.avatarUrl}
@@ -77,7 +69,7 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
       type="button"
       onClick={onSelect}
       aria-current={selected ? 'true' : undefined}
-      className={`w-full text-left block p-[18px] border cursor-pointer space-y-3 dh-portal-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] ${
+      className={`dh-selector-card w-full text-left block p-[18px] border cursor-pointer space-y-3 dh-portal-card-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] ${
         selected ? 'dh-portal-card-hover--selected' : ''
       }`}
       style={{
@@ -85,7 +77,10 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
         borderColor: selected ? 'var(--portal-accent)' : 'var(--portal-border)',
         borderRadius: '12px',
         boxShadow: 'var(--portal-shadow-sm)',
-      }}
+        '--dh-avatar-ring': selected
+          ? 'var(--portal-card-selected, var(--portal-surface))'
+          : 'var(--portal-surface)',
+      } as React.CSSProperties}
     >
       {/* Row 1: Status chip + optional management-only squad chip */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -155,47 +150,41 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
         </div>
       )}
 
-      {/* Row 5: Footer (Due date left + avatar stack right) */}
-      <div className="flex items-center justify-between gap-2 pt-0.5">
-        <div className="flex items-center gap-1.5 min-w-0 text-xs">
+      {/* Row 5: Footer (Due date wraps cleanly before avatars; never ellipsizes date) */}
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 pt-0.5">
+        <div
+          className="flex items-center gap-1.5 text-xs shrink-0 whitespace-nowrap"
+          title={dueMeta.label}
+        >
           {dueMeta.isOverdue && (
             <span
               className="inline-flex items-center h-6 px-2 text-xs font-medium rounded-full shrink-0"
               style={{
-                backgroundColor: 'var(--p-surface-subtle)',
-                color: 'var(--portal-status-danger)',
-                border: '1px solid var(--portal-border)',
+                backgroundColor: 'var(--portal-overdue-bg)',
+                color: 'var(--portal-overdue-text)',
               }}
             >
               Overdue
             </span>
           )}
           <span
-            className="truncate tabular-nums"
+            className="tabular-nums whitespace-nowrap"
             style={{
-              color: dueMeta.isOverdue
-                ? 'var(--portal-status-danger)'
-                : 'var(--portal-text-muted)',
+              color: 'var(--portal-due-date-text)',
             }}
           >
-            {dueMeta.label}
+            <span className="dh-selector-due-short">{dueMeta.compactLabel}</span>
+            <span className="dh-selector-due-full">{dueMeta.label}</span>
           </span>
         </div>
 
         {memberUsers.length > 0 && (
-          <div className="flex items-center -space-x-2 shrink-0">
+          <div className="dh-avatar-stack ml-auto">
             {visibleMembers.map((member) => (
               <CardAvatar key={member.id} user={member} />
             ))}
             {extraCount > 0 && (
-              <span
-                className="inline-flex items-center justify-center min-w-[28px] h-7 px-1.5 rounded-full text-[11px] font-semibold leading-none tabular-nums"
-                style={{
-                  backgroundColor: 'var(--p-surface-subtle)',
-                  boxShadow: '0 0 0 2px var(--portal-surface)',
-                  color: 'var(--portal-text-secondary)',
-                }}
-              >
+              <span className="dh-avatar-chip dh-avatar-chip--extra">
                 +{extraCount}
               </span>
             )}
