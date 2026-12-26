@@ -64,55 +64,74 @@ html[data-theme="dark"] .dh-portal-overlay-scope,
 html.dark .dh-portal-overlay-scope,
 html[data-theme="dark"] body.dh-portal-body,
 html.dark body.dh-portal-body {
-  /* ── Neutral Blacks & Greys (zero blue/teal tint) ── */
-  --p-black: #0f0f0f;
-  --p-grey-950: #000000;
-  --p-grey-900: #000000;
-  --p-grey-850: #181818;
-  --p-grey-800: #000000;
-  --p-grey-700: #2a2a2a;
-  --p-grey-600: #3d3d3d;
-  --p-grey-500: #707070;
-  --p-grey-400: #a1a1a1;
-  --p-grey-100: #ededed;
-  --p-white: #ffffff;
 
-  /* ── Accent (~10% of the UI — edit ONLY --p-accent to recolor) ──
-     Note: Adjusted slightly from #2BA3B8 to #1E7D8E so white button text
-     (--p-on-accent: #ffffff) clears 4.5:1 WCAG AA contrast (4.80:1 vs 2.99:1).
-     If you pick a bright accent like amber or #2BA3B8, set --p-on-accent: #0a0a0a. */
-  --p-accent: #00ffcc;
-  --p-accent-hover: color-mix(in srgb, var(--p-accent) 88%, var(--p-white));
-  --p-accent-text: color-mix(in srgb, var(--p-accent) 72%, var(--p-white));
-  --p-accent-soft: color-mix(in srgb, var(--p-accent) 14%, transparent);
-  --p-accent-ring: color-mix(in srgb, var(--p-accent) 45%, transparent);
-  /* Change --p-on-accent to #0a0a0a if you set --p-accent to a light/bright color */
-  --p-on-accent: #ffffff;
+  /* Backgrounds & Surfaces */
+  --p-black:    #10100F;
+  --p-grey-950: #151513;
+  --p-grey-900: #1C1B19;
+  --p-grey-850: #22211F;
+  --p-grey-800: #2B2926;
 
-  /* ── Semantic Status Colors (independent from accent) ── */
-  --p-success: #3FB27F;
-  --p-success-soft: color-mix(in srgb, var(--p-success) 14%, transparent);
-  --p-success-border: color-mix(in srgb, var(--p-success) 35%, transparent);
+  /* Borders */
+  --p-grey-700: #363430;
+  --p-grey-600: #504C46;
 
-  --p-warning: #D6A23A;
-  --p-warning-soft: color-mix(in srgb, var(--p-warning) 14%, transparent);
-  --p-warning-border: color-mix(in srgb, var(--p-warning) 35%, transparent);
+  /* Typography */
+  --p-grey-500: #A39E95;
+  --p-grey-400: #C4BFB6;
+  --p-grey-100: #F5F2EB;
+  --p-white:    #FFFFFF;
 
-  --p-danger: #E5594F;
-  --p-danger-soft: color-mix(in srgb, var(--p-danger) 14%, transparent);
-  --p-danger-border: color-mix(in srgb, var(--p-danger) 35%, transparent);
+  /* Signature Amber Accent */
+  --p-accent: #E6BB77;
 
-  --p-info: #6C8CF0;
-  --p-info-soft: color-mix(in srgb, var(--p-info) 14%, transparent);
-  --p-info-border: color-mix(in srgb, var(--p-info) 35%, transparent);
+  --p-accent-hover:
+    color-mix(in srgb, var(--p-accent) 85%, var(--p-white));
 
-  /* ── Due-Date & Overdue Colors (independent from --p-warning and --p-danger) ── */
-  /* "Overdue" chip text and "n days overdue" text */
-  --p-overdue: #E5594F;
-  /* "Overdue" chip background (derived from --p-overdue only) */
-  --p-overdue-soft: color-mix(in srgb, var(--p-overdue) 14%, transparent);
-  /* Plain due date text such as "Due 30 Sep 2026" (neutral grey so late dates stay neutral) */
-  --p-due-date: #A1A1A1;
-  /* "n days left" when 3 days or fewer remain, and "Due today" */
-  --p-due-soon: #D6A23A;
+  --p-accent-text:
+    color-mix(in srgb, var(--p-accent) 78%, var(--p-white));
+
+  --p-accent-soft:
+    color-mix(in srgb, var(--p-accent) 12%, transparent);
+
+  --p-accent-ring:
+    color-mix(in srgb, var(--p-accent) 65%, transparent);
+
+  --p-on-accent: #21180B;
+
+  /* Success */
+  --p-success: #81CEAA;
+  --p-success-soft:
+    color-mix(in srgb, var(--p-success) 12%, transparent);
+  --p-success-border:
+    color-mix(in srgb, var(--p-success) 28%, transparent);
+
+  /* Warning */
+  --p-warning: #FFA17C;
+  --p-warning-soft:
+    color-mix(in srgb, var(--p-warning) 12%, transparent);
+  --p-warning-border:
+    color-mix(in srgb, var(--p-warning) 28%, transparent);
+
+  /* Danger */
+  --p-danger: #FF898D;
+  --p-danger-soft:
+    color-mix(in srgb, var(--p-danger) 12%, transparent);
+  --p-danger-border:
+    color-mix(in srgb, var(--p-danger) 28%, transparent);
+
+  /* Information */
+  --p-info: #9CB9EA;
+  --p-info-soft:
+    color-mix(in srgb, var(--p-info) 12%, transparent);
+  --p-info-border:
+    color-mix(in srgb, var(--p-info) 28%, transparent);
+
+  /* Deadlines */
+  --p-overdue: #FF9497;
+  --p-overdue-soft:
+    color-mix(in srgb, var(--p-overdue) 12%, transparent);
+
+  --p-due-date: #C4BFB6;
+  --p-due-soon: #FFA17C;
 }
