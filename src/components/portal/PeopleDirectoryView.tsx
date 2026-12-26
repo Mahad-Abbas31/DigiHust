@@ -19,6 +19,7 @@ import {
 } from '../../lib/pdfTemplateEngine';
 import {
   PageHeader,
+  PortalModal,
   IdCell,
   StatusText,
   EmptyState,
@@ -548,11 +549,17 @@ export const PeopleDirectoryView: React.FC = () => {
       </div>
 
       {/* ── 1-CLICK GENERATE CERTIFICATE MODAL ── */}
-      {certModalUser && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleGenerateCertificateSubmit} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4 animate-in fade-in zoom-in-95 max-h-[90vh] overflow-y-auto">
+      <PortalModal
+        open={!!certModalUser}
+        onClose={() => setCertModalUser(null)}
+        labelledBy="people-gen-cert-modal-title"
+        maxWidthClassName="max-w-lg"
+        panelClassName="p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
+      >
+        {certModalUser && (
+          <form onSubmit={handleGenerateCertificateSubmit} className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <h3 className="font-bold text-base text-[var(--text-heading)]">
+              <h3 id="people-gen-cert-modal-title" className="font-bold text-base text-[var(--text-heading)]">
                 Generate Certificate for {certModalUser.name}
               </h3>
               <button type="button" onClick={() => setCertModalUser(null)} aria-label="Close"><X className="w-5 h-5" /></button>
@@ -623,15 +630,21 @@ export const PeopleDirectoryView: React.FC = () => {
               <button type="submit" className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold shadow-md">Generate & Open Preview</button>
             </div>
           </form>
-        </div>
-      )}
+        )}
+      </PortalModal>
 
       {/* ── GENERATED CERTIFICATE PREVIEW MODAL ── */}
-      {generatedCertPreview && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-4xl w-full shadow-2xl space-y-6 my-auto max-h-[92vh] overflow-y-auto">
+      <PortalModal
+        open={!!generatedCertPreview}
+        onClose={() => setGeneratedCertPreview(null)}
+        labelledBy="people-cert-preview-modal-title"
+        maxWidthClassName="max-w-4xl"
+        panelClassName="p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto"
+      >
+        {generatedCertPreview && (
+          <>
             <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)] print:hidden">
-              <h3 className="font-bold text-lg text-[var(--text-heading)]">
+              <h3 id="people-cert-preview-modal-title" className="font-bold text-lg text-[var(--text-heading)]">
                 Generated Document: {generatedCertPreview.memberName}
               </h3>
               <div className="flex items-center space-x-2">
@@ -663,7 +676,9 @@ export const PeopleDirectoryView: React.FC = () => {
                   Print
                 </button>
                 <button
+                  type="button"
                   onClick={() => setGeneratedCertPreview(null)}
+                  aria-label="Close"
                   className="p-2 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                 >
                   <X className="w-5 h-5" />
@@ -678,18 +693,22 @@ export const PeopleDirectoryView: React.FC = () => {
                 verificationUrl={generatedCertPreview?.id ? `${origin}/verify/${generatedCertPreview.id}` : undefined} 
               />
             </div>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PortalModal>
 
       {/* Create Account Modal (CEO Authority) */}
-      {createAccountModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-in fade-in zoom-in-95">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-4">
-              <h3 className="font-bold text-base text-[var(--text-heading)]">Create New Staff Account</h3>
-              <button onClick={() => setCreateAccountModalOpen(false)} aria-label="Close"><X className="w-5 h-5" /></button>
-            </div>
+      <PortalModal
+        open={createAccountModalOpen}
+        onClose={() => setCreateAccountModalOpen(false)}
+        labelledBy="people-create-account-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 sm:p-8"
+      >
+        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-4">
+          <h3 id="people-create-account-modal-title" className="font-bold text-base text-[var(--text-heading)]">Create New Staff Account</h3>
+          <button type="button" onClick={() => setCreateAccountModalOpen(false)} aria-label="Close"><X className="w-5 h-5" /></button>
+        </div>
 
             {createFeedback && (
               <div
@@ -780,17 +799,21 @@ export const PeopleDirectoryView: React.FC = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
       {/* Send Recovery Link Modal (CEO Authority) */}
-      {resetPwdUser && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <form onSubmit={handleResetPasswordSubmit} className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl space-y-4 animate-in fade-in zoom-in-95">
+      <PortalModal
+        open={!!resetPwdUser}
+        onClose={() => setResetPwdUser(null)}
+        labelledBy="people-reset-pwd-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 sm:p-8"
+      >
+        {resetPwdUser && (
+          <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <h3 className="font-bold text-base text-[var(--text-heading)]">Send Password Recovery Link</h3>
-              <button type="button" onClick={() => setResetPwdUser(null)}><X className="w-5 h-5" /></button>
+              <h3 id="people-reset-pwd-modal-title" className="font-bold text-base text-[var(--text-heading)]">Send Password Recovery Link</h3>
+              <button type="button" onClick={() => setResetPwdUser(null)} aria-label="Close"><X className="w-5 h-5" /></button>
             </div>
             <p className="text-xs text-[var(--text-body)] leading-relaxed">
               Send a one-time password recovery email to <strong className="text-[var(--text-heading)]">{resetPwdUser.name}</strong> (<span className="font-mono text-[var(--brand-teal)]">{resetPwdUser.memberId}</span>) at <span className="font-mono">{resetPwdUser.email}</span>?
@@ -802,8 +825,8 @@ export const PeopleDirectoryView: React.FC = () => {
               </button>
             </div>
           </form>
-        </div>
-      )}
+        )}
+      </PortalModal>
 
       {/* Role Distribution Modal (CEO Authority) */}
       {selectedUserForRole && (

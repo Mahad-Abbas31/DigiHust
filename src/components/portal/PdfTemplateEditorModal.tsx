@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { X } from 'lucide-react';
 import { CertificateTemplate, PdfTemplateConfig } from '../../types';
 import { stampCustomPdfTemplate, downloadPdfFile } from '../../lib/pdfTemplateEngine';
+import { PortalModal } from './ui';
 
 interface PdfTemplateEditorModalProps {
   onClose: () => void;
@@ -140,18 +141,22 @@ export const PdfTemplateEditorModal: React.FC<PdfTemplateEditorModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-3xl w-full shadow-2xl space-y-6 my-auto max-h-[92vh] overflow-y-auto">
-        
-        {/* Modal Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-          <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-            Upload Graphic PDF Certificate Template
-          </h3>
-          <button onClick={onClose} className="p-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]">
-            <X className="w-5 h-5" />
-          </button>
-        </div>
+    <PortalModal
+      open
+      onClose={onClose}
+      labelledBy="pdf-template-editor-modal-title"
+      maxWidthClassName="max-w-3xl"
+      panelClassName="p-6 sm:p-8 space-y-6 max-h-[92vh] overflow-y-auto"
+    >
+      {/* Modal Header */}
+      <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
+        <h3 id="pdf-template-editor-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">
+          Upload Graphic PDF Certificate Template
+        </h3>
+        <button type="button" aria-label="Close" onClick={onClose} className="p-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]">
+          <X className="w-5 h-5" />
+        </button>
+      </div>
 
         <form onSubmit={handleSubmit} className="space-y-6">
           
@@ -325,8 +330,6 @@ export const PdfTemplateEditorModal: React.FC<PdfTemplateEditorModalProps> = ({
           </div>
 
         </form>
-
-      </div>
-    </div>
+    </PortalModal>
   );
 };

@@ -11,6 +11,7 @@ import { Lead, GroupId, PipelineStage } from '../../types';
 import { notificationService } from '../../lib/notificationService';
 import { dbService } from '../../lib/dbService';
 import { safeUrl } from '../../lib/safeUrl';
+import { PortalModal } from './ui';
 
 export const InboundLeadsManager: React.FC = () => {
   const { 
@@ -326,10 +327,10 @@ export const InboundLeadsManager: React.FC = () => {
           onChange={(e) => updateLeadStatus(leadId, e.target.value as PipelineStage)}
           className={`appearance-none pl-6 pr-8 py-1 rounded-full text-xs font-bold border cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)] transition-all ${config.color}`}
         >
-          <option value="new_lead" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">New Intake</option>
-          <option value="under_review" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">Under Review</option>
-          <option value="assigned" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">Converted to Sprint</option>
-          <option value="completed" className="bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200">Completed / Archived</option>
+          <option value="new_lead" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">New Intake</option>
+          <option value="under_review" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Under Review</option>
+          <option value="assigned" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Converted to Sprint</option>
+          <option value="completed" className="bg-[var(--bg-surface)] text-[var(--text-heading)]">Completed / Archived</option>
         </select>
         <span className={`absolute left-2.5 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full ${config.dot} pointer-events-none`} />
         <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 opacity-60 pointer-events-none" />
@@ -534,7 +535,7 @@ export const InboundLeadsManager: React.FC = () => {
                   }`}
                 >
                   <span>{tab.label}</span>
-                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${active ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-800 text-[var(--text-muted)]'}`}>
+                  <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${active ? 'bg-white/20 text-white' : 'bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-muted)]'}`}>
                     {tab.count}
                   </span>
                 </button>
@@ -861,36 +862,38 @@ export const InboundLeadsManager: React.FC = () => {
       </div>
 
       {/* ── CONVERT LEAD TO PROJECT / SPRINT MODAL ── */}
-      <AnimatePresence>
+      <PortalModal
+        open={Boolean(convertingLead)}
+        onClose={() => setConvertingLead(null)}
+        labelledBy="lead-convert-modal-title"
+        maxWidthClassName="max-w-xl"
+        panelClassName="p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto"
+      >
         {convertingLead && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-xl rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[var(--brand-teal-subtle)] border border-[var(--brand-teal)]/30 flex items-center justify-center text-[var(--brand-teal)]">
-                    <Briefcase className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-display font-extrabold text-xl text-[var(--text-heading)]">
-                      Convert to Managed Project
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      Launch active sprint delivery for {convertingLead.clientName}
-                    </p>
-                  </div>
+          <>
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-2xl bg-[var(--brand-teal-subtle)] border border-[var(--brand-teal)]/30 flex items-center justify-center text-[var(--brand-teal)]">
+                  <Briefcase className="w-5 h-5" />
                 </div>
-                <button
-                  onClick={() => setConvertingLead(null)}
-                  className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1 rounded-lg"
-                >
-                  <X className="w-5 h-5" />
-                </button>
+                <div>
+                  <h3 id="lead-convert-modal-title" className="font-display font-extrabold text-xl text-[var(--text-heading)]">
+                    Convert to Managed Project
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Launch active sprint delivery for {convertingLead.clientName}
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setConvertingLead(null)}
+                className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1 rounded-lg"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
 
               <div className="space-y-4">
                 <div>
@@ -1004,83 +1007,85 @@ export const InboundLeadsManager: React.FC = () => {
                   <span>{isConverting ? 'Launching…' : 'Launch Sprint in Workspace'}</span>
                 </button>
               </div>
-            </motion.div>
-          </div>
+          </>
         )}
-      </AnimatePresence>
+      </PortalModal>
 
       {/* ── DELETE CONFIRMATION MODAL ── */}
-      <AnimatePresence>
+      <PortalModal
+        open={Boolean(deleteConfirmId)}
+        onClose={() => setDeleteConfirmId(null)}
+        labelledBy="lead-delete-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 space-y-4 text-center"
+      >
         {deleteConfirmId && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-md rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl p-6 space-y-4 text-center"
-            >
-              <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center mx-auto">
-                <Trash2 className="w-6 h-6" />
-              </div>
-              <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-                Delete Client Inquiry?
-              </h3>
-              <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-                Are you sure you want to delete this lead from the pipeline ledger? This action cannot be undone.
-              </p>
-              <div className="flex items-center justify-center space-x-3 pt-2">
-                <button
-                  onClick={() => setDeleteConfirmId(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--bg-page)] cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={() => {
-                    deleteLead(deleteConfirmId);
-                    setDeleteConfirmId(null);
-                  }}
-                  className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
-                >
-                  Confirm Delete
-                </button>
-              </div>
-            </motion.div>
-          </div>
+          <>
+            <div className="w-12 h-12 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-500 flex items-center justify-center mx-auto">
+              <Trash2 className="w-6 h-6" />
+            </div>
+            <h3 id="lead-delete-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">
+              Delete Client Inquiry?
+            </h3>
+            <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+              Are you sure you want to delete this lead from the pipeline ledger? This action cannot be undone.
+            </p>
+            <div className="flex items-center justify-center space-x-3 pt-2">
+              <button
+                type="button"
+                onClick={() => setDeleteConfirmId(null)}
+                className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] hover:bg-[var(--bg-page)] cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  deleteLead(deleteConfirmId);
+                  setDeleteConfirmId(null);
+                }}
+                className="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold transition-all shadow-md cursor-pointer"
+              >
+                Confirm Delete
+              </button>
+            </div>
+          </>
         )}
-      </AnimatePresence>
+      </PortalModal>
 
       {/* ── PHONE PROMPT MODAL (FOR LEADS WITHOUT PHONE) ── */}
-      <AnimatePresence>
+      <PortalModal
+        open={Boolean(phonePromptLead)}
+        onClose={() => setPhonePromptLead(null)}
+        labelledBy="lead-phone-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 space-y-4"
+      >
         {phonePromptLead && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200">
-            <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              className="w-full max-w-md rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-2xl p-6 space-y-4"
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center space-x-3">
-                  <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center">
-                    <MessageSquare className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                      WhatsApp Client Chat
-                    </h3>
-                    <p className="text-xs text-[var(--text-muted)]">
-                      Connect with {phonePromptLead.clientName}
-                    </p>
-                  </div>
+          <>
+            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+              <div className="flex items-center space-x-3">
+                <div className="w-10 h-10 rounded-2xl bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 flex items-center justify-center">
+                  <MessageSquare className="w-5 h-5" />
                 </div>
-                <button
-                  onClick={() => setPhonePromptLead(null)}
-                  className="p-1 rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-page)] cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+                <div>
+                  <h3 id="lead-phone-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
+                    WhatsApp Client Chat
+                  </h3>
+                  <p className="text-xs text-[var(--text-muted)]">
+                    Connect with {phonePromptLead.clientName}
+                  </p>
+                </div>
               </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setPhonePromptLead(null)}
+                className="p-1 rounded-xl text-[var(--text-muted)] hover:bg-[var(--bg-page)] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
               <div className="space-y-3 text-xs text-[var(--text-body)]">
                 <p>
@@ -1140,10 +1145,9 @@ export const InboundLeadsManager: React.FC = () => {
                   <span>Start WhatsApp Chat</span>
                 </button>
               </div>
-            </motion.div>
-          </div>
+          </>
         )}
-      </AnimatePresence>
+      </PortalModal>
 
     </div>
   );

@@ -1,7 +1,7 @@
 import React from 'react';
 import { User } from '../../types';
 import { X } from 'lucide-react';
-import { StatusText, Tag, getUserStatusDisplay } from '../portal/ui';
+import { PortalModal, StatusText, Tag, getUserStatusDisplay } from '../portal/ui';
 
 interface Props {
   user: User;
@@ -12,48 +12,49 @@ export const FreelancerProfileModal: React.FC<Props> = ({ user, onClose }) => {
   const statusDisplay = getUserStatusDisplay(user.status);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60">
-      <div
-        className="relative w-full max-w-lg border p-6 sm:p-8"
+    <PortalModal
+      open
+      onClose={onClose}
+      labelledBy="freelancer-profile-modal-title"
+      maxWidthClassName="max-w-lg"
+      panelClassName="p-6 sm:p-8"
+    >
+      {/* Close Button */}
+      <button
+        type="button"
+        onClick={onClose}
+        aria-label="Close"
+        className="absolute right-4 top-4 p-1.5 border cursor-pointer"
         style={{
-          backgroundColor: 'var(--portal-surface)',
           borderColor: 'var(--portal-border)',
-          borderRadius: 'var(--portal-radius-md)',
-          boxShadow: 'var(--portal-shadow-menu)',
+          borderRadius: 'var(--portal-radius-sm)',
+          color: 'var(--portal-text-muted)',
         }}
       >
-        {/* Close Button */}
-        <button
-          type="button"
-          onClick={onClose}
-          aria-label="Close"
-          className="absolute right-4 top-4 p-1.5 border cursor-pointer"
-          style={{
-            borderColor: 'var(--portal-border)',
-            borderRadius: 'var(--portal-radius-sm)',
-            color: 'var(--portal-text-muted)',
-          }}
-        >
-          <X className="w-4 h-4" />
-        </button>
+        <X className="w-4 h-4" />
+      </button>
 
-        {/* Profile Card Header */}
-        <div className="text-center space-y-2 pt-2">
-          <img
-            src={user.avatarUrl}
-            alt={user.name}
-            className="w-20 h-20 rounded-full object-cover mx-auto border"
-            style={{ borderColor: 'var(--portal-border)' }}
-          />
-          <div>
-            <h2 className="font-semibold text-xl" style={{ color: 'var(--portal-text)' }}>
-              {user.name}
-            </h2>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
-              {user.title}
-            </p>
-          </div>
+      {/* Profile Card Header */}
+      <div className="text-center space-y-2 pt-2">
+        <img
+          src={user.avatarUrl}
+          alt={user.name}
+          className="w-20 h-20 rounded-full object-cover mx-auto border"
+          style={{ borderColor: 'var(--portal-border)' }}
+        />
+        <div>
+          <h2
+            id="freelancer-profile-modal-title"
+            className="font-semibold text-xl"
+            style={{ color: 'var(--portal-text)' }}
+          >
+            {user.name}
+          </h2>
+          <p className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+            {user.title}
+          </p>
         </div>
+      </div>
 
         {/* Bio */}
         {user.bio && (
@@ -137,7 +138,7 @@ export const FreelancerProfileModal: React.FC<Props> = ({ user, onClose }) => {
           className="mt-6 pt-4 border-t flex justify-end"
           style={{ borderColor: 'var(--portal-border)' }}
         >
-          <button
+        <button
             type="button"
             onClick={onClose}
             className="px-4 py-1.5 border text-xs font-medium cursor-pointer"
@@ -151,7 +152,6 @@ export const FreelancerProfileModal: React.FC<Props> = ({ user, onClose }) => {
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </PortalModal>
   );
 };

@@ -3,7 +3,7 @@ import { X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Announcement, AnnouncementScope, GroupId } from '../../types';
 import { PERMISSIONS } from '../../lib/permissions';
-import { PageHeader, Tag, EmptyState } from './ui';
+import { PageHeader, Tag, EmptyState, PortalModal } from './ui';
 
 export const AnnouncementsFeed: React.FC = () => {
   const { announcements, currentTier, currentUser, groups, postAnnouncement, deleteAnnouncement, showToast } = useApp();
@@ -225,20 +225,29 @@ export const AnnouncementsFeed: React.FC = () => {
       </div>
 
       {/* Post Modal */}
-      {postModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-lg w-full shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-                Broadcast Announcement
-              </h3>
-              <button
-                onClick={() => setPostModalOpen(false)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1 cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
+      <PortalModal
+        open={postModalOpen}
+        onClose={() => setPostModalOpen(false)}
+        labelledBy="broadcast-announcement-modal-title"
+        maxWidthClassName="max-w-lg"
+        panelClassName="p-6 sm:p-8 space-y-4"
+      >
+        <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
+          <h3
+            id="broadcast-announcement-modal-title"
+            className="font-display font-extrabold text-lg text-[var(--text-heading)]"
+          >
+            Broadcast Announcement
+          </h3>
+          <button
+            type="button"
+            onClick={() => setPostModalOpen(false)}
+            aria-label="Close"
+            className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1 cursor-pointer"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
 
             <form onSubmit={handlePostSubmit} className="space-y-4">
               <div>
@@ -380,9 +389,7 @@ export const AnnouncementsFeed: React.FC = () => {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+      </PortalModal>
 
     </div>
   );

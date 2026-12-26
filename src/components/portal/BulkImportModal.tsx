@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { User, UserRoleTier, GroupId } from '../../types';
 import { validateMemberEmail } from '../../lib/memberEmail';
 import { BulkCreateMemberRowResult } from '../../lib/adminMemberService';
+import { PortalModal } from './ui';
 
 interface BulkImportModalProps {
   onClose: () => void;
@@ -184,20 +185,33 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
   const invalidCount = parsedRows.filter((r) => !r.isValid).length;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-      <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl animate-in fade-in zoom-in-95 max-h-[90vh] flex flex-col justify-between">
-        <div>
-          <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center space-x-2">
-              <FileSpreadsheet className="w-5 h-5 text-[var(--brand-teal)]" />
-              <h3 className="font-display font-extrabold text-xl text-[var(--text-heading)]">
-                Bulk Invite Members from CSV
-              </h3>
-            </div>
-            <button onClick={onClose} className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)]">
-              <X className="w-5 h-5" />
-            </button>
+    <PortalModal
+      open
+      onClose={onClose}
+      labelledBy="bulk-import-modal-title"
+      maxWidthClassName="max-w-2xl"
+      panelClassName="p-6 sm:p-8 max-h-[90vh] flex flex-col justify-between"
+    >
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <div className="flex items-center space-x-2">
+            <FileSpreadsheet className="w-5 h-5 text-[var(--brand-teal)]" />
+            <h3
+              id="bulk-import-modal-title"
+              className="font-display font-extrabold text-xl text-[var(--text-heading)]"
+            >
+              Bulk Invite Members from CSV
+            </h3>
           </div>
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="p-1 rounded-lg text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
           <p className="text-xs text-[var(--text-body)] mb-6">
             Upload your staff roster with valid emails. Valid rows receive an email invitation link to verify their address and set a password; invalid or duplicate rows are skipped with reasons.
           </p>
@@ -379,7 +393,6 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
             )}
           </div>
         </div>
-      </div>
-    </div>
+    </PortalModal>
   );
 };

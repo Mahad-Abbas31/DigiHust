@@ -8,7 +8,7 @@ import {
 import { useApp } from '../../context/AppContext';
 import { dbService } from '../../lib/dbService';
 import { Certificate, CertificateType, User as UserType, GroupId } from '../../types';
-import { PageHeader, IdCell, StatusText, EmptyState, HIERARCHY_TIER_LABELS, getHierarchyBucket, sortUsersByHierarchy } from './ui';
+import { PageHeader, PortalModal, IdCell, StatusText, EmptyState, HIERARCHY_TIER_LABELS, getHierarchyBucket, sortUsersByHierarchy } from './ui';
 
 interface DocumentUploadEntry {
   id: string;
@@ -845,10 +845,15 @@ export const CertificateManager: React.FC = () => {
       )}
 
       {/* ── MODAL: UPLOAD & ATTACH DOCUMENTS (MULTI-DOCUMENT, DIRECT FILE & DRIVE LINK) ── */}
-      {attachModalOpen && selectedMemberForAttach && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-6 overflow-y-auto">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-5 sm:p-7 max-w-3xl w-full shadow-2xl animate-in fade-in zoom-in-95 my-auto max-h-[92vh] flex flex-col justify-between space-y-4">
-            
+      <PortalModal
+        open={Boolean(attachModalOpen && selectedMemberForAttach)}
+        onClose={() => setAttachModalOpen(false)}
+        labelledBy="cert-attach-modal-title"
+        maxWidthClassName="max-w-3xl"
+        panelClassName="p-5 sm:p-7 max-h-[92vh] flex flex-col justify-between space-y-4 overflow-y-auto"
+      >
+        {selectedMemberForAttach && (
+          <>
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] flex-shrink-0">
               <div className="flex items-center space-x-2.5">
@@ -856,7 +861,7 @@ export const CertificateManager: React.FC = () => {
                   <UploadCloud className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="font-display font-black text-base sm:text-lg text-[var(--text-heading)]">
+                  <h3 id="cert-attach-modal-title" className="font-display font-black text-base sm:text-lg text-[var(--text-heading)]">
                     Upload & Attach Member Documents
                   </h3>
                   <p className="text-[11px] text-[var(--text-muted)]">
@@ -865,6 +870,8 @@ export const CertificateManager: React.FC = () => {
                 </div>
               </div>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={() => setAttachModalOpen(false)}
                 className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
               >
@@ -1203,20 +1210,28 @@ export const CertificateManager: React.FC = () => {
               </div>
 
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PortalModal>
 
       {/* ── MODAL: EDIT DOCUMENT (TITLE, FILE REPLACEMENT, VISIBILITY) ── */}
-      {editModalCert && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl animate-in fade-in zoom-in-95 space-y-4">
+      <PortalModal
+        open={Boolean(editModalCert)}
+        onClose={() => setEditModalCert(null)}
+        labelledBy="cert-edit-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 sm:p-8 space-y-4"
+      >
+        {editModalCert && (
+          <>
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <h3 className="font-bold text-base text-[var(--text-heading)] flex items-center gap-2">
+              <h3 id="cert-edit-modal-title" className="font-bold text-base text-[var(--text-heading)] flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-[var(--brand-teal)]" />
                 <span>Edit Document / Status</span>
               </h3>
               <button
+                type="button"
+                aria-label="Close"
                 onClick={() => setEditModalCert(null)}
                 className="p-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]"
               >
@@ -1350,9 +1365,9 @@ export const CertificateManager: React.FC = () => {
                 </div>
               </div>
             </form>
-          </div>
-        </div>
-      )}
+          </>
+        )}
+      </PortalModal>
 
     </div>
   );

@@ -5,6 +5,7 @@ import { Shield, ShieldCheck, ArrowRight, Lock, Bell, AlertCircle, CheckCircle2,
 import { useApp } from '../../context/AppContext';
 import { SEOHead } from '../seo/SEOHead';
 import { CloudSyncBanner } from './CloudSyncBanner';
+import { PortalModal } from './ui';
 import logoImg from '../../assets/logo.png';
 
 export const PortalLogin: React.FC = () => {
@@ -29,6 +30,14 @@ export const PortalLogin: React.FC = () => {
 
   // Filter Global announcements visible before login
   const globalAnnouncements = (announcements || []).filter(a => a.scope === 'global');
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.body.classList.add('dh-portal-body');
+    return () => {
+      document.body.classList.remove('dh-portal-body');
+    };
+  }, []);
 
   useEffect(() => {
     if (!authLoading && isAuthenticated && currentUser) {
@@ -106,15 +115,11 @@ export const PortalLogin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col justify-between pt-12 pb-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="dh-portal-shell min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col justify-between pt-12 pb-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
       <SEOHead
         title="Staff Portal Login | DigiHust"
         description="Internal access portal for DigiHust CEO, Managers, Group Leaders, and Specialists."
       />
-
-      {/* Ambient background glows */}
-      <div className="absolute top-1/4 left-1/4 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-[var(--brand-teal)]/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-blue-500/5 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header Logo */}
       <div className="max-w-6xl mx-auto w-full flex items-center justify-between py-4">
@@ -302,13 +307,13 @@ export const PortalLogin: React.FC = () => {
       </div>
 
       {/* Supabase Recovery Link Modal */}
-      {resetModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-8 max-w-md w-full shadow-2xl relative overflow-hidden"
-          >
+      <PortalModal
+        open={resetModalOpen}
+        onClose={() => setResetModalOpen(false)}
+        labelledBy="portal-login-reset-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 sm:p-8 overflow-hidden"
+      >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
               <div className="flex items-center space-x-3">
@@ -316,7 +321,7 @@ export const PortalLogin: React.FC = () => {
                   <Key className="w-4 h-4" />
                 </div>
                 <div>
-                  <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
+                  <h3 id="portal-login-reset-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
                     Reset Your Password
                   </h3>
                   <p className="text-[11px] text-[var(--text-muted)]">
@@ -409,9 +414,7 @@ export const PortalLogin: React.FC = () => {
                 </div>
               </form>
             )}
-          </motion.div>
-        </div>
-      )}
+      </PortalModal>
 
       {/* Footer */}
       <div className="max-w-6xl mx-auto w-full text-center text-xs text-[var(--text-muted)] pt-4 border-t border-[var(--border-subtle)]">

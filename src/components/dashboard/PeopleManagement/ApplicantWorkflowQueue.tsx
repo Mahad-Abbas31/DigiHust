@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../../context/AppContext';
 import { Applicant, GroupId, UserRole } from '../../../types';
-import { StatusText, Tag } from '../../portal/ui';
+import { PortalModal, StatusText, Tag } from '../../portal/ui';
 
 export const ApplicantWorkflowQueue: React.FC = () => {
   const { applicants, groups, currentUser, approveApplicant, rejectApplicant, requestMoreInfoApplicant } = useApp();
@@ -216,14 +216,14 @@ export const ApplicantWorkflowQueue: React.FC = () => {
       )}
 
       {/* Reject Reason Modal */}
-      {rejectModalAppId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4"
-          >
-            <h3 className="font-bold text-lg text-[var(--text-heading)]">Record Rejection Reason</h3>
+      <PortalModal
+        open={Boolean(rejectModalAppId)}
+        onClose={() => setRejectModalAppId(null)}
+        labelledBy="applicant-reject-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 space-y-4"
+      >
+        <h3 id="applicant-reject-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Record Rejection Reason</h3>
             <p className="text-xs text-[var(--text-body)]">
               Provide context for why this application is archived (kept on record for future re-applications).
             </p>
@@ -253,19 +253,17 @@ export const ApplicantWorkflowQueue: React.FC = () => {
                 Confirm Rejection
               </button>
             </div>
-          </motion.div>
-        </div>
-      )}
+      </PortalModal>
 
       {/* Request Info Modal */}
-      {infoModalAppId && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80">
-          <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-2xl p-6 max-w-md w-full shadow-2xl space-y-4"
-          >
-            <h3 className="font-bold text-lg text-[var(--text-heading)]">Request More Information</h3>
+      <PortalModal
+        open={Boolean(infoModalAppId)}
+        onClose={() => setInfoModalAppId(null)}
+        labelledBy="applicant-info-modal-title"
+        maxWidthClassName="max-w-md"
+        panelClassName="p-6 space-y-4"
+      >
+        <h3 id="applicant-info-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Request More Information</h3>
             <p className="text-xs text-[var(--text-body)]">
               Specify what additional portfolio pieces or verification documents are required.
             </p>
@@ -295,9 +293,7 @@ export const ApplicantWorkflowQueue: React.FC = () => {
                 Flag for Follow-up
               </button>
             </div>
-          </motion.div>
-        </div>
-      )}
+      </PortalModal>
 
     </div>
   );
