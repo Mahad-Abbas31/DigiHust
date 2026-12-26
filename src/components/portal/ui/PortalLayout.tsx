@@ -19,7 +19,6 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { useApp } from '../../../context/AppContext';
-import { LanguageSelector } from '../../ui/LanguageSelector';
 import { ThemeSwitch } from '../../ui/ThemeSwitch';
 import { PERMISSIONS } from '../../../lib/permissions';
 import { compressAvatarFile } from '../../../lib/utils';
@@ -837,8 +836,6 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
               {/* Main Website Theme Switch */}
               <ThemeSwitch className="!w-8 !h-8" />
 
-              {/* Main Website Language Selector */}
-              <LanguageSelector dropdownAlign="right" />
 
               <span className="hidden md:block dh-portal-nav-divider" aria-hidden="true" />
 

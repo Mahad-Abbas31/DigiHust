@@ -120,5 +120,6 @@ export function sanitizeAssignmentForUser(assignment: Assignment, user: User): A
     clientEmail: undefined,
     clientCompany: undefined,
     totalBudget: undefined,
+    totalBudgetCurrency: undefined,
   };
 }

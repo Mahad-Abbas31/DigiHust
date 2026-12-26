@@ -1495,6 +1495,53 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   cursor: not-allowed;
 }
 
+/* ── Assignments Left-Column Filter Controls ── */
+.dh-assignments-filter {
+  container-type: inline-size;
+}
+
+.dh-assignments-filter .dh-pill-filter {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.dh-assignments-filter .dh-pill-filter__track {
+  display: flex;
+  width: 100%;
+}
+
+.dh-assignments-filter .dh-pill-filter__tab {
+  flex: 1 1 0%;
+  min-width: 0;
+  font-size: 14px;
+  padding: 8px 8px;
+}
+
+.dh-assignments-filter__person {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+}
+
+.dh-assignments-filter__person select {
+  width: 100%;
+  min-width: 0;
+}
+
+@container (min-width: 340px) {
+  .dh-assignments-filter__person {
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .dh-assignments-filter__person select {
+    flex: 1 1 0%;
+    width: auto;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dh-portal-progress__fill,
   .dh-hero-progress__fill,

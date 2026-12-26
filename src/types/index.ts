@@ -268,6 +268,7 @@ export interface Assignment {
   clientEmail?: string;
   clientCompany?: string;
   totalBudget?: number;
+  totalBudgetCurrency?: string;
   // Sanitized view (All assigned roles)
   assignedLeaderId: string;
   assignedLeaderName: string;
