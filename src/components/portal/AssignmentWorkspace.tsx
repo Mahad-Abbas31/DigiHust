@@ -407,22 +407,20 @@ export const AssignmentWorkspace: React.FC = () => {
           description="No projects are assigned to you right now."
         />
       ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[minmax(320px,360px)_minmax(0,1fr)] gap-6 items-start">
 
           {/* Left Column: Assignment Selector Cards */}
-          <div className="lg:col-span-4 xl:col-span-3 space-y-3">
+          <div className="space-y-3 min-w-0">
             {isManagementView && (
-              <div className="space-y-2.5">
-                <div className="flex justify-start">
-                  <SegmentedPillFilter
-                    options={ASSIGNEE_FILTER_OPTIONS}
-                    value={roleFilter}
-                    onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
-                    ariaLabel="Filter assignments by team role"
-                  />
-                </div>
+              <div className="dh-assignments-filter space-y-2.5">
+                <SegmentedPillFilter
+                  options={ASSIGNEE_FILTER_OPTIONS}
+                  value={roleFilter}
+                  onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
+                  ariaLabel="Filter assignments by team role"
+                />
 
-                <div className="flex items-center gap-2">
+                <div className="dh-assignments-filter__person">
                   <label
                     htmlFor="assignments-person-filter"
                     className="text-xs font-medium shrink-0"
@@ -434,7 +432,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     id="assignments-person-filter"
                     value={assignedPersonId}
                     onChange={(e) => setAssignedPersonId(e.target.value)}
-                    className="flex-1 min-w-0 px-3 py-1.5 text-xs font-medium border cursor-pointer focus:outline-none"
+                    className="w-full min-w-0 px-3 py-1.5 text-xs font-medium border cursor-pointer focus:outline-none"
                     style={{
                       backgroundColor: 'var(--portal-input-bg)',
                       borderColor: 'var(--portal-border)',
@@ -500,7 +498,7 @@ export const AssignmentWorkspace: React.FC = () => {
 
           {/* Right Column: Detailed Assignment View */}
           {activeAssignment && (
-            <div className="lg:col-span-8 xl:col-span-9 space-y-6">
+            <div className="space-y-6 min-w-0">
               {(() => {
                 const dueMeta = formatAssignmentDueDate(
                   activeAssignment.sanitizedBrief?.deadline,
