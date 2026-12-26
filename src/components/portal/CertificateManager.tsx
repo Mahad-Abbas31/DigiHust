@@ -56,7 +56,7 @@ export const CertificateManager: React.FC = () => {
   if (!currentUser) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <p className="text-xs text-[var(--text-muted)]">Loading credentials vault...</p>
+        <p className="text-xs text-[var(--text-muted)]">Loading...</p>
       </div>
     );
   }
@@ -131,18 +131,18 @@ export const CertificateManager: React.FC = () => {
   const handleAttachSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedMemberForAttach) {
-      showToast('Please select a member.', 'error');
+      showToast('Choose a person.', 'error');
       return;
     }
 
     // Validate entries
     for (const entry of docEntries) {
       if (entry.sourceType === 'url' && !entry.driveUrl.trim()) {
-        showToast(`Please provide a valid Google Drive or web URL for "${entry.title || 'document'}".`, 'error');
+        showToast(`Enter a valid link for "${entry.title || 'this document'}".`, 'error');
         return;
       }
       if (entry.sourceType === 'file' && !entry.file && !entry.driveUrl.trim()) {
-        showToast(`Please select a file to upload for "${entry.title || 'document'}".`, 'error');
+        showToast(`Choose a file for "${entry.title || 'this document'}".`, 'error');
         return;
       }
     }
@@ -182,11 +182,11 @@ export const CertificateManager: React.FC = () => {
         createdCount++;
       }
 
-      showToast(`Successfully saved and synced ${createdCount} document(s) to cloud.`, 'success');
+      showToast(`Saved ${createdCount} ${createdCount === 1 ? 'document' : 'documents'}.`, 'success');
       setAttachModalOpen(false);
     } catch (err) {
       console.error('Failed to attach document:', err);
-      showToast('Error uploading document. Please try again.', 'error');
+      showToast('Could not upload document. Try again.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -239,7 +239,7 @@ export const CertificateManager: React.FC = () => {
       setEditModalCert(null);
     } catch (err) {
       console.error('Failed to update document:', err);
-      showToast('Error updating document.', 'error');
+      showToast('Could not update document.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -282,11 +282,11 @@ export const CertificateManager: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <PageHeader
-        title="Offer Letters & Experience Certificates"
+        title="Credentials"
         description={
           isManagement
-            ? 'Upload PDF certificates, attach Google Drive offer letters, and manage member document release status.'
-            : 'Access, view, and download your official DigiHust offer letters and certificates.'
+            ? 'Upload PDFs or attach Google Drive links for team members.'
+            : 'View and download your official DigiHust letters and certificates.'
         }
         primaryAction={
           isManagement ? (
@@ -300,7 +300,7 @@ export const CertificateManager: React.FC = () => {
                 color: 'var(--portal-accent-contrast)',
               }}
             >
-              Upload / Attach Document
+              Upload document
             </button>
           ) : undefined
         }
@@ -317,9 +317,9 @@ export const CertificateManager: React.FC = () => {
               borderRadius: 'var(--portal-radius-md)',
             }}
           >
-            <div className="text-xs font-medium mb-1" style={{ color: 'var(--portal-text-muted)' }}>Total Talent Pool</div>
+            <div className="text-xs font-medium mb-1" style={{ color: 'var(--portal-text-muted)' }}>Team members</div>
             <div className="font-semibold text-xl" style={{ color: 'var(--portal-text)' }}>{users.length}</div>
-            <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Verified member identities</div>
+            <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>People in directory</div>
           </div>
           <div
             className="p-4 border dh-portal-card-hover"
@@ -329,9 +329,9 @@ export const CertificateManager: React.FC = () => {
               borderRadius: 'var(--portal-radius-md)',
             }}
           >
-            <div className="text-xs font-medium mb-1" style={{ color: 'var(--portal-text-muted)' }}>Total Uploaded Docs</div>
+            <div className="text-xs font-medium mb-1" style={{ color: 'var(--portal-text-muted)' }}>Uploaded</div>
             <div className="font-semibold text-xl" style={{ color: 'var(--portal-text)' }}>{totalCertsCount}</div>
-            <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Files & Drive links</div>
+            <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Files and links</div>
           </div>
           <div
             className="p-4 border dh-portal-card-hover"
@@ -343,7 +343,7 @@ export const CertificateManager: React.FC = () => {
           >
             <div className="text-xs font-medium mb-1" style={{ color: 'var(--portal-text-muted)' }}>Released</div>
             <div className="font-semibold text-xl" style={{ color: 'var(--portal-text)' }}>{releasedCertsCount}</div>
-            <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Unlocked & downloadable</div>
+            <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Ready to download</div>
           </div>
           <div
             className="p-4 border dh-portal-card-hover"
@@ -357,7 +357,7 @@ export const CertificateManager: React.FC = () => {
             <div className="font-semibold text-xl" style={{ color: 'var(--portal-text)' }}>
               {lockedVisibleCount} <span className="text-xs font-normal" style={{ color: 'var(--portal-text-muted)' }}>({lockedHiddenCount} hidden)</span>
             </div>
-            <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Pending Executive release</div>
+            <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Waiting approval</div>
           </div>
         </div>
       )}
@@ -379,10 +379,10 @@ export const CertificateManager: React.FC = () => {
             >
               <div>
                 <h2 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                  My Official Documents & Certificates
+                  My credentials
                 </h2>
                 <div className="text-xs flex items-center gap-1.5 mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
-                  <span>Member ID:</span>
+                  <span>ID:</span>
                   <IdCell value={currentUser.memberId || 'DGH2600001'} />
                 </div>
               </div>
@@ -391,8 +391,8 @@ export const CertificateManager: React.FC = () => {
 
             {myReleasedCerts.length === 0 && myLockedVisibleCerts.length === 0 ? (
               <EmptyState
-                title="No Credentials Issued Yet"
-                description="Once DigiHust Management uploads and releases your official documents, they will appear here."
+                title="No documents yet"
+                description="Documents shared by management will appear here."
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -467,7 +467,7 @@ export const CertificateManager: React.FC = () => {
                       <div className="flex items-center justify-between">
                         <StatusText label="Locked" tone="locked" />
                         <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                          Pending Release
+                          Waiting approval
                         </span>
                       </div>
 
@@ -476,7 +476,7 @@ export const CertificateManager: React.FC = () => {
                           {cert.documentTitle || 'Credential Document'}
                         </h4>
                         <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
-                          This official document has been prepared by DigiHust Management and will unlock once executive review is complete.
+                          This unlocks once a manager approves it.
                         </p>
                       </div>
                     </div>
@@ -485,7 +485,7 @@ export const CertificateManager: React.FC = () => {
                       className="pt-3 border-t text-xs"
                       style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
                     >
-                      Download link will activate upon release by CEO.
+                      Download opens once a manager releases it.
                     </div>
                   </div>
                 ))}
@@ -594,7 +594,7 @@ export const CertificateManager: React.FC = () => {
                   <th className="sticky top-0 z-10 py-2.5 px-3 border-b" style={{ backgroundColor: 'var(--p-table-header-bg)', borderColor: 'var(--p-border-strong)' }}>ID</th>
                   <th className="sticky top-0 z-10 py-2.5 px-3 border-b dh-col-squad" style={{ backgroundColor: 'var(--p-table-header-bg)', borderColor: 'var(--p-border-strong)' }}>Squad</th>
                   <th className="sticky top-0 z-10 py-2.5 px-3 border-b" style={{ backgroundColor: 'var(--p-table-header-bg)', borderColor: 'var(--p-border-strong)' }}>Offer Letter</th>
-                  <th className="sticky top-0 z-10 py-2.5 px-3 border-b dh-col-title" style={{ backgroundColor: 'var(--p-table-header-bg)', borderColor: 'var(--p-border-strong)' }}>Experience / Completion</th>
+                  <th className="sticky top-0 z-10 py-2.5 px-3 border-b dh-col-title" style={{ backgroundColor: 'var(--p-table-header-bg)', borderColor: 'var(--p-border-strong)' }}>Certificate</th>
                   <th className="sticky top-0 z-10 py-2.5 px-3 border-b text-right" style={{ backgroundColor: 'var(--p-table-header-bg)', borderColor: 'var(--p-border-strong)' }}>Actions</th>
                 </tr>
               </thead>
@@ -672,7 +672,7 @@ export const CertificateManager: React.FC = () => {
                                   type="button"
                                   onClick={() => toggleCertificateLock(offerLetter.id, !offerLetter.isLocked)}
                                   className="cursor-pointer hover:underline"
-                                  title={offerLetter.isLocked ? 'Click to Release to Member Portal' : 'Click to Lock / Hold Document'}
+                                  title={offerLetter.isLocked ? 'Release to member' : 'Lock document'}
                                 >
                                   <StatusText
                                     label={offerLetter.isLocked ? 'Locked' : 'Released'}
@@ -687,8 +687,8 @@ export const CertificateManager: React.FC = () => {
                                     onClick={() => toggleCertificateHidden(offerLetter.id, !offerLetter.isHidden)}
                                     className="p-1 rounded cursor-pointer"
                                     style={{ color: offerLetter.isHidden ? 'var(--portal-accent)' : 'var(--portal-text-muted)' }}
-                                    aria-label={offerLetter.isHidden ? 'Show pending document' : 'Hide pending document'}
-                                    title={offerLetter.isHidden ? 'Currently Hidden (Click to show as Pending)' : 'Visible as Pending (Click to Hide)'}
+                                    aria-label={offerLetter.isHidden ? 'Show locked document' : 'Hide locked document'}
+                                    title={offerLetter.isHidden ? 'Hidden (click to show as locked)' : 'Locked (click to hide)'}
                                   >
                                     {offerLetter.isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                                   </button>
@@ -731,7 +731,7 @@ export const CertificateManager: React.FC = () => {
                                 color: 'var(--portal-text-secondary)',
                               }}
                             >
-                              Upload Offer
+                              Add offer
                             </button>
                           )}
                         </td>
@@ -746,7 +746,7 @@ export const CertificateManager: React.FC = () => {
                                   type="button"
                                   onClick={() => toggleCertificateLock(expCert.id, !expCert.isLocked)}
                                   className="cursor-pointer hover:underline"
-                                  title={expCert.isLocked ? 'Click to Release to Member Portal' : 'Click to Lock / Hold Document'}
+                                  title={expCert.isLocked ? 'Release to member' : 'Lock document'}
                                 >
                                   <StatusText
                                     label={expCert.isLocked ? 'Locked' : 'Released'}
@@ -761,8 +761,8 @@ export const CertificateManager: React.FC = () => {
                                     onClick={() => toggleCertificateHidden(expCert.id, !expCert.isHidden)}
                                     className="p-1 rounded cursor-pointer"
                                     style={{ color: expCert.isHidden ? 'var(--portal-accent)' : 'var(--portal-text-muted)' }}
-                                    aria-label={expCert.isHidden ? 'Show pending document' : 'Hide pending document'}
-                                    title={expCert.isHidden ? 'Currently Hidden (Click to show as Pending)' : 'Visible as Pending (Click to Hide)'}
+                                    aria-label={expCert.isHidden ? 'Show locked document' : 'Hide locked document'}
+                                    title={expCert.isHidden ? 'Hidden (click to show as locked)' : 'Locked (click to hide)'}
                                   >
                                     {expCert.isHidden ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                                   </button>
@@ -805,7 +805,7 @@ export const CertificateManager: React.FC = () => {
                                 color: 'var(--portal-text-secondary)',
                               }}
                             >
-                              Upload Certificate
+                              Add certificate
                             </button>
                           )}
                         </td>
@@ -829,7 +829,7 @@ export const CertificateManager: React.FC = () => {
                                 color: 'var(--portal-text)',
                               }}
                             >
-                              Upload More
+                              Add more
                             </button>
                           </div>
                         </td>
@@ -862,10 +862,10 @@ export const CertificateManager: React.FC = () => {
                 </div>
                 <div>
                   <h3 id="cert-attach-modal-title" className="font-display font-black text-base sm:text-lg text-[var(--text-heading)]">
-                    Upload & Attach Member Documents
+                    Upload documents
                   </h3>
                   <p className="text-[11px] text-[var(--text-muted)]">
-                    Upload PDF files directly or paste Google Drive links. Set release & visibility status.
+                    Upload PDFs or paste Google Drive links.
                   </p>
                 </div>
               </div>
@@ -942,7 +942,7 @@ export const CertificateManager: React.FC = () => {
                       {/* Document Category Dropdown */}
                       <div>
                         <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                          Document Category *
+                          Document type *
                         </label>
                         <select
                           value={entry.type}
@@ -980,7 +980,7 @@ export const CertificateManager: React.FC = () => {
                       {entry.type === 'other' ? (
                         <div>
                           <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--p-info)] mb-1">
-                            Mention Others Category *
+                            Other type *
                           </label>
                           <input
                             type="text"
@@ -993,14 +993,14 @@ export const CertificateManager: React.FC = () => {
                                 title: val ? `${val} | DigiHust` : entry.title 
                               });
                             }}
-                            placeholder="e.g. Recommendation Letter, Diploma..."
+                            placeholder="e.g. Recommendation Letter"
                             className="w-full bg-[var(--bg-surface)] border-2 border-[var(--p-info-border)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
                           />
                         </div>
                       ) : (
                         <div>
                           <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                            Duration / Track Period
+                            Duration
                           </label>
                           <input
                             type="text"
@@ -1016,7 +1016,7 @@ export const CertificateManager: React.FC = () => {
                     {/* Document Title */}
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                        Document Title *
+                        Title *
                       </label>
                       <input
                         type="text"
@@ -1032,7 +1032,7 @@ export const CertificateManager: React.FC = () => {
                     <div>
                       <div className="flex items-center justify-between mb-1.5">
                         <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                          Document Source *
+                          File or link *
                         </label>
                         <div className="flex items-center space-x-1 bg-[var(--bg-surface)] p-0.5 rounded-lg border border-[var(--border-subtle)]">
                           <button
@@ -1044,7 +1044,7 @@ export const CertificateManager: React.FC = () => {
                                 : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'
                             }`}
                           >
-                            Upload File (PDF)
+                            Upload PDF
                           </button>
                           <button
                             type="button"
@@ -1055,7 +1055,7 @@ export const CertificateManager: React.FC = () => {
                                 : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'
                             }`}
                           >
-                            Google Drive / Web URL
+                            Paste link
                           </button>
                         </div>
                       </div>
@@ -1107,7 +1107,7 @@ export const CertificateManager: React.FC = () => {
                     {/* Visibility & Lock Status Selector (Option C: 3 States) */}
                     <div>
                       <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                        Document Release & Visibility Status (CEO Control)
+                        Who can see this
                       </label>
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
                         {/* 1. Released */}
@@ -1121,9 +1121,9 @@ export const CertificateManager: React.FC = () => {
                         >
                           <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
                             <Unlock className="w-3.5 h-3.5" />
-                            <span>Release to Portal</span>
+                            <span>Ready now</span>
                           </div>
-                          <p className="text-[10px] leading-tight">Unlocked & immediately downloadable on member portal.</p>
+                          <p className="text-[10px] leading-tight">Member can download right away.</p>
                         </div>
 
                         {/* 2. Locked & Visible */}
@@ -1137,9 +1137,9 @@ export const CertificateManager: React.FC = () => {
                         >
                           <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
                             <Lock className="w-3.5 h-3.5" />
-                            <span>Hold as Locked</span>
+                            <span>Locked</span>
                           </div>
-                          <p className="text-[10px] leading-tight">Member sees "Pending Executive Review" badge (cannot download).</p>
+                          <p className="text-[10px] leading-tight">Shown as waiting approval. Cannot download.</p>
                         </div>
 
                         {/* 3. Completely Hidden */}
@@ -1153,9 +1153,9 @@ export const CertificateManager: React.FC = () => {
                         >
                           <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
                             <EyeOff className="w-3.5 h-3.5" />
-                            <span>Completely Hidden</span>
+                            <span>Hidden</span>
                           </div>
-                          <p className="text-[10px] leading-tight">100% invisible to member until CEO chooses to release.</p>
+                          <p className="text-[10px] leading-tight">Hidden from the member until you release it.</p>
                         </div>
                       </div>
                     </div>
@@ -1170,14 +1170,14 @@ export const CertificateManager: React.FC = () => {
                   className="w-full py-3 rounded-2xl border-2 border-dashed border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)] hover:text-[var(--brand-teal)] bg-[var(--bg-surface)] text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer"
                 >
                   <Plus className="w-4 h-4 text-[var(--brand-teal)]" />
-                  <span>+ Add Another Document for {selectedMemberForAttach.name}</span>
+                  <span>+ Add another document</span>
                 </button>
               </div>
 
               {/* Modal Footer Controls */}
               <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] flex-shrink-0">
                 <div className="text-[11px] text-[var(--text-muted)]">
-                  Total: <strong className="text-[var(--text-heading)]">{docEntries.length}</strong> credential(s) queued
+                  Total: <strong className="text-[var(--text-heading)]">{docEntries.length}</strong> {docEntries.length === 1 ? 'document' : 'documents'}
                 </div>
 
                 <div className="flex items-center space-x-2">
@@ -1197,12 +1197,12 @@ export const CertificateManager: React.FC = () => {
                     {isSubmitting ? (
                       <>
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Uploading & Syncing...</span>
+                        <span>Saving...</span>
                       </>
                     ) : (
                       <>
                         <UploadCloud className="w-4 h-4" />
-                        <span>Attach & Save {docEntries.length} Document(s)</span>
+                        <span>Save documents</span>
                       </>
                     )}
                   </button>
@@ -1227,7 +1227,7 @@ export const CertificateManager: React.FC = () => {
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
               <h3 id="cert-edit-modal-title" className="font-bold text-base text-[var(--text-heading)] flex items-center gap-2">
                 <Edit3 className="w-4 h-4 text-[var(--brand-teal)]" />
-                <span>Edit Document / Status</span>
+                <span>Edit document</span>
               </h3>
               <button
                 type="button"
@@ -1251,7 +1251,7 @@ export const CertificateManager: React.FC = () => {
 
               <div>
                 <label className="block font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Document Title
+                  Title
                 </label>
                 <input
                   type="text"
@@ -1266,7 +1266,7 @@ export const CertificateManager: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Document Source
+                    File or link
                   </label>
                   <div className="flex items-center space-x-1 bg-[var(--bg-page)] p-0.5 rounded-lg border border-[var(--border-subtle)]">
                     <button
@@ -1276,7 +1276,7 @@ export const CertificateManager: React.FC = () => {
                         editSourceType === 'file' ? 'bg-[var(--brand-teal)] text-white' : 'text-[var(--text-muted)]'
                       }`}
                     >
-                      Upload File
+                      Upload file
                     </button>
                     <button
                       type="button"
@@ -1285,7 +1285,7 @@ export const CertificateManager: React.FC = () => {
                         editSourceType === 'url' ? 'bg-[var(--brand-teal)] text-white' : 'text-[var(--text-muted)]'
                       }`}
                     >
-                      Web / Drive URL
+                      Paste link
                     </button>
                   </div>
                 </div>
@@ -1295,7 +1295,7 @@ export const CertificateManager: React.FC = () => {
                     <label className="cursor-pointer space-y-1 block">
                       <UploadCloud className="w-5 h-5 text-[var(--brand-teal)] mx-auto" />
                       <span className="text-[11px] font-bold text-[var(--text-heading)] block">
-                        {editFile ? editFile.name : 'Click to replace document file'}
+                        {editFile ? editFile.name : 'Choose a file to replace'}
                       </span>
                       <input
                         type="file"
@@ -1319,16 +1319,16 @@ export const CertificateManager: React.FC = () => {
               {/* Status Selector */}
               <div>
                 <label className="block font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Status & Member Visibility
+                  Visibility
                 </label>
                 <select
                   value={editVisibility}
                   onChange={(e) => setEditVisibility(e.target.value as any)}
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-[var(--text-heading)] font-semibold"
                 >
-                  <option value="released">🔓 Released (Downloadable by Member)</option>
-                  <option value="locked_visible">🔒 Locked (Visible as Pending Review)</option>
-                  <option value="locked_hidden">👁️‍🗨️ Completely Hidden from Member</option>
+                  <option value="released">Ready now (can download)</option>
+                  <option value="locked_visible">Locked (waiting approval)</option>
+                  <option value="locked_hidden">Hidden from member</option>
                 </select>
               </div>
 

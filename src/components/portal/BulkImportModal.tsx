@@ -53,7 +53,7 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
   const handleParseData = (content: string) => {
     const lines = content.trim().split('\n').filter((l) => l.trim().length > 0);
     if (lines.length <= 1) {
-      showToast('The provided file has no data rows.', 'warning');
+      showToast('This file has no data rows.', 'warning');
       return;
     }
 
@@ -155,7 +155,7 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
       const result = await bulkImportMembers(payload);
       if (result.error) {
         setImportError(result.error);
-        showToast(result.error, 'error', 'Import Failed');
+        showToast(result.error, 'error', 'Import failed');
         return;
       }
 
@@ -168,13 +168,13 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
 
       if (result.count > 0) {
         showToast(
-          `Invited ${result.count} member(s)${result.skippedCount > 0 ? `, skipped ${result.skippedCount}` : ''}.`,
+          `Invited ${result.count} ${result.count === 1 ? 'person' : 'people'}${result.skippedCount > 0 ? `, skipped ${result.skippedCount}` : ''}.`,
           'success',
-          'Import Complete'
+          'Import done'
         );
         if (onSuccess) onSuccess(result.count);
       } else {
-        showToast('No new members were created; review skipped rows.', 'warning', 'Import Finished');
+        showToast('No people were added. Check the skipped rows.', 'warning', 'Import done');
       }
     } finally {
       setIsImporting(false);
@@ -200,7 +200,7 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
               id="bulk-import-modal-title"
               className="font-display font-extrabold text-xl text-[var(--text-heading)]"
             >
-              Bulk Invite Members from CSV
+              Import people from CSV
             </h3>
           </div>
           <button
@@ -213,7 +213,7 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
           </button>
         </div>
           <p className="text-xs text-[var(--text-body)] mb-6">
-            Upload your staff roster with valid emails. Valid rows receive an email invitation link to verify their address and set a password; invalid or duplicate rows are skipped with reasons.
+            Upload a CSV with valid emails. Valid rows receive an email invite; bad or duplicate rows are skipped.
           </p>
         </div>
 
@@ -223,7 +223,7 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
               <Upload className="w-10 h-10 text-[var(--brand-teal)] mx-auto mb-3 opacity-80" />
               <p className="text-xs font-bold text-[var(--text-heading)] mb-1">Upload CSV file (.csv, .txt)</p>
               <p className="text-[11px] text-[var(--text-muted)] mb-4">
-                Drag and drop your spreadsheet or click to browse
+                Drop your file here or choose one
               </p>
               <input
                 type="file"
@@ -236,7 +236,7 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
                 htmlFor="file-upload-input"
                 className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer transition-all"
               >
-                <span>Select File</span>
+                <span>Choose file</span>
               </label>
             </div>
 
@@ -245,13 +245,13 @@ Zainab Bibi,zainab.b@digihust.com,freelancer,growth,Technical SEO & Funnel Close
                 onClick={handleDownloadTemplate}
                 className="text-xs text-[var(--brand-teal)] hover:underline font-bold cursor-pointer"
               >
-                Download Sample CSV Template
+                Download sample CSV
               </button>
               <button
                 onClick={() => handleParseData(sampleCsv)}
                 className="text-xs text-[var(--text-muted)] hover:text-[var(--text-heading)] font-semibold cursor-pointer"
               >
-                Use Demo Sample Data →
+                Use sample data →
               </button>
             </div>
           </div>

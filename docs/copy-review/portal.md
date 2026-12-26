@@ -163,3 +163,18 @@ Every visible UI string changed in the portal plain-language pass, grouped by ar
 | `src/components/dashboard/PeopleManagement/UserProfileDrawer.tsx:321` | `Profile Avatar Picture` / `Optimizing and loading photo...` / `Identity & Credentials` / `Assigned Projects & Deliverables` / `Audit Trail & Status Transitions` | `Photo` / `Loading photo...` / `Contact` / `Projects` / `Status history` |
 | `src/components/dashboard/PeopleManagement/UserProfileDrawer.tsx:680` | `Transition User Status` / `Confirm Transition` / `Reassign Role & Squad` / `Apply Role & Squad` | `Change status` / `Save status` / `Change role & squad` / `Save changes` |
 | `src/components/dashboard/PeopleManagement/PeopleDirectory.tsx:184` | `A reason is required for bulk status audit logging.` / `Pending Onboarding` / `Invite Talent` / `Bulk Status Transition` / `Bulk Squad Reassignment` | `Enter a reason for this status change.` / `Pending` / `Invite person` / `Change status` / `Change squad` |
+
+## Area 5 — Credentials / Certificates & Bulk Import
+
+| Location | Before | After |
+|---|---|---|
+| `src/components/portal/CertificateManager.tsx:58` | `Loading credentials vault...` | `Loading...` |
+| `src/components/portal/CertificateManager.tsx:134` | `Please select a member.` / `Please provide a valid Google Drive or web URL...` / `Please select a file to upload...` | `Choose a person.` / `Enter a valid link...` / `Choose a file...` |
+| `src/components/portal/CertificateManager.tsx:187` | `Successfully saved and synced {n} document(s) to cloud.` / `Error uploading document. Please try again.` | `Saved {n} document(s).` / `Could not upload document. Try again.` |
+| `src/components/portal/CertificateManager.tsx:281` | `Offer Letters & Experience Certificates` / `Upload / Attach Document` / `Total Talent Pool` / `Total Uploaded Docs` | `Credentials` / `Upload document` / `Team members` / `Uploaded` |
+| `src/components/portal/CertificateManager.tsx:372` | `My Official Documents & Certificates` / `No Credentials Issued Yet` / `Pending Release` / `Download link will activate upon release by CEO.` | `My credentials` / `No documents yet` / `Waiting approval` / `Download opens once a manager releases it.` |
+| `src/components/portal/CertificateManager.tsx:588` | `Experience / Completion` / `Upload Offer` / `Upload Certificate` / `Upload More` | `Certificate` / `Add offer` / `Add certificate` / `Add more` |
+| `src/components/portal/CertificateManager.tsx:860` | `Upload & Attach Member Documents` / `Document Category *` / `Document Source *` / `Document Release & Visibility Status (CEO Control)` / `Release to Portal` / `Hold as Locked` / `Completely Hidden` | `Upload documents` / `Document type *` / `File or link *` / `Who can see this` / `Ready now` / `Locked` / `Hidden` |
+| `src/components/portal/CertificateManager.tsx:1230` | `Edit Document / Status` / `Document Title` / `Status & Member Visibility` | `Edit document` / `Title` / `Visibility` |
+| `src/components/portal/BulkImportModal.tsx:56` | `The provided file has no data rows.` / `Import Complete` / `No new members were created; review skipped rows.` | `This file has no data rows.` / `Import done` / `No people were added. Check the skipped rows.` |
+| `src/components/portal/BulkImportModal.tsx:199` | `Bulk Invite Members from CSV` / `Select File` / `Download Sample CSV Template` / `Use Demo Sample Data →` | `Import people from CSV` / `Choose file` / `Download sample CSV` / `Use sample data →` |
