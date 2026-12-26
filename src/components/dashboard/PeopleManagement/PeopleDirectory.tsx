@@ -182,21 +182,21 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
 
   const handleBulkStatusApply = () => {
     if (!bulkReason.trim()) {
-      showToast('A reason is required for bulk status audit logging.', 'warning');
+      showToast('Enter a reason for this status change.', 'warning');
       return;
     }
     selectedIds.forEach((id) => changeUserStatus(id, bulkStatus, bulkReason, currentUser?.name || 'Management'));
     setBulkStatusModal(false);
     setSelectedIds([]);
     setBulkReason('');
-    showToast('Member statuses updated.', 'success');
+    showToast('Statuses updated.', 'success');
   };
 
   const handleBulkSquadApply = () => {
     selectedIds.forEach((id) => reassignUserSquad(id, bulkSquad));
     setBulkSquadModal(false);
     setSelectedIds([]);
-    showToast('Squad reassignment complete.', 'success');
+    showToast('Squad updated.', 'success');
   };
 
   const exportToCSV = () => {
@@ -320,7 +320,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
             <option value="active">Active</option>
             <option value="on_leave">On Leave</option>
             <option value="suspended">Suspended</option>
-            <option value="pending_onboarding">Pending Onboarding</option>
+            <option value="pending_onboarding">Pending</option>
           </select>
 
           {sortField !== 'hierarchy' && (
@@ -368,7 +368,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                 borderRadius: 'var(--portal-radius-sm)',
               }}
             >
-              Invite Talent
+              Invite person
             </button>
           )}
         </div>
@@ -400,7 +400,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                 color: 'var(--portal-text)',
               }}
             >
-              Bulk Change Status
+              Change status
             </button>
             <button
               type="button"
@@ -413,7 +413,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                 color: 'var(--portal-text)',
               }}
             >
-              Bulk Reassign Squad
+              Change squad
             </button>
             <button
               type="button"
@@ -426,7 +426,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                 color: 'var(--portal-text)',
               }}
             >
-              Export Selected
+              Export CSV
             </button>
           </div>
         </div>
@@ -777,33 +777,33 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
         maxWidthClassName="max-w-md"
         panelClassName="p-6 space-y-4"
       >
-        <h3 id="bulk-status-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Bulk Status Transition</h3>
+        <h3 id="bulk-status-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Change status</h3>
             <p className="text-xs text-[var(--text-body)]">
-              Update status for {selectedIds.length} selected person records.
+              Update status for {selectedIds.length} selected people.
             </p>
 
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">New Status</label>
+              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Status</label>
               <select
                 value={bulkStatus}
                 onChange={(e) => setBulkStatus(e.target.value as UserStatus)}
                 className="w-full px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs"
               >
-                <option value="active">Active & Available</option>
+                <option value="active">Active</option>
                 <option value="on_leave">On Leave</option>
                 <option value="suspended">Suspended</option>
-                <option value="pending_onboarding">Pending Onboarding</option>
+                <option value="pending_onboarding">Pending</option>
               </select>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Audit Reason *</label>
+              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Reason *</label>
               <textarea
                 required
                 rows={2}
                 value={bulkReason}
                 onChange={(e) => setBulkReason(e.target.value)}
-                placeholder="e.g. Annual squad review re-certification."
+                placeholder="e.g. Returning after exams."
                 className="w-full px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs"
               />
             </div>
@@ -819,7 +819,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                 onClick={handleBulkStatusApply}
                 className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white font-bold text-xs"
               >
-                Apply Bulk Status
+                Update status
               </button>
             </div>
       </PortalModal>
@@ -832,13 +832,13 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
         maxWidthClassName="max-w-md"
         panelClassName="p-6 space-y-4"
       >
-        <h3 id="bulk-squad-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Bulk Squad Reassignment</h3>
+        <h3 id="bulk-squad-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Change squad</h3>
             <p className="text-xs text-[var(--text-body)]">
-              Reassign {selectedIds.length} selected persons to a new squad.
+              Move {selectedIds.length} selected people to another squad.
             </p>
 
             <div>
-              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Target Squad</label>
+              <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Squad</label>
               <select
                 value={bulkSquad}
                 onChange={(e) => setBulkSquad(e.target.value as GroupId)}
@@ -863,7 +863,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                 onClick={handleBulkSquadApply}
                 className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white font-bold text-xs"
               >
-                Apply Squad Move
+                Save
               </button>
             </div>
       </PortalModal>

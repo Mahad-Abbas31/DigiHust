@@ -114,7 +114,7 @@ export const PeopleDirectoryView: React.FC = () => {
   if (!currentUser) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <p className="text-xs text-[var(--text-muted)]">Loading directory...</p>
+        <p className="text-xs text-[var(--text-muted)]">Loading...</p>
       </div>
     );
   }
@@ -173,7 +173,7 @@ export const PeopleDirectoryView: React.FC = () => {
       setGeneratedCertPreview(cert);
     } catch (err) {
       console.error('Failed to generate certificate:', err);
-      alert('Failed to generate certificate document. Please try again.');
+      alert('Could not create document. Try again.');
     }
   };
 
@@ -181,12 +181,12 @@ export const PeopleDirectoryView: React.FC = () => {
     e.preventDefault();
     if (isCreatingAccount) return;
     if (!newAccName.trim()) {
-      setCreateFeedback({ success: false, message: 'Member full name is required.' });
+      setCreateFeedback({ success: false, message: 'Enter a full name.' });
       return;
     }
     const emailCheck = validateMemberEmail(newAccEmail);
     if (!emailCheck.valid) {
-      setCreateFeedback({ success: false, message: emailCheck.error || 'Please enter a valid email address.' });
+      setCreateFeedback({ success: false, message: emailCheck.error || 'Enter a valid email address.' });
       return;
     }
 
@@ -214,7 +214,7 @@ export const PeopleDirectoryView: React.FC = () => {
       if (res.success && res.newUser) {
         setCreateFeedback({
           success: true,
-          message: `Invitation sent to ${res.newUser.email}! Member ID: ${res.newUser.memberId}`
+          message: `Invite sent to ${res.newUser.email} (${res.newUser.memberId}).`
         });
         setTimeout(() => {
           setCreateAccountModalOpen(false);
@@ -224,7 +224,7 @@ export const PeopleDirectoryView: React.FC = () => {
           setCreateFeedback(null);
         }, 1500);
       } else {
-        setCreateFeedback({ success: false, message: res.error || 'Failed to invite member.' });
+        setCreateFeedback({ success: false, message: res.error || 'Could not send invite.' });
       }
     } finally {
       setIsCreatingAccount(false);
@@ -240,14 +240,14 @@ export const PeopleDirectoryView: React.FC = () => {
       const res = await resetUserPasswordByCeo(resetPwdUser.id);
       if (res.success) {
         showToast(
-          `Password recovery email sent to ${resetPwdUser.email} (${resetPwdUser.memberId}).`,
+          `Reset email sent to ${resetPwdUser.email} (${resetPwdUser.memberId}).`,
           'success',
-          'Recovery Link Sent'
+          'Link sent'
         );
         setResetPwdUser(null);
         setNewPlainPwd('');
       } else {
-        showToast(res.error || 'Failed to send recovery email.', 'error', 'Reset Failed');
+        showToast(res.error || 'Could not send reset email.', 'error', 'Reset failed');
       }
     } finally {
       setIsResettingPwd(false);
@@ -260,11 +260,11 @@ export const PeopleDirectoryView: React.FC = () => {
     <div className="max-w-7xl mx-auto space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <PageHeader
-          title={currentTier === 'group_leader' ? 'Squad Roster' : 'People Directory'}
+          title={currentTier === 'group_leader' ? 'Squad Roster' : 'Directory'}
           description={
             currentTier === 'group_leader'
-              ? 'Manage your active squad members, capacity, and assignments.'
-              : 'Manage permanent DGH identities, password access, roles, and certificates.'
+              ? 'View your squad members and their roles.'
+              : 'Manage team accounts, roles, passwords, and credentials.'
           }
           className="flex-1 border-b-0 pb-0"
         />
@@ -283,7 +283,7 @@ export const PeopleDirectoryView: React.FC = () => {
                   color: 'var(--portal-accent-contrast)',
                 }}
               >
-                Create Staff Account
+                Add person
               </button>
             )}
 
@@ -562,7 +562,7 @@ export const PeopleDirectoryView: React.FC = () => {
           <form onSubmit={handleGenerateCertificateSubmit} className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
               <h3 id="people-gen-cert-modal-title" className="font-bold text-base text-[var(--text-heading)]">
-                Generate Certificate for {certModalUser.name}
+                Create credential for {certModalUser.name}
               </h3>
               <button type="button" onClick={() => setCertModalUser(null)} aria-label="Close"><X className="w-5 h-5" /></button>
             </div>
@@ -576,7 +576,7 @@ export const PeopleDirectoryView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Select Certificate Template</label>
+              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Template</label>
               <select
                 required
                 value={selectedTemplateId}
@@ -595,7 +595,7 @@ export const PeopleDirectoryView: React.FC = () => {
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Designation / Role Title</label>
+                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Role title</label>
                 <input
                   type="text"
                   required
@@ -606,7 +606,7 @@ export const PeopleDirectoryView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Duration Tag</label>
+                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Duration</label>
                 <input
                   type="text"
                   value={customDuration}
@@ -618,7 +618,7 @@ export const PeopleDirectoryView: React.FC = () => {
             </div>
 
             <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Squad / Scope Reference</label>
+              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Squad or team</label>
               <input
                 type="text"
                 value={customClient}
@@ -629,7 +629,7 @@ export const PeopleDirectoryView: React.FC = () => {
 
             <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
               <button type="button" onClick={() => setCertModalUser(null)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)]">Cancel</button>
-              <button type="submit" className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold shadow-md">Generate & Open Preview</button>
+              <button type="submit" className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold shadow-md">Create & preview</button>
             </div>
           </form>
         )}
@@ -669,7 +669,7 @@ export const PeopleDirectoryView: React.FC = () => {
                   }}
                   className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold shadow-md cursor-pointer hover:bg-[var(--brand-teal-hover)]"
                 >
-                  Download Stamped PDF
+                  Download PDF
                 </button>
                 <button
                   onClick={() => window.print()}
@@ -708,7 +708,7 @@ export const PeopleDirectoryView: React.FC = () => {
         panelClassName="p-6 sm:p-8"
       >
         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] mb-4">
-          <h3 id="people-create-account-modal-title" className="font-bold text-base text-[var(--text-heading)]">Create New Staff Account</h3>
+          <h3 id="people-create-account-modal-title" className="font-bold text-base text-[var(--text-heading)]">Add new person</h3>
           <button type="button" onClick={() => setCreateAccountModalOpen(false)} aria-label="Close"><X className="w-5 h-5" /></button>
         </div>
 
@@ -727,7 +727,7 @@ export const PeopleDirectoryView: React.FC = () => {
 
             <form onSubmit={handleCreateAccountSubmit} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Full Name</label>
+                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Full name</label>
                 <input
                   type="text"
                   required
@@ -738,30 +738,30 @@ export const PeopleDirectoryView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Work Email *</label>
+                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Email *</label>
                 <input
                   type="email"
                   required
                   value={newAccEmail}
                   onChange={(e) => setNewAccEmail(e.target.value)}
-                  placeholder="member@domain.com"
+                  placeholder="alex@digihust.com"
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-xs text-[var(--text-heading)]"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Role Tier</label>
+                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Role</label>
                   <select
                     value={newAccRoleTier}
                     onChange={(e) => setNewAccRoleTier(e.target.value as UserRoleTier)}
                     className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
                   >
-                    <option value="member">Member Specialist</option>
-                    <option value="intern">Intern Specialist</option>
-                    <option value="group_leader">Squad Lead</option>
-                    <option value="manager">Operations Manager</option>
-                    <option value="ceo">CEO / Executive</option>
+                    <option value="member">Specialist</option>
+                    <option value="intern">Intern</option>
+                    <option value="group_leader">Team Lead</option>
+                    <option value="manager">Manager</option>
+                    <option value="ceo">CEO</option>
                   </select>
                 </div>
 
@@ -780,10 +780,10 @@ export const PeopleDirectoryView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Professional Title</label>
+                <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Job title</label>
                 <input
                   type="text"
-                  placeholder="e.g. Senior Frontend Architect"
+                  placeholder="e.g. Full-stack developer"
                   value={newAccTitle}
                   onChange={(e) => setNewAccTitle(e.target.value)}
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-xs text-[var(--text-heading)]"
@@ -791,13 +791,13 @@ export const PeopleDirectoryView: React.FC = () => {
               </div>
 
               <p className="text-[11px] text-[var(--text-muted)] leading-relaxed rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] px-3 py-2">
-                An email invitation link will be sent to this address so the member can verify their email and set their own password.
+                We will email an invite link so they can set their own password.
               </p>
 
               <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
                 <button type="button" onClick={() => setCreateAccountModalOpen(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)]">Cancel</button>
                 <button type="submit" disabled={isCreatingAccount} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50">
-                  {isCreatingAccount ? 'Sending Invite...' : 'Invite Member'}
+                  {isCreatingAccount ? 'Sending...' : 'Send invite'}
                 </button>
               </div>
             </form>
@@ -814,16 +814,16 @@ export const PeopleDirectoryView: React.FC = () => {
         {resetPwdUser && (
           <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
             <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <h3 id="people-reset-pwd-modal-title" className="font-bold text-base text-[var(--text-heading)]">Send Password Recovery Link</h3>
+              <h3 id="people-reset-pwd-modal-title" className="font-bold text-base text-[var(--text-heading)]">Send password reset</h3>
               <button type="button" onClick={() => setResetPwdUser(null)} aria-label="Close"><X className="w-5 h-5" /></button>
             </div>
             <p className="text-xs text-[var(--text-body)] leading-relaxed">
-              Send a one-time password recovery email to <strong className="text-[var(--text-heading)]">{resetPwdUser.name}</strong> (<span className="font-mono text-[var(--brand-teal)]">{resetPwdUser.memberId}</span>) at <span className="font-mono">{resetPwdUser.email}</span>?
+              Send a password reset email to <strong className="text-[var(--text-heading)]">{resetPwdUser.name}</strong> (<span className="font-mono text-[var(--brand-teal)]">{resetPwdUser.memberId}</span>) at <span className="font-mono">{resetPwdUser.email}</span>?
             </p>
             <div className="flex justify-end space-x-2 pt-2 border-t border-[var(--border-subtle)]">
               <button type="button" onClick={() => setResetPwdUser(null)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)]">Cancel</button>
               <button type="submit" disabled={isResettingPwd} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold disabled:opacity-50">
-                {isResettingPwd ? 'Sending...' : 'Send Reset Email'}
+                {isResettingPwd ? 'Sending...' : 'Send email'}
               </button>
             </div>
           </form>

@@ -36,7 +36,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
     setFormError('');
 
     if (!name.trim() || !title.trim()) {
-      const msg = 'Please fill out all required fields (Name, Work Email, Job Title).';
+      const msg = 'Enter a name, email, and job title.';
       setFormError(msg);
       showToast(msg, 'warning');
       return;
@@ -44,7 +44,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
 
     const emailCheck = validateMemberEmail(email);
     if (!emailCheck.valid) {
-      const msg = emailCheck.error || 'Please enter a valid work email address.';
+      const msg = emailCheck.error || 'Enter a valid email address.';
       setFormError(msg);
       showToast(msg, 'warning');
       return;
@@ -77,9 +77,9 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
       });
 
       if (!res.success) {
-        const err = res.error || 'Failed to invite member.';
+        const err = res.error || 'Could not send invite.';
         setFormError(err);
-        showToast(err, 'error', 'Invite Failed');
+        showToast(err, 'error', 'Invite failed');
         return;
       }
 
@@ -108,10 +108,10 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
       <div className="p-6 border-b border-[var(--border-subtle)] bg-[var(--bg-page)] flex items-center justify-between">
         <div>
           <h3 id="quick-invite-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-            Direct Talent Onboarding
+            Invite person
           </h3>
           <p className="text-xs text-[var(--text-muted)]">
-            Add verified domain specialists directly to the DigiHust roster
+            Send an email invite to join the portal.
           </p>
         </div>
         <button
@@ -134,7 +134,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-[var(--text-body)] uppercase tracking-wider mb-1.5">
-                  Full Name *
+                  Full name *
                 </label>
                 <input
                   type="text"
@@ -148,7 +148,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
 
               <div>
                 <label className="block text-xs font-bold text-[var(--text-body)] uppercase tracking-wider mb-1.5">
-                  Work Email *
+                  Email *
                 </label>
                 <input
                   type="email"
@@ -164,7 +164,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-[var(--text-body)] uppercase tracking-wider mb-1.5">
-                  Phone / WhatsApp
+                  Phone or WhatsApp
                 </label>
                 <input
                   type="text"
@@ -177,7 +177,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
 
               <div>
                 <label className="block text-xs font-bold text-[var(--text-body)] uppercase tracking-wider mb-1.5">
-                  Professional Title *
+                  Job title *
                 </label>
                 <input
                   type="text"
@@ -209,7 +209,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
 
               <div>
                 <label className="block text-xs font-bold text-[var(--text-body)] uppercase tracking-wider mb-1.5">
-                  Assigned Squad
+                  Squad
                 </label>
                 <select
                   value={groupId}
@@ -226,15 +226,15 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
 
               <div>
                 <label className="block text-xs font-bold text-[var(--text-body)] uppercase tracking-wider mb-1.5">
-                  Initial Status
+                  Status
                 </label>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as UserStatus)}
                   className="w-full px-3 py-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs focus:outline-none focus:border-[var(--brand-teal)]"
                 >
-                  <option value="pending_onboarding">Pending Onboarding</option>
-                  <option value="active">Active & Available</option>
+                  <option value="pending_onboarding">Pending</option>
+                  <option value="active">Active</option>
                   <option value="on_leave">On Leave</option>
                 </select>
               </div>
@@ -242,7 +242,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
 
             <div>
               <label className="block text-xs font-bold text-[var(--text-body)] uppercase tracking-wider mb-1.5">
-                Skills & Specialties (comma separated)
+                Skills (comma separated)
               </label>
               <input
                 type="text"
@@ -267,7 +267,7 @@ export const QuickInviteModal: React.FC<QuickInviteModalProps> = ({ isOpen, onCl
                 disabled={isSubmitting}
                 className="px-6 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-lg shadow-md transition-all disabled:opacity-50"
               >
-                {isSubmitting ? 'Sending Invite...' : 'Send Invite & Add to Roster'}
+                {isSubmitting ? 'Sending...' : 'Send invite'}
               </button>
             </div>
           </form>

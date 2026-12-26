@@ -29,16 +29,16 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
           id="role-access-prohibited-title"
           className="font-bold text-lg text-[var(--text-heading)] mb-1"
         >
-          Access Prohibited
+          Access denied
         </h3>
         <p className="text-xs text-[var(--text-body)] mb-4">
-          Only Executive CEO authority can distribute, promote, or alter user roles and permissions.
+          Only the CEO can change user roles and permissions.
         </p>
         <button
           onClick={onClose}
           className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold"
         >
-          Dismiss
+          Close
         </button>
       </PortalModal>
     );
@@ -49,14 +49,14 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reason.trim()) {
-      setFeedback({ success: false, message: 'Please provide a mandatory justification reason for the audit log.' });
+      setFeedback({ success: false, message: 'Enter a reason for this change.' });
       return;
     }
 
     if (selectedTier !== user.roleTier) {
       const res = updateUserRoleWithAuth(user.id, selectedTier, reason);
       if (!res.success) {
-        setFeedback({ success: false, message: res.error || 'Failed to update role tier.' });
+        setFeedback({ success: false, message: res.error || 'Could not update role.' });
         return;
       }
     }
@@ -64,13 +64,13 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
     if (selectedSquad !== user.groupId) {
       const squadRes = updateUserSquadWithAuth(user.id, selectedSquad);
       if (!squadRes.success) {
-        setFeedback({ success: false, message: squadRes.error || 'Failed to update squad.' });
+        setFeedback({ success: false, message: squadRes.error || 'Could not update squad.' });
         return;
       }
     }
 
-    setFeedback({ success: true, message: `Successfully updated permissions and squad for ${user.name}.` });
-    showToast(`Permissions and squad updated for ${user.name}.`, 'success', 'Role Updated');
+    setFeedback({ success: true, message: `Updated role and squad for ${user.name}.` });
+    showToast(`Updated role and squad for ${user.name}.`, 'success', 'Role updated');
     setTimeout(() => {
       onClose();
     }, 1000);
@@ -94,7 +94,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
             id="role-management-modal-title"
             className="font-display font-extrabold text-lg text-[var(--text-heading)]"
           >
-            Role & Permission Distribution: {user.name}
+            Role & permissions: {user.name}
           </h2>
         </div>
         <button
@@ -122,38 +122,38 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
           {/* Role Tier Selection */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2">
-              Assign Access Tier
+              Role
             </label>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {[
                 { 
                   tier: 'ceo' as UserRoleTier, 
-                  title: 'CEO / Executive', 
-                  desc: 'Root governance, team supervision, role management, platform controls.', 
+                  title: 'CEO', 
+                  desc: 'Full access to portal settings, people, and roles.', 
                   color: 'border-[var(--p-info-border)] text-[var(--p-info)]' 
                 },
                 { 
                   tier: 'manager' as UserRoleTier, 
-                  title: 'Operations Manager', 
-                  desc: 'Lead intake, team allocation, applicants review, certificate issuing.', 
+                  title: 'Manager', 
+                  desc: 'Manage leads, teams, projects, and credentials.', 
                   color: 'border-[var(--p-info-border)] text-[var(--p-info)]' 
                 },
                 { 
                   tier: 'group_leader' as UserRoleTier, 
-                  title: 'Squad Group Leader', 
-                  desc: 'Sanitized brief execution, sub-task manager, squad announcements.', 
+                  title: 'Team Lead', 
+                  desc: 'Run team projects, steps, and squad announcements.', 
                   color: 'border-[var(--p-border-strong)] text-[var(--p-accent-text)]' 
                 },
                 { 
                   tier: 'member' as UserRoleTier, 
-                  title: 'Domain Specialist Member', 
-                  desc: 'Task execution, staging deliverable submissions, verified credentials.', 
+                  title: 'Specialist', 
+                  desc: 'Work on projects, submit work, view credentials.', 
                   color: 'border-[var(--p-success-border)] text-[var(--p-status-active)]' 
                 },
                 { 
                   tier: 'intern' as UserRoleTier, 
-                  title: 'Intern Specialist', 
-                  desc: 'Learning tracks, supervised sprint tasks, skill development & mentorship.', 
+                  title: 'Intern', 
+                  desc: 'Work on guided tasks and earn credentials.', 
                   color: 'border-[var(--p-warning-border)] text-[var(--p-status-locked)]' 
                 },
               ].map((t) => {
@@ -183,14 +183,14 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
           {/* Squad Allocation */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-              Squad Department Allocation
+              Team / squad
             </label>
             <select
               value={selectedSquad || ''}
               onChange={(e) => setSelectedSquad((e.target.value as GroupId) || undefined)}
               className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
             >
-              <option value="">No Specific Squad (General Staff)</option>
+              <option value="">None (all teams)</option>
               {groups.map((g) => (
                 <option key={g.id} value={g.id}>{g.name}</option>
               ))}
@@ -200,12 +200,12 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
           {/* Mandatory Reason for Audit */}
           <div>
             <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-              Mandatory Governance Justification (Audit Log)
+              Reason for change
             </label>
             <textarea
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Promoted to Tech Squad Leader following 6 successful high-load client project deliveries..."
+              placeholder="e.g. Promoted to team lead after 6 completed projects."
               rows={2}
               required
               className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
@@ -216,7 +216,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
           {userAuditLogs.length > 0 && (
             <div className="pt-3 border-t border-[var(--border-subtle)]">
               <div className="text-[11px] font-bold text-[var(--text-muted)] mb-2">
-                Historical Permission Audit Log
+                Past role changes
               </div>
               <div className="max-h-28 overflow-y-auto space-y-1 bg-[var(--bg-page)] p-2.5 rounded-2xl border border-[var(--border-subtle)] font-mono text-[10px] text-[var(--text-muted)]">
                 {userAuditLogs.map((log) => (
@@ -241,7 +241,7 @@ export const RoleManagementModal: React.FC<RoleManagementModalProps> = ({ user, 
               type="submit"
               className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md transition-all cursor-pointer"
             >
-              Authorize & Apply Role Change
+              Save changes
             </button>
           </div>
         </form>

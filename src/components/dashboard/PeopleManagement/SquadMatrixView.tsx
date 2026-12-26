@@ -46,10 +46,10 @@ export const SquadMatrixView: React.FC<SquadMatrixViewProps> = ({ onSelectUser }
 
                   <div className="text-right shrink-0">
                     <span className="text-xs block" style={{ color: 'var(--portal-text-muted)' }}>
-                      Active Projects
+                      Active projects
                     </span>
                     <span className="font-semibold text-sm" style={{ color: 'var(--portal-text)' }}>
-                      {activeProjects.length} Sprints
+                      {activeProjects.length}
                     </span>
                   </div>
                 </div>
@@ -108,7 +108,7 @@ export const SquadMatrixView: React.FC<SquadMatrixViewProps> = ({ onSelectUser }
                     className="flex items-center justify-between text-xs font-medium"
                     style={{ color: 'var(--portal-text-muted)' }}
                   >
-                    <span>Squad Specialists ({squadMembers.length})</span>
+                    <span>Team members ({squadMembers.length})</span>
                     <span>Projects</span>
                   </div>
 

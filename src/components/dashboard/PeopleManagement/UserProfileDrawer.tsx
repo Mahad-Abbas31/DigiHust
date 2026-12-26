@@ -121,22 +121,22 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
       if (err.includes('users_portfolio_url_https_chk')) {
         setEditPortfolioError('Must be a valid https:// link');
         document.getElementById('drawer-portfolio-url')?.focus();
-        showToast('Must be a valid https:// link', 'error', 'Save Failed');
+        showToast('Must be a valid https:// link', 'error', 'Save failed');
       } else if (err.includes('users_short_info_len_chk')) {
-        showToast(`Short info must be 1–${SHORT_INFO_MAX} characters.`, 'error', 'Save Failed');
+        showToast(`Short info must be 1–${SHORT_INFO_MAX} characters.`, 'error', 'Save failed');
       } else {
-        showToast(err || 'Profile could not be saved. Please try again.', 'error', 'Save Failed');
+        showToast(err || 'Could not save profile. Try again.', 'error', 'Save failed');
       }
       return;
     }
     setIsEditing(false);
-    showToast('Profile details updated successfully!', 'success');
+    showToast('Profile saved.', 'success');
   };
 
   const handleStatusSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!statusReason.trim()) {
-      showToast('A reason is required for status transition audits.', 'warning');
+      showToast('Enter a reason for this status change.', 'warning');
       return;
     }
     changeUserStatus(user.id, newStatus, statusReason, currentUser.name);
@@ -148,11 +148,11 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
     changeUserRole(user.id, newRole);
     reassignUserSquad(user.id, newGroupId);
     setShowRoleConfirm(false);
-    showToast('Member role and squad updated.', 'success');
+    showToast('Role and squad updated.', 'success');
   };
 
   const handleDeleteMember = () => {
-    if (confirm(`Are you sure you want to permanently remove ${user.name} from the portal? All assigned records will be updated.`)) {
+    if (confirm(`Remove ${user.name} from the portal? Their records will still be kept.`)) {
       deleteUserAccount(user.id);
       onClose();
     }
@@ -176,7 +176,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
         freelancerPct: overrideFl,
       });
     }
-    alert('Split configuration updated.');
+    alert('Payment split saved.');
   };
 
   const getStatusBadge = (st: UserStatus) => {
@@ -188,7 +188,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
       case 'suspended':
         return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-danger-soft)] text-[var(--p-status-danger)] border border-[var(--p-danger-border)]">Suspended</span>;
       case 'pending_onboarding':
-        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-info-soft)] text-[var(--p-info)] border border-[var(--p-info-border)]">Pending Onboarding</span>;
+        return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-info-soft)] text-[var(--p-info)] border border-[var(--p-info-border)]">Pending</span>;
       case 'inactive':
       default:
         return <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[var(--p-surface-subtle)] text-[var(--text-body)] border border-[var(--p-border)]">Inactive</span>;
@@ -251,7 +251,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   }}
                   className="px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-subtle)] text-xs font-bold text-[var(--text-body)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
                 >
-                  Change Status
+                  Change status
                 </button>
                 <button
                   onClick={() => {
@@ -261,19 +261,19 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   }}
                   className="px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-subtle)] text-xs font-bold text-[var(--text-body)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
                 >
-                  Promote / Move Squad
+                  Change role
                 </button>
                 <button
                   onClick={startEdit}
                   className="px-3 py-1.5 rounded-lg bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-xs font-bold text-white shadow-sm transition-colors cursor-pointer"
                 >
-                  Edit Profile
+                  Edit profile
                 </button>
                 <button
                   onClick={handleDeleteMember}
                   className="px-3 py-1.5 rounded-lg bg-[var(--p-danger-soft)] hover:opacity-85 text-xs font-bold text-[var(--p-status-danger)] border border-[var(--p-danger-border)] transition-colors cursor-pointer ml-auto"
                 >
-                  Remove Member
+                  Remove
                 </button>
               </div>
             )}
@@ -283,9 +283,9 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
           <div className="flex border-b border-[var(--border-subtle)] px-6 bg-[var(--bg-surface)] overflow-x-auto scrollbar-none flex-shrink-0">
             {[
               { id: 'overview', label: 'Overview' },
-              { id: 'workload', label: `Workload (${userProjects.length})` },
-              { id: 'history', label: `Status Logs (${user.statusHistory?.length || 0})` },
-              { id: 'notes', label: `Admin Notes (${user.notes?.length || 0})` },
+              { id: 'workload', label: `Projects (${userProjects.length})` },
+              { id: 'history', label: `History (${user.statusHistory?.length || 0})` },
+              { id: 'notes', label: `Notes (${user.notes?.length || 0})` },
             ].map((t) => (
               <button
                 key={t.id}
@@ -309,9 +309,9 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
               <div className="space-y-6">
                 {isEditing ? (
                   <div className="space-y-4 bg-[var(--bg-surface)] p-5 rounded-2xl border border-[var(--border-subtle)]">
-                    <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider">Edit Profile Details</h4>
+                    <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider">Edit profile</h4>
                     <div className="p-3.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
-                      <label className="block text-[11px] font-bold text-[var(--brand-teal)] uppercase">Profile Avatar Picture</label>
+                      <label className="block text-[11px] font-bold text-[var(--brand-teal)] uppercase">Photo</label>
                       <div className="flex items-center space-x-3">
                         <img
                           src={editAvatarUrl || user.avatarUrl}
@@ -329,13 +329,13 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                                 const file = e.target.files?.[0];
                                 if (!file) return;
                                 try {
-                                  showToast('Optimizing and loading photo...', 'info');
+                                  showToast('Loading photo...', 'info');
                                   const optimizedUrl = await compressAvatarFile(file, 320, 0.85);
                                   setEditAvatarUrl(optimizedUrl);
-                                  showToast('Photo optimized & loaded successfully!', 'success');
+                                  showToast('Photo ready.', 'success');
                                 } catch (err) {
                                   console.error('Photo optimization error:', err);
-                                  showToast('Failed to load image. Please try another.', 'error');
+                                  showToast('Could not load that image. Try another.', 'error');
                                 }
                               }}
                             />
@@ -344,7 +344,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                               onClick={() => drawerFileInputRef.current?.click()}
                               className="px-2.5 py-1 rounded-lg bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-[11px] font-bold cursor-pointer transition-colors"
                             >
-                              Upload Photo
+                              Upload photo
                             </button>
                             <button
                               type="button"
@@ -354,7 +354,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                               }}
                               className="px-2.5 py-1 rounded-lg bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-[11px] font-medium cursor-pointer hover:bg-[var(--bg-subtle)]"
                             >
-                              Use Initials
+                              Use initials
                             </button>
                           </div>
                         </div>
@@ -385,7 +385,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[var(--text-muted)] mb-1">Job Title</label>
+                      <label className="block text-[11px] text-[var(--text-muted)] mb-1">Job title</label>
                       <input
                         type="text"
                         value={editTitle}
@@ -394,7 +394,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[var(--text-muted)] mb-1">Phone / WhatsApp</label>
+                      <label className="block text-[11px] text-[var(--text-muted)] mb-1">Phone or WhatsApp</label>
                       <input
                         type="text"
                         value={editPhone}
@@ -443,7 +443,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       )}
                     </div>
                     <div>
-                      <label className="block text-[11px] text-[var(--text-muted)] mb-1">Skills & Specialties (comma separated)</label>
+                      <label className="block text-[11px] text-[var(--text-muted)] mb-1">Skills (comma separated)</label>
                       <input
                         type="text"
                         value={editSpecialties}
@@ -473,7 +473,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                         aria-busy={isSavingEdit}
                         className="px-4 py-1.5 rounded-lg bg-[var(--brand-teal)] text-white font-bold text-xs disabled:opacity-60"
                       >
-                        {isSavingEdit ? 'Saving…' : 'Save Changes'}
+                        {isSavingEdit ? 'Saving…' : 'Save changes'}
                       </button>
                     </div>
                   </div>
@@ -498,15 +498,15 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                     {/* Contact & Verification info */}
                     <div className="p-5 border space-y-3 text-xs" style={{ backgroundColor: 'var(--portal-surface)', borderColor: 'var(--portal-border)', borderRadius: 'var(--portal-radius-md)' }}>
                       <h4 className="font-semibold" style={{ color: 'var(--portal-text)' }}>
-                        Identity & Credentials
+                        Contact
                       </h4>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[var(--text-body)]">
                         <div>
-                          <span className="text-[var(--text-dim)] block">Email Address:</span>
+                          <span className="text-[var(--text-dim)] block">Email:</span>
                           <span className="font-semibold text-[var(--text-heading)]">{user.email}</span>
                         </div>
                         <div>
-                          <span className="text-[var(--text-dim)] block">Phone / WhatsApp:</span>
+                          <span className="text-[var(--text-dim)] block">Phone:</span>
                           <span className="font-semibold text-[var(--text-heading)]">{user.phone || '+92 300 0000000'}</span>
                         </div>
                       </div>
@@ -515,7 +515,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                     {/* Bio */}
                     {user.bio && (
                       <div className="p-5 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs">
-                        <h4 className="font-bold text-[var(--text-heading)] mb-2">Professional Bio</h4>
+                        <h4 className="font-bold text-[var(--text-heading)] mb-2">Bio</h4>
                         <p className="text-[var(--text-body)] leading-relaxed">{user.bio}</p>
                       </div>
                     )}
@@ -523,7 +523,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                     {/* Skills Tags */}
                     <div className="p-5 border" style={{ backgroundColor: 'var(--portal-surface)', borderColor: 'var(--portal-border)', borderRadius: 'var(--portal-radius-md)' }}>
                       <h4 className="text-xs font-semibold mb-3" style={{ color: 'var(--portal-text)' }}>
-                        Skillsets
+                        Skills
                       </h4>
                       <div className="flex flex-wrap gap-2">
                         {user.specialties.map((spec) => (
@@ -541,16 +541,16 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider">
-                    Assigned Projects & Deliverables
+                    Projects
                   </h4>
                   <Link to="/dashboard" className="text-xs font-bold text-[var(--text-heading)] hover:underline">
-                    Open Kanban Board
+                    Open board
                   </Link>
                 </div>
 
                 {userProjects.length === 0 ? (
                   <div className="p-8 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-xs">
-                    No active kanban projects currently assigned to this member.
+                    No projects assigned yet.
                   </div>
                 ) : (
                   userProjects.map((p) => (
@@ -571,7 +571,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                         to="/portal/assignments"
                         className="px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-subtle)] text-xs font-bold text-[var(--text-body)] border border-[var(--border-subtle)] transition-colors"
                       >
-                        View Project
+                        Open project
                       </Link>
                     </div>
                   ))
@@ -583,12 +583,12 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
             {activeTab === 'history' && (
               <div className="space-y-4">
                 <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider">
-                  Audit Trail & Status Transitions
+                  Status history
                 </h4>
 
                 {(!user.statusHistory || user.statusHistory.length === 0) ? (
                   <div className="p-6 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-xs">
-                    No status change events logged for this record.
+                    No status changes yet.
                   </div>
                 ) : (
                   <div className="relative border-l-2 border-[var(--border-subtle)] ml-3 pl-4 space-y-4">
@@ -616,7 +616,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
             {activeTab === 'notes' && (
               <div className="space-y-4">
                 <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider">
-                  Internal Management Notes
+                  Notes
                 </h4>
 
                 {isManagement && (
@@ -625,21 +625,21 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       type="text"
                       value={noteText}
                       onChange={(e) => setNoteText(e.target.value)}
-                      placeholder="Add an internal context note or warning..."
+                      placeholder="Add a note..."
                       className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs focus:outline-none focus:border-[var(--brand-teal)]"
                     />
                     <button
                       type="submit"
                       className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-xs"
                     >
-                      Post Note
+                      Add note
                     </button>
                   </form>
                 )}
 
                 {(!user.notes || user.notes.length === 0) ? (
                   <div className="p-6 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-xs">
-                    No admin notes written yet.
+                    No notes yet.
                   </div>
                 ) : (
                   user.notes.map((note) => (
@@ -683,34 +683,34 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
           maxWidthClassName="max-w-md"
           panelClassName="p-6 space-y-4"
         >
-          <h3 id="drawer-status-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Transition User Status</h3>
+          <h3 id="drawer-status-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Change status</h3>
               <p className="text-xs text-[var(--text-body)]">
-                Updating status to <strong>{newStatus.toUpperCase()}</strong> requires a recorded justification for the audit trail.
+                Changing status to <strong>{newStatus.toUpperCase()}</strong> adds a note to history.
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">New Status</label>
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Status</label>
                 <select
                   value={newStatus}
                   onChange={(e) => setNewStatus(e.target.value as UserStatus)}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs"
                 >
-                  <option value="active">Active & Available</option>
+                  <option value="active">Active</option>
                   <option value="on_leave">On Leave</option>
-                  <option value="suspended">Suspended (Record Preserved)</option>
-                  <option value="pending_onboarding">Pending Onboarding</option>
+                  <option value="suspended">Suspended</option>
+                  <option value="pending_onboarding">Pending</option>
                   <option value="inactive">Inactive</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Audit Reason *</label>
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Reason *</label>
                 <textarea
                   required
                   rows={3}
                   value={statusReason}
                   onChange={(e) => setStatusReason(e.target.value)}
-                  placeholder="e.g. Approved 2-week leave for university exams."
+                  placeholder="e.g. Approved 2-week leave for exams."
                   className="w-full px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs"
                 />
               </div>
@@ -728,7 +728,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   onClick={handleStatusSubmit}
                   className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white font-bold text-xs"
                 >
-                  Confirm Transition
+                  Save status
                 </button>
               </div>
         </PortalModal>
@@ -741,27 +741,27 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
           maxWidthClassName="max-w-md"
           panelClassName="p-6 space-y-4"
         >
-          <h3 id="drawer-role-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Reassign Role & Squad</h3>
+          <h3 id="drawer-role-modal-title" className="font-bold text-lg text-[var(--text-heading)]">Change role & squad</h3>
               <p className="text-xs text-[var(--text-body)] leading-relaxed">
-                Promoting or reassigning talent alters their default project management cut and squad reporting hierarchy.
+                Choose a new role and squad for this person.
               </p>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Target Role</label>
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Role</label>
                 <select
                   value={newRole}
                   onChange={(e) => setNewRole(e.target.value as UserRole)}
                   className="w-full px-3 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs"
                 >
                   <option value="freelancer">Freelancer / Specialist</option>
-                  <option value="intern">Intern Specialist</option>
-                  <option value="group_leader">Group Leader</option>
-                  <option value="management">Management Core</option>
+                  <option value="intern">Intern</option>
+                  <option value="group_leader">Team Lead</option>
+                  <option value="management">Manager</option>
                 </select>
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Target Squad</label>
+                <label className="block text-xs font-bold text-[var(--text-muted)] mb-1">Squad</label>
                 <select
                   value={newGroupId}
                   onChange={(e) => setNewGroupId(e.target.value as GroupId)}
@@ -788,7 +788,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   onClick={handleRoleSquadConfirm}
                   className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white font-bold text-xs"
                 >
-                  Apply Role & Squad
+                  Save changes
                 </button>
               </div>
         </PortalModal>
