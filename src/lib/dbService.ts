@@ -661,7 +661,7 @@ export const dbService = {
         description: assignment.sanitizedBrief?.scope || '',
         assigned_to_user_id: assignment.assignedLeaderId || assignment.assignedMemberIds?.[0] || FALLBACK_OWNER_USER_ID,
         status: assignment.status,
-        deadline: assignment.sanitizedBrief?.deadline || new Date().toISOString().split('T')[0],
+        deadline: assignment.sanitizedBrief?.deadline || null,
         payout_amount: assignment.totalBudget || 0,
         currency: 'USD',
         deliverables: assignment.deliverables || [],
@@ -677,6 +677,7 @@ export const dbService = {
           clientEmail: assignment.clientEmail,
           clientCompany: assignment.clientCompany,
           totalBudget: assignment.totalBudget,
+          totalBudgetCurrency: assignment.totalBudgetCurrency,
           createdBy: assignment.createdBy
         }),
         submitted_at: assignment.createdAt || new Date().toISOString(),
@@ -1348,10 +1349,17 @@ function mapAssignmentFromDb(row: any): Assignment {
   return {
     id: row.id,
     projectId: row.project_id || parsedDetails.projectId,
-    clientName: parsedDetails.clientName || 'Enterprise Client',
+    clientName: typeof parsedDetails.clientName === 'string' ? parsedDetails.clientName : 'Enterprise Client',
     clientEmail: parsedDetails.clientEmail,
     clientCompany: parsedDetails.clientCompany,
-    totalBudget: parsedDetails.totalBudget || Number(row.payout_amount || 0),
+    totalBudget:
+      typeof parsedDetails.totalBudget === 'number'
+        ? parsedDetails.totalBudget
+        : Number(row.payout_amount || 0),
+    totalBudgetCurrency:
+      typeof parsedDetails.totalBudgetCurrency === 'string' && parsedDetails.totalBudgetCurrency.trim()
+        ? parsedDetails.totalBudgetCurrency.trim().toUpperCase()
+        : undefined,
     assignedLeaderId:
       typeof parsedDetails.assignedLeaderId === 'string'
         ? parsedDetails.assignedLeaderId
@@ -1364,7 +1372,7 @@ function mapAssignmentFromDb(row: any): Assignment {
       title: row.title || 'Active Sprint Assignment',
       scope: row.description || 'Deliver project milestones according to specification.',
       deliverables: ['Production Code', 'Documentation'],
-      deadline: row.deadline || new Date().toISOString().split('T')[0]
+      deadline: row.deadline || ''
     },
     subTasks: Array.isArray(parsedDetails.subTasks) ? parsedDetails.subTasks : [],
     milestones: Array.isArray(parsedDetails.milestones) ? parsedDetails.milestones : [],

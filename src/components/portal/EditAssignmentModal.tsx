@@ -9,15 +9,20 @@ import {
 } from 'lucide-react';
 import type { Assignment, Group, GroupId, User } from '../../types';
 import {
+  ASSIGNMENT_CURRENCY_OPTIONS,
   AssignmentEditInput,
   AssignmentValidationErrors,
+  DEFAULT_ASSIGNMENT_CURRENCY,
   MAX_ASSIGNMENT_DELIVERABLE_LENGTH,
   MAX_ASSIGNMENT_DELIVERABLES,
   MAX_ASSIGNMENT_SCOPE_LENGTH,
   MAX_ASSIGNMENT_TITLE_LENGTH,
   getPickerRoleLabel,
+  getTodayIsoDate,
   hasAssignmentEditErrors,
+  normalizeLegacyClientEmail,
   validateAssignmentEdit,
+  validateOptionalBudget,
 } from '../../lib/assignmentEditHelpers';
 import { PortalModal } from './ui';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
@@ -52,6 +57,7 @@ interface DraftSnapshot {
   clientCompany: string;
   clientEmail: string;
   totalBudget: string;
+  totalBudgetCurrency: string;
 }
 
 function buildInitialDraft(assignment: Assignment): DraftSnapshot {
@@ -65,11 +71,14 @@ function buildInitialDraft(assignment: Assignment): DraftSnapshot {
     assignedMemberIds: [...(assignment.assignedMemberIds || [])],
     clientName: assignment.clientName || '',
     clientCompany: assignment.clientCompany || '',
-    clientEmail: assignment.clientEmail || '',
+    clientEmail: normalizeLegacyClientEmail(assignment.clientEmail),
     totalBudget:
-      typeof assignment.totalBudget === 'number' && Number.isFinite(assignment.totalBudget)
+      typeof assignment.totalBudget === 'number' &&
+      Number.isFinite(assignment.totalBudget) &&
+      assignment.totalBudget > 0
         ? String(assignment.totalBudget)
-        : '0',
+        : '',
+    totalBudgetCurrency: assignment.totalBudgetCurrency || DEFAULT_ASSIGNMENT_CURRENCY,
   };
 }
 
@@ -86,6 +95,7 @@ function normalizeForCompare(d: DraftSnapshot): string {
     clientCompany: d.clientCompany.trim(),
     clientEmail: d.clientEmail.trim(),
     totalBudget: d.totalBudget.trim(),
+    totalBudgetCurrency: d.totalBudgetCurrency,
   });
 }
 
@@ -117,7 +127,8 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
   const [clientName, setClientName] = useState('');
   const [clientCompany, setClientCompany] = useState('');
   const [clientEmail, setClientEmail] = useState('');
-  const [totalBudget, setTotalBudget] = useState('0');
+  const [totalBudget, setTotalBudget] = useState('');
+  const [totalBudgetCurrency, setTotalBudgetCurrency] = useState(DEFAULT_ASSIGNMENT_CURRENCY);
 
   const [errors, setErrors] = useState<AssignmentValidationErrors>({});
   const [saving, setSaving] = useState(false);
@@ -148,6 +159,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
     setClientCompany(snap.clientCompany);
     setClientEmail(snap.clientEmail);
     setTotalBudget(snap.totalBudget);
+    setTotalBudgetCurrency(snap.totalBudgetCurrency);
     setErrors({});
     setSaving(false);
   }, [open, assignment]);
@@ -174,6 +186,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
     clientCompany,
     clientEmail,
     totalBudget,
+    totalBudgetCurrency,
   };
 
   const isDirty = Boolean(assignment) && normalizeForCompare(currentSnapshot) !== initialSerialized;
@@ -270,12 +283,13 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
       ? users.find((u) => u.id === assignedLeaderId)
       : null;
 
-    const parsedBudget = totalBudget.trim() === '' ? 0 : Number(totalBudget);
+    const budgetCheck = validateOptionalBudget(totalBudget, totalBudgetCurrency);
 
     const edits: Partial<AssignmentEditInput> = {
       title,
       scope,
       deadline,
+      existingDeadline: assignment.sanitizedBrief?.deadline || undefined,
       deliverables,
       squad,
       assignedLeaderId,
@@ -287,8 +301,10 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
         ? {
             clientName,
             clientCompany,
-            clientEmail,
-            totalBudget: parsedBudget,
+            clientEmail: normalizeLegacyClientEmail(clientEmail),
+            totalBudget: budgetCheck.value,
+            totalBudgetCurrency: totalBudget.trim() ? totalBudgetCurrency : undefined,
+            rawTotalBudget: totalBudget,
           }
         : {}),
     };
@@ -296,6 +312,26 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
     const nextErrors = validateAssignmentEdit(edits);
     if (hasAssignmentEditErrors(nextErrors)) {
       setErrors(nextErrors);
+      const firstErrorFieldId = nextErrors.title
+        ? 'edit-asgn-title'
+        : nextErrors.scope
+          ? 'edit-asgn-scope'
+          : nextErrors.deadline
+            ? 'edit-asgn-deadline'
+            : nextErrors.squad
+              ? 'edit-asgn-squad'
+              : nextErrors.clientEmail
+                ? 'edit-asgn-client-email'
+                : nextErrors.totalBudget
+                  ? 'edit-asgn-budget'
+                  : null;
+      if (firstErrorFieldId) {
+        window.requestAnimationFrame(() => {
+          const el = document.getElementById(firstErrorFieldId);
+          el?.focus();
+          el?.scrollIntoView({ block: 'nearest' });
+        });
+      }
       return;
     }
 
@@ -343,7 +379,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col flex-1 min-h-0">
         <div className="dh-profile-dialog__body">
           {/* Section A: Basics */}
           <div className="space-y-4">
@@ -374,7 +410,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
 
             <div>
               <label htmlFor="edit-asgn-scope" className="dh-profile-dialog__label">
-                Scope of work
+                Scope of work <span className="dh-profile-dialog__required">*</span>
               </label>
               <textarea
                 id="edit-asgn-scope"
@@ -385,7 +421,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                   if (errors.scope) setErrors((p) => ({ ...p, scope: undefined }));
                 }}
                 rows={3}
-                className="dh-profile-dialog__textarea"
+                className={`dh-profile-dialog__textarea ${errors.scope ? 'dh-profile-dialog__input--error' : ''}`}
               />
               <div className="dh-profile-dialog__meta">
                 <span>Visible in sanitized team brief</span>
@@ -401,6 +437,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
               <input
                 id="edit-asgn-deadline"
                 type="date"
+                min={getTodayIsoDate()}
                 value={deadline}
                 onChange={(e) => {
                   setDeadline(e.target.value);
@@ -428,13 +465,16 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
             <div className="dh-profile-dialog__row">
               <div>
                 <label htmlFor="edit-asgn-squad" className="dh-profile-dialog__label">
-                  Squad
+                  Squad <span className="dh-profile-dialog__required">*</span>
                 </label>
                 <select
                   id="edit-asgn-squad"
                   value={squad}
-                  onChange={(e) => setSquad(e.target.value as GroupId)}
-                  className="dh-profile-dialog__input"
+                  onChange={(e) => {
+                    setSquad(e.target.value as GroupId);
+                    if (errors.squad) setErrors((p) => ({ ...p, squad: undefined }));
+                  }}
+                  className={`dh-profile-dialog__input ${errors.squad ? 'dh-profile-dialog__input--error' : ''}`}
                 >
                   {groups.map((g) => (
                     <option key={g.id} value={g.id}>
@@ -442,6 +482,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                     </option>
                   ))}
                 </select>
+                {errors.squad && <p className="dh-profile-dialog__error">{errors.squad}</p>}
               </div>
 
               <div>
@@ -756,20 +797,39 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                 </div>
                 <div>
                   <label htmlFor="edit-asgn-budget" className="dh-profile-dialog__label">
-                    Total budget (USD)
+                    Total budget (optional)
                   </label>
-                  <input
-                    id="edit-asgn-budget"
-                    type="number"
-                    min={0}
-                    step="any"
-                    value={totalBudget}
-                    onChange={(e) => {
-                      setTotalBudget(e.target.value);
-                      if (errors.totalBudget) setErrors((p) => ({ ...p, totalBudget: undefined }));
-                    }}
-                    className={`dh-profile-dialog__input ${errors.totalBudget ? 'dh-profile-dialog__input--error' : ''}`}
-                  />
+                  <div className="flex items-center gap-2">
+                    <select
+                      id="edit-asgn-budget-currency"
+                      aria-label="Budget currency"
+                      value={totalBudgetCurrency}
+                      onChange={(e) => {
+                        setTotalBudgetCurrency(e.target.value);
+                        if (errors.totalBudget) setErrors((p) => ({ ...p, totalBudget: undefined }));
+                      }}
+                      className="dh-profile-dialog__input w-32 shrink-0"
+                    >
+                      {ASSIGNMENT_CURRENCY_OPTIONS.map((opt) => (
+                        <option key={opt.code} value={opt.code}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      id="edit-asgn-budget"
+                      type="number"
+                      min={0}
+                      step="any"
+                      placeholder="Optional"
+                      value={totalBudget}
+                      onChange={(e) => {
+                        setTotalBudget(e.target.value);
+                        if (errors.totalBudget) setErrors((p) => ({ ...p, totalBudget: undefined }));
+                      }}
+                      className={`dh-profile-dialog__input flex-1 min-w-0 ${errors.totalBudget ? 'dh-profile-dialog__input--error' : ''}`}
+                    />
+                  </div>
                   {errors.totalBudget && (
                     <p className="dh-profile-dialog__error">{errors.totalBudget}</p>
                   )}

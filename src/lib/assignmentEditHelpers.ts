@@ -1,10 +1,31 @@
 import type { Assignment, GroupId, User } from '../types';
+import {
+  BUDGET_MINIMUMS,
+  checkCustomBudgetMinimum,
+  formatBudgetMinimum,
+} from '../config/budgetMinimums';
+import { validateEmailFormat } from './emailVerification';
 
 export const MAX_ASSIGNMENT_TEAM_MEMBERS = 15;
 export const MAX_ASSIGNMENT_DELIVERABLES = 20;
 export const MAX_ASSIGNMENT_TITLE_LENGTH = 120;
 export const MAX_ASSIGNMENT_SCOPE_LENGTH = 2000;
 export const MAX_ASSIGNMENT_DELIVERABLE_LENGTH = 120;
+
+export const DEFAULT_ASSIGNMENT_CURRENCY = 'USD';
+
+export const ASSIGNMENT_CURRENCY_OPTIONS: ReadonlyArray<{ code: string; label: string }> = [
+  { code: 'USD', label: 'USD ($)' },
+  { code: 'PKR', label: 'PKR (Rs)' },
+  { code: 'EUR', label: 'EUR (€)' },
+  { code: 'GBP', label: 'GBP (£)' },
+  { code: 'AED', label: 'AED (AED)' },
+  { code: 'SAR', label: 'SAR (SAR)' },
+  { code: 'CAD', label: 'CAD (C$)' },
+  { code: 'AUD', label: 'AUD (A$)' },
+].filter((opt) => opt.code in BUDGET_MINIMUMS);
+
+const LEGACY_PLACEHOLDER_EMAIL = ['client', 'domain.com'].join('@');
 
 export interface AssignmentEditInput {
   title: string;
@@ -19,10 +40,16 @@ export interface AssignmentEditInput {
   clientCompany?: string;
   clientEmail?: string;
   totalBudget?: number;
+  totalBudgetCurrency?: string;
+  /** Raw string budget input when validating form submissions directly. */
+  rawTotalBudget?: string;
+  /** Existing saved deadline on edit so past dates on untouched legacy records stay editable. */
+  existingDeadline?: string;
 }
 
 export interface AssignmentValidationErrors {
   title?: string;
+  squad?: string;
   scope?: string;
   deadline?: string;
   deliverables?: string;
@@ -31,11 +58,29 @@ export interface AssignmentValidationErrors {
   assignedMemberIds?: string;
 }
 
-const SIMPLE_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/**
+ * Clears the historical hardcoded fake email placeholder on read/display/edit without altering DB rows.
+ */
+export function normalizeLegacyClientEmail(email?: string | null): string {
+  const trimmed = (email || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.toLowerCase() === LEGACY_PLACEHOLDER_EMAIL) return '';
+  return trimmed;
+}
 
-function isValidDateString(raw: string): boolean {
+/**
+ * Local calendar YYYY-MM-DD string used for <input type="date" min={today}> and past-date validation.
+ */
+export function getTodayIsoDate(referenceNow: Date = new Date()): string {
+  const y = referenceNow.getFullYear();
+  const m = String(referenceNow.getMonth() + 1).padStart(2, '0');
+  const d = String(referenceNow.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function parseLocalDate(raw: string): Date | null {
   const trimmed = raw.trim();
-  if (!trimmed) return false;
+  if (!trimmed) return null;
 
   const isoMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
   if (isoMatch) {
@@ -43,15 +88,175 @@ function isValidDateString(raw: string): boolean {
     const month = Number(isoMatch[2]);
     const day = Number(isoMatch[3]);
     const d = new Date(year, month - 1, day);
-    return (
+    if (
       d.getFullYear() === year &&
       d.getMonth() === month - 1 &&
       d.getDate() === day
-    );
+    ) {
+      return d;
+    }
+    return null;
   }
 
   const parsed = Date.parse(trimmed);
-  return Number.isFinite(parsed);
+  if (!Number.isFinite(parsed)) return null;
+  const d = new Date(parsed);
+  return new Date(d.getFullYear(), d.getMonth(), d.getDate());
+}
+
+/**
+ * Formats an optional assignment budget in its saved currency (falling back to USD for legacy rows).
+ */
+export function formatAssignmentBudget(
+  amount?: number | null,
+  currency?: string | null
+): string {
+  const safeAmount = typeof amount === 'number' && Number.isFinite(amount) ? amount : 0;
+  const safeCurrency =
+    typeof currency === 'string' && currency.trim()
+      ? currency.trim().toUpperCase()
+      : DEFAULT_ASSIGNMENT_CURRENCY;
+
+  try {
+    return new Intl.NumberFormat('en-US', {
+      style: 'currency',
+      currency: safeCurrency,
+      maximumFractionDigits: 0,
+    }).format(safeAmount);
+  } catch {
+    return `${safeCurrency} ${Math.round(safeAmount).toLocaleString('en-US')}`;
+  }
+}
+
+export function validateOptionalClientEmail(rawEmail?: string | null): string | undefined {
+  const cleanEmail = normalizeLegacyClientEmail(rawEmail);
+  if (!cleanEmail) return undefined;
+  const check = validateEmailFormat(cleanEmail);
+  if (!check.isValid) {
+    return check.error || 'Enter a valid email address.';
+  }
+  return undefined;
+}
+
+export function validateOptionalBudget(
+  rawBudget: string,
+  currency: string = DEFAULT_ASSIGNMENT_CURRENCY
+): { error?: string; value?: number } {
+  const trimmed = (rawBudget || '').trim();
+  if (!trimmed) {
+    return { value: undefined };
+  }
+
+  const check = checkCustomBudgetMinimum(trimmed, currency);
+  if (!check.isValid) {
+    if (check.reason === 'invalid_number') {
+      return { error: 'Budget must be a number greater than 0' };
+    }
+    return {
+      error: `Minimum budget is ${currency} ${formatBudgetMinimum(check.minimum)}.`,
+    };
+  }
+
+  const normalized = Number(trimmed.replace(/,/g, ''));
+  return { value: normalized };
+}
+
+export function validateRequiredDeadline(
+  rawDeadline: string,
+  referenceNow: Date = new Date(),
+  allowExistingPastValue?: string
+): string | undefined {
+  const clean = (rawDeadline || '').trim();
+  if (!clean) {
+    return 'Choose a deadline.';
+  }
+
+  const parsed = parseLocalDate(clean);
+  if (!parsed) {
+    return 'Enter a valid deadline date.';
+  }
+
+  if (allowExistingPastValue && clean === allowExistingPastValue.trim()) {
+    return undefined;
+  }
+
+  const todayStart = new Date(
+    referenceNow.getFullYear(),
+    referenceNow.getMonth(),
+    referenceNow.getDate()
+  ).getTime();
+
+  if (parsed.getTime() < todayStart) {
+    return 'Choose today or a future date.';
+  }
+
+  return undefined;
+}
+
+/**
+ * Validates the New Assignment form fields and returns per-field errors.
+ */
+export function validateAssignmentCreate(
+  input: {
+    title: string;
+    squad: string;
+    deadline: string;
+    scope: string;
+    clientEmail?: string;
+    budgetText?: string;
+    budgetCurrency?: string;
+    assignedMemberIds?: string[];
+  },
+  referenceNow: Date = new Date()
+): AssignmentValidationErrors {
+  const errors: AssignmentValidationErrors = {};
+
+  const cleanTitle = (input.title || '').trim();
+  if (!cleanTitle) {
+    errors.title = 'Enter a project title.';
+  } else if (cleanTitle.length > MAX_ASSIGNMENT_TITLE_LENGTH) {
+    errors.title = `Title must be ${MAX_ASSIGNMENT_TITLE_LENGTH} characters or less.`;
+  }
+
+  if (!(input.squad || '').trim()) {
+    errors.squad = 'Choose a department.';
+  }
+
+  const deadlineErr = validateRequiredDeadline(input.deadline, referenceNow);
+  if (deadlineErr) {
+    errors.deadline = deadlineErr;
+  }
+
+  const cleanScope = (input.scope || '').trim();
+  if (!cleanScope) {
+    errors.scope = 'Add project details so the team knows what to build.';
+  } else if (cleanScope.length > MAX_ASSIGNMENT_SCOPE_LENGTH) {
+    errors.scope = `Project details must be ${MAX_ASSIGNMENT_SCOPE_LENGTH} characters or less.`;
+  }
+
+  const emailErr = validateOptionalClientEmail(input.clientEmail);
+  if (emailErr) {
+    errors.clientEmail = emailErr;
+  }
+
+  if (input.budgetText !== undefined) {
+    const budgetCheck = validateOptionalBudget(
+      input.budgetText,
+      input.budgetCurrency || DEFAULT_ASSIGNMENT_CURRENCY
+    );
+    if (budgetCheck.error) {
+      errors.totalBudget = budgetCheck.error;
+    }
+  }
+
+  if (
+    Array.isArray(input.assignedMemberIds) &&
+    input.assignedMemberIds.length > MAX_ASSIGNMENT_TEAM_MEMBERS
+  ) {
+    errors.assignedMemberIds = `Maximum ${MAX_ASSIGNMENT_TEAM_MEMBERS} team members allowed.`;
+  }
+
+  return errors;
 }
 
 /**
@@ -97,30 +302,46 @@ export function getPickerRoleLabel(user: Pick<User, 'role' | 'roleTier'>): strin
  * Validates assignment edits and returns a field error dictionary. Empty object means valid.
  */
 export function validateAssignmentEdit(
-  edits: Partial<AssignmentEditInput>
+  edits: Partial<AssignmentEditInput>,
+  referenceNow: Date = new Date()
 ): AssignmentValidationErrors {
   const errors: AssignmentValidationErrors = {};
 
   if (edits.title !== undefined) {
     const cleanTitle = typeof edits.title === 'string' ? edits.title.trim() : '';
-    if (cleanTitle.length < 1 || cleanTitle.length > MAX_ASSIGNMENT_TITLE_LENGTH) {
-      errors.title = `Title must be 1-${MAX_ASSIGNMENT_TITLE_LENGTH} characters.`;
+    if (!cleanTitle) {
+      errors.title = 'Enter a project title.';
+    } else if (cleanTitle.length > MAX_ASSIGNMENT_TITLE_LENGTH) {
+      errors.title = `Title must be ${MAX_ASSIGNMENT_TITLE_LENGTH} characters or less.`;
     }
   } else {
-    errors.title = `Title is required (1-${MAX_ASSIGNMENT_TITLE_LENGTH} characters).`;
+    errors.title = 'Enter a project title.';
+  }
+
+  if (edits.squad !== undefined && !String(edits.squad).trim()) {
+    errors.squad = 'Choose a department.';
   }
 
   if (edits.scope !== undefined) {
     const cleanScope = typeof edits.scope === 'string' ? edits.scope.trim() : '';
-    if (cleanScope.length > MAX_ASSIGNMENT_SCOPE_LENGTH) {
-      errors.scope = `Scope must be ${MAX_ASSIGNMENT_SCOPE_LENGTH} characters or less.`;
+    if (!cleanScope) {
+      errors.scope = 'Add project details so the team knows what to build.';
+    } else if (cleanScope.length > MAX_ASSIGNMENT_SCOPE_LENGTH) {
+      errors.scope = `Project details must be ${MAX_ASSIGNMENT_SCOPE_LENGTH} characters or less.`;
     }
   }
 
   if (edits.deadline !== undefined) {
-    if (typeof edits.deadline !== 'string' || !isValidDateString(edits.deadline)) {
-      errors.deadline = 'Enter a valid deadline date.';
+    const deadlineErr = validateRequiredDeadline(
+      typeof edits.deadline === 'string' ? edits.deadline : '',
+      referenceNow,
+      edits.existingDeadline
+    );
+    if (deadlineErr) {
+      errors.deadline = deadlineErr;
     }
+  } else {
+    errors.deadline = 'Choose a deadline.';
   }
 
   if (edits.deliverables !== undefined) {
@@ -140,20 +361,28 @@ export function validateAssignmentEdit(
     }
   }
 
-  if (edits.totalBudget !== undefined) {
-    if (
-      typeof edits.totalBudget !== 'number' ||
-      !Number.isFinite(edits.totalBudget) ||
-      edits.totalBudget < 0
-    ) {
-      errors.totalBudget = 'Budget must be a non-negative number.';
+  if (edits.rawTotalBudget !== undefined) {
+    const budgetCheck = validateOptionalBudget(
+      edits.rawTotalBudget,
+      edits.totalBudgetCurrency || DEFAULT_ASSIGNMENT_CURRENCY
+    );
+    if (budgetCheck.error) {
+      errors.totalBudget = budgetCheck.error;
+    }
+  } else if (edits.totalBudget !== undefined) {
+    const budgetCheck = validateOptionalBudget(
+      String(edits.totalBudget),
+      edits.totalBudgetCurrency || DEFAULT_ASSIGNMENT_CURRENCY
+    );
+    if (budgetCheck.error) {
+      errors.totalBudget = budgetCheck.error;
     }
   }
 
   if (edits.clientEmail !== undefined) {
-    const cleanEmail = typeof edits.clientEmail === 'string' ? edits.clientEmail.trim() : '';
-    if (cleanEmail.length > 0 && !SIMPLE_EMAIL_REGEX.test(cleanEmail)) {
-      errors.clientEmail = 'Enter a valid client email address.';
+    const emailErr = validateOptionalClientEmail(edits.clientEmail);
+    if (emailErr) {
+      errors.clientEmail = emailErr;
     }
   }
 
@@ -225,7 +454,8 @@ export function applyAssignmentEdit<T extends Assignment>(
     sanitizedBrief: nextBrief,
     ...(edits.clientName !== undefined ? { clientName: edits.clientName.trim() } : {}),
     ...(edits.clientCompany !== undefined ? { clientCompany: edits.clientCompany.trim() } : {}),
-    ...(edits.clientEmail !== undefined ? { clientEmail: edits.clientEmail.trim() } : {}),
-    ...(edits.totalBudget !== undefined ? { totalBudget: edits.totalBudget } : {}),
+    ...(edits.clientEmail !== undefined ? { clientEmail: normalizeLegacyClientEmail(edits.clientEmail) } : {}),
+    ...('totalBudget' in edits ? { totalBudget: edits.totalBudget } : {}),
+    ...('totalBudgetCurrency' in edits ? { totalBudgetCurrency: edits.totalBudgetCurrency } : {}),
   };
 }
