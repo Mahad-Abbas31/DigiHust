@@ -55,6 +55,13 @@
    | --p-overdue-soft     | "Overdue" chip background (14% of --p-overdue)    |
    | --p-due-date         | Plain due date text (e.g. "Due 30 Sep 2026")      |
    | --p-due-soon         | "n days left" (<= 3 days) and "Due today" text    |
+   | --p-progress-from    | HUD progress bar gradient left stop (dark accent) |
+   | --p-progress-to      | HUD progress bar gradient right stop (--p-accent) |
+   | --p-progress-frame   | HUD bar outline frame & hatch strip color         |
+   | --p-progress-track   | HUD bar unfilled track background                 |
+   | --p-progress-tick-on | HUD radial gauge active tick mark color           |
+   | --p-progress-tick-off| HUD radial gauge inactive tick mark color         |
+   | --p-progress-text    | HUD radial gauge center percentage text color     |
    +----------------------+---------------------------------------------------+
    ========================================================================== */
 
@@ -134,4 +141,15 @@ html.dark body.dh-portal-body {
 
   --p-due-date: #C4BFB6;
   --p-due-soon: #FFA17C;
+
+  /* HUD Progress Bar & Radial Gauge (derived from --p-accent; override any line with hex) */
+  --p-progress-from:
+    color-mix(in srgb, var(--p-accent) 25%, var(--p-black));
+  --p-progress-to: var(--p-accent);
+  --p-progress-frame:
+    color-mix(in srgb, var(--p-accent) 55%, transparent);
+  --p-progress-track: var(--p-grey-850);
+  --p-progress-tick-on: var(--p-accent);
+  --p-progress-tick-off: var(--p-grey-700);
+  --p-progress-text: var(--p-grey-100);
 }
