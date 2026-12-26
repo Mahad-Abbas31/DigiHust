@@ -4,6 +4,12 @@ import { Search, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Assignment, PipelineStage, User } from '../../types';
 import { getChecklistProgress, ChecklistProgress } from '../../lib/checklistProgress';
+import {
+  ASSIGNEE_FILTER_OPTIONS,
+  AssigneeRoleFilter,
+  assignmentMatchesAssigneeFilter,
+  getAssignedPeopleOptions,
+} from '../../lib/assignmentFilters';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { InboundLeadsManager } from './InboundLeadsManager';
 import { EmptyState, PageHeader, PortalProgressBar, StatusText, StatusTone } from './ui';
@@ -126,6 +132,8 @@ export const InquiriesAndSprintsView: React.FC = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<SprintStatusFilter>('all');
   const [squadFilter, setSquadFilter] = useState<string>('all');
+  const [roleFilter, setRoleFilter] = useState<AssigneeRoleFilter>('all');
+  const [assignedPersonId, setAssignedPersonId] = useState<string>('');
 
   const handleViewChange = (nextValue: string) => {
     if (nextValue === 'sprints') {
@@ -220,6 +228,15 @@ export const InquiriesAndSprintsView: React.FC = () => {
     };
   }, [enrichedSprints]);
 
+  const assignedPeopleOptions = useMemo(
+    () =>
+      getAssignedPeopleOptions(
+        enrichedSprints.map((s) => s.assignment),
+        usersById
+      ),
+    [enrichedSprints, usersById]
+  );
+
   const filteredSprints = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return enrichedSprints.filter((item) => {
@@ -228,6 +245,16 @@ export const InquiriesAndSprintsView: React.FC = () => {
       if (statusFilter === 'overdue' && !item.isOverdue) return false;
 
       if (squadFilter !== 'all' && item.assignment.squad !== squadFilter) {
+        return false;
+      }
+
+      if (
+        !assignmentMatchesAssigneeFilter(
+          item.assignment,
+          { roleFilter, personId: assignedPersonId },
+          usersById
+        )
+      ) {
         return false;
       }
 
@@ -247,15 +274,21 @@ export const InquiriesAndSprintsView: React.FC = () => {
 
       return true;
     });
-  }, [enrichedSprints, searchQuery, statusFilter, squadFilter]);
+  }, [enrichedSprints, searchQuery, statusFilter, squadFilter, roleFilter, assignedPersonId, usersById]);
 
   const hasActiveFilters =
-    searchQuery.trim().length > 0 || statusFilter !== 'all' || squadFilter !== 'all';
+    searchQuery.trim().length > 0 ||
+    statusFilter !== 'all' ||
+    squadFilter !== 'all' ||
+    roleFilter !== 'all' ||
+    assignedPersonId !== '';
 
   const resetFilters = () => {
     setSearchQuery('');
     setStatusFilter('all');
     setSquadFilter('all');
+    setRoleFilter('all');
+    setAssignedPersonId('');
   };
 
   return (
@@ -320,7 +353,42 @@ export const InquiriesAndSprintsView: React.FC = () => {
           </div>
 
           {/* Search & Filters (reusing InboundLeadsManager filter styling) */}
-          <div className="p-4 sm:p-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm">
+          <div className="p-4 sm:p-5 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-sm space-y-3.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="flex justify-start">
+                <SegmentedPillFilter
+                  options={ASSIGNEE_FILTER_OPTIONS}
+                  value={roleFilter}
+                  onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
+                  ariaLabel="Filter sprints by team role"
+                />
+              </div>
+
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="sprints-person-filter"
+                  className="text-xs font-medium shrink-0"
+                  style={{ color: 'var(--portal-text-muted)' }}
+                >
+                  Assigned to
+                </label>
+                <select
+                  id="sprints-person-filter"
+                  value={assignedPersonId}
+                  onChange={(e) => setAssignedPersonId(e.target.value)}
+                  aria-label="Assigned to"
+                  className="px-3 py-2 rounded-xl text-xs font-bold bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)]"
+                >
+                  <option value="">Anyone</option>
+                  {assignedPeopleOptions.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name} · {person.roleLabel}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
               <div className="relative flex-1 sm:max-w-sm">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />

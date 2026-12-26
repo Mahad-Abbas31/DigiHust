@@ -1,23 +1,33 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { emailService } from '../../lib/emailService';
-import { Assignment, PipelineStage, GroupId, SubTask } from '../../types';
-import { Check, Loader2 } from 'lucide-react';
+import { Assignment, PipelineStage, GroupId, SubTask, User } from '../../types';
+import { Check, Loader2, Pencil } from 'lucide-react';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
 import {
   getChecklistProgress,
   formatChecklistCompletionMeta,
 } from '../../lib/checklistProgress';
+import { getPickerRoleLabel } from '../../lib/assignmentEditHelpers';
+import {
+  ASSIGNEE_FILTER_OPTIONS,
+  AssigneeRoleFilter,
+  assignmentMatchesAssigneeFilter,
+  getAssignedPeopleOptions,
+} from '../../lib/assignmentFilters';
+import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { PageHeader, Tag, EmptyState, IdCell, PortalModal, PortalProgressBar } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
+import { AssignmentTeamPicker } from './AssignmentTeamPicker';
+import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
 
 export const AssignmentWorkspace: React.FC = () => {
   const {
     currentUser, currentTier, assignments, users, groups, leads,
-    createAssignment, deleteAssignment, updateAssignmentStatus, toggleSubTask,
+    createAssignment, deleteAssignment, updateAssignmentStatus, editAssignment, toggleSubTask,
     updateAssignmentSubTasks,
     addMilestone, toggleMilestone, addAssignmentDeliverable, addAssignmentComment, showToast
   } = useApp();
@@ -54,6 +64,23 @@ export const AssignmentWorkspace: React.FC = () => {
   const [newChecklistSteps, setNewChecklistSteps] = useState<SubTask[]>([]);
   const [isSavingChecklistOrder, setIsSavingChecklistOrder] = useState(false);
   const [savingStepIds, setSavingStepIds] = useState<Set<string>>(() => new Set());
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [editModalSection, setEditModalSection] = useState<EditAssignmentFocusSection>('basics');
+  const [roleFilter, setRoleFilter] = useState<AssigneeRoleFilter>('all');
+  const [assignedPersonId, setAssignedPersonId] = useState<string>('');
+
+  const usersById = useMemo(() => {
+    const map = new Map<string, User>();
+    (users || []).forEach((u) => {
+      if (u?.id) map.set(u.id, u);
+    });
+    return map;
+  }, [users]);
+
+  const openEditDialog = (section: EditAssignmentFocusSection = 'basics') => {
+    setEditModalSection(section);
+    setEditModalOpen(true);
+  };
 
   if (!currentUser) {
     return (
@@ -74,7 +101,24 @@ export const AssignmentWorkspace: React.FC = () => {
     return (asgn.assignedMemberIds || []).includes(currentUser.id);
   });
 
-  const activeRawAssignment = visibleAssignments.find(a => a.id === selectedAssignmentId) || visibleAssignments[0];
+  const assignedPeopleOptions = getAssignedPeopleOptions(visibleAssignments, usersById);
+  const filteredAssignments = visibleAssignments.filter((asgn) =>
+    assignmentMatchesAssigneeFilter(
+      asgn,
+      { roleFilter, personId: assignedPersonId },
+      usersById
+    )
+  );
+  const hasActiveFilters = roleFilter !== 'all' || assignedPersonId !== '';
+  const clearFilters = () => {
+    setRoleFilter('all');
+    setAssignedPersonId('');
+  };
+
+  const activeRawAssignment =
+    filteredAssignments.find((a) => a.id === selectedAssignmentId) ||
+    filteredAssignments[0] ||
+    null;
   const activeAssignment = activeRawAssignment ? sanitizeAssignmentForUser(activeRawAssignment, currentUser) : null;
 
   const isAssignedLeader = activeRawAssignment?.assignedLeaderId === currentUser.id;
@@ -86,8 +130,7 @@ export const AssignmentWorkspace: React.FC = () => {
   );
   const canViewClientInfo = PERMISSIONS.canViewFullClientRecord(currentTier);
 
-  // Candidate members for squad (freelancers, specialists, interns)
-  const squadMembers = users.filter(u => u.groupId === newSquad && (u.role === 'freelancer' || u.roleTier === 'specialist' || u.roleTier === 'intern' || u.role === 'member'));
+  // Candidate leaders for squad
   const squadLeaders = users.filter(u => u.groupId === newSquad && u.role === 'group_leader');
 
   const handleCreateAssignmentSubmit = async (e: React.FormEvent) => {
@@ -223,73 +266,136 @@ export const AssignmentWorkspace: React.FC = () => {
 
           {/* Left Column: Assignment Selector Cards */}
           <div className="lg:col-span-4 space-y-3">
-            <div className="text-xs font-medium px-1" style={{ color: 'var(--portal-text-muted)' }}>
-              Active Projects ({visibleAssignments.length})
-            </div>
+            <div className="space-y-2.5">
+              <div className="flex justify-start">
+                <SegmentedPillFilter
+                  options={ASSIGNEE_FILTER_OPTIONS}
+                  value={roleFilter}
+                  onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
+                  ariaLabel="Filter assignments by team role"
+                />
+              </div>
 
-            {visibleAssignments.map((asgn) => {
-              const isSelected = asgn.id === activeAssignment?.id;
-              const squadObj = groups.find(g => g.id === asgn.squad);
-
-              return (
-                <div
-                  key={asgn.id}
-                  onClick={() => setSelectedAssignmentId(asgn.id)}
-                  className={`p-4 border cursor-pointer dh-portal-card-hover ${
-                    isSelected ? 'dh-portal-card-hover--selected' : ''
-                  }`}
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="assignments-person-filter"
+                  className="text-xs font-medium shrink-0"
+                  style={{ color: 'var(--portal-text-muted)' }}
+                >
+                  Assigned to
+                </label>
+                <select
+                  id="assignments-person-filter"
+                  value={assignedPersonId}
+                  onChange={(e) => setAssignedPersonId(e.target.value)}
+                  className="flex-1 min-w-0 px-3 py-1.5 text-xs font-medium border cursor-pointer focus:outline-none"
                   style={{
-                    backgroundColor: isSelected ? 'var(--portal-accent-soft)' : 'var(--portal-surface)',
-                    borderColor: isSelected ? 'var(--portal-accent)' : 'var(--portal-border)',
-                    borderRadius: 'var(--portal-radius-md)',
+                    backgroundColor: 'var(--portal-input-bg)',
+                    borderColor: 'var(--portal-border)',
+                    borderRadius: 'var(--portal-radius-sm)',
+                    color: 'var(--portal-text)',
                   }}
                 >
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                      {squadObj?.name.split('&')[0] || asgn.squad}
-                    </span>
-                    <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
-                      {asgn.status.replace('_', ' ')}
-                    </span>
-                  </div>
+                  <option value="">Anyone</option>
+                  {assignedPeopleOptions.map((person) => (
+                    <option key={person.id} value={person.id}>
+                      {person.name} · {person.roleLabel}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
 
-                  <h3 className="font-semibold text-sm mb-1 line-clamp-1" style={{ color: 'var(--portal-text)' }}>
-                    {asgn.sanitizedBrief.title}
-                  </h3>
+            <div className="text-xs font-medium px-1" style={{ color: 'var(--portal-text-muted)' }}>
+              Active Projects ({filteredAssignments.length})
+            </div>
 
-                  <p className="text-xs line-clamp-2 mb-2.5" style={{ color: 'var(--portal-text-muted)' }}>
-                    {asgn.sanitizedBrief.scope}
-                  </p>
+            {filteredAssignments.length === 0 ? (
+              <EmptyState
+                title="No matching assignments"
+                description="Try clearing the role or person filter to see all active assignments."
+                action={
+                  hasActiveFilters ? (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="px-3.5 py-2 text-xs font-medium cursor-pointer"
+                      style={{
+                        borderRadius: 'var(--portal-radius-sm)',
+                        backgroundColor: 'var(--portal-accent)',
+                        color: 'var(--portal-accent-contrast)',
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  ) : undefined
+                }
+              />
+            ) : (
+              filteredAssignments.map((asgn) => {
+                const isSelected = asgn.id === activeAssignment?.id;
+                const squadObj = groups.find(g => g.id === asgn.squad);
 
-                  {(() => {
-                    const cardProgress = getChecklistProgress(asgn);
-                    if (cardProgress.total === 0) return null;
-                    return (
-                      <div className="mb-2.5 space-y-1">
-                        <div className="flex items-center justify-between text-[11px]">
-                          <span style={{ color: 'var(--portal-text-secondary)' }}>Checklist</span>
-                          <span className="font-mono" style={{ color: 'var(--portal-text-muted)' }}>
-                            {cardProgress.done}/{cardProgress.total}
-                          </span>
-                        </div>
-                        <PortalProgressBar
-                          value={cardProgress.percent}
-                          label={`${asgn.sanitizedBrief.title} checklist progress`}
-                        />
-                      </div>
-                    );
-                  })()}
-
+                return (
                   <div
-                    className="flex items-center justify-between text-xs pt-2 border-t"
-                    style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
+                    key={asgn.id}
+                    onClick={() => setSelectedAssignmentId(asgn.id)}
+                    className={`p-4 border cursor-pointer dh-portal-card-hover ${
+                      isSelected ? 'dh-portal-card-hover--selected' : ''
+                    }`}
+                    style={{
+                      backgroundColor: isSelected ? 'var(--portal-accent-soft)' : 'var(--portal-surface)',
+                      borderColor: isSelected ? 'var(--portal-accent)' : 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                    }}
                   >
-                    <span>Lead: {asgn.assignedLeaderName}</span>
-                    <span>Due: {asgn.sanitizedBrief.deadline}</span>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
+                        {squadObj?.name.split('&')[0] || asgn.squad}
+                      </span>
+                      <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
+                        {asgn.status.replace('_', ' ')}
+                      </span>
+                    </div>
+
+                    <h3 className="font-semibold text-sm mb-1 line-clamp-1" style={{ color: 'var(--portal-text)' }}>
+                      {asgn.sanitizedBrief.title}
+                    </h3>
+
+                    <p className="text-xs line-clamp-2 mb-2.5" style={{ color: 'var(--portal-text-muted)' }}>
+                      {asgn.sanitizedBrief.scope}
+                    </p>
+
+                    {(() => {
+                      const cardProgress = getChecklistProgress(asgn);
+                      if (cardProgress.total === 0) return null;
+                      return (
+                        <div className="mb-2.5 space-y-1">
+                          <div className="flex items-center justify-between text-[11px]">
+                            <span style={{ color: 'var(--portal-text-secondary)' }}>Checklist</span>
+                            <span className="font-mono" style={{ color: 'var(--portal-text-muted)' }}>
+                              {cardProgress.done}/{cardProgress.total}
+                            </span>
+                          </div>
+                          <PortalProgressBar
+                            value={cardProgress.percent}
+                            label={`${asgn.sanitizedBrief.title} checklist progress`}
+                          />
+                        </div>
+                      );
+                    })()}
+
+                    <div
+                      className="flex items-center justify-between text-xs pt-2 border-t"
+                      style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
+                    >
+                      <span>Lead: {asgn.assignedLeaderName}</span>
+                      <span>Due: {asgn.sanitizedBrief.deadline}</span>
+                    </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })
+            )}
           </div>
 
           {/* Right Column: Detailed Assignment View */}
@@ -343,23 +449,39 @@ export const AssignmentWorkspace: React.FC = () => {
                     )}
 
                     {PERMISSIONS.canCreateAssignment(currentTier) && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (confirm(`Permanently delete assignment #${activeAssignment.id} (${activeAssignment.sanitizedBrief.title}) from the database?`)) {
-                            deleteAssignment(activeAssignment.id);
-                          }
-                        }}
-                        className="px-3 py-1.5 border text-xs font-medium cursor-pointer"
-                        style={{
-                          borderRadius: 'var(--portal-radius-sm)',
-                          borderColor: 'var(--portal-border)',
-                          color: 'var(--portal-status-danger)',
-                        }}
-                        title="Delete Assignment from Database"
-                      >
-                        Delete
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => openEditDialog('basics')}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 border text-xs font-medium cursor-pointer"
+                          style={{
+                            borderRadius: 'var(--portal-radius-sm)',
+                            borderColor: 'var(--portal-border)',
+                            color: 'var(--portal-text)',
+                          }}
+                          title="Edit Assignment"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                          <span>Edit</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (confirm(`Permanently delete assignment #${activeAssignment.id} (${activeAssignment.sanitizedBrief.title}) from the database?`)) {
+                              deleteAssignment(activeAssignment.id);
+                            }
+                          }}
+                          className="px-3 py-1.5 border text-xs font-medium cursor-pointer"
+                          style={{
+                            borderRadius: 'var(--portal-radius-sm)',
+                            borderColor: 'var(--portal-border)',
+                            color: 'var(--portal-status-danger)',
+                          }}
+                          title="Delete Assignment from Database"
+                        >
+                          Delete
+                        </button>
+                      </div>
                     )}
                   </div>
                 </div>
@@ -391,22 +513,117 @@ export const AssignmentWorkspace: React.FC = () => {
                     </div>
 
                     <div>
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                        Assigned Squad Team
-                      </h4>
-                      <div className="space-y-1 text-xs">
-                        <p className="text-[var(--text-heading)] font-bold flex items-center gap-1.5">
-                          <span className="w-2 h-2 rounded-full bg-cyan-400" />
-                          <span>Squad Lead: {activeAssignment.assignedLeaderName}</span>
-                        </p>
-                        {activeAssignment.assignedMemberIds.map((mId) => {
-                          const mUser = users.find(u => u.id === mId);
+                      <div className="flex items-center justify-between gap-2 mb-1.5">
+                        <h4 className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                          Assigned Squad Team
+                        </h4>
+                        {PERMISSIONS.canCreateAssignment(currentTier) && (
+                          <button
+                            type="button"
+                            onClick={() => openEditDialog('team')}
+                            className="text-xs font-medium hover:underline cursor-pointer"
+                            style={{ color: 'var(--portal-accent-text)' }}
+                          >
+                            Edit team
+                          </button>
+                        )}
+                      </div>
+
+                      <div className="space-y-2 text-xs">
+                        {(() => {
+                          const leadUser = activeAssignment.assignedLeaderId
+                            ? users.find((u) => u.id === activeAssignment.assignedLeaderId)
+                            : undefined;
+                          const leadName = activeAssignment.assignedLeaderName || 'Direct Management';
+                          const leadInitials = leadName
+                            .split(/\s+/)
+                            .filter(Boolean)
+                            .slice(0, 2)
+                            .map((p) => p[0]?.toUpperCase() || '')
+                            .join('') || 'DM';
+
                           return (
-                            <p key={mId} className="text-[var(--text-muted)] flex items-center gap-1.5 pl-3.5">
-                              <span>• {mUser ? mUser.name : mId} ({mUser?.title})</span>
-                            </p>
+                            <div className="flex items-center gap-2">
+                              <span
+                                className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
+                                style={{
+                                  backgroundColor: 'var(--portal-accent-soft)',
+                                  borderColor: 'var(--portal-border)',
+                                  color: 'var(--portal-accent-text)',
+                                }}
+                              >
+                                {leadUser?.avatarUrl ? (
+                                  <img
+                                    src={leadUser.avatarUrl}
+                                    alt={leadName}
+                                    className="w-full h-full object-cover"
+                                  />
+                                ) : (
+                                  leadInitials
+                                )}
+                              </span>
+                              <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
+                                <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
+                                  Squad Lead: {leadName}
+                                </span>
+                                {leadUser && (
+                                  <span style={{ color: 'var(--portal-text-muted)' }}>
+                                    · {getPickerRoleLabel(leadUser)}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
                           );
-                        })}
+                        })()}
+
+                        {(activeAssignment.assignedMemberIds || []).length === 0 ? (
+                          <p className="pl-8 text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                            No team members yet.
+                          </p>
+                        ) : (
+                          <div className="space-y-1.5 pl-2">
+                            {activeAssignment.assignedMemberIds.map((mId) => {
+                              const mUser = users.find((u) => u.id === mId);
+                              const memberName = mUser?.name || mId;
+                              const memberRole = mUser ? getPickerRoleLabel(mUser) : 'Member';
+                              const initials = memberName
+                                .split(/\s+/)
+                                .filter(Boolean)
+                                .slice(0, 2)
+                                .map((p) => p[0]?.toUpperCase() || '')
+                                .join('') || '?';
+
+                              return (
+                                <div key={mId} className="flex items-center gap-2">
+                                  <span
+                                    className="inline-flex items-center justify-center w-6 h-6 rounded-full text-[10px] font-semibold border shrink-0 overflow-hidden"
+                                    style={{
+                                      backgroundColor: 'var(--p-surface-subtle)',
+                                      borderColor: 'var(--portal-border)',
+                                      color: 'var(--portal-text-secondary)',
+                                    }}
+                                  >
+                                    {mUser?.avatarUrl ? (
+                                      <img
+                                        src={mUser.avatarUrl}
+                                        alt={memberName}
+                                        className="w-full h-full object-cover"
+                                      />
+                                    ) : (
+                                      initials
+                                    )}
+                                  </span>
+                                  <span className="font-medium truncate" style={{ color: 'var(--portal-text)' }}>
+                                    {memberName}
+                                  </span>
+                                  <span className="shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
+                                    · {memberRole}
+                                  </span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
                     </div>
                   </div>
@@ -778,7 +995,13 @@ export const AssignmentWorkspace: React.FC = () => {
                   </label>
                   <select
                     value={newLeaderId}
-                    onChange={(e) => setNewLeaderId(e.target.value)}
+                    onChange={(e) => {
+                      const nextLeadId = e.target.value;
+                      setNewLeaderId(nextLeadId);
+                      if (nextLeadId) {
+                        setSelectedMembers((prev) => prev.filter((id) => id !== nextLeadId));
+                      }
+                    }}
                     className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
                   >
                     <option value="">Direct Assignment / No Squad Leader (Optional)</option>
@@ -790,33 +1013,20 @@ export const AssignmentWorkspace: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Assign Specific Members (Multi-Select)
+                <label
+                  htmlFor="create-assignment-team-picker"
+                  className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                >
+                  Assign Team Members
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-40 overflow-y-auto p-2 bg-[var(--bg-page)] rounded-2xl border border-[var(--border-subtle)]">
-                  {squadMembers.map((m) => {
-                    const isSelected = selectedMembers.includes(m.id);
-                    return (
-                      <div
-                        key={m.id}
-                        onClick={() => {
-                          if (isSelected) {
-                            setSelectedMembers(selectedMembers.filter(id => id !== m.id));
-                          } else {
-                            setSelectedMembers([...selectedMembers, m.id]);
-                          }
-                        }}
-                        className={`p-2 rounded-xl text-xs font-semibold border transition-all cursor-pointer flex items-center justify-between ${isSelected
-                            ? 'bg-[var(--brand-teal)] text-white border-[var(--brand-teal)]'
-                            : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-heading)]'
-                          }`}
-                      >
-                        <span className="truncate">{m.name}</span>
-                        {isSelected && <span className="ml-1 text-[11px] font-bold flex-shrink-0">✓</span>}
-                      </div>
-                    );
-                  })}
-                </div>
+                <AssignmentTeamPicker
+                  id="create-assignment-team-picker"
+                  users={users}
+                  value={selectedMembers}
+                  onChange={setSelectedMembers}
+                  excludeUserId={newLeaderId}
+                  squadFilter={newSquad}
+                />
               </div>
 
               <div>
@@ -857,6 +1067,19 @@ export const AssignmentWorkspace: React.FC = () => {
               </div>
             </form>
       </PortalModal>
+
+      <EditAssignmentModal
+        open={editModalOpen}
+        assignment={activeRawAssignment || null}
+        groups={groups}
+        users={users}
+        canEditClientInfo={canViewClientInfo}
+        initialSection={editModalSection}
+        onClose={() => setEditModalOpen(false)}
+        onSave={editAssignment}
+        onErrorToast={(msg) => showToast(msg, 'error')}
+        onSuccessToast={(msg) => showToast(msg, 'success')}
+      />
 
     </div>
   );
