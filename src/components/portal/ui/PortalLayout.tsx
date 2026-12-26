@@ -36,6 +36,7 @@ import { PortalModal } from './PortalModal';
 import { CMS_NAV_GROUPS, parseCmsTab } from '../cmsTabs';
 import { CMS_FIELD_STATUS } from '../cmsStatus';
 import { resolvePortalPageTitle, isPortalManagementRole } from '../../../lib/portalNavigation';
+import { getUnseenReleasedCertificates, subscribeSeenCertificates } from '../../../lib/seenCertificates';
 import logoImg from '../../../assets/logo.png';
 import './tokens.css';
 
@@ -79,6 +80,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
     currentTier,
     users,
     assignments,
+    certificates,
     logout,
     changePassword,
     updateUserProfile,
@@ -99,6 +101,15 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
   });
   const [cmsMenuExpanded, setCmsMenuExpanded] = useState<boolean>(isOnCmsRoute);
   const [sidebarMenuOpen, setSidebarMenuOpen] = useState(false);
+  const [seenCertVersion, setSeenCertVersion] = useState(0);
+
+  useEffect(() => subscribeSeenCertificates(() => setSeenCertVersion((v) => v + 1)), []);
+
+  const isExecutiveManager = currentTier === 'ceo' || currentTier === 'manager';
+  const hasUnseenCertificates = useMemo(() => {
+    if (isExecutiveManager || !currentUser?.id) return false;
+    return getUnseenReleasedCertificates(currentUser.id, certificates).length > 0;
+  }, [isExecutiveManager, currentUser?.id, certificates, seenCertVersion]);
 
   const updateSidebarCollapsed = (next: boolean | ((prev: boolean) => boolean)) => {
     setSidebarCollapsed((prev) => {
@@ -247,7 +258,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
           {
             label: 'Credentials',
             href: '/portal/certificates',
-            show: currentTier === 'ceo' || currentTier === 'manager',
+            show: true,
             icon: Award,
           },
         ],
@@ -617,6 +628,9 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                     );
                   }
 
+                  const showCredentialDot =
+                    item.href === '/portal/certificates' && hasUnseenCertificates;
+
                   return (
                     <li key={item.href}>
                       <Link
@@ -634,11 +648,13 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
                         {isRail ? (
                           <span className="dh-portal-nav-item__icon" aria-hidden="true">
                             <ItemIcon size={19} strokeWidth={1.75} />
+                            {showCredentialDot && <span className="dh-portal-nav-item__dot" />}
                           </span>
                         ) : (
                           <span className="dh-portal-nav-item__left">
                             <span className="dh-portal-nav-item__icon" aria-hidden="true">
                               <ItemIcon size={19} strokeWidth={1.75} />
+                              {showCredentialDot && <span className="dh-portal-nav-item__dot" />}
                             </span>
                             <span className="dh-portal-nav-item__label">{item.label}</span>
                           </span>

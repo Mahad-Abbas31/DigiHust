@@ -1,4 +1,5 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { 
   Award, Plus, CheckCircle2, AlertTriangle, ExternalLink, 
   FileText, Search, Check, X, Eye, EyeOff,
@@ -7,6 +8,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { dbService } from '../../lib/dbService';
+import { markCertificatesSeen } from '../../lib/seenCertificates';
 import { Certificate, CertificateType, User as UserType, GroupId } from '../../types';
 import { PageHeader, PortalModal, IdCell, StatusText, EmptyState, HIERARCHY_TIER_LABELS, getHierarchyBucket, sortUsersByHierarchy } from './ui';
 
@@ -274,10 +276,18 @@ export const CertificateManager: React.FC = () => {
   const lockedVisibleCount = (certificates || []).filter(c => c.isLocked && !c.isHidden).length;
   const lockedHiddenCount = (certificates || []).filter(c => c.isLocked && c.isHidden).length;
 
-  // Member's own documents (for member/intern view)
+  // Member's own released certificates (for member/intern/leader view)
   const myCertificates = (certificates || []).filter(c => c.memberId === currentUser.id);
   const myReleasedCerts = myCertificates.filter(c => !c.isLocked);
-  const myLockedVisibleCerts = myCertificates.filter(c => c.isLocked && !c.isHidden);
+
+  useEffect(() => {
+    if (!isManagement && currentUser?.id && myReleasedCerts.length > 0) {
+      markCertificatesSeen(
+        currentUser.id,
+        myReleasedCerts.map((c) => c.id)
+      );
+    }
+  }, [isManagement, currentUser?.id, myReleasedCerts]);
 
   return (
     <div className="max-w-7xl mx-auto space-y-6">
@@ -389,106 +399,89 @@ export const CertificateManager: React.FC = () => {
               <StatusText label={`${myReleasedCerts.length} Released`} tone="active" />
             </div>
 
-            {myReleasedCerts.length === 0 && myLockedVisibleCerts.length === 0 ? (
+            {myReleasedCerts.length === 0 ? (
               <EmptyState
-                title="No Credentials Issued Yet"
-                description="Once DigiHust Management uploads and releases your official documents, they will appear here."
+                title="No Released Credentials Yet"
+                description="Once DigiHust Management releases your official offer letters or certificates, they will appear here."
               />
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {/* Released Documents */}
-                {myReleasedCerts.map((cert) => (
-                  <div
-                    key={cert.id}
-                    className="p-5 border space-y-4 flex flex-col justify-between dh-portal-card-hover"
-                    style={{
-                      backgroundColor: 'var(--portal-bg)',
-                      borderColor: 'var(--portal-border)',
-                      borderRadius: 'var(--portal-radius-md)',
-                    }}
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <StatusText label="Released" tone="active" />
-                        <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
-                          Issued: {cert.issuedDate}
-                        </span>
-                      </div>
+                {myReleasedCerts.map((cert) => {
+                  const releaseRaw = cert.releasedAt || cert.issuedDate;
+                  const releaseMs = releaseRaw ? Date.parse(releaseRaw) : NaN;
+                  const releaseFormatted = Number.isFinite(releaseMs)
+                    ? new Date(releaseMs).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })
+                    : releaseRaw || 'Verified';
 
-                      <div>
-                        <h4 className="font-semibold text-base mb-1" style={{ color: 'var(--portal-text)' }}>
-                          {cert.documentTitle || cert.type.replace('_', ' ')}
-                        </h4>
-                        <p className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                          Role: {cert.roleTitle} · {cert.durationText || 'Verified Track'}
-                        </p>
-                      </div>
-                    </div>
-
+                  return (
                     <div
-                      className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
-                      style={{ borderColor: 'var(--portal-border)' }}
+                      key={cert.id}
+                      className="p-5 border space-y-4 flex flex-col justify-between dh-portal-card-hover"
+                      style={{
+                        backgroundColor: 'var(--portal-bg)',
+                        borderColor: 'var(--portal-border)',
+                        borderRadius: 'var(--portal-radius-md)',
+                      }}
                     >
-                      <IdCell value={cert.id} />
-                      {cert.driveUrl ? (
-                        <a
-                          href={cert.driveUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          download={cert.documentTitle ? `${cert.documentTitle.replace(/\s+/g, '_')}.pdf` : 'DigiHust_Credential.pdf'}
-                          className="px-3 py-1.5 text-xs font-medium cursor-pointer"
-                          style={{
-                            borderRadius: 'var(--portal-radius-sm)',
-                            backgroundColor: 'var(--portal-accent)',
-                            color: 'var(--portal-accent-contrast)',
-                          }}
-                        >
-                          Download PDF
-                        </a>
-                      ) : (
-                        <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Ready for download</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
+                      <div className="space-y-2.5">
+                        <div className="flex items-center justify-between gap-2">
+                          <StatusText label="Released" tone="active" />
+                          <span className="text-xs tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
+                            Released: {releaseFormatted}
+                          </span>
+                        </div>
 
-                {/* Locked / Visible Documents */}
-                {myLockedVisibleCerts.map((cert) => (
-                  <div
-                    key={cert.id}
-                    className="p-5 border space-y-4 flex flex-col justify-between dh-portal-card-hover"
-                    style={{
-                      backgroundColor: 'var(--portal-bg)',
-                      borderColor: 'var(--portal-border)',
-                      borderRadius: 'var(--portal-radius-md)',
-                    }}
-                  >
-                    <div className="space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <StatusText label="Locked" tone="locked" />
-                        <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                          Pending Release
-                        </span>
+                        <div>
+                          <h4 className="font-semibold text-base mb-1" style={{ color: 'var(--portal-text)' }}>
+                            {cert.documentTitle || cert.type.replace(/_/g, ' ')}
+                          </h4>
+                          <p className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
+                            Role: {cert.roleTitle} · {cert.durationText || 'Verified Track'}
+                          </p>
+                        </div>
                       </div>
 
-                      <div>
-                        <h4 className="font-semibold text-base mb-1" style={{ color: 'var(--portal-text)' }}>
-                          {cert.documentTitle || 'Credential Document'}
-                        </h4>
-                        <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
-                          This official document has been prepared by DigiHust Management and will unlock once executive review is complete.
-                        </p>
+                      <div
+                        className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
+                        style={{ borderColor: 'var(--portal-border)' }}
+                      >
+                        <IdCell value={cert.id} />
+                        {cert.driveUrl ? (
+                          <a
+                            href={cert.driveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                            style={{
+                              borderRadius: 'var(--portal-radius-sm)',
+                              backgroundColor: 'var(--portal-accent)',
+                              color: 'var(--portal-accent-contrast)',
+                            }}
+                          >
+                            View
+                          </a>
+                        ) : (
+                          <Link
+                            to={`/verify/${encodeURIComponent(cert.id)}`}
+                            className="px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                            style={{
+                              borderRadius: 'var(--portal-radius-sm)',
+                              backgroundColor: 'var(--portal-accent)',
+                              color: 'var(--portal-accent-contrast)',
+                            }}
+                          >
+                            View
+                          </Link>
+                        )}
                       </div>
                     </div>
-
-                    <div
-                      className="pt-3 border-t text-xs"
-                      style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
-                    >
-                      Download link will activate upon release by CEO.
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
