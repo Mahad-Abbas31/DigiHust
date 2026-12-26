@@ -678,6 +678,8 @@ export const dbService = {
           clientCompany: assignment.clientCompany,
           totalBudget: assignment.totalBudget,
           totalBudgetCurrency: assignment.totalBudgetCurrency,
+          leadId: assignment.leadId,
+          requestedTimeline: assignment.requestedTimeline,
           createdBy: assignment.createdBy
         }),
         submitted_at: assignment.createdAt || new Date().toISOString(),
@@ -1283,13 +1285,31 @@ function mapUserFromDb(row: any): User {
 }
 
 function mapLeadFromDb(row: any): Lead {
-  const phoneMatch = row.scope_description?.match(/Client Phone \/ WhatsApp:\s*([^\n\r]+)/i) || 
-                     row.scope_description?.match(/Phone:\s*([^\n\r]+)/i);
+  const scopeText = typeof row.scope_description === 'string' ? row.scope_description : '';
+  const phoneMatch = scopeText.match(/Client Phone \/ WhatsApp:\s*([^\n\r]+)/i) ||
+                     scopeText.match(/Phone:\s*([^\n\r]+)/i);
   const clientPhone = row.client_phone || row.phone || (phoneMatch ? phoneMatch[1].trim() : undefined);
+  const timelineMatch = scopeText.match(/^Timeline:\s*([^\n\r]+)/im);
+  const timeline = (typeof row.timeline === 'string' && row.timeline.trim())
+    ? row.timeline.trim()
+    : (timelineMatch ? timelineMatch[1].trim() : undefined);
+  const budgetLineMatch = scopeText.match(/^Budget:\s*([^\n\r]+)/im);
+  const rawBudgetRange = (typeof row.budget_range === 'string' && row.budget_range.trim())
+    ? row.budget_range.trim()
+    : (budgetLineMatch ? budgetLineMatch[1].trim() : '');
+  const currMatch = (budgetLineMatch?.[1] || rawBudgetRange).match(/\(([A-Z]{3})\)/i) ||
+    rawBudgetRange.match(/\b(USD|PKR|EUR|GBP|AED|SAR|CAD|AUD)\b/i);
+  const singleBudgetNumMatch = rawBudgetRange
+    .replace(/\(([A-Z]{3})\)/gi, '')
+    .replace(/\b(USD|PKR|EUR|GBP|AED|SAR|CAD|AUD)\b/gi, '')
+    .replace(/[$€£,]/g, '')
+    .trim()
+    .match(/^\d+(?:\.\d+)?$/);
+  const parsedEstimate = singleBudgetNumMatch ? Number(singleBudgetNumMatch[0]) : 0;
 
   return {
     id: row.id,
-    title: row.title || (row.scope_description ? row.scope_description.slice(0, 40) : `Inquiry from ${row.client_name}`),
+    title: row.title || (scopeText ? scopeText.slice(0, 40) : `Inquiry from ${row.client_name}`),
     clientName: row.client_name || 'Client',
     clientEmail: row.email || '',
     clientCompany: row.company_name || '',
@@ -1297,8 +1317,11 @@ function mapLeadFromDb(row: any): Lead {
     phone: clientPhone,
     submittedByUserId: row.assigned_to || '',
     submittedByUserName: 'Client Portal Intake',
-    brief: row.scope_description || '',
-    budgetEstimate: Number(row.budget_range?.replace(/[^0-9.]/g, '') || 500),
+    brief: scopeText,
+    budgetRange: rawBudgetRange || undefined,
+    budgetEstimate: parsedEstimate,
+    currency: currMatch ? currMatch[1].toUpperCase() : undefined,
+    timeline,
     suggestedGroupId: (row.target_group_id as GroupId) || 'tech',
     status: (row.status === DB_LEAD_STATUS_NEW ? 'new_lead' : row.status) as PipelineStage,
     createdAt: row.created_at || new Date().toISOString()
@@ -1349,6 +1372,12 @@ function mapAssignmentFromDb(row: any): Assignment {
   return {
     id: row.id,
     projectId: row.project_id || parsedDetails.projectId,
+    leadId: typeof parsedDetails.leadId === 'string' && parsedDetails.leadId.trim()
+      ? parsedDetails.leadId.trim()
+      : undefined,
+    requestedTimeline: typeof parsedDetails.requestedTimeline === 'string' && parsedDetails.requestedTimeline.trim()
+      ? parsedDetails.requestedTimeline.trim()
+      : undefined,
     clientName: typeof parsedDetails.clientName === 'string' ? parsedDetails.clientName : 'Enterprise Client',
     clientEmail: parsedDetails.clientEmail,
     clientCompany: parsedDetails.clientCompany,

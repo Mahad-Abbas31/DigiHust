@@ -123,6 +123,8 @@ export interface Lead {
   attachmentUrl?: string;
   attachmentName?: string;
   currency?: string;
+  projectId?: string;
+  assignmentId?: string;
 }
 
 export interface ProjectAssignment {
@@ -263,6 +265,8 @@ export interface SanitizedBrief {
 export interface Assignment {
   id: string;
   projectId?: string;
+  leadId?: string;
+  requestedTimeline?: string;
   // Full Client Record (CEO & Manager only)
   clientName?: string;
   clientEmail?: string;

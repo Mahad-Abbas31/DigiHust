@@ -33,9 +33,9 @@ import {
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { PageHeader, EmptyState, PortalModal } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
-import { DeliverablesBuilder } from './DeliverablesBuilder';
-import { AssignmentTeamPicker } from './AssignmentTeamPicker';
+import { AssignmentFormFields } from './AssignmentFormFields';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
+import { getClientTimeline } from '../../lib/leadTimeline';
 import { AssignmentSelectorCard } from './AssignmentSelectorCard';
 import { AssignmentProgressHero } from './AssignmentProgressHero';
 
@@ -59,6 +59,12 @@ export const AssignmentWorkspace: React.FC = () => {
       setSelectedAssignmentId(requestedAssignmentId);
     }
   }, [requestedAssignmentId]);
+
+  useEffect(() => {
+    if (!requestedAssignmentId && !selectedAssignmentId && assignments[0]?.id) {
+      setSelectedAssignmentId(assignments[0].id);
+    }
+  }, [requestedAssignmentId, selectedAssignmentId, assignments]);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [deliverableTitle, setDeliverableTitle] = useState('');
   const [deliverableLink, setDeliverableLink] = useState('');
@@ -1178,6 +1184,26 @@ export const AssignmentWorkspace: React.FC = () => {
                                 : '—'}
                             </dd>
                           </div>
+                          {(() => {
+                            const linkedLead = activeAssignment.leadId
+                              ? leads.find((l) => l.id === activeAssignment.leadId)
+                              : undefined;
+                            const requestedLabel =
+                              activeAssignment.requestedTimeline ||
+                              (linkedLead ? getClientTimeline(linkedLead).label : '');
+                            if (!requestedLabel) return null;
+                            return (
+                              <div className="flex items-start justify-between gap-3">
+                                <dt style={{ color: 'var(--portal-text-muted)' }}>Timeline</dt>
+                                <dd
+                                  className="font-medium text-right break-words min-w-0"
+                                  style={{ color: 'var(--portal-text)' }}
+                                >
+                                  Client asked for: {requestedLabel}
+                                </dd>
+                              </div>
+                            );
+                          })()}
                         </dl>
                       </section>
                     );
@@ -1447,272 +1473,71 @@ export const AssignmentWorkspace: React.FC = () => {
             </p>
 
             <form onSubmit={handleCreateAssignmentSubmit} noValidate className="space-y-4">
-              <div>
-                <label htmlFor="create-asgn-title" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Project title <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
-                </label>
-                <input
-                  id="create-asgn-title"
-                  type="text"
-                  value={newTitle}
-                  onChange={(e) => {
-                    setNewTitle(e.target.value);
-                    if (createErrors.title) setCreateErrors((p) => ({ ...p, title: undefined }));
-                  }}
-                  placeholder="e.g. Company website redesign"
-                  className={`w-full bg-[var(--bg-page)] border rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none ${
-                    createErrors.title ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
-                  }`}
-                />
-                {createErrors.title && (
-                  <p className="mt-1 text-xs" style={{ color: 'var(--portal-status-danger)' }}>
-                    {createErrors.title}
-                  </p>
-                )}
-              </div>
-
-              {/* Client Info (Confidential) */}
-              <div className="p-4 rounded-2xl bg-[var(--p-info-soft)] border border-[var(--p-info-border)] space-y-3">
-                <div className="text-[11px] font-bold text-[var(--p-info)]">
-                  Client details (CEO & Manager only)
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="create-asgn-client-name" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                      Client name
-                    </label>
-                    <input
-                      id="create-asgn-client-name"
-                      type="text"
-                      value={newClientName}
-                      onChange={(e) => setNewClientName(e.target.value)}
-                      placeholder="Client name"
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="create-asgn-client-company" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                      Client company
-                    </label>
-                    <input
-                      id="create-asgn-client-company"
-                      type="text"
-                      value={newClientCompany}
-                      onChange={(e) => setNewClientCompany(e.target.value)}
-                      placeholder="Company name"
-                      className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <label htmlFor="create-asgn-client-email" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                      Client email
-                    </label>
-                    <input
-                      id="create-asgn-client-email"
-                      type="email"
-                      value={newClientEmail}
-                      onChange={(e) => {
-                        setNewClientEmail(e.target.value);
-                        if (createErrors.clientEmail) setCreateErrors((p) => ({ ...p, clientEmail: undefined }));
-                      }}
-                      placeholder="name@company.com"
-                      className={`w-full bg-[var(--bg-surface)] border rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none ${
-                        createErrors.clientEmail ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
-                      }`}
-                    />
-                    {createErrors.clientEmail && (
-                      <p className="mt-1 text-xs" style={{ color: 'var(--portal-status-danger)' }}>
-                        {createErrors.clientEmail}
-                      </p>
-                    )}
-                  </div>
-
-                  <div>
-                    <label htmlFor="create-asgn-budget" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                      Budget
-                    </label>
-                    <div className="flex items-center gap-2">
-                      <select
-                        id="create-asgn-currency"
-                        aria-label="Budget currency"
-                        value={newTotalBudgetCurrency}
-                        onChange={(e) => {
-                          setNewTotalBudgetCurrency(e.target.value);
-                          if (createErrors.totalBudget) setCreateErrors((p) => ({ ...p, totalBudget: undefined }));
-                        }}
-                        className="bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-2.5 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none shrink-0 cursor-pointer"
-                      >
-                        {ASSIGNMENT_CURRENCY_OPTIONS.map((c) => (
-                          <option key={c.code} value={c.code}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        id="create-asgn-budget"
-                        type="text"
-                        inputMode="decimal"
-                        value={newTotalBudget}
-                        onChange={(e) => {
-                          setNewTotalBudget(e.target.value);
-                          if (createErrors.totalBudget) setCreateErrors((p) => ({ ...p, totalBudget: undefined }));
-                        }}
-                        placeholder="Optional"
-                        className={`flex-1 min-w-0 bg-[var(--bg-surface)] border rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none ${
-                          createErrors.totalBudget ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
-                        }`}
-                      />
-                    </div>
-                    {createErrors.totalBudget && (
-                      <p className="mt-1 text-xs" style={{ color: 'var(--portal-status-danger)' }}>
-                        {createErrors.totalBudget}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label htmlFor="create-asgn-squad" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                    Department <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
-                  </label>
-                  <select
-                    id="create-asgn-squad"
-                    value={newSquad}
-                    onChange={(e) => {
-                      setNewSquad(e.target.value as GroupId);
-                      if (createErrors.squad) setCreateErrors((p) => ({ ...p, squad: undefined }));
-                    }}
-                    className={`w-full bg-[var(--bg-page)] border rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none ${
-                      createErrors.squad ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
-                    }`}
-                  >
-                    {groups.map((g) => (
-                      <option key={g.id} value={g.id}>{g.name}</option>
-                    ))}
-                  </select>
-                  {createErrors.squad && (
-                    <p className="mt-1 text-xs" style={{ color: 'var(--portal-status-danger)' }}>
-                      {createErrors.squad}
-                    </p>
-                  )}
-                </div>
-
-                <div>
-                  <label htmlFor="create-asgn-lead" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                    Team lead <span className="text-[10px] font-normal lowercase text-[var(--text-muted)]">(optional)</span>
-                  </label>
-                  <select
-                    id="create-asgn-lead"
-                    value={newLeaderId}
-                    onChange={(e) => {
-                      const nextLeadId = e.target.value;
-                      setNewLeaderId(nextLeadId);
-                      if (nextLeadId) {
-                        setSelectedMembers((prev) => prev.filter((id) => id !== nextLeadId));
-                      }
-                    }}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                  >
-                    <option value="">No team lead (manage directly)</option>
-                    {squadLeaders.map((ldr) => (
-                      <option key={ldr.id} value={ldr.id}>{ldr.name} ({ldr.title})</option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label htmlFor="create-asgn-deadline" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Deadline <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
-                </label>
-                <input
-                  id="create-asgn-deadline"
-                  type="date"
-                  min={todayIso}
-                  value={newDeadline}
-                  onChange={(e) => {
-                    setNewDeadline(e.target.value);
-                    if (createErrors.deadline) setCreateErrors((p) => ({ ...p, deadline: undefined }));
-                  }}
-                  className={`w-full bg-[var(--bg-page)] border rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none ${
-                    createErrors.deadline ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
-                  }`}
-                />
-                {createErrors.deadline && (
-                  <p className="mt-1 text-xs" style={{ color: 'var(--portal-status-danger)' }}>
-                    {createErrors.deadline}
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label
-                  htmlFor="create-assignment-team-picker"
-                  className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1"
-                >
-                  Team members
-                </label>
-                <AssignmentTeamPicker
-                  id="create-assignment-team-picker"
-                  users={users}
-                  value={selectedMembers}
-                  onChange={setSelectedMembers}
-                  excludeUserId={newLeaderId}
-                  squadFilter={newSquad}
-                />
-              </div>
-
-              <div>
-                <label htmlFor="create-asgn-scope" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Project details <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
-                </label>
-                <textarea
-                  id="create-asgn-scope"
-                  value={newScope}
-                  onChange={(e) => {
-                    setNewScope(e.target.value);
-                    if (createErrors.scope) setCreateErrors((p) => ({ ...p, scope: undefined }));
-                  }}
-                  placeholder="Describe what the team needs to build or deliver."
-                  rows={3}
-                  className={`w-full bg-[var(--bg-page)] border rounded-xl p-3 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none ${
-                    createErrors.scope ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
-                  }`}
-                />
-                {createErrors.scope && (
-                  <p className="mt-1 text-xs" style={{ color: 'var(--portal-status-danger)' }}>
-                    {createErrors.scope}
-                  </p>
-                )}
-              </div>
-
-              <div className="p-3.5 border rounded-2xl" style={{ borderColor: 'var(--portal-border)', backgroundColor: 'var(--portal-surface)' }}>
-                <DeliverablesBuilder
-                  items={newDeliverables}
-                  onChangeItems={(next) => {
-                    setNewDeliverables(next);
-                    if (createErrors.deliverables) {
-                      setCreateErrors((p) => ({ ...p, deliverables: undefined }));
-                    }
-                  }}
-                  squadId={newSquad}
-                  error={createErrors.deliverables}
-                  idPrefix="create-deliverables"
-                />
-              </div>
-
-              <div className="p-3.5 border rounded-2xl" style={{ borderColor: 'var(--portal-border)', backgroundColor: 'var(--portal-surface)' }}>
-                <ChecklistBuilder
-                  steps={newChecklistSteps}
-                  onChangeSteps={setNewChecklistSteps}
-                  idPrefix="create-assignment"
-                />
-              </div>
+              <AssignmentFormFields
+                idPrefix="create-asgn"
+                groups={groups}
+                users={users}
+                squadLeaders={squadLeaders}
+                title={newTitle}
+                onChangeTitle={(v) => {
+                  setNewTitle(v);
+                  if (createErrors.title) setCreateErrors((p) => ({ ...p, title: undefined }));
+                }}
+                clientName={newClientName}
+                onChangeClientName={setNewClientName}
+                clientCompany={newClientCompany}
+                onChangeClientCompany={setNewClientCompany}
+                clientEmail={newClientEmail}
+                onChangeClientEmail={(v) => {
+                  setNewClientEmail(v);
+                  if (createErrors.clientEmail) setCreateErrors((p) => ({ ...p, clientEmail: undefined }));
+                }}
+                totalBudget={newTotalBudget}
+                onChangeTotalBudget={(v) => {
+                  setNewTotalBudget(v);
+                  if (createErrors.totalBudget) setCreateErrors((p) => ({ ...p, totalBudget: undefined }));
+                }}
+                totalBudgetCurrency={newTotalBudgetCurrency}
+                onChangeTotalBudgetCurrency={(v) => {
+                  setNewTotalBudgetCurrency(v);
+                  if (createErrors.totalBudget) setCreateErrors((p) => ({ ...p, totalBudget: undefined }));
+                }}
+                squad={newSquad}
+                onChangeSquad={(v) => {
+                  setNewSquad(v);
+                  if (createErrors.squad) setCreateErrors((p) => ({ ...p, squad: undefined }));
+                }}
+                leaderId={newLeaderId}
+                onChangeLeaderId={(nextLeadId) => {
+                  setNewLeaderId(nextLeadId);
+                  if (nextLeadId) {
+                    setSelectedMembers((prev) => prev.filter((id) => id !== nextLeadId));
+                  }
+                }}
+                deadline={newDeadline}
+                onChangeDeadline={(v) => {
+                  setNewDeadline(v);
+                  if (createErrors.deadline) setCreateErrors((p) => ({ ...p, deadline: undefined }));
+                }}
+                selectedMembers={selectedMembers}
+                onChangeSelectedMembers={setSelectedMembers}
+                scope={newScope}
+                onChangeScope={(v) => {
+                  setNewScope(v);
+                  if (createErrors.scope) setCreateErrors((p) => ({ ...p, scope: undefined }));
+                }}
+                deliverables={newDeliverables}
+                onChangeDeliverables={(next) => {
+                  setNewDeliverables(next);
+                  if (createErrors.deliverables) {
+                    setCreateErrors((p) => ({ ...p, deliverables: undefined }));
+                  }
+                }}
+                steps={newChecklistSteps}
+                onChangeSteps={setNewChecklistSteps}
+                errors={createErrors}
+                disabled={isCreatingAssignment}
+              />
 
               <div className="flex items-center justify-end space-x-3 pt-4 border-t border-[var(--border-subtle)]">
                 <button
