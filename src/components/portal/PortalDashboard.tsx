@@ -532,6 +532,7 @@ export const PortalDashboard: React.FC = () => {
           {/* Specialist Tab Panels */}
           {!isManagement && memberNotes.length > 0 && (
             <section
+              id="messages-from-management"
               aria-label="Messages from management"
               className="p-5 border space-y-3"
               style={{
