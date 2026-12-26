@@ -476,31 +476,31 @@ export const InboundLeadsManager: React.FC = () => {
 
         {/* Executive KPI Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 sm:gap-4">
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)]">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] dh-portal-card-hover">
             <span className="text-[11px] font-bold text-[var(--text-muted)] uppercase tracking-wider block mb-1">Total Inbound</span>
             <div className="font-display font-black text-2xl text-[var(--text-heading)]">{stats.total}</div>
             <span className="text-[10px] text-[var(--text-muted)]">All-time intakes</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-cyan-500/5 border border-cyan-500/20">
+          <div className="p-4 rounded-2xl bg-cyan-500/5 border border-cyan-500/20 dh-portal-card-hover">
             <span className="text-[11px] font-bold text-cyan-600 dark:text-cyan-400 uppercase tracking-wider block mb-1">New Leads</span>
             <div className="font-display font-black text-2xl text-cyan-600 dark:text-cyan-400">{stats.newCount}</div>
             <span className="text-[10px] text-[var(--text-muted)]">Requires review</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20">
+          <div className="p-4 rounded-2xl bg-amber-500/5 border border-amber-500/20 dh-portal-card-hover">
             <span className="text-[11px] font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider block mb-1">In Review</span>
             <div className="font-display font-black text-2xl text-amber-600 dark:text-amber-400">{stats.reviewCount}</div>
             <span className="text-[10px] text-[var(--text-muted)]">Discovery active</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20">
+          <div className="p-4 rounded-2xl bg-emerald-500/5 border border-emerald-500/20 dh-portal-card-hover">
             <span className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider block mb-1">Converted</span>
             <div className="font-display font-black text-2xl text-emerald-600 dark:text-emerald-400">{stats.assignedCount}</div>
             <span className="text-[10px] text-[var(--text-muted)]">Active sprints</span>
           </div>
 
-          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] col-span-2 sm:col-span-1">
+          <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] col-span-2 sm:col-span-1 dh-portal-card-hover">
             <span className="text-[11px] font-bold text-[var(--brand-teal)] uppercase tracking-wider block mb-1">Pipeline Value</span>
             <div className="font-display font-black text-xl text-[var(--brand-teal)] truncate">
               ${stats.totalEstimatedValue.toLocaleString()}
@@ -631,16 +631,13 @@ export const InboundLeadsManager: React.FC = () => {
             const clientPhone = getEffectiveLeadPhone(lead);
 
             return (
-              <motion.div
+              <div
                 key={lead.id}
-                layout
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                className={`p-5 sm:p-6 rounded-3xl bg-[var(--bg-surface)] border transition-all duration-200 ${
+                className={`p-5 sm:p-6 rounded-3xl bg-[var(--bg-surface)] border dh-portal-card-hover ${
                   normStatus === 'new_lead'
                     ? 'border-cyan-500/40 shadow-[0_8px_30px_rgba(31,122,140,0.06)]'
-                    : 'border-[var(--border-subtle)] hover:border-[var(--border-strong)]'
-                }`}
+                    : 'border-[var(--border-subtle)]'
+                } ${activeEmailDropdownLeadId === lead.id ? 'relative z-20' : ''}`}
               >
                 {/* Top Row: Client Info & Status Selector */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-[var(--border-subtle)]">
@@ -855,7 +852,7 @@ export const InboundLeadsManager: React.FC = () => {
                     </button>
                   </div>
                 </div>
-              </motion.div>
+              </div>
             );
           })
         )}

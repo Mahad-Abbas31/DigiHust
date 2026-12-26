@@ -280,7 +280,7 @@ export const PortalLogin: React.FC = () => {
                   {globalAnnouncements.map((ann) => (
                     <div
                       key={ann.id}
-                      className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] hover:border-[var(--brand-teal)]/40 transition-all"
+                      className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] dh-portal-card-hover"
                     >
                       <div className="flex items-center justify-between mb-1.5">
                         <span className="text-[10px] font-extrabold uppercase tracking-wide text-[var(--brand-teal)]">

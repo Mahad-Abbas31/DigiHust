@@ -163,7 +163,7 @@ export const AnnouncementsFeed: React.FC = () => {
             return (
               <div
                 key={ann.id}
-                className="p-5 border transition-colors"
+                className="p-5 border dh-portal-card-hover"
                 style={{
                   backgroundColor: 'var(--portal-surface)',
                   borderColor: 'var(--portal-border)',

@@ -410,7 +410,9 @@ export const PeopleDirectoryView: React.FC = () => {
                     return (
                       <div
                         key={u.id}
-                        className="p-4 border flex flex-col gap-3 transition-colors"
+                        className={`p-4 border flex flex-col gap-3 dh-portal-card-hover ${
+                          menuOpen ? 'relative z-20' : ''
+                        }`}
                         style={{
                           backgroundColor: 'var(--p-surface)',
                           borderColor: 'var(--p-border)',

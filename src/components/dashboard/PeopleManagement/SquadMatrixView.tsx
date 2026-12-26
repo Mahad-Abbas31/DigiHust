@@ -21,7 +21,7 @@ export const SquadMatrixView: React.FC<SquadMatrixViewProps> = ({ onSelectUser }
           return (
             <div
               key={group.id}
-              className="p-6 border flex flex-col justify-between space-y-6"
+              className="p-6 border flex flex-col justify-between space-y-6 dh-portal-card-hover"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -112,12 +112,12 @@ export const SquadMatrixView: React.FC<SquadMatrixViewProps> = ({ onSelectUser }
                     <span>Projects</span>
                   </div>
 
-                  <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                  <div className="space-y-1.5 max-h-48 overflow-y-auto py-1 px-0.5 pr-1.5 -mx-0.5">
                     {squadMembers.map((member) => (
                       <div
                         key={member.id}
                         onClick={() => onSelectUser(member)}
-                        className="p-2.5 border hover:bg-[var(--portal-surface-subtle)] flex items-center justify-between cursor-pointer transition-colors text-xs"
+                        className="p-2.5 border flex items-center justify-between cursor-pointer text-xs dh-portal-card-hover"
                         style={{
                           backgroundColor: 'var(--portal-surface)',
                           borderColor: 'var(--portal-border)',

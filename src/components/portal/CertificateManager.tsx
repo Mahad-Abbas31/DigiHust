@@ -310,7 +310,7 @@ export const CertificateManager: React.FC = () => {
       {isManagement && (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           <div
-            className="p-4 border"
+            className="p-4 border dh-portal-card-hover"
             style={{
               backgroundColor: 'var(--portal-surface)',
               borderColor: 'var(--portal-border)',
@@ -322,7 +322,7 @@ export const CertificateManager: React.FC = () => {
             <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Verified member identities</div>
           </div>
           <div
-            className="p-4 border"
+            className="p-4 border dh-portal-card-hover"
             style={{
               backgroundColor: 'var(--portal-surface)',
               borderColor: 'var(--portal-border)',
@@ -334,7 +334,7 @@ export const CertificateManager: React.FC = () => {
             <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Files & Drive links</div>
           </div>
           <div
-            className="p-4 border"
+            className="p-4 border dh-portal-card-hover"
             style={{
               backgroundColor: 'var(--portal-surface)',
               borderColor: 'var(--portal-border)',
@@ -346,7 +346,7 @@ export const CertificateManager: React.FC = () => {
             <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Unlocked & downloadable</div>
           </div>
           <div
-            className="p-4 border"
+            className="p-4 border dh-portal-card-hover"
             style={{
               backgroundColor: 'var(--portal-surface)',
               borderColor: 'var(--portal-border)',
@@ -400,7 +400,7 @@ export const CertificateManager: React.FC = () => {
                 {myReleasedCerts.map((cert) => (
                   <div
                     key={cert.id}
-                    className="p-5 border space-y-4 flex flex-col justify-between"
+                    className="p-5 border space-y-4 flex flex-col justify-between dh-portal-card-hover"
                     style={{
                       backgroundColor: 'var(--portal-bg)',
                       borderColor: 'var(--portal-border)',
@@ -456,7 +456,7 @@ export const CertificateManager: React.FC = () => {
                 {myLockedVisibleCerts.map((cert) => (
                   <div
                     key={cert.id}
-                    className="p-5 border space-y-4 flex flex-col justify-between"
+                    className="p-5 border space-y-4 flex flex-col justify-between dh-portal-card-hover"
                     style={{
                       backgroundColor: 'var(--portal-bg)',
                       borderColor: 'var(--portal-border)',
