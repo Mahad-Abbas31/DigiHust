@@ -1069,7 +1069,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     </h4>
                     {(activeAssignment.sanitizedBrief.deliverables || []).length === 0 ? (
                       <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                        No deliverables listed yet.
+                        Nothing listed yet.
                       </p>
                     ) : (
                       <ul className="space-y-2.5">

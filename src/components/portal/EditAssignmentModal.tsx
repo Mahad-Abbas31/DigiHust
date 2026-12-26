@@ -365,7 +365,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
             Edit assignment
           </h3>
           <p className="dh-profile-dialog__subtitle">
-            Update project details, team, deliverables, or client info.
+            Update project details, team, items to deliver, or client info.
           </p>
         </div>
         <button
@@ -553,7 +553,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
 
             {deliverables.length === 0 ? (
               <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                No deliverables listed yet.
+                Nothing listed yet.
               </p>
             ) : (
               <div className="space-y-2">

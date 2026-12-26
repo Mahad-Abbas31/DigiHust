@@ -178,3 +178,20 @@ Every visible UI string changed in the portal plain-language pass, grouped by ar
 | `src/components/portal/CertificateManager.tsx:1230` | `Edit Document / Status` / `Document Title` / `Status & Member Visibility` | `Edit document` / `Title` / `Visibility` |
 | `src/components/portal/BulkImportModal.tsx:56` | `The provided file has no data rows.` / `Import Complete` / `No new members were created; review skipped rows.` | `This file has no data rows.` / `Import done` / `No people were added. Check the skipped rows.` |
 | `src/components/portal/BulkImportModal.tsx:199` | `Bulk Invite Members from CSV` / `Select File` / `Download Sample CSV Template` / `Use Demo Sample Data →` | `Import people from CSV` / `Choose file` / `Download sample CSV` / `Use sample data →` |
+
+## Area 6 — Inquiries & Sprints (+ Assignment Leftovers)
+
+| Location | Before | After |
+|---|---|---|
+| `src/components/portal/InboundLeadsManager.tsx:180` | `WhatsApp Launched` / `No email address found for this lead.` / `Gmail Launched` / `Mail Launched` | `WhatsApp opened` / `No email address on this inquiry.` / `Gmail opened` / `Mail opened` |
+| `src/components/portal/InboundLeadsManager.tsx:211` | `Email draft template copied to clipboard!` / `Please enter a valid phone number...` / `Connected` / `Phone Not Saved` | `Email draft copied.` / `Enter a valid phone number...` / `Saved` / `Not saved` |
+| `src/components/portal/InboundLeadsManager.tsx:244` | `Dispatching test notification...` / `Test WhatsApp alert dispatched!` | `Sending test message...` / `Test WhatsApp message sent.` |
+| `src/components/portal/InboundLeadsManager.tsx:388` | `Total inbound` / `Search client, email, scope...` / `WhatsApp Gateway & Tester` | `Total` / `Search client, email, details...` / `WhatsApp setup & test` |
+| `src/components/portal/InboundLeadsManager.tsx:603` | `Executive WhatsApp Automation Gateway` / `Send Live Test Alert to WhatsApp` / `Method 1: Free CallMeBot Personal API` / `Method 2: Custom Webhook...` | `WhatsApp alerts` / `Send test message` / `Option 1: Free CallMeBot` / `Option 2: Custom webhook...` |
+| `src/components/portal/InboundLeadsManager.tsx:732` | `No client inquiries match your current search or filter criteria.` / `No client inquiries submitted yet.` | `No inquiries match your filters.` / `No inquiries yet.` |
+| `src/components/portal/InboundLeadsManager.tsx:1038` | `Project scope` / `Collapse scope` / `No detailed scope provided.` | `Project details` / `Show less` / `No details provided.` |
+| `src/components/portal/InboundLeadsManager.tsx:1158` | `Convert to Managed Project` / `Assign Delivery Squad` / `Assigned Technical / Squad Leader` / `DigiHust Revenue Split Policy` / `Launch Sprint in Workspace` | `Convert to project` / `Team / squad` / `Team lead` / `Revenue split` / `Create project` |
+| `src/components/portal/InboundLeadsManager.tsx:1311` | `Delete Client Inquiry?` / `Confirm Delete` / `WhatsApp Client Chat` / `Start WhatsApp Chat` | `Delete inquiry?` / `Delete` / `WhatsApp chat` / `Open WhatsApp` |
+| `src/components/portal/InquiriesAndSprintsView.tsx:314` | `Excluding unconverted leads` / `Past deadline, not completed` / `No sprints match your current search or filter criteria.` | `All converted projects` / `Past due date` / `No sprints match your filters.` |
+| `src/components/portal/AssignmentWorkspace.tsx:1072` | `No deliverables listed yet.` | `Nothing listed yet.` |
+| `src/components/portal/EditAssignmentModal.tsx:368` | `deliverables` / `No deliverables listed yet.` | `items to deliver` / `Nothing listed yet.` |

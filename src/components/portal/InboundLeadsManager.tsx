@@ -183,53 +183,53 @@ export const InboundLeadsManager: React.FC = () => {
       if (cleanDigits.length >= 7) {
         const url = `https://api.whatsapp.com/send?phone=${cleanDigits}&text=${encodeURIComponent(waGreeting)}`;
         window.open(url, '_blank', 'noopener,noreferrer');
-        showToast(`Opening WhatsApp chat with ${clientName}`, 'success', 'WhatsApp Launched');
-        return;
-      }
-    }
-
-    setPhonePromptLead(lead);
-    setManualPhoneInput('');
-  };
-
-  const handleEmailClient = (lead: Lead, provider: 'gmail' | 'mailto' = 'gmail') => {
-    const clientEmail = lead.clientEmail || lead.email;
-    if (!clientEmail) {
-      showToast('No email address found for this lead.', 'error', 'Missing Email');
+      showToast(`Opening WhatsApp for ${clientName}`, 'success', 'WhatsApp opened');
       return;
     }
-    const clientName = lead.clientName || 'Client';
-    const subject = `DigiHust Discovery: Next Steps for ${lead.title || 'Your Project'}`;
-    const body = `Hello ${clientName},\n\nThank you for reaching out to DigiHust regarding "${lead.title || 'your digital project'}". We have reviewed your initial specifications and are excited about the opportunity to partner with you.\n\nWe would love to schedule a brief 15-minute discovery call to align on milestones, technical requirements, and target timeline.\n\nPlease let us know what time works best for you this week.\n\nBest regards,\n${currentUser?.name || 'DigiHust Operations Team'}\nDigiHust Executive Leadership\nhttps://www.digihust.tech`;
+  }
 
-    if (provider === 'gmail') {
-      const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(clientEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      window.open(gmailUrl, '_blank', 'noopener,noreferrer');
-      showToast(`Opening Gmail compose for ${clientEmail}`, 'success', 'Gmail Launched');
-    } else {
-      const mailtoUrl = `mailto:${clientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      window.location.href = mailtoUrl;
-      showToast(`Launching desktop email client`, 'info', 'Mail Launched');
-    }
-    setActiveEmailDropdownLeadId(null);
-  };
+  setPhonePromptLead(lead);
+  setManualPhoneInput('');
+};
 
-  const handleCopyEmailDraft = (lead: Lead) => {
-    const clientName = lead.clientName || 'Client';
-    const draft = `Subject: DigiHust Discovery: Next Steps for ${lead.title || 'Your Project'}\n\nHello ${clientName},\n\nThank you for reaching out to DigiHust regarding "${lead.title || 'your digital project'}". We have reviewed your initial specifications and are excited about the opportunity to partner with you.\n\nWe would love to schedule a brief 15-minute discovery call to align on milestones, technical requirements, and target timeline.\n\nPlease let us know what time works best for you this week.\n\nBest regards,\n${currentUser?.name || 'DigiHust Operations Team'}\nDigiHust Executive Leadership\nhttps://www.digihust.tech`;
-    navigator.clipboard.writeText(draft);
-    showToast('Email draft template copied to clipboard!', 'success', 'Draft Copied');
-    setActiveEmailDropdownLeadId(null);
-  };
+const handleEmailClient = (lead: Lead, provider: 'gmail' | 'mailto' = 'gmail') => {
+  const clientEmail = lead.clientEmail || lead.email;
+  if (!clientEmail) {
+    showToast('No email address on this inquiry.', 'error', 'Missing email');
+    return;
+  }
+  const clientName = lead.clientName || 'Client';
+  const subject = `DigiHust Discovery: Next Steps for ${lead.title || 'Your Project'}`;
+  const body = `Hello ${clientName},\n\nThank you for reaching out to DigiHust regarding "${lead.title || 'your digital project'}". We have reviewed your initial specifications and are excited about the opportunity to partner with you.\n\nWe would love to schedule a brief 15-minute discovery call to align on milestones, technical requirements, and target timeline.\n\nPlease let us know what time works best for you this week.\n\nBest regards,\n${currentUser?.name || 'DigiHust Operations Team'}\nDigiHust Executive Leadership\nhttps://www.digihust.tech`;
 
-  const handleSaveManualPhoneAndLaunch = async () => {
-    if (!phonePromptLead) return;
-    const trimmed = manualPhoneInput.trim();
-    const cleanDigits = trimmed.replace(/[^0-9]/g, '');
-    if (cleanDigits.length < 7) {
-      showToast('Please enter a valid phone number with country code (e.g. +92 322 6806396).', 'error', 'Invalid Phone');
-      return;
-    }
+  if (provider === 'gmail') {
+    const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(clientEmail)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.open(gmailUrl, '_blank', 'noopener,noreferrer');
+    showToast(`Opening Gmail for ${clientEmail}`, 'success', 'Gmail opened');
+  } else {
+    const mailtoUrl = `mailto:${clientEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    window.location.href = mailtoUrl;
+    showToast(`Opening your email app`, 'info', 'Mail opened');
+  }
+  setActiveEmailDropdownLeadId(null);
+};
+
+const handleCopyEmailDraft = (lead: Lead) => {
+  const clientName = lead.clientName || 'Client';
+  const draft = `Subject: DigiHust Discovery: Next Steps for ${lead.title || 'Your Project'}\n\nHello ${clientName},\n\nThank you for reaching out to DigiHust regarding "${lead.title || 'your digital project'}". We have reviewed your initial specifications and are excited about the opportunity to partner with you.\n\nWe would love to schedule a brief 15-minute discovery call to align on milestones, technical requirements, and target timeline.\n\nPlease let us know what time works best for you this week.\n\nBest regards,\n${currentUser?.name || 'DigiHust Operations Team'}\nDigiHust Executive Leadership\nhttps://www.digihust.tech`;
+  navigator.clipboard.writeText(draft);
+  showToast('Email draft copied.', 'success', 'Copied');
+  setActiveEmailDropdownLeadId(null);
+};
+
+const handleSaveManualPhoneAndLaunch = async () => {
+  if (!phonePromptLead) return;
+  const trimmed = manualPhoneInput.trim();
+  const cleanDigits = trimmed.replace(/[^0-9]/g, '');
+  if (cleanDigits.length < 7) {
+    showToast('Enter a valid phone number with country code (e.g. +92 322 6806396).', 'error', 'Invalid phone');
+    return;
+  }
 
     const lead = phonePromptLead;
     lead.clientPhone = trimmed;
@@ -245,14 +245,14 @@ export const InboundLeadsManager: React.FC = () => {
     // LOGIC-002: report the real save result
     const result = await dbService.updateLead(lead.id, { clientPhone: trimmed, phone: trimmed });
     if (result.success) {
-      showToast(`Phone saved and WhatsApp launched for ${clientName}`, 'success', 'Connected');
+      showToast(`Phone saved and WhatsApp opened for ${clientName}.`, 'success', 'Saved');
     } else {
-      showToast(`WhatsApp launched for ${clientName}, but the phone number was not saved: ${result.error || 'unknown error'}`, 'warning', 'Phone Not Saved');
+      showToast(`WhatsApp opened for ${clientName}, but the phone could not be saved: ${result.error || 'unknown error'}`, 'warning', 'Not saved');
     }
   };
 
   const handleTestWhatsAppDispatch = async () => {
-    setTestStatus({ loading: true, message: 'Dispatching test notification to DigiHust Leadership WhatsApp numbers (+923226806396 / +923206806396)...' });
+    setTestStatus({ loading: true, message: 'Sending test message to +923226806396 and +923206806396...' });
     try {
       const res = await notificationService.dispatchLeadWhatsApp({
         name: currentUser?.name || 'DigiHust Executive',
@@ -266,22 +266,22 @@ export const InboundLeadsManager: React.FC = () => {
         setTestStatus({
           loading: false,
           success: true,
-          message: '✓ Test WhatsApp alert dispatched successfully! Check WhatsApp on +923226806396 / +923206806396.',
+          message: 'Test WhatsApp message sent. Check +923226806396 and +923206806396.',
         });
-        showToast('Test WhatsApp alert dispatched!', 'success', 'WhatsApp Gateway');
+        showToast('Test WhatsApp message sent.', 'success', 'WhatsApp alerts');
       } else {
         setTestStatus({
           loading: false,
           success: false,
-          message: res.details || 'Delivery unconfirmed. Check the WhatsApp provider settings in the hosting environment.',
+          message: res.details || 'Could not confirm delivery. Check your WhatsApp settings in the host config.',
         });
-        showToast('WhatsApp alert delivery unconfirmed', 'warning', 'Gateway Notice');
+        showToast('Could not confirm WhatsApp delivery.', 'warning', 'WhatsApp alerts');
       }
     } catch (err: any) {
       setTestStatus({
         loading: false,
         success: false,
-        message: err?.message || 'Failed to dispatch test notification.',
+        message: err?.message || 'Could not send test message.',
       });
     }
   };
@@ -389,7 +389,7 @@ export const InboundLeadsManager: React.FC = () => {
           }}
         >
           <span className="text-xs font-semibold uppercase tracking-wider block" style={{ color: 'var(--portal-text-muted)' }}>
-            Total inbound
+            Total
           </span>
           <div className="text-2xl font-semibold tabular-nums mt-1.5" style={{ color: 'var(--portal-text)' }}>
             {stats.total}
@@ -523,7 +523,7 @@ export const InboundLeadsManager: React.FC = () => {
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search client, email, scope..."
+                placeholder="Search client, email, details..."
                 aria-label="Search inquiries"
                 className="w-full h-10 pl-9 pr-8 rounded-[8px] border text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                 style={{
@@ -590,7 +590,7 @@ export const InboundLeadsManager: React.FC = () => {
               }}
             >
               <Zap className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-secondary)' }} />
-              <span>{showGatewayConfig ? 'Hide Gateway' : 'WhatsApp Gateway & Tester'}</span>
+              <span>{showGatewayConfig ? 'Hide setup' : 'WhatsApp setup & test'}</span>
             </button>
           </div>
         </div>
@@ -601,10 +601,10 @@ export const InboundLeadsManager: React.FC = () => {
               <div>
                 <h4 className="font-semibold text-sm flex items-center gap-2" style={{ color: 'var(--portal-text)' }}>
                   <Zap className="w-[18px] h-[18px]" style={{ color: 'var(--portal-status-active)' }} />
-                  <span>Executive WhatsApp Automation Gateway</span>
+                  <span>WhatsApp alerts</span>
                 </h4>
                 <p className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
-                  Direct automated alerts dispatched on submission to DigiHust numbers: <strong className="tabular-nums">+923226806396</strong> & <strong className="tabular-nums">+923206806396</strong>.
+                  Alerts go to <strong className="tabular-nums">+923226806396</strong> &amp; <strong className="tabular-nums">+923206806396</strong> when someone sends an inquiry.
                 </p>
               </div>
               <button
@@ -614,7 +614,7 @@ export const InboundLeadsManager: React.FC = () => {
                 className="inline-flex items-center gap-2 px-4 h-9 rounded-[8px] bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] disabled:opacity-50 text-[var(--portal-accent-contrast)] text-xs font-medium cursor-pointer self-start sm:self-auto shrink-0"
               >
                 <Send className={`w-[18px] h-[18px] ${testStatus?.loading ? 'animate-spin' : ''}`} />
-                <span>{testStatus?.loading ? 'Dispatching Test...' : 'Send Live Test Alert to WhatsApp'}</span>
+                <span>{testStatus?.loading ? 'Sending...' : 'Send test message'}</span>
               </button>
             </div>
 
@@ -652,7 +652,7 @@ export const InboundLeadsManager: React.FC = () => {
                 <div className="flex items-center justify-between flex-wrap gap-2">
                   <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--portal-text)' }}>
                     <Key className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
-                    <span>Method 1: Free CallMeBot Personal API</span>
+                    <span>Option 1: Free CallMeBot</span>
                   </span>
                   <div className="flex items-center gap-2 text-xs">
                     <a
@@ -696,10 +696,10 @@ export const InboundLeadsManager: React.FC = () => {
               >
                 <span className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--portal-text)' }}>
                   <ExternalLink className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
-                  <span>Method 2: Custom Webhook / n8n / Zapier / UltraMsg</span>
+                  <span>Option 2: Custom webhook (n8n, Zapier, UltraMsg)</span>
                 </span>
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
-                  Forward new client inquiry payloads directly to your custom webhook URL, Telegram bot, or Green-API / UltraMsg instance.
+                  Send new inquiries to your webhook URL, Telegram bot, or Green-API / UltraMsg account.
                 </p>
                 <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
                   The webhook URL is set on the server as <code className="px-1 py-0.5 rounded">WHATSAPP_WEBHOOK_URL</code>. It is never entered or stored in the portal.
@@ -733,8 +733,8 @@ export const InboundLeadsManager: React.FC = () => {
           </span>
           <p className="text-sm font-medium" style={{ color: 'var(--portal-text-muted)' }}>
             {hasActiveLeadFilters
-              ? 'No client inquiries match your current search or filter criteria.'
-              : 'No client inquiries submitted yet.'}
+              ? 'No inquiries match your filters.'
+              : 'No inquiries yet.'}
           </p>
           {hasActiveLeadFilters && (
             <button
@@ -1048,7 +1048,7 @@ export const InboundLeadsManager: React.FC = () => {
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--portal-text-muted)' }}>
-                            Project scope
+                            Project details
                           </span>
                           {isLongScope && (
                             <button
@@ -1064,7 +1064,7 @@ export const InboundLeadsManager: React.FC = () => {
                               className="text-xs font-medium hover:underline cursor-pointer"
                               style={{ color: 'var(--portal-accent-text)' }}
                             >
-                              {isScopeLongExpanded ? 'Collapse scope' : 'Read more'}
+                              {isScopeLongExpanded ? 'Show less' : 'Read more'}
                             </button>
                           )}
                         </div>
@@ -1074,7 +1074,7 @@ export const InboundLeadsManager: React.FC = () => {
                           }`}
                           style={{ color: 'var(--portal-text-secondary)' }}
                         >
-                          {fullScope || 'No detailed scope provided.'}
+                          {fullScope || 'No details provided.'}
                         </p>
                       </div>
 
@@ -1171,10 +1171,10 @@ export const InboundLeadsManager: React.FC = () => {
                 </div>
                 <div>
                   <h3 id="lead-convert-modal-title" className="font-display font-extrabold text-xl text-[var(--text-heading)]">
-                    Convert to Managed Project
+                    Convert to project
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Launch active sprint delivery for {convertingLead.clientName}
+                    Start a sprint for {convertingLead.clientName}
                   </p>
                 </div>
               </div>
@@ -1191,7 +1191,7 @@ export const InboundLeadsManager: React.FC = () => {
               <div className="space-y-4">
                 <div>
                   <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                    Assign Delivery Squad
+                    Team / squad
                   </label>
                   <select
                     value={targetSquad}
@@ -1213,7 +1213,7 @@ export const InboundLeadsManager: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                    Assigned Technical / Squad Leader
+                    Team lead
                   </label>
                   <select
                     value={assignedLeaderId}
@@ -1240,7 +1240,7 @@ export const InboundLeadsManager: React.FC = () => {
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                      Total Project Budget (USD)
+                      Total budget (USD)
                     </label>
                     <input
                       type="number"
@@ -1252,7 +1252,7 @@ export const InboundLeadsManager: React.FC = () => {
 
                   <div>
                     <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                      External Costs / Deposit (USD)
+                      Extra costs / deposit (USD)
                     </label>
                     <input
                       type="number"
@@ -1265,7 +1265,7 @@ export const InboundLeadsManager: React.FC = () => {
 
                 <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
                   <span className="text-xs font-extrabold text-[var(--text-heading)] block">
-                    DigiHust Revenue Split Policy
+                    Revenue split
                   </span>
                   <div className="grid grid-cols-3 gap-3 text-center">
                     <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
@@ -1273,7 +1273,7 @@ export const InboundLeadsManager: React.FC = () => {
                       <span className="font-extrabold text-sm text-[var(--brand-teal)]">{splitMgmt}%</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                      <span className="text-[10px] text-[var(--text-muted)] font-bold block uppercase">Squad Lead</span>
+                      <span className="text-[10px] text-[var(--text-muted)] font-bold block uppercase">Team Lead</span>
                       <span className="font-extrabold text-sm text-[var(--p-accent-text)]">{splitLeader}%</span>
                     </div>
                     <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
@@ -1297,7 +1297,7 @@ export const InboundLeadsManager: React.FC = () => {
                   className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-colors duration-150 shadow-md flex items-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
                 >
                   <CheckCircle2 className="w-4 h-4" />
-                  <span>{isConverting ? 'Launching…' : 'Launch Sprint in Workspace'}</span>
+                  <span>{isConverting ? 'Creating…' : 'Create project'}</span>
                 </button>
               </div>
           </>
@@ -1318,10 +1318,10 @@ export const InboundLeadsManager: React.FC = () => {
               <Trash2 className="w-6 h-6" />
             </div>
             <h3 id="lead-delete-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-              Delete Client Inquiry?
+              Delete inquiry?
             </h3>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Are you sure you want to delete this lead from the pipeline ledger? This action cannot be undone.
+              Delete this inquiry? This cannot be undone.
             </p>
             <div className="flex items-center justify-center space-x-3 pt-2">
               <button
@@ -1339,7 +1339,7 @@ export const InboundLeadsManager: React.FC = () => {
                 }}
                 className="px-5 py-2.5 rounded-xl bg-[var(--p-status-danger)] hover:opacity-90 text-white text-xs font-bold transition-colors duration-150 shadow-md cursor-pointer"
               >
-                Confirm Delete
+                Delete
               </button>
             </div>
           </>
@@ -1363,10 +1363,10 @@ export const InboundLeadsManager: React.FC = () => {
                 </div>
                 <div>
                   <h3 id="lead-phone-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                    WhatsApp Client Chat
+                    WhatsApp chat
                   </h3>
                   <p className="text-xs text-[var(--text-muted)]">
-                    Connect with {phonePromptLead.clientName}
+                    Message {phonePromptLead.clientName}
                   </p>
                 </div>
               </div>
@@ -1382,12 +1382,12 @@ export const InboundLeadsManager: React.FC = () => {
 
               <div className="space-y-3 text-xs text-[var(--text-body)]">
                 <p>
-                  No phone number was recorded on this lead inquiry. Enter the client's phone or WhatsApp number below to launch the direct chat:
+                  No phone number was saved on this inquiry. Enter a number below to open WhatsApp:
                 </p>
 
                 <div>
                   <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                    Client Phone / WhatsApp Number
+                    Phone or WhatsApp number
                   </label>
                   <div className="relative">
                     <Phone className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -1403,18 +1403,18 @@ export const InboundLeadsManager: React.FC = () => {
 
                 <div className="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)]">
                   <div className="flex items-center justify-between mb-1">
-                    <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">Pre-Written Greeting</span>
+                    <span className="text-[10px] font-bold text-[var(--text-muted)] uppercase">Greeting preview</span>
                     <button
                       onClick={() => {
                         const clientName = phonePromptLead.clientName || 'Client';
                         const waGreeting = `Hello ${clientName},\n\nThis is ${currentUser?.name || 'DigiHust Operations'} from DigiHust Executive Leadership. We received your project inquiry for "${phonePromptLead.title || 'Digital Solution'}" and would love to coordinate your project discovery alignment.\n\nWhen would you be available for a brief 15-minute alignment call?`;
                         navigator.clipboard.writeText(waGreeting);
-                        showToast('Greeting message copied to clipboard!', 'success', 'Copied');
+                        showToast('Greeting copied.', 'success', 'Copied');
                       }}
                       className="text-[10px] font-bold text-[var(--p-accent-text)] hover:underline flex items-center gap-1 cursor-pointer"
                     >
                       <Copy className="w-2.5 h-2.5" />
-                      <span>Copy Text</span>
+                      <span>Copy text</span>
                     </button>
                   </div>
                   <p className="text-[11px] text-[var(--text-muted)] line-clamp-3 italic">
@@ -1435,7 +1435,7 @@ export const InboundLeadsManager: React.FC = () => {
                   className="px-5 py-2 rounded-xl bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold transition-colors duration-150 shadow-md cursor-pointer flex items-center space-x-1.5"
                 >
                   <MessageSquare className="w-3.5 h-3.5" />
-                  <span>Start WhatsApp Chat</span>
+                  <span>Open WhatsApp</span>
                 </button>
               </div>
           </>

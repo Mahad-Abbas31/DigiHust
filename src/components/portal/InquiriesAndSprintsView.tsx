@@ -308,10 +308,10 @@ export const InquiriesAndSprintsView: React.FC = () => {
           {/* Summary Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { id: 'all' as SprintStatusFilter, label: 'Total sprints', value: summary.total, hint: 'Excluding unconverted leads' },
-              { id: 'active' as SprintStatusFilter, label: 'Active', value: summary.active, hint: 'Assigned, in progress, review' },
-              { id: 'completed' as SprintStatusFilter, label: 'Completed', value: summary.completed, hint: 'Delivered or settled' },
-              { id: 'overdue' as SprintStatusFilter, label: 'Overdue', value: summary.overdue, hint: 'Past deadline, not completed', isOverdueCard: summary.overdue > 0 },
+              { id: 'all' as SprintStatusFilter, label: 'Total sprints', value: summary.total, hint: 'All converted projects' },
+              { id: 'active' as SprintStatusFilter, label: 'Active', value: summary.active, hint: 'In progress or review' },
+              { id: 'completed' as SprintStatusFilter, label: 'Completed', value: summary.completed, hint: 'Done' },
+              { id: 'overdue' as SprintStatusFilter, label: 'Overdue', value: summary.overdue, hint: 'Past due date', isOverdueCard: summary.overdue > 0 },
             ].map((card) => {
               const selected = statusFilter === card.id;
               return (
@@ -364,7 +364,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search sprint, squad, lead, client…"
+                  placeholder="Search project, squad, lead, client…"
                   aria-label="Search sprints"
                   className="w-full h-10 pl-10 pr-9 rounded-[8px] border text-sm focus:outline-none focus:ring-2 focus:ring-[var(--portal-accent)] transition-colors duration-150"
                   style={{
@@ -524,7 +524,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                 No matching sprints
               </h3>
               <p className="text-sm mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                No sprints match your current search or filter criteria.
+                No sprints match your filters.
               </p>
               {hasActiveFilters && (
                 <button
