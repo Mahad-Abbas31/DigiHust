@@ -97,6 +97,10 @@ html.light .dh-portal-overlay-scope {
   --p-progress-tick-on: var(--p-accent);
   --p-progress-tick-off: var(--p-border-strong);
   --p-progress-text: var(--p-text);
+  --p-progress-hatch: color-mix(in srgb, var(--p-accent) 8%, transparent);
+  --p-progress-lead: color-mix(in srgb, var(--p-progress-to) 75%, #ffffff);
+  --p-progress-notch: rgba(0, 0, 0, 0.35);
+  --p-progress-ring-inner: color-mix(in srgb, var(--p-accent) 55%, transparent);
 
   --p-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --p-shadow-menu: 0 4px 12px rgba(16, 24, 40, 0.10);
@@ -253,9 +257,16 @@ html.dark .dh-portal-overlay-scope {
   --portal-progress-tick-on: var(--p-progress-tick-on);
   --portal-progress-tick-off: var(--p-progress-tick-off);
   --portal-progress-text: var(--p-progress-text);
+  --portal-progress-hatch: var(--p-progress-hatch);
+  --portal-progress-lead: var(--p-progress-lead);
+  --portal-progress-notch: var(--p-progress-notch);
+  --portal-progress-ring-inner: var(--p-progress-ring-inner);
   --portal-progress-complete-from: color-mix(in srgb, var(--p-success) 30%, var(--p-canvas));
   --portal-progress-complete-to: var(--p-success);
   --portal-progress-complete-frame: color-mix(in srgb, var(--p-success) 55%, transparent);
+  --portal-progress-complete-lead: color-mix(in srgb, var(--p-success) 75%, var(--p-white));
+  --portal-progress-complete-hatch: color-mix(in srgb, var(--p-success) 8%, transparent);
+  --portal-progress-complete-ring-inner: color-mix(in srgb, var(--p-success) 55%, transparent);
   --portal-radius-sm: var(--p-radius-sm);
   --portal-radius-md: var(--p-radius-md);
   --portal-shadow-sm: var(--p-shadow-sm);
@@ -1561,6 +1572,10 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   --hud-tick-off: var(--portal-progress-tick-off);
   --hud-text: var(--portal-progress-text);
   --hud-pct-color: var(--portal-progress-text);
+  --hud-hatch: var(--portal-progress-hatch);
+  --hud-lead: var(--portal-progress-lead);
+  --hud-notch: var(--portal-progress-notch);
+  --hud-ring-inner: var(--portal-progress-ring-inner);
 }
 
 .dh-hud-progress--complete {
@@ -1569,21 +1584,25 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   --hud-frame: var(--portal-progress-complete-frame);
   --hud-tick-on: var(--portal-progress-complete-to);
   --hud-pct-color: var(--portal-progress-complete-to);
+  --hud-hatch: var(--portal-progress-complete-hatch);
+  --hud-lead: var(--portal-progress-complete-lead);
+  --hud-ring-inner: var(--portal-progress-complete-ring-inner);
 }
 
 .dh-hud-progress--hero {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
+  align-items: stretch;
+  gap: 14px;
   width: 100%;
 }
 
 .dh-hud-gauge {
   position: relative;
-  width: 76px;
-  height: 76px;
+  width: 96px;
+  height: 96px;
   flex-shrink: 0;
+  align-self: center;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1600,7 +1619,7 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
 .dh-hud-gauge__value {
   position: relative;
   z-index: 1;
-  font-size: 22px;
+  font-size: 25px;
   line-height: 1;
   font-weight: 600;
   letter-spacing: -0.04em;
@@ -1627,7 +1646,7 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
 }
 
 .dh-hud-tick--off {
-  opacity: 0.72;
+  opacity: 0.78;
 }
 
 .dh-hud-connector {
@@ -1635,28 +1654,40 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
 }
 
 .dh-hud-hero__bar-col {
+  flex: 1 1 0%;
   width: 100%;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
 
-.dh-hud-hero__caption {
+.dh-hud-hero__header {
   display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 18px;
   margin-bottom: 6px;
-  font-size: 12px;
-  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 
-.dh-hud-hero__caption-text {
+.dh-hud-hero__label {
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: var(--portal-text-muted);
 }
 
-.dh-hud-complete-tag {
+.dh-hud-hero__caption-text {
+  font-size: 12px;
+  line-height: 1.3;
+  color: var(--portal-text-muted);
+  text-align: right;
+}
+
+.dh-hud-hero__caption-text--complete {
   font-weight: 600;
   color: var(--portal-progress-complete-to);
 }
@@ -1664,35 +1695,71 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
 .dh-hud-bar-frame {
   width: 100%;
   background-color: var(--hud-frame);
-  padding: 1.5px;
+  padding: 2px;
   box-sizing: border-box;
 }
 
 .dh-hud-bar-frame--hero {
-  height: 36px;
-  clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 0 100%);
+  height: 44px;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 14px) 0,
+    100% 14px,
+    100% 100%,
+    14px 100%,
+    0 calc(100% - 14px)
+  );
 }
 
 .dh-hud-bar-frame--compact {
   flex: 1 1 0%;
   min-width: 0;
-  height: 14px;
-  clip-path: polygon(0 0, calc(100% - 5px) 0, 100% 5px, 100% 100%, 0 100%);
+  height: 16px;
+  clip-path: polygon(
+    0 0,
+    calc(100% - 6px) 0,
+    100% 6px,
+    100% 100%,
+    6px 100%,
+    0 calc(100% - 6px)
+  );
 }
 
 .dh-hud-bar-inner {
+  position: relative;
   width: 100%;
   height: 100%;
   background-color: var(--hud-track);
+  background-image: repeating-linear-gradient(
+    45deg,
+    var(--hud-hatch) 0px,
+    var(--hud-hatch) 1px,
+    transparent 1px,
+    transparent 8px
+  );
   overflow: hidden;
 }
 
 .dh-hud-bar-inner--hero {
-  clip-path: polygon(0 0, calc(100% - 11.12px) 0, 100% 11.12px, 100% 100%, 0 100%);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 12.83px) 0,
+    100% 12.83px,
+    100% 100%,
+    12.83px 100%,
+    0 calc(100% - 12.83px)
+  );
 }
 
 .dh-hud-bar-inner--compact {
-  clip-path: polygon(0 0, calc(100% - 4.12px) 0, 100% 4.12px, 100% 100%, 0 100%);
+  clip-path: polygon(
+    0 0,
+    calc(100% - 4.83px) 0,
+    100% 4.83px,
+    100% 100%,
+    4.83px 100%,
+    0 calc(100% - 4.83px)
+  );
 }
 
 .dh-hud-bar-fill {
@@ -1703,10 +1770,68 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+.dh-hud-bar-lead-track {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 100%;
+  pointer-events: none;
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1), opacity 160ms ease;
+}
+
+.dh-hud-bar-lead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 0;
+  width: 3px;
+  background-color: var(--hud-lead);
+}
+
+.dh-hud-bar-notches {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.dh-hud-bar-notch {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background-color: var(--hud-notch);
+}
+
+.dh-hud-hero__footer {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: 6px;
+}
+
+.dh-hud-hero__scale {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--portal-text-muted);
+}
+
+.dh-hud-hero__scale span:nth-child(2) {
+  text-align: center;
+}
+
+.dh-hud-hero__scale span:nth-child(3) {
+  text-align: right;
+}
+
 .dh-hud-hatch {
   display: block;
   align-self: flex-end;
-  margin-top: 5px;
 }
 
 .dh-hud-progress--compact {
@@ -1727,30 +1852,77 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   flex-shrink: 0;
 }
 
-@media (min-width: 480px) {
+.dh-progress-facts {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+
+@media (min-width: 560px) {
   .dh-hud-progress--hero {
     flex-direction: row;
     align-items: center;
     gap: 0;
   }
 
+  .dh-hud-gauge {
+    align-self: auto;
+  }
+
   .dh-hud-connector {
     display: block;
-    width: 12px;
-    height: 1.5px;
+    width: 16px;
+    height: 2px;
     background-color: var(--hud-frame);
     flex-shrink: 0;
+  }
+
+  .dh-progress-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 24px;
   }
 }
 
 @media (min-width: 640px) {
   .dh-hud-gauge {
-    width: 104px;
-    height: 104px;
+    width: 132px;
+    height: 132px;
   }
 
   .dh-hud-gauge__value {
-    font-size: 28px;
+    font-size: 34px;
+  }
+}
+
+@container (max-width: 639px) {
+  .dh-assignment-detail .dh-hud-gauge {
+    width: 96px;
+    height: 96px;
+  }
+
+  .dh-assignment-detail .dh-hud-gauge__value {
+    font-size: 25px;
+  }
+}
+
+@container (max-width: 559px) {
+  .dh-assignment-detail .dh-hud-progress--hero {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .dh-assignment-detail .dh-hud-gauge {
+    align-self: center;
+  }
+
+  .dh-assignment-detail .dh-hud-connector {
+    display: none;
+  }
+
+  .dh-assignment-detail .dh-progress-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
   }
 }
 
@@ -1803,6 +1975,7 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
 
 @media (prefers-reduced-motion: reduce) {
   .dh-hud-bar-fill,
+  .dh-hud-bar-lead-track,
   .dh-portal-overflow-item,
   .dh-checklist-row,
   .dh-checklist-row__actions,
