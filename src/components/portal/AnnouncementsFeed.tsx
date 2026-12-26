@@ -17,7 +17,7 @@ export const AnnouncementsFeed: React.FC = () => {
   if (!currentUser) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <p className="text-xs text-[var(--text-muted)]">Loading announcements...</p>
+        <p className="text-xs text-[var(--text-muted)]">Loading...</p>
       </div>
     );
   }
@@ -44,7 +44,7 @@ export const AnnouncementsFeed: React.FC = () => {
   const handlePostSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || !body.trim()) {
-      showToast('Please enter both title and announcement body.', 'warning');
+      showToast('Enter a title and message.', 'warning');
       return;
     }
 
@@ -58,7 +58,7 @@ export const AnnouncementsFeed: React.FC = () => {
     setTitle('');
     setBody('');
     setPostModalOpen(false);
-    showToast('Announcement broadcasted successfully!', 'success');
+    showToast('Announcement posted.', 'success');
   };
 
   const renderRichBody = (text: string) => {
@@ -107,8 +107,8 @@ export const AnnouncementsFeed: React.FC = () => {
   return (
     <div className="max-w-5xl mx-auto space-y-6">
       <PageHeader
-        title="Company & Squad Announcements"
-        description="Official operational updates, sprint guidelines, and squad directives."
+        title="Announcements"
+        description="Team updates, deadlines, and squad news."
         primaryAction={
           canPostAny ? (
             <button
@@ -121,7 +121,7 @@ export const AnnouncementsFeed: React.FC = () => {
                 color: 'var(--portal-accent-contrast)',
               }}
             >
-              Post Announcement
+              New announcement
             </button>
           ) : undefined
         }
@@ -129,9 +129,9 @@ export const AnnouncementsFeed: React.FC = () => {
 
       <div className="flex items-center space-x-2 border-b pb-3" style={{ borderColor: 'var(--portal-border)' }}>
         {[
-          { id: 'all' as const, label: `All Broadcasts (${visibleAnnouncements.length})` },
-          { id: 'global' as const, label: 'Company-Wide' },
-          { id: 'group' as const, label: 'Squad Specific' },
+          { id: 'all' as const, label: `All (${visibleAnnouncements.length})` },
+          { id: 'global' as const, label: 'Everyone' },
+          { id: 'group' as const, label: 'Squad' },
         ].map((tab) => (
           <button
             key={tab.id}
@@ -152,8 +152,8 @@ export const AnnouncementsFeed: React.FC = () => {
       <div className="space-y-4">
         {visibleAnnouncements.length === 0 ? (
           <EmptyState
-            title="No Announcements Found"
-            description="Check back later for official broadcasts from leadership."
+            title="No announcements yet"
+            description="Updates from leads and managers will appear here."
           />
         ) : (
           visibleAnnouncements.map((ann) => {
@@ -173,7 +173,7 @@ export const AnnouncementsFeed: React.FC = () => {
                 <div className="flex items-start justify-between mb-3">
                   <div className="flex items-center space-x-2.5">
                     <Tag>
-                      {ann.scope === 'global' ? 'Company-Wide' : `${squadObj?.name || 'Squad'} Directive`}
+                      {ann.scope === 'global' ? 'Everyone' : `${squadObj?.name || 'Squad'}`}
                     </Tag>
                     <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
                       {new Date(ann.createdAt || ann.postedAt || Date.now()).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
@@ -184,9 +184,9 @@ export const AnnouncementsFeed: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => {
-                        if (confirm('Permanently delete this broadcast?')) {
+                        if (confirm('Delete this announcement? This cannot be undone.')) {
                           deleteAnnouncement(ann.id);
-                          showToast('Announcement deleted from broadcast network.', 'info');
+                          showToast('Announcement deleted.', 'info');
                         }
                       }}
                       className="text-xs font-medium cursor-pointer hover:underline"
@@ -216,7 +216,7 @@ export const AnnouncementsFeed: React.FC = () => {
                   className="text-xs pt-2 border-t"
                   style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
                 >
-                  Broadcasted by: {ann.postedByName || 'Executive Leadership'}
+                  Posted by: {ann.postedByName || 'Management'}
                 </div>
               </div>
             );
@@ -237,7 +237,7 @@ export const AnnouncementsFeed: React.FC = () => {
             id="broadcast-announcement-modal-title"
             className="font-display font-extrabold text-lg text-[var(--text-heading)]"
           >
-            Broadcast Announcement
+            New announcement
           </h3>
           <button
             type="button"
@@ -252,7 +252,7 @@ export const AnnouncementsFeed: React.FC = () => {
             <form onSubmit={handlePostSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Scope & Target Audience
+                  Who sees this
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   {canPostGlobal && (
@@ -265,7 +265,7 @@ export const AnnouncementsFeed: React.FC = () => {
                           : 'bg-[var(--bg-page)] border-[var(--border-subtle)] text-[var(--text-heading)]'
                       }`}
                     >
-                      Global (All Staff)
+                      Everyone
                     </button>
                   )}
                   <button
@@ -277,7 +277,7 @@ export const AnnouncementsFeed: React.FC = () => {
                         : 'bg-[var(--bg-page)] border-[var(--border-subtle)] text-[var(--text-heading)]'
                     }`}
                   >
-                    Specific Squad
+                    One squad
                   </button>
                 </div>
               </div>
@@ -285,7 +285,7 @@ export const AnnouncementsFeed: React.FC = () => {
               {scope === 'group' && (
                 <div>
                   <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                    Select Target Squad
+                    Squad
                   </label>
                   <select
                     value={targetGroupId}
@@ -301,13 +301,13 @@ export const AnnouncementsFeed: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Announcement Title
+                  Title
                 </label>
                 <input
                   type="text"
                   value={title}
                   onChange={(e) => setTitle(e.target.value)}
-                  placeholder="e.g. Sprint Release & Production Standards"
+                  placeholder="e.g. Friday design review time"
                   required
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
                 />
@@ -316,7 +316,7 @@ export const AnnouncementsFeed: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between mb-1">
                   <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Message Content & Formatting
+                    Message
                   </label>
                   {/* Formatting Toolbar */}
                   <div className="flex items-center space-x-1 bg-[var(--bg-page)] px-2 py-1 rounded-lg border border-[var(--border-subtle)]">
@@ -346,7 +346,7 @@ export const AnnouncementsFeed: React.FC = () => {
                     </button>
                     <button
                       type="button"
-                      onClick={() => insertFormatting('\n- Key item or deliverable\n')}
+                      onClick={() => insertFormatting('\n- Key item\n')}
                       title="Bullet List"
                       className="px-1.5 py-0.5 hover:bg-[var(--bg-surface)] rounded text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)]"
                     >
@@ -366,7 +366,7 @@ export const AnnouncementsFeed: React.FC = () => {
                 <textarea
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  placeholder="Type your broadcast message... (Use formatting buttons or markdown syntax)"
+                  placeholder="Write your message..."
                   rows={5}
                   required
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none font-mono leading-relaxed"
@@ -385,7 +385,7 @@ export const AnnouncementsFeed: React.FC = () => {
                   type="submit"
                   className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md transition-all cursor-pointer"
                 >
-                  Broadcast Notice
+                  Post
                 </button>
               </div>
             </form>

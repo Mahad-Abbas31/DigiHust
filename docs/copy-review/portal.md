@@ -119,3 +119,20 @@ Every visible UI string changed in the portal plain-language pass, grouped by ar
 | `src/components/portal/MigrationAdminView.tsx:907` | `Dry Run Simulation Results` / `Current Phase` / `Accounts in Next Batch` / `No accounts pending actions under current schedule.` / `Close Simulation` | `Dry test results` / `Current step` / `Next batch` / `No accounts queued right now.` / `Close` |
 | `src/components/portal/MigrationAdminView.tsx:969` | `Approve Automated Migration?` / `Confirm & Activate` | `Start account migration?` / `Confirm and start` |
 | `src/components/portal/MigrationAdminView.tsx:1009` | `Admin Re-Authentication Required` / `Confirm Admin Password` / `Authorize & Download CSV` | `Confirm your password` / `Password` / `Download CSV` |
+
+## Area 3 — Announcements
+
+| Location | Before | After |
+|---|---|---|
+| `src/components/portal/AnnouncementsFeed.tsx:19` | `Loading announcements...` | `Loading...` |
+| `src/components/portal/AnnouncementsFeed.tsx:46` | `Please enter both title and announcement body.` | `Enter a title and message.` |
+| `src/components/portal/AnnouncementsFeed.tsx:58` | `Announcement broadcasted successfully!` | `Announcement posted.` |
+| `src/components/portal/AnnouncementsFeed.tsx:108` | `Company & Squad Announcements` / `Official operational updates, sprint guidelines, and squad directives.` / `Post Announcement` | `Announcements` / `Team updates, deadlines, and squad news.` / `New announcement` |
+| `src/components/portal/AnnouncementsFeed.tsx:128` | `All Broadcasts ({n})` / `Company-Wide` / `Squad Specific` | `All ({n})` / `Everyone` / `Squad` |
+| `src/components/portal/AnnouncementsFeed.tsx:155` | `No Announcements Found` / `Check back later for official broadcasts from leadership.` | `No announcements yet` / `Updates from leads and managers will appear here.` |
+| `src/components/portal/AnnouncementsFeed.tsx:172` | `Company-Wide` / `{squad} Directive` | `Everyone` / `{squad}` |
+| `src/components/portal/AnnouncementsFeed.tsx:183` | `Permanently delete this broadcast?` / `Announcement deleted from broadcast network.` | `Delete this announcement? This cannot be undone.` / `Announcement deleted.` |
+| `src/components/portal/AnnouncementsFeed.tsx:215` | `Broadcasted by: {name \|\| 'Executive Leadership'}` | `Posted by: {name \|\| 'Management'}` |
+| `src/components/portal/AnnouncementsFeed.tsx:237` | `Broadcast Announcement` / `Scope & Target Audience` / `Global (All Staff)` / `Specific Squad` / `Select Target Squad` | `New announcement` / `Who sees this` / `Everyone` / `One squad` / `Squad` |
+| `src/components/portal/AnnouncementsFeed.tsx:303` | `Announcement Title` / `e.g. Sprint Release & Production Standards` / `Message Content & Formatting` | `Title` / `e.g. Friday design review time` / `Message` |
+| `src/components/portal/AnnouncementsFeed.tsx:353` | `'\n- Key item or deliverable\n'` / `Type your broadcast message... (Use formatting buttons or markdown syntax)` / `Broadcast Notice` | `'\n- Key item\n'` / `Write your message...` / `Post` |
