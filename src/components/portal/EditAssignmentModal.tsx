@@ -224,15 +224,15 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
   const handleAddDeliverable = () => {
     const clean = newDeliverable.trim();
     if (!clean) {
-      setDeliverableInputError('Enter a deliverable item before adding.');
+      setDeliverableInputError('Enter an item before adding.');
       return;
     }
     if (clean.length > MAX_ASSIGNMENT_DELIVERABLE_LENGTH) {
-      setDeliverableInputError(`Deliverable must be ${MAX_ASSIGNMENT_DELIVERABLE_LENGTH} chars or less.`);
+      setDeliverableInputError(`Keep each item under ${MAX_ASSIGNMENT_DELIVERABLE_LENGTH} characters.`);
       return;
     }
     if (deliverables.length >= MAX_ASSIGNMENT_DELIVERABLES) {
-      setDeliverableInputError(`Maximum ${MAX_ASSIGNMENT_DELIVERABLES} deliverables allowed.`);
+      setDeliverableInputError(`You can add up to ${MAX_ASSIGNMENT_DELIVERABLES} items.`);
       return;
     }
     setDeliverables((prev) => [...prev, clean]);
@@ -246,7 +246,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
   const commitDeliverableRename = (idx: number) => {
     const clean = editingDeliverableText.trim();
     if (!clean || clean.length > MAX_ASSIGNMENT_DELIVERABLE_LENGTH) {
-      setDeliverableInputError(`Deliverable must be 1-${MAX_ASSIGNMENT_DELIVERABLE_LENGTH} characters.`);
+      setDeliverableInputError(`Item must be 1–${MAX_ASSIGNMENT_DELIVERABLE_LENGTH} characters.`);
       return;
     }
     setDeliverables((prev) => prev.map((item, i) => (i === idx ? clean : item)));
@@ -716,8 +716,8 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                     handleAddDeliverable();
                   }
                 }}
-                placeholder="Add a deliverable item..."
-                aria-label="Add deliverable"
+                placeholder="Add an item to deliver..."
+                aria-label="Add item"
                 className="dh-profile-dialog__input flex-1 min-w-0"
               />
               <button

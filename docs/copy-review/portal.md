@@ -252,3 +252,36 @@ Every visible UI string changed in the portal plain-language pass, grouped by ar
 | `src/components/portal/WorkContentTab.tsx:1679` | `Work Projects & Case Studies Studio` / `Manage 16:9 portfolio cards...` / `Add New Project` | `Work projects & case studies` / `Edit portfolio cards, preview links, and case study pages.` / `Add project` |
 | `src/components/portal/WorkContentTab.tsx:1710` | `No new legacy projects to import — all items are already in this list.` | `All old projects are already in this list.` |
 | `src/components/portal/WorkContentTab.tsx:1784` | `Case Study Active` / `Card Only` / `Preview Active` | `Case study` / `Card only` / `Preview` |
+
+## Area 8 — Portal messages, analytics & shared strings
+
+| File | Before | After |
+| :--- | :--- | :--- |
+| `src/context/AppContext.tsx:686` | `Please enter your registered email address.` / `Password is required to authenticate.` / `Authentication service is not configured.` | `Enter your email address.` / `Enter your password.` / `Sign-in is not set up right now.` |
+| `src/context/AppContext.tsx:715` | `This account has been suspended by Executive Management.` | `Your account has been turned off by a manager.` |
+| `src/context/AppContext.tsx:763` | `You have been logged out due to inactivity.` / `Session Expired` | `You were signed out because you were away.` / `Signed out` |
+| `src/context/AppContext.tsx:796` | `No active authenticated session.` | `You are not signed in.` |
+| `src/context/AppContext.tsx:831` | `Access Denied: Only CEO Master or Management authority can create user accounts.` / `Disabled in UI Preview Mode (read-only backend).` | `Only managers can invite members.` / `Preview mode is read-only.` |
+| `src/context/AppContext.tsx:868` | `Invitation sent to ...` / `Member Invited` | `Invite sent to ...` / `Member invited` |
+| `src/context/AppContext.tsx:874` | `Access Denied: Only CEO Master or Management authority can remove user accounts.` / `Cannot remove the active logged-in master administrator account.` | `Only managers can remove members.` / `You cannot remove your own account while signed in.` |
+| `src/context/AppContext.tsx:919` | `Removed member ... from the platform database.` / `Member Deleted` | `Removed ...` / `Member removed` |
+| `src/context/AppContext.tsx:925` | `Access Denied: Only CEO Master authority can reset user credentials.` / `Member does not have a valid email address for password recovery.` | `Only the CEO can reset member passwords.` / `This member needs a valid email address first.` |
+| `src/context/AppContext.tsx:960` | `Access Denied: Only CEO Master authority can alter user account status.` / `Access Denied: Only CEO Master authority can assign delegated permissions.` | `Only the CEO can change account status.` / `Only the CEO can change permissions.` |
+| `src/context/AppContext.tsx:1046` | `The inquiry status could not be saved. Please try again.` / `Update Failed` | `Could not save the status. Try again.` / `Save failed` |
+| `src/context/AppContext.tsx:1071` | `Lead deleted from pipeline.` / `Lead Removed` | `Inquiry deleted.` / `Inquiry deleted` |
+| `src/context/AppContext.tsx:1089` | `This lead no longer exists. Refresh and try again.` / `Conversion Failed` | `This inquiry is no longer here. Refresh and try again.` / `Could not start sprint` |
+| `src/context/AppContext.tsx:1131` | `The project could not be created. Please try again.` / `The project was created, but the lead status could not be updated...` | `Could not create the sprint. Try again.` / `Sprint created, but the inquiry status did not update. Change it manually.` |
+| `src/context/AppContext.tsx:1154` | `This project no longer exists. Refresh and try again.` / `Team Not Saved` / `The project team could not be saved. Please try again.` | `This sprint is no longer here. Refresh and try again.` / `Could not save team` / `Could not save the team. Try again.` |
+| `src/context/AppContext.tsx:1207` | `Project removed from delivery ledger.` / `Project Deleted` / `Deliverable Not Saved` | `Sprint deleted.` / `Sprint deleted` / `Could not save file` |
+| `src/context/AppContext.tsx:1439` | `Sprint assignment removed from workspace.` / `Assignment Deleted` | `Assignment deleted.` / `Assignment deleted` |
+| `src/context/AppContext.tsx:1996` | `${newDoc.documentTitle} linked for ...` / `Credential Attached` | `${newDoc.documentTitle} added for ...` / `File added` |
+| `src/context/AppContext.tsx:2023` | `Released to Portal` / `Completely Hidden from Member` / `Visible in Member Portal` | `available` / `hidden` / `visible` |
+| `src/context/AppContext.tsx:2057` | `Document updated and synced to cloud.` / `Certificate removed from registry.` | `Document saved.` / `Document deleted.` |
+| `src/context/AppContext.tsx:2168` | `Access Denied: Only Executive CEO authority can distribute roles.` / `... can reassign squads.` / `... can import members.` | `Only the CEO can change roles.` / `Only the CEO can change squads.` / `Only managers can import members.` |
+| `src/context/AppContext.tsx:2540` | `Applicant must have a valid email before approval.` / `Invalid Applicant Email` / `Approval Failed` | `Add a valid email before approving.` / `Invalid email` / `Could not approve` |
+| `src/context/AppContext.tsx:2588` | `Platform settings saved and synced to cloud.` / `Settings Saved` | `Settings saved.` / `Settings saved` |
+| `src/components/portal/SiteContentManager.tsx:1534` | `Blog cover image uploaded!` / `Failed to process image file.` | `Image uploaded.` / `Could not process image.` |
+| `src/components/portal/cmsStatus.ts:35` | `8 capability cards` | `8 service cards` |
+| `src/components/portal/EditAssignmentModal.tsx:227` | `Enter a deliverable item before adding.` / `Maximum 10 deliverables allowed.` / `Add a deliverable item...` | `Enter an item before adding.` / `You can add up to 10 items.` / `Add an item to deliver...` |
+| `src/components/dashboard/PeopleManagement/PeopleAnalyticsView.tsx:33` | `Total Talent Pool` / `Applicant Conversion` / `On-Time Milestone Delivery` / `Verified quality SLA benchmark` / `Squad Headcount Distribution` / `Most Active Specialists` | `Team size` / `Applicants approved` / `On-time delivery` / `Quality target` / `Members by squad` / `Top specialists` |
+| `src/components/portal/SiteContentManager.tsx:159` | `Capability cards (8)` | `Service cards (8)` |

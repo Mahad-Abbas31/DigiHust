@@ -683,13 +683,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const loginWithEmail = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail) {
-      return { success: false, error: 'Please enter your registered email address.' };
+      return { success: false, error: 'Enter your email address.' };
     }
     if (!password) {
-      return { success: false, error: 'Password is required to authenticate.' };
+      return { success: false, error: 'Enter your password.' };
     }
     if (!isSupabaseConfigured || !supabase) {
-      return { success: false, error: 'Authentication service is not configured.' };
+      return { success: false, error: 'Sign-in is not set up right now.' };
     }
 
     setAuthError(null);
@@ -712,7 +712,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     if (profile.status === 'suspended') {
       await supabase.auth.signOut();
-      const msg = 'This account has been suspended by Executive Management.';
+      const msg = 'Your account has been turned off by a manager.';
       setAuthError(msg);
       return { success: false, error: msg };
     }
@@ -760,7 +760,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       timeoutMs: SESSION_INACTIVITY_TIMEOUT_MS,
       onTimeout: () => {
         void logoutRef.current().then(() => {
-          showToast('You have been logged out due to inactivity.', 'info', 'Session Expired');
+          showToast('You were signed out because you were away.', 'info', 'Signed out');
         });
       },
     });
@@ -793,7 +793,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return { success: false, error: check.error || 'Invalid password.' };
     }
     if (!isSupabaseConfigured || !supabase || !currentUser) {
-      return { success: false, error: 'No active authenticated session.' };
+      return { success: false, error: 'You are not signed in.' };
     }
     const { error } = await supabase.auth.updateUser({ password: newPassword });
     if (error) {
@@ -810,7 +810,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (isPreviewReadOnlySession() || isPreviewMode) {
       const cleanEmail = email.trim().toLowerCase();
       if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-        return { success: false, message: 'Please enter a valid email address.' };
+        return { success: false, message: 'Enter a valid email address.' };
       }
       return {
         success: true,
@@ -828,10 +828,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     userData: Omit<User, 'id' | 'completedProjectsCount' | 'totalEarnings' | 'rating' | 'statusHistory' | 'notes' | 'documents'>
   ): Promise<{ success: boolean; newUser?: User; error?: string }> => {
     if (!currentUser || (!PERMISSIONS.canCreateUserAccount(currentTier) && currentUser.role !== 'management')) {
-      return { success: false, error: 'Access Denied: Only CEO Master or Management authority can create user accounts.' };
+      return { success: false, error: 'Only managers can invite members.' };
     }
     if (isPreviewMode) {
-      return { success: false, error: 'Disabled in UI Preview Mode (read-only backend).' };
+      return { success: false, error: 'Preview mode is read-only.' };
     }
 
     const emailCheck = validateMemberEmail(userData.email || '');
@@ -865,20 +865,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return nextUsers;
     });
 
-    showToast(`Invitation sent to ${createdUser.email} (${createdUser.memberId}).`, 'success', 'Member Invited');
+    showToast(`Invite sent to ${createdUser.email} (${createdUser.memberId}).`, 'success', 'Member invited');
     return { success: true, newUser: createdUser };
   };
 
   const deleteUserAccount = (targetUserId: string, reason: string = 'Account removed by Management'): { success: boolean; error?: string } => {
     if (!currentUser || (!PERMISSIONS.canDeleteUserAccount(currentTier) && currentUser.role !== 'management')) {
-      return { success: false, error: 'Access Denied: Only CEO Master or Management authority can remove user accounts.' };
+      return { success: false, error: 'Only managers can remove members.' };
     }
 
     const targetUser = users.find(u => u.id === targetUserId);
-    if (!targetUser) return { success: false, error: 'User not found.' };
+    if (!targetUser) return { success: false, error: 'Member not found.' };
 
     if (targetUser.id === currentUser.id) {
-      return { success: false, error: 'Cannot remove the active logged-in master administrator account.' };
+      return { success: false, error: 'You cannot remove your own account while signed in.' };
     }
 
     setUsers(prev => prev.filter(u => u.id !== targetUserId));
@@ -916,21 +916,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setAuditLogs(prev => [auditEntry, ...prev]);
     dbService.insertAuditLog(auditEntry);
 
-    showToast(`Removed member ${targetUser.name} from the platform database.`, 'success', 'Member Deleted');
+    showToast(`Removed ${targetUser.name}.`, 'success', 'Member removed');
     return { success: true };
   };
 
   const resetUserPasswordByCeo = async (targetUserId: string): Promise<{ success: boolean; error?: string }> => {
     if (!currentUser || !PERMISSIONS.canResetAnyPassword(currentTier)) {
-      return { success: false, error: 'Access Denied: Only CEO Master authority can reset user credentials.' };
+      return { success: false, error: 'Only the CEO can reset member passwords.' };
     }
 
     const targetUser = users.find(u => u.id === targetUserId);
-    if (!targetUser) return { success: false, error: 'User not found.' };
+    if (!targetUser) return { success: false, error: 'Member not found.' };
 
     const emailCheck = validateMemberEmail(targetUser.email || '');
     if (!emailCheck.valid) {
-      return { success: false, error: 'Member does not have a valid email address for password recovery.' };
+      return { success: false, error: 'This member needs a valid email address first.' };
     }
 
     const resetRes = await requestPasswordReset(emailCheck.email);
@@ -957,11 +957,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const toggleUserAccountStatus = (targetUserId: string, reason: string): { success: boolean; error?: string } => {
     if (!PERMISSIONS.canDistributeRoles(currentTier)) {
-      return { success: false, error: 'Access Denied: Only CEO Master authority can alter user account status.' };
+      return { success: false, error: 'Only the CEO can change account status.' };
     }
 
     const targetUser = users.find(u => u.id === targetUserId);
-    if (!targetUser) return { success: false, error: 'User not found.' };
+    if (!targetUser) return { success: false, error: 'Member not found.' };
 
     const newStatus: UserStatus = targetUser.status === 'active' ? 'suspended' : 'active';
     const updatedUser: User = { ...targetUser, status: newStatus };
@@ -987,11 +987,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const setDelegatedPermissions = (targetUserId: string, permissions: string[]): { success: boolean; error?: string } => {
     if (!PERMISSIONS.canDistributeRoles(currentTier)) {
-      return { success: false, error: 'Access Denied: Only CEO Master authority can assign delegated permissions.' };
+      return { success: false, error: 'Only the CEO can change permissions.' };
     }
 
     const targetUser = users.find(u => u.id === targetUserId);
-    if (!targetUser) return { success: false, error: 'User not found.' };
+    if (!targetUser) return { success: false, error: 'Member not found.' };
 
     const updatedUser: User = { ...targetUser, delegatedPermissions: permissions };
     setUsers(prev => prev.map(u => u.id === targetUserId ? updatedUser : u));
@@ -1043,10 +1043,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       if (previousStatus !== undefined) {
         setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: previousStatus } : l));
       }
-      showToast(result.error || 'The inquiry status could not be saved. Please try again.', 'error', 'Update Failed');
+      showToast(result.error || 'Could not save the status. Try again.', 'error', 'Save failed');
       return result;
     }
-    showToast(`Inquiry status updated to ${newStatus.replace('_', ' ').toUpperCase()}`, 'info', 'Status Updated');
+    showToast(`Status changed to ${newStatus.replace('_', ' ').toUpperCase()}.`, 'info', 'Status saved');
     return result;
   };
 
@@ -1065,10 +1065,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           return next;
         });
       }
-      showToast(result.error || 'The lead could not be deleted. Please try again.', 'error', 'Delete Failed');
+      showToast(result.error || 'Could not delete the inquiry. Try again.', 'error', 'Delete failed');
       return result;
     }
-    showToast('Lead deleted from pipeline.', 'info', 'Lead Removed');
+    showToast('Inquiry deleted.', 'info', 'Inquiry deleted');
     return result;
   };
 
@@ -1086,8 +1086,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ): Promise<{ success: boolean; error?: string }> => {
     const lead = leads.find(l => l.id === leadId);
     if (!lead) {
-      showToast('This lead no longer exists. Refresh and try again.', 'error', 'Conversion Failed');
-      return { success: false, error: 'Lead not found.' };
+      showToast('This inquiry is no longer here. Refresh and try again.', 'error', 'Could not start sprint');
+      return { success: false, error: 'Inquiry not found.' };
     }
     const previousLeadStatus = lead.status;
 
@@ -1128,7 +1128,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // LOGIC-002: nothing was saved; undo both optimistic changes and report
       setProjects(prev => prev.filter(p => p.id !== newProject.id));
       setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: previousLeadStatus } : l));
-      showToast(projectResult.error || 'The project could not be created. Please try again.', 'error', 'Conversion Failed');
+      showToast(projectResult.error || 'Could not create the sprint. Try again.', 'error', 'Could not start sprint');
       return projectResult;
     }
 
@@ -1136,7 +1136,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     if (!leadResult.success) {
       // LOGIC-002: the project is saved; only the lead status is rolled back
       setLeads(prev => prev.map(l => l.id === leadId ? { ...l, status: previousLeadStatus } : l));
-      showToast('The project was created, but the lead status could not be updated. Set it to "Converted to Sprint" manually.', 'warning', 'Lead Not Updated');
+      showToast('Sprint created, but the inquiry status did not update. Change it manually.', 'warning', 'Status not updated');
     }
     return { success: true };
   };
@@ -1151,7 +1151,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ): Promise<{ success: boolean; error?: string }> => {
     const previous = projects.find(p => p.id === projectId);
     if (!previous) {
-      showToast('This project no longer exists. Refresh and try again.', 'error', errorTitle);
+      showToast('This sprint is no longer here. Refresh and try again.', 'error', errorTitle);
       return { success: false, error: 'Project not found.' };
     }
     const updated = change(previous);
@@ -1169,8 +1169,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     persistProjectChange(
       projectId,
       p => ({ ...p, assignments: projectAssignments, status: 'in_progress' as PipelineStage }),
-      'Team Not Saved',
-      'The project team could not be saved. Please try again.'
+      'Could not save team',
+      'Could not save the team. Try again.'
     );
 
   const updateProjectStatus = (projectId: string, newStatus: PipelineStage) =>
@@ -1182,8 +1182,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         completedAt: newStatus === 'completed' ? new Date().toISOString() : p.completedAt,
         paidAt: newStatus === 'paid' ? new Date().toISOString() : p.paidAt
       }),
-      'Update Failed',
-      'The project status could not be saved. Please try again.'
+      'Save failed',
+      'Could not save the status. Try again.'
     );
 
   const deleteProject = async (projectId: string): Promise<{ success: boolean; error?: string }> => {
@@ -1201,10 +1201,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           return next;
         });
       }
-      showToast(result.error || 'The project could not be deleted. Please try again.', 'error', 'Delete Failed');
+      showToast(result.error || 'Could not delete the sprint. Try again.', 'error', 'Delete failed');
       return result;
     }
-    showToast('Project removed from delivery ledger.', 'info', 'Project Deleted');
+    showToast('Sprint deleted.', 'info', 'Sprint deleted');
     return result;
   };
 
@@ -1223,8 +1223,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return persistProjectChange(
       projectId,
       p => ({ ...p, deliverables: [newDeliverable, ...p.deliverables] }),
-      'Deliverable Not Saved',
-      'The deliverable could not be saved. Please try again.'
+      'Could not save file',
+      'Could not save the submission. Try again.'
     );
   };
 
@@ -1436,7 +1436,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         }
         return res;
       }
-      showToast('Sprint assignment removed from workspace.', 'info', 'Assignment Deleted');
+      showToast('Assignment deleted.', 'info', 'Assignment deleted');
       return { ok: true };
     } finally {
       markAssignmentPending(assignmentId, -1);
@@ -1993,7 +1993,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     };
     setAuditLogs(prev => [auditEntry, ...prev]);
     dbService.insertAuditLog(auditEntry);
-    showToast(`${newDoc.documentTitle} linked for ${newDoc.memberName}.`, 'success', 'Credential Attached');
+    showToast(`${newDoc.documentTitle} added for ${newDoc.memberName}.`, 'success', 'File added');
 
     return newDoc;
   };
@@ -2020,7 +2020,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       };
       setAuditLogs(prev => [auditEntry, ...prev]);
       dbService.insertAuditLog(auditEntry);
-      showToast(`${cert.documentTitle || 'Document'} is now ${isLocked ? 'Locked' : 'Released to Portal'}.`, isLocked ? 'info' : 'success');
+      showToast(`${cert.documentTitle || 'Document'} is now ${isLocked ? 'locked' : 'available'}.`, isLocked ? 'info' : 'success');
     }
   };
 
@@ -2042,7 +2042,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       };
       setAuditLogs(prev => [auditEntry, ...prev]);
       dbService.insertAuditLog(auditEntry);
-      showToast(`${cert.documentTitle || 'Document'} is now ${isHidden ? 'Completely Hidden from Member' : 'Visible in Member Portal'}.`, 'info');
+      showToast(`${cert.documentTitle || 'Document'} is now ${isHidden ? 'hidden' : 'visible'}.`, 'info');
     }
   };
 
@@ -2054,13 +2054,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       isLocked: isLocked !== undefined ? isLocked : c.isLocked,
       isHidden: isHidden !== undefined ? isHidden : c.isHidden
     }));
-    showToast('Document updated and synced to cloud.', 'success');
+    showToast('Document saved.', 'success');
   };
 
   const deleteCertificate = (certId: string) => {
     setCertificates(prev => prev.filter(c => c.id !== certId));
     dbService.deleteCertificate(certId);
-    showToast('Certificate removed from registry.', 'info', 'Certificate Deleted');
+    showToast('Document deleted.', 'info', 'Document deleted');
   };
 
   // ── ANNOUNCEMENT ACTIONS ──────────────────────────────────────────────────
@@ -2165,11 +2165,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Strict Executive Authority: Only CEO can modify Role Tiers with logged audit records
   const updateUserRoleWithAuth = (targetUserId: string, newRoleTier: UserRoleTier, reason: string): { success: boolean; error?: string } => {
     if (!PERMISSIONS.canDistributeRoles(currentTier)) {
-      return { success: false, error: 'Access Denied: Only Executive CEO authority can distribute roles.' };
+      return { success: false, error: 'Only the CEO can change roles.' };
     }
 
     const targetUser = users.find(u => u.id === targetUserId);
-    if (!targetUser) return { success: false, error: 'User not found.' };
+    if (!targetUser) return { success: false, error: 'Member not found.' };
 
     const mappedRole: UserRole = (newRoleTier === 'ceo' || newRoleTier === 'manager') ? 'management' : (newRoleTier === 'group_leader' ? 'group_leader' : 'freelancer');
 
@@ -2195,11 +2195,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const updateUserSquadWithAuth = (targetUserId: string, newGroupId?: GroupId): { success: boolean; error?: string } => {
     if (!PERMISSIONS.canReassignSquad(currentTier)) {
-      return { success: false, error: 'Access Denied: Only Executive CEO authority can reassign squads.' };
+      return { success: false, error: 'Only the CEO can change squads.' };
     }
 
     const targetUser = users.find(u => u.id === targetUserId);
-    if (!targetUser) return { success: false, error: 'User not found.' };
+    if (!targetUser) return { success: false, error: 'Member not found.' };
 
     saveUserChange(targetUserId, u => ({ ...u, groupId: newGroupId }));
 
@@ -2239,7 +2239,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         skippedCount: importedRows.length,
         newUsers: [],
         results: [],
-        error: 'Access Denied: Only CEO Master or Management authority can import members.',
+        error: 'Only managers can import members.',
       };
     }
     if (isPreviewMode) {
@@ -2248,7 +2248,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         skippedCount: importedRows.length,
         newUsers: [],
         results: [],
-        error: 'Disabled in UI Preview Mode (read-only backend).',
+        error: 'Preview mode is read-only.',
       };
     }
 
@@ -2536,8 +2536,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     const emailCheck = validateMemberEmail(applicant.email || '');
     if (!emailCheck.valid) {
-      const msg = emailCheck.error || 'Applicant must have a valid email before approval.';
-      showToast(msg, 'error', 'Invalid Applicant Email');
+      const msg = emailCheck.error || 'Add a valid email before approving.';
+      showToast(msg, 'error', 'Invalid email');
       return { success: false, error: msg };
     }
 
@@ -2562,7 +2562,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
 
     if (!inviteRes.success) {
-      showToast(inviteRes.error || 'Failed to invite applicant.', 'error', 'Approval Failed');
+      showToast(inviteRes.error || 'Failed to invite applicant.', 'error', 'Could not approve');
       return { success: false, error: inviteRes.error };
     }
 
@@ -2585,7 +2585,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const updateGlobalSettings = (newSettings: GlobalAdminSettings) => {
     setSettings(newSettings);
     dbService.saveSettings(newSettings); // persist to cloud
-    showToast('Platform settings saved and synced to cloud.', 'success', 'Settings Saved');
+    showToast('Settings saved.', 'success', 'Settings saved');
   };
 
   const resetToDefaultData = () => {

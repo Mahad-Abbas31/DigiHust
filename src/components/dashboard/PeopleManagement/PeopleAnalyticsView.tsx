@@ -33,7 +33,7 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
           }}
         >
           <span className="text-xs font-medium" style={{ color: 'var(--portal-text-muted)' }}>
-            Total Talent Pool
+            Team size
           </span>
           <p className="font-semibold text-2xl mt-1" style={{ color: 'var(--portal-text)' }}>
             {totalHeadcount}
@@ -54,7 +54,7 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
           }}
         >
           <span className="text-xs font-medium" style={{ color: 'var(--portal-text-muted)' }}>
-            Applicant Conversion
+            Applicants approved
           </span>
           <p className="font-semibold text-2xl mt-1" style={{ color: 'var(--portal-text)' }}>
             {conversionRate}%
@@ -73,13 +73,13 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
           }}
         >
           <span className="text-xs font-medium" style={{ color: 'var(--portal-text-muted)' }}>
-            On-Time Milestone Delivery
+            On-time delivery
           </span>
           <p className="font-semibold text-2xl mt-1" style={{ color: 'var(--portal-text)' }}>
             99.4%
           </p>
           <p className="text-xs mt-1.5" style={{ color: 'var(--portal-text-muted)' }}>
-            Verified quality SLA benchmark
+            Quality target
           </p>
         </div>
       </div>
@@ -95,7 +95,7 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
           }}
         >
           <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-            Squad Headcount Distribution
+            Members by squad
           </h3>
           <div className="space-y-3 pt-1">
             {groups.map((g) => {
@@ -133,7 +133,7 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
           }}
         >
           <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-            Most Active Specialists
+            Top specialists
           </h3>
           <div className="space-y-2.5 pt-1">
             {topSpecialists.map((specialist, idx) => (

@@ -156,7 +156,7 @@ export const SiteContentManager: React.FC = () => {
       },
       {
         value: 'cards',
-        label: `Capability cards (${HOME_SERVICE_CARDS.length})`,
+        label: `Service cards (${HOME_SERVICE_CARDS.length})`,
         hasDot: servicesCardsDirty,
       },
     ],
@@ -1531,12 +1531,12 @@ export const SiteContentManager: React.FC = () => {
                                       if (url) {
                                         const res = await updateItemInSiteContent('blogPosts', post.id, { imageUrl: url });
                                         if (res.ok) {
-                                          showToast('Blog cover image uploaded!', 'success');
+                                          showToast('Image uploaded.', 'success');
                                         } else {
                                           triggerSaveError();
                                         }
                                       } else {
-                                        showToast('Failed to process image file.', 'error');
+                                        showToast('Could not process image.', 'error');
                                       }
                                       setUploadingTargetId(null);
                                     }

@@ -828,7 +828,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                                     }
                                   : null
                               );
-                              showToast('Card image uploaded successfully!', 'success');
+                              showToast('Image uploaded.', 'success');
                             },
                             (err) => setCardImgUploadError(err),
                             setIsUploadingCardImg

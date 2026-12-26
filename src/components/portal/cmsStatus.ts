@@ -32,7 +32,7 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
     status: 'CONNECTED',
     label: 'Shown on the site',
     partialNote:
-      'Slide titles, taglines and images (/services hero) and the 8 capability cards (/services and home page) are editable here. The /services page heading, delivery steps and buttons are built-in.',
+      'Slide titles, taglines and images (/services hero) and the 8 service cards (/services and home page) are editable here. The /services page heading, delivery steps and buttons are built-in.',
   },
   work: {
     status: 'CONNECTED',
