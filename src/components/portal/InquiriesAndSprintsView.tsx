@@ -661,24 +661,16 @@ export const InquiriesAndSprintsView: React.FC = () => {
                             No checklist yet
                           </span>
                         ) : (
-                          <>
-                            <div
-                              className="w-[220px] shrink-0"
-                              title={`${progress.done} of ${progress.total} checklist items`}
-                            >
-                              <PortalProgressBar
-                                size="xl"
-                                value={progress.percent}
-                                label={`${title} checklist progress (${progress.done} of ${progress.total})`}
-                              />
-                            </div>
-                            <span
-                              className="text-sm font-semibold tabular-nums w-10 text-right shrink-0"
-                              style={{ color: 'var(--portal-text)' }}
-                            >
-                              {progress.percent}%
-                            </span>
-                          </>
+                          <div
+                            className="w-full min-w-0"
+                            title={`${progress.done} of ${progress.total} checklist items`}
+                          >
+                            <PortalProgressBar
+                              variant="compact"
+                              value={progress.percent}
+                              label={`${title} checklist progress (${progress.done} of ${progress.total})`}
+                            />
+                          </div>
                         )}
                       </div>
                     </Link>
@@ -734,21 +726,11 @@ export const InquiriesAndSprintsView: React.FC = () => {
                             No checklist yet
                           </p>
                         ) : (
-                          <div className="flex items-center gap-3">
-                            <div className="flex-1">
-                              <PortalProgressBar
-                                size="xl"
-                                value={progress.percent}
-                                label={`${title} checklist progress (${progress.done} of ${progress.total})`}
-                              />
-                            </div>
-                            <span
-                              className="text-sm font-semibold tabular-nums shrink-0"
-                              style={{ color: 'var(--portal-text)' }}
-                            >
-                              {progress.percent}%
-                            </span>
-                          </div>
+                          <PortalProgressBar
+                            variant="compact"
+                            value={progress.percent}
+                            label={`${title} checklist progress (${progress.done} of ${progress.total})`}
+                          />
                         )}
                       </div>
 
