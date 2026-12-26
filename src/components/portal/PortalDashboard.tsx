@@ -9,6 +9,7 @@ import {
   markCertificatesSeen,
   subscribeSeenCertificates,
 } from '../../lib/seenCertificates';
+import { getUserNoteKindLabel, getUserNoteBadgeStyle } from '../../lib/userNotes';
 import { User } from '../../types';
 import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar } from './ui';
 
@@ -25,10 +26,11 @@ import { BoxesLoader } from '../ui/BoxesLoader';
 export const PortalDashboard: React.FC = () => {
   const { 
     currentUser, currentTier, users, groups, assignments, 
-    announcements, leads, certificates 
+    announcements, leads, certificates,
+    userNotesByTarget, loadUserNotes, markUserNoteRead
   } = useApp();
 
-  const isManagement = currentTier === 'ceo' || currentTier === 'manager' || currentUser?.role === 'management';
+  const isManagement = currentTier === 'ceo' || currentTier === 'manager';
 
   const location = useLocation();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -98,8 +100,20 @@ export const PortalDashboard: React.FC = () => {
   const mySquad = groups.find(g => g.id === currentUser.groupId);
   const myLeader = users.find(u => (u.groupId === currentUser.groupId && u.role === 'group_leader') || u.id === mySquad?.leaderId);
   const [seenCertVersion, setSeenCertVersion] = useState(0);
+  const [showAllMemberNotes, setShowAllMemberNotes] = useState(false);
 
   useEffect(() => subscribeSeenCertificates(() => setSeenCertVersion((v) => v + 1)), []);
+
+  useEffect(() => {
+    if (!isManagement && currentUser?.id) {
+      void loadUserNotes(currentUser.id, { minIntervalMs: 60000 });
+    }
+  }, [isManagement, currentUser?.id, loadUserNotes]);
+
+  const memberNotes = !isManagement && currentUser?.id
+    ? (userNotesByTarget[currentUser.id] || [])
+    : [];
+  const visibleMemberNotes = showAllMemberNotes ? memberNotes : memberNotes.slice(0, 5);
 
   const myAllCerts = (certificates || []).filter(c => c.memberId === currentUser.id);
   const myReleasedCerts = myAllCerts.filter(c => !c.isLocked);
@@ -516,6 +530,115 @@ export const PortalDashboard: React.FC = () => {
           </div>
 
           {/* Specialist Tab Panels */}
+          {!isManagement && memberNotes.length > 0 && (
+            <section
+              aria-label="Messages from management"
+              className="p-5 border space-y-3"
+              style={{
+                backgroundColor: 'var(--portal-surface)',
+                borderColor: 'var(--portal-border)',
+                borderRadius: 'var(--portal-radius-md)',
+                boxShadow: 'var(--portal-shadow-sm)',
+              }}
+            >
+              <div className="flex items-center justify-between gap-3">
+                <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
+                  Messages from management
+                </h3>
+                {memberNotes.length > 5 && (
+                  <button
+                    type="button"
+                    onClick={() => setShowAllMemberNotes((prev) => !prev)}
+                    className="text-xs font-medium hover:underline cursor-pointer"
+                    style={{ color: 'var(--portal-accent)' }}
+                  >
+                    {showAllMemberNotes ? 'Show fewer' : 'Show all'}
+                  </button>
+                )}
+              </div>
+
+              <div className="space-y-2.5">
+                {visibleMemberNotes.map((note) => {
+                  const kindStyle = getUserNoteBadgeStyle(note.kind);
+                  const isUnread = !note.readAt;
+                  const parsedMs = Date.parse(note.createdAt);
+                  const dateText = Number.isFinite(parsedMs)
+                    ? new Date(parsedMs).toLocaleDateString('en-US', {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })
+                    : note.createdAt;
+
+                  return (
+                    <div
+                      key={note.id}
+                      onClick={() => {
+                        if (isUnread) void markUserNoteRead(note.id);
+                      }}
+                      className={`p-3.5 border space-y-1.5 ${isUnread ? 'cursor-pointer' : ''}`}
+                      style={{
+                        backgroundColor: 'var(--portal-bg)',
+                        borderColor: isUnread ? 'var(--portal-border-strong, var(--portal-border))' : 'var(--portal-border)',
+                        borderRadius: 'var(--portal-radius-sm)',
+                      }}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <div className="flex flex-wrap items-center gap-2 text-xs">
+                          {isUnread && (
+                            <span
+                              className="w-2 h-2 rounded-full shrink-0"
+                              style={{ backgroundColor: 'var(--portal-accent)' }}
+                              aria-label="Unread message"
+                            />
+                          )}
+                          <span
+                            className="px-2 py-0.5 text-[11px] font-medium border"
+                            style={{
+                              borderRadius: '9999px',
+                              backgroundColor: kindStyle.backgroundColor,
+                              color: kindStyle.color,
+                              borderColor: kindStyle.borderColor,
+                            }}
+                          >
+                            {getUserNoteKindLabel(note.kind)}
+                          </span>
+                          <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
+                            {note.authorName}
+                          </span>
+                          <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                            {dateText}
+                          </span>
+                        </div>
+
+                        {isUnread && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void markUserNoteRead(note.id);
+                            }}
+                            className="text-[11px] font-medium hover:underline cursor-pointer shrink-0"
+                            style={{ color: 'var(--portal-accent)' }}
+                          >
+                            Mark as read
+                          </button>
+                        )}
+                      </div>
+
+                      <p
+                        className="text-xs leading-relaxed whitespace-pre-wrap break-words"
+                        style={{ color: 'var(--portal-text-secondary)' }}
+                      >
+                        {note.body}
+                      </p>
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
           <div className="min-h-[400px]">
             {/* Panel 1: My Current Assignments */}
             {staffTab === 'my_sprints' && (

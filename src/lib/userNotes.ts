@@ -43,6 +43,32 @@ export function getUserNoteKindLabel(kind?: UserNoteKind | string | null): strin
   return 'Message';
 }
 
+export function getUserNoteBadgeStyle(kind?: UserNoteKind | string | null): {
+  backgroundColor: string;
+  color: string;
+  borderColor: string;
+} {
+  if (kind === 'warning') {
+    return {
+      backgroundColor: 'var(--p-warning-soft)',
+      color: 'var(--p-warning)',
+      borderColor: 'var(--p-warning-border)',
+    };
+  }
+  if (kind === 'motivation') {
+    return {
+      backgroundColor: 'var(--p-success-soft)',
+      color: 'var(--p-success)',
+      borderColor: 'var(--p-success-border)',
+    };
+  }
+  return {
+    backgroundColor: 'var(--p-surface-subtle)',
+    color: 'var(--p-text-2)',
+    borderColor: 'var(--p-border)',
+  };
+}
+
 export function validateUserNoteInput(input: {
   targetUserId?: string | null;
   kind?: string | null;
