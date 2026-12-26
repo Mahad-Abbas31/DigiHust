@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
@@ -34,10 +34,14 @@ interface UserProfileDrawerProps {
 export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onClose }) => {
   const {
     currentUser,
+    currentTier,
     groups,
     assignments,
     certificates,
     payouts,
+    userNotesByTarget,
+    notesLoadingTargets,
+    loadUserNotes,
     updateUserProfile,
     changeUserStatus,
     addUserNote,
@@ -87,9 +91,18 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
 
   if (!user || !currentUser) return null;
 
-  const isManagement = currentUser.role === 'management';
+  const isManagement = currentTier === 'ceo' || currentTier === 'manager';
   const isSelf = currentUser.id === user.id;
   const canEdit = isManagement || isSelf;
+
+  const drawerNotes = userNotesByTarget[user.id] || [];
+  const notesLoading = Boolean(notesLoadingTargets[user.id]);
+
+  useEffect(() => {
+    if (activeTab === 'notes' && (isManagement || isSelf)) {
+      void loadUserNotes(user.id, { force: true });
+    }
+  }, [activeTab, user.id, isManagement, isSelf, loadUserNotes]);
 
   // Pull real member assignments & chronological activity events
   const userAssignments = getUserAssignments(user.id, assignments);
@@ -179,18 +192,13 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
     e.preventDefault();
     if (!noteText.trim() || isPostingNote) return;
     setIsPostingNote(true);
-    const result = await addUserNote(user.id, noteText.trim(), currentUser.id, currentUser.name);
+    const result = await addUserNote(user.id, noteText.trim(), 'message');
     setIsPostingNote(false);
     if (!result?.success) {
-      showToast(
-        result?.error || 'Could not save note. Database storage for notes is not connected yet.',
-        'error',
-        'Note Not Saved'
-      );
       return;
     }
     setNoteText('');
-    showToast('Note saved.', 'success');
+    showToast('Note sent.', 'success');
   };
 
   const handleSaveSplitOverride = (e: React.FormEvent) => {
@@ -313,7 +321,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
               { id: 'overview', label: 'Overview' },
               { id: 'workload', label: `Projects (${userAssignments.length})` },
               { id: 'history', label: `History (${activityEvents.length})` },
-              { id: 'notes', label: `Notes (${user.notes?.length || 0})` },
+              { id: 'notes', label: `Notes (${drawerNotes.length})` },
             ].map((t) => (
               <button
                 key={t.id}
@@ -769,7 +777,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   </form>
                 )}
 
-                {(!user.notes || user.notes.length === 0) ? (
+                {notesLoading && drawerNotes.length === 0 ? (
                   <div
                     className="p-6 text-center border text-xs"
                     style={{
@@ -779,27 +787,50 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       color: 'var(--portal-text-muted)',
                     }}
                   >
-                    No admin notes written yet.
+                    Loading notes...
+                  </div>
+                ) : drawerNotes.length === 0 ? (
+                  <div
+                    className="p-6 text-center border text-xs"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                      color: 'var(--portal-text-muted)',
+                    }}
+                  >
+                    No notes yet.
                   </div>
                 ) : (
-                  user.notes.map((note) => (
+                  drawerNotes.map((note) => (
                     <div
                       key={note.id}
-                      className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs flex justify-between items-start gap-3"
+                      className="p-4 border text-xs flex justify-between items-start gap-3"
+                      style={{
+                        backgroundColor: 'var(--portal-surface)',
+                        borderColor: 'var(--portal-border)',
+                        borderRadius: 'var(--portal-radius-md)',
+                      }}
                     >
                       <div>
                         <div className="flex items-center space-x-2 mb-1">
-                          <span className="font-bold text-[var(--text-heading)]">{note.authorName}</span>
-                          <span className="text-[10px] text-[var(--text-dim)]">
-                            {new Date(note.timestamp).toLocaleString()}
+                          <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>{note.authorName}</span>
+                          <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                            {new Date(note.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                           </span>
                         </div>
-                        <p className="text-[var(--text-body)] leading-relaxed">{note.text}</p>
+                        <p className="leading-relaxed" style={{ color: 'var(--portal-text-secondary)' }}>{note.body}</p>
                       </div>
                       {isManagement && (
                         <button
-                          onClick={() => deleteUserNote(user.id, note.id)}
-                          className="p-1 rounded text-[var(--text-dim)] hover:text-[var(--p-status-danger)]"
+                          type="button"
+                          onClick={() => {
+                            if (confirm('Delete this note?')) {
+                              void deleteUserNote(user.id, note.id);
+                            }
+                          }}
+                          className="p-1 cursor-pointer"
+                          style={{ color: 'var(--portal-text-muted)' }}
                           title="Delete note"
                           aria-label="Delete note"
                         >

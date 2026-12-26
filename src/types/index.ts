@@ -16,6 +16,19 @@ export interface StatusChangeLog {
   changedBy: string;
 }
 
+export type UserNoteKind = 'message' | 'motivation' | 'warning';
+
+export interface UserNote {
+  id: string;
+  targetUserId: string;
+  authorUserId: string;
+  authorName: string;
+  kind: UserNoteKind;
+  body: string;
+  readAt: string | null;
+  createdAt: string;
+}
+
 export interface InternalNote {
   id: string;
   timestamp: string;

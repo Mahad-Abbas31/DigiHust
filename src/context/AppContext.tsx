@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import {
-  User, Group, Lead, Project, Payout, Applicant, GlobalAdminSettings, PipelineStage,
+  User, UserNote, UserNoteKind, Group, Lead, Project, Payout, Applicant, GlobalAdminSettings, PipelineStage,
   Deliverable, Comment, ProjectAssignment, GroupId, UserRole, UserRoleTier, UserStatus,
   SplitOverride, Assignment, SubTask, Milestone, Certificate, CertificateType, CertificateStatus,
   CertificateTemplate, Announcement, AnnouncementScope, SiteContent, SecurityAuditLog,
@@ -145,10 +145,15 @@ interface AppContextType {
   deleteAnnouncement: (announcementId: string) => void;
 
   // People & Community Management Actions
+  userNotesByTarget: Record<string, UserNote[]>;
+  notesLoadingTargets: Record<string, boolean>;
+  notesAvailable: boolean;
+  loadUserNotes: (targetUserId?: string, options?: { force?: boolean; minIntervalMs?: number }) => Promise<{ success: boolean; data?: UserNote[]; error?: string }>;
+  markUserNoteRead: (noteId: string) => Promise<{ success: boolean; error?: string }>;
   updateUserProfile: (userId: string, updates: Partial<User>) => Promise<{ success: boolean; error?: string }>;
   changeUserStatus: (userId: string, newStatus: UserStatus, reason: string, changedBy: string) => void;
-  addUserNote: (userId: string, text: string, authorId: string, authorName: string) => Promise<{ success: boolean; error?: string }>;
-  deleteUserNote: (userId: string, noteId: string) => void;
+  addUserNote: (userId: string, text: string, kind?: UserNoteKind) => Promise<{ success: boolean; error?: string }>;
+  deleteUserNote: (userId: string, noteId: string) => Promise<{ success: boolean; error?: string }>;
   setUserSplitOverride: (userId: string, splitOverride?: SplitOverride) => void;
   reassignUserSquad: (userId: string, newGroupId?: GroupId) => void;
   changeUserRole: (userId: string, newRole: UserRole) => void;
@@ -320,6 +325,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     DEV_SEED ? INITIAL_AUDIT_LOGS : []
   );
 
+  const [userNotesByTarget, setUserNotesByTarget] = useState<Record<string, UserNote[]>>({});
+  const [notesLoadingTargets, setNotesLoadingTargets] = useState<Record<string, boolean>>({});
+  const [notesAvailable, setNotesAvailable] = useState<boolean>(true);
+  const lastNotesFetchAtRef = useRef<Record<string, number>>({});
+  const notesInFlightRef = useRef<Record<string, Promise<{ success: boolean; data?: UserNote[]; error?: string }>>>({});
+
   // LOGIC-009: result of the last cloud fetch, so the portal can show "can't sync" + retry.
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>(
     isSupabaseConfigured ? 'syncing' : 'ok'
@@ -371,6 +382,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setPayouts([]);
     setApplicants([]);
     setAuditLogs([]);
+    setUserNotesByTarget({});
+    setNotesLoadingTargets({});
+    setNotesAvailable(true);
+    lastNotesFetchAtRef.current = {};
+    notesInFlightRef.current = {};
     setSettings(INITIAL_SETTINGS);
   }, [cacheWriter]);
   useEffect(() => {
@@ -2330,31 +2346,158 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
+  const loadUserNotes = useCallback(
+    async (
+      targetUserId?: string,
+      options?: { force?: boolean; minIntervalMs?: number }
+    ): Promise<{ success: boolean; data?: UserNote[]; error?: string }> => {
+      const resolvedTargetId = (targetUserId || currentUser?.id || '').trim();
+      if (!currentUser || !resolvedTargetId) {
+        return { success: false, error: 'Not signed in.' };
+      }
+
+      const isManagerTier = currentTier === 'ceo' || currentTier === 'manager';
+      if (!isManagerTier && resolvedTargetId !== currentUser.id) {
+        return { success: true, data: [] };
+      }
+
+      const minIntervalMs = options?.minIntervalMs ?? 0;
+      const lastAt = lastNotesFetchAtRef.current[resolvedTargetId] || 0;
+      if (!options?.force && minIntervalMs > 0 && Date.now() - lastAt < minIntervalMs) {
+        return { success: true, data: userNotesByTarget[resolvedTargetId] || [] };
+      }
+
+      const inFlight = notesInFlightRef.current[resolvedTargetId];
+      if (inFlight && !options?.force) {
+        return inFlight;
+      }
+
+      const promise = (async () => {
+        setNotesLoadingTargets((prev) => ({ ...prev, [resolvedTargetId]: true }));
+        const res = await dbService.fetchUserNotes(resolvedTargetId);
+        lastNotesFetchAtRef.current[resolvedTargetId] = Date.now();
+        setNotesLoadingTargets((prev) => ({ ...prev, [resolvedTargetId]: false }));
+        delete notesInFlightRef.current[resolvedTargetId];
+
+        if (typeof res.notesAvailable === 'boolean') {
+          setNotesAvailable(res.notesAvailable);
+        }
+        if (res.success && res.data) {
+          setUserNotesByTarget((prev) => ({
+            ...prev,
+            [resolvedTargetId]: res.data || [],
+          }));
+          return { success: true, data: res.data };
+        }
+        return { success: false, error: res.error || 'Could not load notes.' };
+      })();
+
+      notesInFlightRef.current[resolvedTargetId] = promise;
+      return promise;
+    },
+    [currentUser, currentTier, userNotesByTarget]
+  );
+
   const addUserNote = async (
     userId: string,
     text: string,
-    authorId: string,
-    authorName: string
+    kind: UserNoteKind = 'message'
   ): Promise<{ success: boolean; error?: string }> => {
-    const trimmed = text.trim();
-    if (!trimmed) {
-      return { success: false, error: 'Note text cannot be empty.' };
+    const isManagerTier = currentTier === 'ceo' || currentTier === 'manager';
+    if (!currentUser || !isManagerTier) {
+      const error = 'Only management can send notes.';
+      showToast(error, 'error');
+      return { success: false, error };
     }
-    if (isPreviewReadOnlySession()) {
-      return { success: false, error: 'Preview mode is read-only. Notes cannot be saved.' };
+
+    const res = await dbService.insertUserNote({
+      targetUserId: userId,
+      authorUserId: currentUser.id,
+      authorName: currentUser.name,
+      kind,
+      body: text,
+    });
+
+    if (typeof res.notesAvailable === 'boolean') {
+      setNotesAvailable(res.notesAvailable);
     }
-    // public.users has no notes column and no user_notes table is connected yet.
-    if (isSupabaseConfigured) {
-      return { success: false, error: 'Notes cannot be saved yet. Database storage for notes is not connected.' };
+
+    if (!res.success || !res.data) {
+      const errMsg = res.error || 'Could not save note.';
+      showToast(errMsg, 'error', 'Note Not Sent');
+      return { success: false, error: errMsg };
     }
-    const newNote = { id: `note-${Date.now()}`, timestamp: new Date().toISOString(), authorId, authorName, text: trimmed };
-    saveUserChange(userId, u => ({ ...u, notes: [newNote, ...(u.notes || [])] }));
+
+    const inserted = res.data;
+    setUserNotesByTarget((prev) => ({
+      ...prev,
+      [userId]: [inserted, ...(prev[userId] || [])],
+    }));
     return { success: true };
   };
 
-  const deleteUserNote = (userId: string, noteId: string) => {
-    saveUserChange(userId, u => ({ ...u, notes: (u.notes || []).filter(n => n.id !== noteId) }));
+  const deleteUserNote = async (
+    userId: string,
+    noteId: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    const isManagerTier = currentTier === 'ceo' || currentTier === 'manager';
+    if (!currentUser || !isManagerTier) {
+      const error = 'Only management can delete notes.';
+      showToast(error, 'error');
+      return { success: false, error };
+    }
+
+    const res = await dbService.deleteUserNote(noteId);
+    if (typeof res.notesAvailable === 'boolean') {
+      setNotesAvailable(res.notesAvailable);
+    }
+
+    if (!res.success) {
+      const errMsg = res.error || 'Could not delete note.';
+      showToast(errMsg, 'error');
+      return { success: false, error: errMsg };
+    }
+
+    setUserNotesByTarget((prev) => ({
+      ...prev,
+      [userId]: (prev[userId] || []).filter((n) => n.id !== noteId),
+    }));
+    showToast('Note deleted.', 'info');
+    return { success: true };
   };
+
+  const markUserNoteRead = useCallback(
+    async (noteId: string): Promise<{ success: boolean; error?: string }> => {
+      if (!currentUser) return { success: false, error: 'Not signed in.' };
+      const res = await dbService.markUserNoteRead(noteId);
+      if (typeof res.notesAvailable === 'boolean') {
+        setNotesAvailable(res.notesAvailable);
+      }
+      if (!res.success) {
+        const errMsg = res.error || 'Could not mark note as read.';
+        showToast(errMsg, 'error');
+        return { success: false, error: errMsg };
+      }
+
+      const nowIso = new Date().toISOString();
+      setUserNotesByTarget((prev) => {
+        let changed = false;
+        const next: Record<string, UserNote[]> = {};
+        for (const [uid, list] of Object.entries(prev)) {
+          next[uid] = list.map((note) => {
+            if (note.id === noteId && !note.readAt) {
+              changed = true;
+              return { ...note, readAt: nowIso };
+            }
+            return note;
+          });
+        }
+        return changed ? next : prev;
+      });
+      return { success: true };
+    },
+    [currentUser, showToast]
+  );
 
   const setUserSplitOverride = (userId: string, splitOverride?: SplitOverride) => {
     saveUserChange(userId, u => ({ ...u, splitOverride }));
@@ -2897,6 +3040,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         deleteAnnouncement,
 
         // People & Roster
+        userNotesByTarget,
+        notesLoadingTargets,
+        notesAvailable,
+        loadUserNotes,
+        markUserNoteRead,
         updateUserProfile,
         changeUserStatus,
         addUserNote,
