@@ -135,16 +135,13 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
       ) : (
         <div className="space-y-1.5">
           <PortalProgressBar
+            variant="compact"
             value={progress.percent}
-            size="lg"
             label={`${title} checklist progress`}
           />
-          <div className="flex items-center justify-between gap-2 text-xs">
+          <div className="text-xs">
             <span className="tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
               {progress.done} of {progress.total} {progress.total === 1 ? 'step' : 'steps'}
-            </span>
-            <span className="font-semibold tabular-nums" style={{ color: 'var(--portal-text)' }}>
-              {progress.percent}%
             </span>
           </div>
         </div>
