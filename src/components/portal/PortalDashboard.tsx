@@ -59,7 +59,7 @@ export const PortalDashboard: React.FC = () => {
     return (
       <div className="max-w-7xl mx-auto px-4 py-24 flex flex-col items-center justify-center text-center">
         <BoxesLoader size={32} />
-        <p className="text-xs font-semibold text-[var(--text-muted)] mt-4">Loading workspace...</p>
+        <p className="text-xs font-semibold text-[var(--text-muted)] mt-4">Loading...</p>
       </div>
     );
   }
@@ -103,8 +103,8 @@ export const PortalDashboard: React.FC = () => {
   return (
     <div className="max-w-7xl mx-auto space-y-6">
       <PageHeader
-        title={`Welcome back, ${currentUser.name}`}
-        description={`${currentUser.title} · ${mySquad ? mySquad.name : 'DigiHust Operations'}`}
+        title={`Hi, ${currentUser.name}`}
+        description={`${currentUser.title} · ${mySquad ? mySquad.name : 'DigiHust'}`}
         primaryAction={
           isManagement ? (
             <button
@@ -117,7 +117,7 @@ export const PortalDashboard: React.FC = () => {
                 color: 'var(--portal-accent-contrast)',
               }}
             >
-              Invite Talent
+              Invite person
             </button>
           ) : undefined
         }
@@ -139,13 +139,13 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Client Inquiries
+                Inquiries
               </span>
               <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
                 {leads.length}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                {pendingLeadsCount > 0 ? `${pendingLeadsCount} new unreviewed` : 'Inbound project intakes'}
+                {pendingLeadsCount > 0 ? `${pendingLeadsCount} need review` : 'Project requests'}
               </p>
             </div>
 
@@ -160,13 +160,13 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Specialist Squads
+                Squads
               </span>
               <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
                 {groups.length}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Technical & creative divisions
+                Team groups
               </p>
             </div>
 
@@ -181,13 +181,13 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Active Sprints
+                Active projects
               </span>
               <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
                 {activeAssignmentsCount}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Coordinated squad deliveries
+                Projects in progress
               </p>
             </div>
 
@@ -202,13 +202,13 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Verified Staff
+                Team members
               </span>
               <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
                 {users.length}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Active member identities
+                Active people
               </p>
             </div>
           </div>
@@ -237,18 +237,18 @@ export const PortalDashboard: React.FC = () => {
                 <div className="lg:col-span-7 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                      Current Sprint Assignments
+                      Current projects
                     </h3>
                     <Link to="/portal/assignments" className="text-xs font-medium hover:underline" style={{ color: 'var(--portal-accent)' }}>
-                      View All
+                      View all
                     </Link>
                   </div>
 
                   <div className="space-y-3">
                     {visibleAssignments.length === 0 ? (
                       <EmptyState
-                        title="No Active Assignments"
-                        description="No active sprint assignments exist."
+                        title="No projects yet"
+                        description="Active projects will appear here."
                       />
                     ) : (
                       visibleAssignments.map((asgn) => {
@@ -298,7 +298,7 @@ export const PortalDashboard: React.FC = () => {
                               style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
                             >
                               <span>Lead: {asgn.assignedLeaderName || 'Direct Management'}</span>
-                              <span style={{ color: 'var(--portal-accent)' }}>Open Workspace</span>
+                              <span style={{ color: 'var(--portal-accent)' }}>Open project</span>
                             </div>
                           </Link>
                         );
@@ -310,16 +310,16 @@ export const PortalDashboard: React.FC = () => {
                 <div className="lg:col-span-5 space-y-4">
                   <div className="flex items-center justify-between">
                     <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                      Latest Announcements
+                      Announcements
                     </h3>
                     <Link to="/portal/announcements" className="text-xs font-medium hover:underline" style={{ color: 'var(--portal-accent)' }}>
-                      View All
+                      View all
                     </Link>
                   </div>
 
                   <div className="space-y-3">
                     {announcements.length === 0 ? (
-                      <EmptyState title="No announcements posted yet." />
+                      <EmptyState title="No announcements yet." />
                     ) : (
                       announcements.slice(0, 3).map((ann) => (
                         <div
@@ -368,13 +368,13 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                My Squad
+                My squad
               </span>
               <div className="font-semibold text-lg truncate mt-1" style={{ color: 'var(--portal-text)' }} title={mySquad?.name}>
-                {mySquad ? mySquad.name.split('&')[0] : 'Operations'}
+                {mySquad ? mySquad.name.split('&')[0] : 'General'}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                {mySquad ? 'Domain Division' : 'General Roster'}
+                {mySquad ? 'Your squad' : 'All squads'}
               </p>
             </div>
 
@@ -389,13 +389,13 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                My Projects
+                My projects
               </span>
               <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
                 {visibleAssignments.length}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Active sprint engagements
+                Assigned to you
               </p>
             </div>
 
@@ -410,13 +410,13 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Deliverables
+                Steps
               </span>
               <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
                 {myCompletedTasksCount} / {mySubTasks.length}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                {myPendingTasksCount === 0 ? 'All tasks complete' : `${myPendingTasksCount} in progress`}
+                {myPendingTasksCount === 0 ? 'All steps done' : `${myPendingTasksCount} to do`}
               </p>
             </div>
 
@@ -431,13 +431,13 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Documents
+                Credentials
               </span>
               <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
                 {myReleasedCerts.length}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                {myReleasedCerts.length > 0 ? `${myReleasedCerts.length} released` : 'Offer letters & certificates'}
+                {myReleasedCerts.length > 0 ? `${myReleasedCerts.length} ready` : 'Letters & certificates'}
               </p>
             </div>
           </div>
@@ -449,17 +449,17 @@ export const PortalDashboard: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                    Your Active Project Deliverables
+                    Your projects
                   </h3>
                   <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                    {visibleAssignments.length} Assigned Project(s)
+                    {visibleAssignments.length === 1 ? '1 project' : `${visibleAssignments.length} projects`}
                   </span>
                 </div>
 
                 {visibleAssignments.length === 0 ? (
                   <EmptyState
-                    title="No Active Assignments"
-                    description="When Management dispatches a new assignment, it will appear here with your task brief and deadlines."
+                    title="No projects yet"
+                    description="Projects assigned to you will appear here."
                   />
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -524,7 +524,7 @@ export const PortalDashboard: React.FC = () => {
                                 color: 'var(--portal-accent-contrast)',
                               }}
                             >
-                              Open Brief & Files
+                              Open project
                             </Link>
                           </div>
                         </div>
@@ -540,17 +540,17 @@ export const PortalDashboard: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                    Your Sprint Sub-Tasks & Checklists
+                    Your steps
                   </h3>
                   <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                    {myCompletedTasksCount} of {mySubTasks.length} Completed
+                    {myCompletedTasksCount} of {mySubTasks.length} done
                   </span>
                 </div>
 
                 {mySubTasks.length === 0 ? (
                   <EmptyState
-                    title="All Tasks Clear"
-                    description="You have no pending sub-tasks assigned at this moment."
+                    title="No steps yet"
+                    description="You have no steps assigned right now."
                   />
                 ) : (
                   <div className="space-y-2.5">
@@ -593,10 +593,10 @@ export const PortalDashboard: React.FC = () => {
                 >
                   <div>
                     <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                      Offer Letters & Certificates
+                      Offer letters & certificates
                     </h3>
                     <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                      Official credentials issued by DigiHust Management.
+                      Documents issued by DigiHust.
                     </p>
                   </div>
                   <Link
@@ -604,14 +604,14 @@ export const PortalDashboard: React.FC = () => {
                     className="self-start sm:self-auto text-xs font-medium hover:underline"
                     style={{ color: 'var(--portal-accent)' }}
                   >
-                    Full Credentials Vault
+                    View all
                   </Link>
                 </div>
 
                 {myAllCerts.length === 0 ? (
                   <EmptyState
-                    title="No Documents Issued Yet"
-                    description="Once DigiHust Management releases your official documents, they will appear here."
+                    title="No documents yet"
+                    description="Documents shared by management will appear here."
                   />
                 ) : (
                   <div className="space-y-4">
@@ -684,7 +684,7 @@ export const PortalDashboard: React.FC = () => {
                     {myLockedCerts.length > 0 && (
                       <div className="space-y-3 pt-2">
                         <h4 className="text-xs font-medium" style={{ color: 'var(--portal-text-muted)' }}>
-                          Documents Under Management Review
+                          Pending approval
                         </h4>
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                           {myLockedCerts.map((cert) => (
@@ -700,14 +700,14 @@ export const PortalDashboard: React.FC = () => {
                               <div className="flex items-center justify-between">
                                 <StatusText label="Locked" tone="locked" />
                                 <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                                  Pending Sign-Off
+                                  Waiting approval
                                 </span>
                               </div>
                               <h5 className="font-semibold text-sm" style={{ color: 'var(--portal-text)' }}>
                                 {cert.documentTitle || 'Credential Document'}
                               </h5>
                               <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                                This document will unlock automatically once Executive Management completes final sign-off.
+                                This unlocks once a manager approves it.
                               </p>
                             </div>
                           ))}
@@ -735,12 +735,12 @@ export const PortalDashboard: React.FC = () => {
                       {mySquad ? mySquad.name : 'General Squad'}
                     </h4>
                     <p className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
-                      Your Assigned Operational Domain
+                      Your squad
                     </p>
                   </div>
 
                   <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-secondary)' }}>
-                    {mySquad?.description || 'Collaborate with fellow domain specialists on client deliveries, code architecture, and QA verification.'}
+                    {mySquad?.description || 'Work with your squad on client projects and reviews.'}
                   </p>
 
                   <div
@@ -751,9 +751,9 @@ export const PortalDashboard: React.FC = () => {
                       borderRadius: 'var(--portal-radius-sm)',
                     }}
                   >
-                    <div className="font-medium" style={{ color: 'var(--portal-text)' }}>Domain Deliverables:</div>
+                    <div className="font-medium" style={{ color: 'var(--portal-text)' }}>Focus areas:</div>
                     <div className="flex flex-wrap gap-1.5">
-                      {(mySquad?.specialties || ['Execution', 'Client Deliverables', 'Sprint QA']).map((s) => (
+                      {(mySquad?.specialties || ['Build', 'Client Work', 'Reviews']).map((s) => (
                         <Tag key={s}>{s}</Tag>
                       ))}
                     </div>
@@ -769,7 +769,7 @@ export const PortalDashboard: React.FC = () => {
                   }}
                 >
                   <h4 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                    Squad Leadership & Support
+                    Squad lead & help
                   </h4>
 
                   {myLeader ? (
@@ -789,7 +789,7 @@ export const PortalDashboard: React.FC = () => {
                       />
                       <div>
                         <div className="font-medium text-sm" style={{ color: 'var(--portal-text)' }}>{myLeader.name}</div>
-                        <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>{myLeader.title || 'Squad Group Leader'}</div>
+                        <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>{myLeader.title || 'Team Lead'}</div>
                       </div>
                     </div>
                   ) : (
@@ -802,7 +802,7 @@ export const PortalDashboard: React.FC = () => {
                         color: 'var(--portal-text-muted)',
                       }}
                     >
-                      Your squad is currently managed directly by Executive Management.
+                      Your squad is managed directly by CEO and Managers.
                     </div>
                   )}
 
@@ -814,9 +814,9 @@ export const PortalDashboard: React.FC = () => {
                       borderRadius: 'var(--portal-radius-sm)',
                     }}
                   >
-                    <div className="text-xs font-medium" style={{ color: 'var(--portal-text)' }}>Need Help or Have Questions?</div>
+                    <div className="text-xs font-medium" style={{ color: 'var(--portal-text)' }}>Need help?</div>
                     <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-muted)' }}>
-                      Reach out directly to your squad leader or message executive management for task reassignments or technical blockers.
+                      Message your team lead or a manager if you need help or get stuck.
                     </p>
                   </div>
                 </div>
@@ -828,16 +828,16 @@ export const PortalDashboard: React.FC = () => {
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-semibold text-base" style={{ color: 'var(--portal-text)' }}>
-                    Company Notices & Squad Broadcasts
+                    Announcements
                   </h3>
                   <Link to="/portal/announcements" className="text-xs font-medium hover:underline" style={{ color: 'var(--portal-accent)' }}>
-                    View All Broadcasts
+                    View all
                   </Link>
                 </div>
 
                 <div className="space-y-3">
                   {announcements.length === 0 ? (
-                    <EmptyState title="No active announcements posted." />
+                    <EmptyState title="No announcements yet." />
                   ) : (
                     announcements.map((ann) => (
                       <div

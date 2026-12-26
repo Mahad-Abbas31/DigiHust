@@ -67,3 +67,55 @@ Every visible UI string changed in the portal plain-language pass, grouped by ar
 | `src/components/portal/ForcePasswordReset.tsx:83` | `Confirm Permanent Password` | `Confirm password` |
 | `src/components/portal/ForcePasswordReset.tsx:105` | `Save & Enter Workspace` | `Save password` |
 | `src/components/portal/ProtectedRoute.tsx:31` | `Verifying session` | `Checking sign-in` |
+
+## Area 2 — Overview / Dashboard & Settings
+
+| Location | Before | After |
+|---|---|---|
+| `src/components/portal/PortalDashboard.tsx:62` | `Loading workspace...` | `Loading...` |
+| `src/components/portal/PortalDashboard.tsx:104` | `Welcome back, {name}` / `{title} · {squad \|\| 'DigiHust Operations'}` | `Hi, {name}` / `{title} · {squad \|\| 'DigiHust'}` |
+| `src/components/portal/PortalDashboard.tsx:118` | `Invite Talent` | `Invite person` |
+| `src/components/portal/PortalDashboard.tsx:139` | `Client Inquiries` / `new unreviewed` / `Inbound project intakes` | `Inquiries` / `need review` / `Project requests` |
+| `src/components/portal/PortalDashboard.tsx:161` | `Specialist Squads` / `Technical & creative divisions` | `Squads` / `Team groups` |
+| `src/components/portal/PortalDashboard.tsx:179` | `Active Sprints` / `Coordinated squad deliveries` | `Active projects` / `Projects in progress` |
+| `src/components/portal/PortalDashboard.tsx:197` | `Verified Staff` / `Active member identities` | `Team members` / `Active people` |
+| `src/components/portal/PortalDashboard.tsx:229` | `Current Sprint Assignments` / `View All` | `Current projects` / `View all` |
+| `src/components/portal/PortalDashboard.tsx:238` | `No Active Assignments` / `No active sprint assignments exist.` | `No projects yet` / `Active projects will appear here.` |
+| `src/components/portal/PortalDashboard.tsx:297` | `Open Workspace` | `Open project` |
+| `src/components/portal/PortalDashboard.tsx:310` | `Latest Announcements` / `View All` / `No announcements posted yet.` | `Announcements` / `View all` / `No announcements yet.` |
+| `src/components/portal/PortalDashboard.tsx:369` | `My Squad` / `Operations` / `Domain Division` / `General Roster` | `My squad` / `General` / `Your squad` / `All squads` |
+| `src/components/portal/PortalDashboard.tsx:390` | `My Projects` / `Active sprint engagements` | `My projects` / `Assigned to you` |
+| `src/components/portal/PortalDashboard.tsx:413` | `Deliverables` / `All tasks complete` / `in progress` | `Steps` / `All steps done` / `to do` |
+| `src/components/portal/PortalDashboard.tsx:431` | `Documents` / `released` / `Offer letters & certificates` | `Credentials` / `ready` / `Letters & certificates` |
+| `src/components/portal/PortalDashboard.tsx:452` | `Your Active Project Deliverables` / `Assigned Project(s)` | `Your projects` / `projects` |
+| `src/components/portal/PortalDashboard.tsx:461` | `No Active Assignments` / `When Management dispatches a new assignment, it will appear here with your task brief and deadlines.` | `No projects yet` / `Projects assigned to you will appear here.` |
+| `src/components/portal/PortalDashboard.tsx:526` | `Open Brief & Files` | `Open project` |
+| `src/components/portal/PortalDashboard.tsx:543` | `Your Sprint Sub-Tasks & Checklists` / `Completed` | `Your steps` / `done` |
+| `src/components/portal/PortalDashboard.tsx:552` | `All Tasks Clear` / `You have no pending sub-tasks assigned at this moment.` | `No steps yet` / `You have no steps assigned right now.` |
+| `src/components/portal/PortalDashboard.tsx:605` | `Offer Letters & Certificates` / `Official credentials issued by DigiHust Management.` / `Full Credentials Vault` | `Offer letters & certificates` / `Documents issued by DigiHust.` / `View all` |
+| `src/components/portal/PortalDashboard.tsx:621` | `No Documents Issued Yet` / `Once DigiHust Management releases your official documents, they will appear here.` | `No documents yet` / `Documents shared by management will appear here.` |
+| `src/components/portal/PortalDashboard.tsx:686` | `Documents Under Management Review` / `Pending Sign-Off` / `This document will unlock automatically once Executive Management completes final sign-off.` | `Pending approval` / `Waiting approval` / `This unlocks once a manager approves it.` |
+| `src/components/portal/PortalDashboard.tsx:739` | `Your Assigned Operational Domain` / `Collaborate with fellow domain specialists on client deliveries, code architecture, and QA verification.` | `Your squad` / `Work with your squad on client projects and reviews.` |
+| `src/components/portal/PortalDashboard.tsx:754` | `Domain Deliverables:` / `['Execution', 'Client Deliverables', 'Sprint QA']` | `Focus areas:` / `['Build', 'Client Work', 'Reviews']` |
+| `src/components/portal/PortalDashboard.tsx:772` | `Squad Leadership & Support` / `Squad Group Leader` / `Your squad is currently managed directly by Executive Management.` | `Squad lead & help` / `Team Lead` / `Your squad is managed directly by CEO and Managers.` |
+| `src/components/portal/PortalDashboard.tsx:817` | `Need Help or Have Questions?` / `Reach out directly to your squad leader or message executive management for task reassignments or technical blockers.` | `Need help?` / `Message your team lead or a manager if you need help or get stuck.` |
+| `src/components/portal/PortalDashboard.tsx:830` | `Company Notices & Squad Broadcasts` / `View All Broadcasts` / `No active announcements posted.` | `Announcements` / `View all` / `No announcements yet.` |
+| `src/components/portal/MigrationAdminView.tsx:109` | `MFA authorization confirmed. Migration console unlocked.` / `Invalid 6-digit authenticator code. Please check your app.` | `Account migration settings unlocked.` / `Enter the 6-digit code from your authenticator app.` |
+| `src/components/portal/MigrationAdminView.tsx:202` | `Campaign schedule and batch configuration saved.` / `Failed to save configuration.` / `Network error saving configuration.` | `Schedule settings saved.` / `Could not save settings.` / `Network error saving settings.` |
+| `src/components/portal/MigrationAdminView.tsx:215` | `Please provide a valid destination email address for testing.` / `All 4 test templates sent to ...` / `Failed to dispatch test emails.` | `Enter a valid email address.` / `Sent 4 test emails to ...` / `Could not send test emails.` |
+| `src/components/portal/MigrationAdminView.tsx:255` | `Dry run simulation failed.` / `Network error executing dry run.` | `Dry test failed.` / `Network error running dry test.` |
+| `src/components/portal/MigrationAdminView.tsx:276` | `Migration campaign approved and activated!` / `Approval failed.` / `Network error during approval.` | `Account migration started.` / `Could not start migration.` / `Network error starting migration.` |
+| `src/components/portal/MigrationAdminView.tsx:299` | `Kill Switch Activated: Campaign halted instantly.` / `Campaign resumed.` / `Failed to toggle kill switch.` | `Paused. No more emails will go out.` / `Resumed.` / `Could not change pause state.` |
+| `src/components/portal/MigrationAdminView.tsx:339` | `Audit CSV exported successfully.` / `Authentication failed. Incorrect password.` / `Failed to generate export file.` | `CSV downloaded.` / `Wrong password.` / `Could not create CSV file.` |
+| `src/components/portal/MigrationAdminView.tsx:362` | `MFA Step-Up Required` / `Access to the Legacy Account Migration Console and cryptographic transition controls requires multi-factor authorization.` | `Enter security code` / `Enter your 6-digit code to open account migration settings.` |
+| `src/components/portal/MigrationAdminView.tsx:379` | `6-Digit Authenticator Code` / `Verifying Token...` / `Unlock Migration Console` / `Verification required per session for CEO and Management roles.` | `6-digit code` / `Checking...` / `Unlock` / `Required each session for CEO and Managers.` |
+| `src/components/portal/MigrationAdminView.tsx:433` | `Legacy Auth Migration Console` / `Automated transition from legacy SHA-256 hashes to hardened Supabase Auth` | `Account migration settings` / `Move older team accounts to the new sign-in system.` |
+| `src/components/portal/MigrationAdminView.tsx:446` | `PAUSED VIA KILL SWITCH` / `CAMPAIGN ACTIVE & SCHEDULED` / `PENDING OWNER APPROVAL` / `Refresh migration statistics` | `PAUSED` / `ACTIVE` / `NEEDS APPROVAL` / `Refresh` |
+| `src/components/portal/MigrationAdminView.tsx:480` | `Overall Migration Progress` / `Total Legacy` / `Migrated` / `Pending` / `Cutover Sent` / `Failed / Needs Attn` | `Progress` / `Total` / `Done` / `Waiting` / `Link sent` / `Failed` |
+| `src/components/portal/MigrationAdminView.tsx:565` | `Automated Schedule & Window` / `Notice Email Date` / `Cutover & Reset Link Date` / `Cron Batch Size` / `Campaign Window (Days)` / `Save Schedule Settings` | `Email schedule` / `First notice date` / `Password reset date` / `Batch size` / `Length (days)` / `Save settings` |
+| `src/components/portal/MigrationAdminView.tsx:645` | `Governance & Execution Controls` / `Step 1: Test Email Verification` / `Step 2: Simulation Dry Run` / `Execute Dry Run Simulation` / `Approve & Start` / `Resume Campaign` / `Kill Switch (Pause)` | `Test and start` / `1. Send test emails` / `2. Run dry test` / `Run dry test` / `Approve & start` / `Resume` / `Pause now` |
+| `src/components/portal/MigrationAdminView.tsx:764` | `Account Migration Directory` / `Masked identifiers for privacy protection. Raw export available under administrative re-auth.` / `Export Audit CSV` / `Search legacy ID or masked email...` | `Accounts` / `Emails stay hidden until you confirm your password.` / `Export CSV` / `Search by ID or masked email...` |
+| `src/components/portal/MigrationAdminView.tsx:803` | `Legacy ID` / `Name & Role` / `Masked Email` / `Last Dispatched` / `Loading directory records...` / `No matching accounts found for current filter.` | `ID` / `Person` / `Email` / `Last sent` / `Loading...` / `No matching accounts found.` |
+| `src/components/portal/MigrationAdminView.tsx:907` | `Dry Run Simulation Results` / `Current Phase` / `Accounts in Next Batch` / `No accounts pending actions under current schedule.` / `Close Simulation` | `Dry test results` / `Current step` / `Next batch` / `No accounts queued right now.` / `Close` |
+| `src/components/portal/MigrationAdminView.tsx:969` | `Approve Automated Migration?` / `Confirm & Activate` | `Start account migration?` / `Confirm and start` |
+| `src/components/portal/MigrationAdminView.tsx:1009` | `Admin Re-Authentication Required` / `Confirm Admin Password` / `Authorize & Download CSV` | `Confirm your password` / `Password` / `Download CSV` |

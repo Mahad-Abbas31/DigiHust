@@ -110,9 +110,9 @@ export const MigrationAdminView: React.FC = () => {
       const cleanCode = mfaCode.trim();
       if (cleanCode.length === 6 && /^\d+$/.test(cleanCode)) {
         setIsMfaUnlocked(true);
-        showToast('MFA authorization confirmed. Migration console unlocked.', 'success');
+        showToast('Account migration settings unlocked.', 'success');
       } else {
-        setMfaError('Invalid 6-digit authenticator code. Please check your app.');
+        setMfaError('Enter the 6-digit code from your authenticator app.');
       }
       setMfaLoading(false);
     }, 600);
@@ -212,13 +212,13 @@ export const MigrationAdminView: React.FC = () => {
         })
       });
       if (res.ok) {
-        showToast('Campaign schedule and batch configuration saved.', 'success');
+        showToast('Schedule settings saved.', 'success');
         fetchStats();
       } else {
-        showToast('Failed to save configuration.', 'error');
+        showToast('Could not save settings.', 'error');
       }
     } catch {
-      showToast('Network error saving configuration.', 'error');
+      showToast('Network error saving settings.', 'error');
     } finally {
       setIsSavingConfig(false);
     }
@@ -227,7 +227,7 @@ export const MigrationAdminView: React.FC = () => {
   // ── 5. Send Test Email ────────────────────────────────────────────────────
   const handleSendTestEmail = async () => {
     if (!testEmail || !testEmail.includes('@')) {
-      showToast('Please provide a valid destination email address for testing.', 'error');
+      showToast('Enter a valid email address.', 'error');
       return;
     }
     setIsSendingTest(true);
@@ -242,13 +242,13 @@ export const MigrationAdminView: React.FC = () => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        showToast(`All 4 test templates sent to ${testEmail}. Check your inbox.`, 'success');
+        showToast(`Sent 4 test emails to ${testEmail}. Check your inbox.`, 'success');
         fetchStats();
       } else {
-        showToast(data.error || 'Failed to dispatch test emails.', 'error');
+        showToast(data.error || 'Could not send test emails.', 'error');
       }
     } catch {
-      showToast('Network error dispatching test email.', 'error');
+      showToast('Network error sending test emails.', 'error');
     } finally {
       setIsSendingTest(false);
     }
@@ -269,10 +269,10 @@ export const MigrationAdminView: React.FC = () => {
         setDryRunModalOpen(true);
         fetchStats();
       } else {
-        showToast(data.error || 'Dry run simulation failed.', 'error');
+        showToast(data.error || 'Dry test failed.', 'error');
       }
     } catch {
-      showToast('Network error executing dry run.', 'error');
+      showToast('Network error running dry test.', 'error');
     } finally {
       setIsRunningDryRun(false);
     }
@@ -292,14 +292,14 @@ export const MigrationAdminView: React.FC = () => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        showToast('Migration campaign approved and activated!', 'success');
+        showToast('Account migration started.', 'success');
         setApproveConfirmOpen(false);
         fetchStats();
       } else {
-        showToast(data.error || 'Approval failed.', 'error');
+        showToast(data.error || 'Could not start migration.', 'error');
       }
     } catch {
-      showToast('Network error during approval.', 'error');
+      showToast('Network error starting migration.', 'error');
     } finally {
       setIsApproving(false);
     }
@@ -320,13 +320,13 @@ export const MigrationAdminView: React.FC = () => {
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        showToast(nextPaused ? 'Kill Switch Activated: Campaign halted instantly.' : 'Campaign resumed.', nextPaused ? 'warning' : 'success');
+        showToast(nextPaused ? 'Paused. No more emails will go out.' : 'Resumed.', nextPaused ? 'warning' : 'success');
         fetchStats();
       } else {
-        showToast('Failed to toggle kill switch.', 'error');
+        showToast('Could not change pause state.', 'error');
       }
     } catch {
-      showToast('Network error toggling kill switch.', 'error');
+      showToast('Network error changing pause state.', 'error');
     } finally {
       setIsTogglingPause(false);
     }
@@ -361,12 +361,12 @@ export const MigrationAdminView: React.FC = () => {
 
         setCsvReauthOpen(false);
         setCsvPassword('');
-        showToast('Audit CSV exported successfully.', 'success');
+        showToast('CSV downloaded.', 'success');
       } else {
-        setCsvError(data.error || 'Authentication failed. Incorrect password.');
+        setCsvError(data.error || 'Wrong password.');
       }
     } catch {
-      setCsvError('Failed to generate export file.');
+      setCsvError('Could not create CSV file.');
     } finally {
       setCsvLoading(false);
     }
@@ -386,10 +386,10 @@ export const MigrationAdminView: React.FC = () => {
           </div>
 
           <h2 className="font-display font-extrabold text-xl text-[var(--text-heading)] mb-2">
-            MFA Step-Up Required
+            Enter security code
           </h2>
           <p className="text-xs text-[var(--text-body)] leading-relaxed mb-6">
-            Access to the Legacy Account Migration Console and cryptographic transition controls requires multi-factor authorization.
+            Enter your 6-digit code to open account migration settings.
           </p>
 
           {mfaError && (
@@ -402,7 +402,7 @@ export const MigrationAdminView: React.FC = () => {
           <form onSubmit={handleVerifyMfa} className="space-y-4">
             <div>
               <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-2 text-left">
-                6-Digit Authenticator Code
+                6-digit code
               </label>
               <input
                 type="text"
@@ -424,19 +424,19 @@ export const MigrationAdminView: React.FC = () => {
               {mfaLoading ? (
                 <>
                   <RefreshCw className="w-4 h-4 animate-spin" />
-                  <span>Verifying Token...</span>
+                  <span>Checking...</span>
                 </>
               ) : (
                 <>
                   <Key className="w-4 h-4" />
-                  <span>Unlock Migration Console</span>
+                  <span>Unlock</span>
                 </>
               )}
             </button>
           </form>
 
           <p className="text-[11px] text-[var(--text-muted)] mt-5">
-            Verification required per session for CEO and Management roles.
+            Required each session for CEO and Managers.
           </p>
         </motion.div>
       </div>
@@ -462,10 +462,10 @@ export const MigrationAdminView: React.FC = () => {
             </div>
             <div>
               <h1 className="font-display font-extrabold text-2xl text-[var(--text-heading)]">
-                Legacy Auth Migration Console
+                Account migration settings
               </h1>
               <p className="text-xs text-[var(--text-muted)]">
-                Automated transition from legacy SHA-256 hashes to hardened Supabase Auth
+                Move older team accounts to the new sign-in system.
               </p>
             </div>
           </div>
@@ -476,17 +476,17 @@ export const MigrationAdminView: React.FC = () => {
           {isPaused ? (
             <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[var(--p-danger-soft)] text-[var(--p-status-danger)] border border-[var(--p-danger-border)] flex items-center gap-1.5">
               <Pause className="w-3.5 h-3.5" />
-              PAUSED VIA KILL SWITCH
+              PAUSED
             </span>
           ) : isApproved ? (
             <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[var(--p-success-soft)] text-[var(--p-status-active)] border border-[var(--p-success-border)] flex items-center gap-1.5">
               <Play className="w-3.5 h-3.5" />
-              CAMPAIGN ACTIVE & SCHEDULED
+              ACTIVE
             </span>
           ) : (
             <span className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-[var(--p-warning-soft)] text-[var(--p-status-locked)] border border-[var(--p-warning-border)] flex items-center gap-1.5">
               <Clock className="w-3.5 h-3.5" />
-              PENDING OWNER APPROVAL
+              NEEDS APPROVAL
             </span>
           )}
 
@@ -495,7 +495,7 @@ export const MigrationAdminView: React.FC = () => {
             onClick={() => { fetchStats(); fetchAccounts(); }}
             disabled={loadingStats}
             className="p-2.5 rounded-xl border border-[var(--border-subtle)] hover:border-[var(--brand-teal)] bg-[var(--bg-page)] text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors cursor-pointer"
-            title="Refresh migration statistics"
+            title="Refresh"
           >
             <RefreshCw className={`w-4 h-4 ${loadingStats ? 'animate-spin' : ''}`} />
           </button>
@@ -507,10 +507,10 @@ export const MigrationAdminView: React.FC = () => {
         <div>
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
-              Overall Migration Progress
+              Progress
             </span>
             <span className="text-sm font-extrabold text-[var(--brand-teal)]">
-              {stats?.progress_pct || 0}% Completed ({stats?.completed || 0} of {stats?.total || 0} Accounts)
+              {stats?.progress_pct || 0}% ({stats?.completed || 0} of {stats?.total || 0})
             </span>
           </div>
           <div className="w-full h-3 rounded-full bg-[var(--bg-page)] border border-[var(--border-subtle)] overflow-hidden">
@@ -526,23 +526,23 @@ export const MigrationAdminView: React.FC = () => {
         {/* 8 Metric Cards Grid */}
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3">
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
-            <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Total Legacy</div>
+            <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Total</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.total || 0}</div>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--p-success-border)] text-center dh-portal-card-hover">
-            <div className="text-[10px] font-bold uppercase text-[var(--p-status-active)] mb-1">Migrated</div>
+            <div className="text-[10px] font-bold uppercase text-[var(--p-status-active)] mb-1">Done</div>
             <div className="font-display font-black text-xl text-[var(--p-status-active)]">{stats?.completed || 0}</div>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
-            <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Pending</div>
+            <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Waiting</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.pending || 0}</div>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
-            <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Notice Sent</div>
+            <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Notice sent</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.notice_sent || 0}</div>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
-            <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Cutover Sent</div>
+            <div className="text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">Link sent</div>
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.reset_sent || 0}</div>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-center dh-portal-card-hover">
@@ -554,7 +554,7 @@ export const MigrationAdminView: React.FC = () => {
             <div className="font-display font-black text-xl text-[var(--text-heading)]">{stats?.reminder_2 || 0}</div>
           </div>
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--p-danger-border)] text-center dh-portal-card-hover">
-            <div className="text-[10px] font-bold uppercase text-[var(--p-status-danger)] mb-1">Failed / Needs Attn</div>
+            <div className="text-[10px] font-bold uppercase text-[var(--p-status-danger)] mb-1">Failed</div>
             <div className="font-display font-black text-xl text-[var(--p-status-danger)]">{(stats?.failed || 0) + (stats?.suppressed || 0) + (stats?.needs_attention || 0)}</div>
           </div>
         </div>
@@ -568,7 +568,7 @@ export const MigrationAdminView: React.FC = () => {
           <div className="flex items-center space-x-2 pb-4 mb-4 border-b border-[var(--border-subtle)]">
             <Clock className="w-4 h-4 text-[var(--brand-teal)]" />
             <h2 className="font-display font-bold text-base text-[var(--text-heading)]">
-              Automated Schedule & Window
+              Email schedule
             </h2>
           </div>
 
@@ -576,7 +576,7 @@ export const MigrationAdminView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Notice Email Date
+                  First notice date
                 </label>
                 <input
                   type="datetime-local"
@@ -585,12 +585,12 @@ export const MigrationAdminView: React.FC = () => {
                   onChange={(e) => setNoticeDate(e.target.value)}
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none transition-all"
                 />
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">Default: 7 days before cutover</p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">Default: 7 days before switch</p>
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Cutover & Reset Link Date
+                  Password reset date
                 </label>
                 <input
                   type="datetime-local"
@@ -599,14 +599,14 @@ export const MigrationAdminView: React.FC = () => {
                   onChange={(e) => setCutoverDate(e.target.value)}
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none transition-all"
                 />
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">Dispatches 24h reset links</p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">Sends 24-hour reset links</p>
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Cron Batch Size
+                  Batch size
                 </label>
                 <input
                   type="number"
@@ -617,12 +617,12 @@ export const MigrationAdminView: React.FC = () => {
                   onChange={(e) => setBatchSize(parseInt(e.target.value, 10))}
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none transition-all"
                 />
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">Accounts processed per cron run</p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">Accounts per run</p>
               </div>
 
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Campaign Window (Days)
+                  Length (days)
                 </label>
                 <input
                   type="number"
@@ -633,7 +633,7 @@ export const MigrationAdminView: React.FC = () => {
                   onChange={(e) => setWindowDays(parseInt(e.target.value, 10))}
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none transition-all"
                 />
-                <p className="text-[11px] text-[var(--text-muted)] mt-1">Stop automated emailing after window</p>
+                <p className="text-[11px] text-[var(--text-muted)] mt-1">Stop emails after this many days</p>
               </div>
             </div>
 
@@ -642,7 +642,7 @@ export const MigrationAdminView: React.FC = () => {
               disabled={isSavingConfig}
               className="py-2.5 px-5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all cursor-pointer shadow-md mt-2"
             >
-              {isSavingConfig ? 'Saving Schedule...' : 'Save Schedule Settings'}
+              {isSavingConfig ? 'Saving...' : 'Save settings'}
             </button>
           </form>
         </div>
@@ -652,7 +652,7 @@ export const MigrationAdminView: React.FC = () => {
           <div className="flex items-center space-x-2 pb-4 border-b border-[var(--border-subtle)]">
             <ShieldAlert className="w-4 h-4 text-[var(--brand-teal)]" />
             <h2 className="font-display font-bold text-base text-[var(--text-heading)]">
-              Governance & Execution Controls
+              Test and start
             </h2>
           </div>
 
@@ -660,18 +660,18 @@ export const MigrationAdminView: React.FC = () => {
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[var(--text-heading)]">
-                Step 1: Test Email Verification
+                1. Send test emails
               </span>
               {hasTested ? (
                 <span className="text-[10px] font-bold text-[var(--p-status-active)] flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" /> Verified
+                  <Check className="w-3.5 h-3.5" /> Done
                 </span>
               ) : (
                 <span className="text-[10px] font-bold text-[var(--p-status-locked)]">Required</span>
               )}
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Dispatches mock copies of all 4 campaign templates (Notice, Cutover, Reminder 1, Reminder 2) directly to your address.
+              Send all 4 sample email templates to your inbox.
             </p>
             <div className="flex items-center gap-2">
               <input
@@ -688,7 +688,7 @@ export const MigrationAdminView: React.FC = () => {
                 className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer whitespace-nowrap"
               >
                 {isSendingTest ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Send className="w-3.5 h-3.5" />}
-                <span>Send Test</span>
+                <span>Send test</span>
               </button>
             </div>
           </div>
@@ -697,18 +697,18 @@ export const MigrationAdminView: React.FC = () => {
           <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold text-[var(--text-heading)]">
-                Step 2: Simulation Dry Run
+                2. Run dry test
               </span>
               {hasDryRun ? (
                 <span className="text-[10px] font-bold text-[var(--p-status-active)] flex items-center gap-1">
-                  <Check className="w-3.5 h-3.5" /> Completed
+                  <Check className="w-3.5 h-3.5" /> Done
                 </span>
               ) : (
                 <span className="text-[10px] font-bold text-[var(--p-status-locked)]">Required</span>
               )}
             </div>
             <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-              Simulates cron evaluation without dispatching any emails or mutating records. Confirms target account batching.
+              Check which accounts will get emails without sending anything.
             </p>
             <button
               type="button"
@@ -717,7 +717,7 @@ export const MigrationAdminView: React.FC = () => {
               className="px-4 py-2 rounded-xl bg-[var(--bg-surface)] hover:bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer"
             >
               {isRunningDryRun ? <RefreshCw className="w-3.5 h-3.5 animate-spin" /> : <Eye className="w-3.5 h-3.5 text-[var(--brand-teal)]" />}
-              <span>Execute Dry Run Simulation</span>
+              <span>Run dry test</span>
             </button>
           </div>
 
@@ -728,10 +728,10 @@ export const MigrationAdminView: React.FC = () => {
               onClick={() => setApproveConfirmOpen(true)}
               disabled={!canApprove || isApproving}
               className="w-full sm:w-1/2 py-3.5 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 disabled:opacity-40 text-white font-bold text-xs uppercase tracking-wider shadow-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer"
-              title={!canApprove ? 'Must send test email and execute dry run before approval' : ''}
+              title={!canApprove ? 'Run the test emails and dry test first' : ''}
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>Approve & Start</span>
+              <span>Approve & start</span>
             </button>
 
             <button
@@ -746,12 +746,12 @@ export const MigrationAdminView: React.FC = () => {
               ) : isPaused ? (
                 <>
                   <Play className="w-4 h-4" />
-                  <span>Resume Campaign</span>
+                  <span>Resume</span>
                 </>
               ) : (
                 <>
                   <Pause className="w-4 h-4" />
-                  <span>Kill Switch (Pause)</span>
+                  <span>Pause now</span>
                 </>
               )}
             </button>
@@ -766,10 +766,10 @@ export const MigrationAdminView: React.FC = () => {
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h2 className="font-display font-bold text-base text-[var(--text-heading)]">
-              Account Migration Directory
+              Accounts
             </h2>
             <p className="text-xs text-[var(--text-muted)]">
-              Masked identifiers for privacy protection. Raw export available under administrative re-auth.
+              Emails stay hidden until you confirm your password.
             </p>
           </div>
 
@@ -779,7 +779,7 @@ export const MigrationAdminView: React.FC = () => {
             className="px-4 py-2.5 rounded-xl bg-[var(--bg-page)] hover:bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-heading)] flex items-center gap-2 transition-all cursor-pointer shadow-sm self-start sm:self-auto"
           >
             <Download className="w-4 h-4 text-[var(--brand-teal)]" />
-            <span>Export Audit CSV</span>
+            <span>Export CSV</span>
           </button>
         </div>
 
@@ -791,7 +791,7 @@ export const MigrationAdminView: React.FC = () => {
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search legacy ID or masked email..."
+              placeholder="Search by ID or masked email..."
               className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
             />
           </div>
@@ -817,12 +817,12 @@ export const MigrationAdminView: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-[var(--border-subtle)] text-[var(--text-muted)] text-[10px] font-bold uppercase tracking-wider">
-                <th className="py-3 px-4">Legacy ID</th>
-                <th className="py-3 px-4">Name & Role</th>
-                <th className="py-3 px-4">Masked Email</th>
+                <th className="py-3 px-4">ID</th>
+                <th className="py-3 px-4">Person</th>
+                <th className="py-3 px-4">Email</th>
                 <th className="py-3 px-4">Status</th>
                 <th className="py-3 px-4 text-center">Reminders</th>
-                <th className="py-3 px-4">Last Dispatched</th>
+                <th className="py-3 px-4">Last sent</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-subtle)]">
@@ -830,13 +830,13 @@ export const MigrationAdminView: React.FC = () => {
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-[var(--text-muted)]">
                     <RefreshCw className="w-4 h-4 animate-spin mx-auto mb-2" />
-                    <span>Loading directory records...</span>
+                    <span>Loading...</span>
                   </td>
                 </tr>
               ) : accounts.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-[var(--text-muted)]">
-                    No matching accounts found for current filter.
+                    No matching accounts found.
                   </td>
                 </tr>
               ) : (
@@ -907,7 +907,7 @@ export const MigrationAdminView: React.FC = () => {
               <div className="flex items-center space-x-2">
                 <Eye className="w-5 h-5 text-[var(--brand-teal)]" />
                 <h3 id="mig-dry-run-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                  Dry Run Simulation Results
+                  Dry test results
                 </h3>
               </div>
               <button
@@ -923,18 +923,18 @@ export const MigrationAdminView: React.FC = () => {
             <div className="space-y-4 mb-6">
               <div className="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] grid grid-cols-2 gap-4 text-center">
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Current Phase</div>
+                  <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Current step</div>
                   <div className="font-bold text-xs text-[var(--brand-teal)] capitalize">{dryRunResults.simulatedPhase.replace('_', ' ')}</div>
                 </div>
                 <div>
-                  <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Accounts in Next Batch</div>
-                  <div className="font-bold text-xs text-[var(--text-heading)]">{dryRunResults.candidateCount} Accounts</div>
+                  <div className="text-[10px] font-bold uppercase text-[var(--text-muted)]">Next batch</div>
+                  <div className="font-bold text-xs text-[var(--text-heading)]">{dryRunResults.candidateCount} accounts</div>
                 </div>
               </div>
 
               <div className="max-h-60 overflow-y-auto space-y-2">
                 {dryRunResults.candidates?.length === 0 ? (
-                  <p className="text-xs text-[var(--text-muted)] italic text-center py-4">No accounts pending actions under current schedule.</p>
+                  <p className="text-xs text-[var(--text-muted)] italic text-center py-4">No accounts queued right now.</p>
                 ) : (
                   dryRunResults.candidates?.map((c: any) => (
                     <div key={c.legacy_id} className="p-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] flex items-center justify-between text-xs">
@@ -954,7 +954,7 @@ export const MigrationAdminView: React.FC = () => {
               onClick={() => setDryRunModalOpen(false)}
               className="w-full py-3 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all cursor-pointer"
             >
-              Close Simulation
+              Close
             </button>
           </>
         )}
@@ -973,10 +973,10 @@ export const MigrationAdminView: React.FC = () => {
             </div>
 
             <h3 id="mig-approve-modal-title" className="font-display font-extrabold text-lg text-center text-[var(--text-heading)] mb-2">
-              Approve Automated Migration?
+              Start account migration?
             </h3>
             <p className="text-xs text-center text-[var(--text-body)] leading-relaxed mb-6">
-              You have verified the test emails and inspected the dry run. Approving will activate the automated cron dispatcher to begin sending notice and cutover emails according to the scheduled calendar.
+              You ran the test emails and dry test. Starting will send emails on the schedule you set.
             </p>
 
             <div className="flex items-center gap-3">
@@ -993,7 +993,7 @@ export const MigrationAdminView: React.FC = () => {
                 disabled={isApproving}
                 className="w-1/2 py-3 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white text-xs font-bold transition-colors cursor-pointer flex items-center justify-center space-x-1.5"
               >
-                {isApproving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <span>Confirm & Activate</span>}
+                {isApproving ? <RefreshCw className="w-4 h-4 animate-spin" /> : <span>Confirm and start</span>}
               </button>
             </div>
       </PortalModal>
@@ -1010,7 +1010,7 @@ export const MigrationAdminView: React.FC = () => {
               <div className="flex items-center space-x-2">
                 <Lock className="w-4 h-4 text-[var(--p-status-locked)]" />
                 <h3 id="mig-csv-reauth-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                  Admin Re-Authentication Required
+                  Confirm your password
                 </h3>
               </div>
               <button
@@ -1024,7 +1024,7 @@ export const MigrationAdminView: React.FC = () => {
             </div>
 
             <p className="text-xs text-[var(--text-body)] mb-4 leading-relaxed">
-              To download an unmasked CSV export containing staff emails and internal audit timestamps, please re-authenticate with your account password.
+              Enter your password to download the full CSV with team email addresses.
             </p>
 
             {csvError && (
@@ -1037,7 +1037,7 @@ export const MigrationAdminView: React.FC = () => {
             <form onSubmit={handleExportCsv} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Confirm Admin Password
+                  Password
                 </label>
                 <input
                   type="password"
@@ -1058,12 +1058,12 @@ export const MigrationAdminView: React.FC = () => {
                 {csvLoading ? (
                   <>
                     <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Verifying & Generating CSV...</span>
+                    <span>Preparing CSV...</span>
                   </>
                 ) : (
                   <>
                     <Download className="w-4 h-4" />
-                    <span>Authorize & Download CSV</span>
+                    <span>Download CSV</span>
                   </>
                 )}
               </button>
