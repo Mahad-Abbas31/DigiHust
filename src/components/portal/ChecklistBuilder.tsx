@@ -131,11 +131,8 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
               className="block text-xs font-bold uppercase tracking-wider"
               style={{ color: 'var(--portal-text-muted)' }}
             >
-              Checklist
+              Steps
             </label>
-            <p className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
-              Assignees tick these steps and the progress bar fills.
-            </p>
           </div>
           <span
             className="text-xs font-mono shrink-0"
@@ -148,7 +145,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
 
       {steps.length === 0 ? (
         <p className="text-xs py-1" style={{ color: 'var(--portal-text-muted)' }}>
-          No steps yet. Add the first step.
+          No steps yet.
         </p>
       ) : (
         <div className="space-y-1">
@@ -344,7 +341,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
             placeholder={
               atLimit
                 ? `Maximum ${MAX_CHECKLIST_STEPS} steps reached`
-                : 'Step title (Enter to add)...'
+                : 'Add a step and press Enter'
             }
             className="flex-1 min-w-0 px-3 py-2 text-xs border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] disabled:opacity-60"
             style={{

@@ -258,7 +258,7 @@ export const AssignmentWorkspace: React.FC = () => {
       });
 
       if (!res.ok) {
-        showToast("Couldn't save your assignment. Try again.", 'error');
+        showToast('Could not save your assignment.', 'error');
         return;
       }
 
@@ -287,7 +287,7 @@ export const AssignmentWorkspace: React.FC = () => {
     try {
       const res = await updateAssignmentSubTasks(activeAssignment.id, () => nextSteps);
       if (!res.ok) {
-        showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+        showToast('Could not save checklist steps.', 'error');
       }
     } finally {
       setIsSavingChecklistOrder(false);
@@ -306,8 +306,8 @@ export const AssignmentWorkspace: React.FC = () => {
       if (!res.ok) {
         showToast(
           res.missingFunction
-            ? 'This action is not enabled on the server yet. Please tell an admin.'
-            : "Couldn't save. Your change was not kept. Try again.",
+            ? 'This action is not available yet.'
+            : 'Could not update this step.',
           'error'
         );
       }
@@ -332,7 +332,7 @@ export const AssignmentWorkspace: React.FC = () => {
         deliverableNotes
       );
       if (!res.ok) {
-        showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+        showToast('Could not save your submission.', 'error');
         return;
       }
       setDeliverableTitle('');
@@ -359,8 +359,8 @@ export const AssignmentWorkspace: React.FC = () => {
       const res = await addAssignmentComment(activeAssignment.id, clean);
       if (!res.ok) {
         const msg = res.missingFunction
-          ? 'This action is not enabled on the server yet. Please tell an admin.'
-          : "Couldn't save. Your change was not kept. Try again.";
+          ? 'This action is not available yet.'
+          : 'Could not send your message.';
         setCommentError(msg);
         showToast(msg, 'error');
         return;
@@ -376,11 +376,11 @@ export const AssignmentWorkspace: React.FC = () => {
 
       {/* Header Banner */}
       <PageHeader
-        title="Project Assignments & Briefs"
+        title="Assignments"
         description={
           isManagementView
-            ? 'Executive project scope, client contract parameters, and squad team assignments.'
-            : 'Your assigned work: briefs, checklist steps and discussion.'
+            ? 'Manage projects, teams, and client details.'
+            : 'Your assigned projects, checklist steps, and team updates.'
         }
         primaryAction={
           PERMISSIONS.canCreateAssignment(currentTier) ? (
@@ -394,7 +394,7 @@ export const AssignmentWorkspace: React.FC = () => {
                 color: 'var(--portal-accent-contrast)',
               }}
             >
-              Create New Assignment
+              New assignment
             </button>
           ) : undefined
         }
@@ -403,8 +403,8 @@ export const AssignmentWorkspace: React.FC = () => {
       {/* Main Workspace Layout */}
       {visibleAssignments.length === 0 ? (
         <EmptyState
-          title="No Active Assignments"
-          description="You do not currently have any active project assignments allocated to your account."
+          title="No assignments yet"
+          description="No projects are assigned to you right now."
         />
       ) : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
@@ -454,13 +454,13 @@ export const AssignmentWorkspace: React.FC = () => {
             )}
 
             <div className="text-xs font-medium px-1" style={{ color: 'var(--portal-text-muted)' }}>
-              Active Projects ({filteredAssignments.length})
+              Assignments ({filteredAssignments.length})
             </div>
 
             {filteredAssignments.length === 0 ? (
               <EmptyState
                 title="No matching assignments"
-                description="Try clearing the role or person filter to see all active assignments."
+                description="Clear the filters to see all assignments."
                 action={
                   hasActiveFilters ? (
                     <button
@@ -552,6 +552,18 @@ export const AssignmentWorkspace: React.FC = () => {
                               {squadLabel}
                             </span>
                           )}
+                          {!isManagementView && (
+                            <span
+                              className="inline-flex items-center h-6 px-2.5 text-xs font-medium border rounded-full"
+                              style={{
+                                backgroundColor: 'var(--p-surface-subtle)',
+                                borderColor: 'var(--portal-border)',
+                                color: 'var(--portal-text-muted)',
+                              }}
+                            >
+                              Client details hidden
+                            </span>
+                          )}
                         </div>
 
                         {PERMISSIONS.canCreateAssignment(currentTier) && (
@@ -596,7 +608,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                       setOverflowMenuOpen(false);
                                       if (
                                         confirm(
-                                          `Permanently delete assignment #${activeAssignment.id} (${activeAssignment.sanitizedBrief.title}) from the database?`
+                                          `Delete "${activeAssignment.sanitizedBrief.title}"? This cannot be undone.`
                                         )
                                       ) {
                                         deleteAssignment(activeAssignment.id);
@@ -727,7 +739,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       className="text-xs font-semibold uppercase tracking-wider mb-3"
                       style={{ color: 'var(--portal-text-muted)' }}
                     >
-                      Scope of work
+                      Project details
                     </h4>
                     <p
                       className="text-[15px] leading-6 break-words whitespace-pre-line"
@@ -750,7 +762,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       className="text-xs font-semibold uppercase tracking-wider"
                       style={{ color: 'var(--portal-text-muted)' }}
                     >
-                      Checklist
+                      Steps
                     </h4>
 
                     {canManageSubtasks ? (
@@ -1055,7 +1067,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       className="text-xs font-semibold uppercase tracking-wider mb-3"
                       style={{ color: 'var(--portal-text-muted)' }}
                     >
-                      Key deliverables
+                      What will be delivered
                     </h4>
                     {(activeAssignment.sanitizedBrief.deliverables || []).length === 0 ? (
                       <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
@@ -1169,7 +1181,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       className="text-xs font-semibold uppercase tracking-wider"
                       style={{ color: 'var(--portal-text-muted)' }}
                     >
-                      Deliverables & Staging Links
+                      Submitted work
                     </h4>
 
                     {activeAssignment.deliverables.length > 0 && (
@@ -1201,7 +1213,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                   className="text-xs hover:underline font-semibold shrink-0"
                                   style={{ color: 'var(--portal-accent-text)' }}
                                 >
-                                  Open Staging
+                                  Open link
                                 </a>
                               ) : (
                                 <span className="text-xs font-medium break-all" style={{ color: 'var(--portal-text-muted)' }}>
@@ -1225,14 +1237,14 @@ export const AssignmentWorkspace: React.FC = () => {
                       }}
                     >
                       <div className="text-xs font-semibold" style={{ color: 'var(--portal-text)' }}>
-                        Submit Sprint Deliverable
+                        Submit work
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                         <input
                           type="text"
                           value={deliverableTitle}
                           onChange={(e) => setDeliverableTitle(e.target.value)}
-                          placeholder="Deliverable Title (e.g. Next.js Staging v1.2)"
+                          placeholder="Work title (e.g. Homepage draft)"
                           required
                           className="dh-profile-dialog__input"
                           style={{ borderRadius: '8px' }}
@@ -1241,7 +1253,7 @@ export const AssignmentWorkspace: React.FC = () => {
                           type="url"
                           value={deliverableLink}
                           onChange={(e) => setDeliverableLink(e.target.value)}
-                          placeholder="Staging URL or GitHub PR Link"
+                          placeholder="Link (optional)"
                           className="dh-profile-dialog__input"
                           style={{ borderRadius: '8px' }}
                         />
@@ -1250,7 +1262,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         type="text"
                         value={deliverableNotes}
                         onChange={(e) => setDeliverableNotes(e.target.value)}
-                        placeholder="Notes for Leader / QA verification..."
+                        placeholder="Notes for review (optional)"
                         className="dh-profile-dialog__input"
                         style={{ borderRadius: '8px' }}
                       />
@@ -1260,7 +1272,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         className="dh-profile-dialog__btn dh-profile-dialog__btn--primary text-xs"
                         style={{ borderRadius: '8px' }}
                       >
-                        {isSubmittingDeliverable ? 'Uploading...' : 'Upload Deliverable for QA'}
+                        {isSubmittingDeliverable ? 'Saving...' : 'Submit work'}
                       </button>
                     </form>
                   </section>
@@ -1283,7 +1295,7 @@ export const AssignmentWorkspace: React.FC = () => {
 
                     {activeAssignment.comments.length === 0 ? (
                       <p className="text-xs py-1" style={{ color: 'var(--portal-text-muted)' }}>
-                        No messages yet. Start the discussion below.
+                        No messages yet.
                       </p>
                     ) : (
                       <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
@@ -1367,8 +1379,8 @@ export const AssignmentWorkspace: React.FC = () => {
                             setCommentText(e.target.value);
                             if (commentError) setCommentError(null);
                           }}
-                          placeholder="Write a message to your squad..."
-                          aria-label="Write a message to your squad"
+                          placeholder="Write a message..."
+                          aria-label="Write a message"
                           className="dh-profile-dialog__input flex-1 min-w-0"
                           style={{ borderRadius: '8px' }}
                         />
@@ -1410,16 +1422,16 @@ export const AssignmentWorkspace: React.FC = () => {
           id="create-assignment-modal-title"
           className="font-display font-extrabold text-xl text-[var(--text-heading)] mb-1"
         >
-          Create New Project Assignment
+          New assignment
         </h3>
             <p className="text-xs text-[var(--text-body)] mb-5">
-              Assign responsible Squad Leader and specific domain specialists. A sanitized brief will be automatically dispatched to assigned members.
+              Fill in the project details and choose who is on the team.
             </p>
 
             <form onSubmit={handleCreateAssignmentSubmit} noValidate className="space-y-4">
               <div>
                 <label htmlFor="create-asgn-title" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Project Title <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
+                  Project title <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
                 </label>
                 <input
                   id="create-asgn-title"
@@ -1429,7 +1441,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     setNewTitle(e.target.value);
                     if (createErrors.title) setCreateErrors((p) => ({ ...p, title: undefined }));
                   }}
-                  placeholder="e.g. High-Speed UK Real Estate Web Platform"
+                  placeholder="e.g. Company website redesign"
                   className={`w-full bg-[var(--bg-page)] border rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none ${
                     createErrors.title ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
                   }`}
@@ -1444,32 +1456,32 @@ export const AssignmentWorkspace: React.FC = () => {
               {/* Client Info (Confidential) */}
               <div className="p-4 rounded-2xl bg-[var(--p-info-soft)] border border-[var(--p-info-border)] space-y-3">
                 <div className="text-[11px] font-bold text-[var(--p-info)]">
-                  Confidential Client Record (CEO & Manager only)
+                  Client details (CEO & Manager only)
                 </div>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>
                     <label htmlFor="create-asgn-client-name" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                      Client Contact Name
+                      Client name
                     </label>
                     <input
                       id="create-asgn-client-name"
                       type="text"
                       value={newClientName}
                       onChange={(e) => setNewClientName(e.target.value)}
-                      placeholder="Client Contact Name"
+                      placeholder="Client name"
                       className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
                     />
                   </div>
                   <div>
                     <label htmlFor="create-asgn-client-company" className="block text-xs font-medium text-[var(--text-muted)] mb-1">
-                      Client Company
+                      Client company
                     </label>
                     <input
                       id="create-asgn-client-company"
                       type="text"
                       value={newClientCompany}
                       onChange={(e) => setNewClientCompany(e.target.value)}
-                      placeholder="Client Company"
+                      placeholder="Company name"
                       className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
                     />
                   </div>
@@ -1548,7 +1560,7 @@ export const AssignmentWorkspace: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="create-asgn-squad" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                    Select Squad Department <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
+                    Department <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
                   </label>
                   <select
                     id="create-asgn-squad"
@@ -1574,7 +1586,7 @@ export const AssignmentWorkspace: React.FC = () => {
 
                 <div>
                   <label htmlFor="create-asgn-lead" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                    Assign Squad Leader <span className="text-[10px] font-normal lowercase text-[var(--text-muted)]">(optional)</span>
+                    Team lead <span className="text-[10px] font-normal lowercase text-[var(--text-muted)]">(optional)</span>
                   </label>
                   <select
                     id="create-asgn-lead"
@@ -1588,7 +1600,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     }}
                     className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
                   >
-                    <option value="">Direct Assignment / No Squad Leader (Optional)</option>
+                    <option value="">No team lead (manage directly)</option>
                     {squadLeaders.map((ldr) => (
                       <option key={ldr.id} value={ldr.id}>{ldr.name} ({ldr.title})</option>
                     ))}
@@ -1625,7 +1637,7 @@ export const AssignmentWorkspace: React.FC = () => {
                   htmlFor="create-assignment-team-picker"
                   className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1"
                 >
-                  Assign Team Members
+                  Team members
                 </label>
                 <AssignmentTeamPicker
                   id="create-assignment-team-picker"
@@ -1639,7 +1651,7 @@ export const AssignmentWorkspace: React.FC = () => {
 
               <div>
                 <label htmlFor="create-asgn-scope" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Sanitized Scope of Work (Visible to Team) <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
+                  Project details <span style={{ color: 'var(--portal-status-danger)' }}>*</span>
                 </label>
                 <textarea
                   id="create-asgn-scope"
@@ -1648,7 +1660,7 @@ export const AssignmentWorkspace: React.FC = () => {
                     setNewScope(e.target.value);
                     if (createErrors.scope) setCreateErrors((p) => ({ ...p, scope: undefined }));
                   }}
-                  placeholder="Detail exact technical requirements, design guidelines, and deliverable format..."
+                  placeholder="Describe what the team needs to build or deliver."
                   rows={3}
                   className={`w-full bg-[var(--bg-page)] border rounded-xl p-3 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none ${
                     createErrors.scope ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'
@@ -1682,7 +1694,7 @@ export const AssignmentWorkspace: React.FC = () => {
                   disabled={isCreatingAssignment}
                   className="px-6 py-2.5 rounded-xl bg-[var(--portal-accent)] hover:bg-[var(--p-accent-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold shadow-md transition-colors cursor-pointer disabled:opacity-60"
                 >
-                  {isCreatingAssignment ? 'Saving...' : 'Dispatch Assignment'}
+                  {isCreatingAssignment ? 'Saving...' : 'Create assignment'}
                 </button>
               </div>
             </form>

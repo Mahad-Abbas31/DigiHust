@@ -203,7 +203,7 @@ export const AssignmentTeamPicker: React.FC<AssignmentTeamPickerProps> = ({
     <div className="space-y-2.5">
       <div className="flex items-center justify-between gap-2">
         <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-          Search by name, title, or DGH ID to add team members.
+          Search by name, role or ID.
         </span>
         <span className="text-xs font-mono shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
           {value.length}/{maxMembers}

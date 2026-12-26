@@ -340,10 +340,10 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
     try {
       const res = await onSave(assignment.id, edits);
       if (!res.ok) {
-        onErrorToast(res.error || "Couldn't save assignment changes. Please try again.");
+        onErrorToast(res.error || 'Could not save your changes.');
         return;
       }
-      onSuccessToast('Assignment updated');
+      onSuccessToast('Changes saved.');
       onClose();
     } finally {
       setSaving(false);
@@ -365,7 +365,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
             Edit assignment
           </h3>
           <p className="dh-profile-dialog__subtitle">
-            Update brief details, assigned team, deliverables, or client metadata. Existing checklist ticks are preserved.
+            Update project details, team, deliverables, or client info.
           </p>
         </div>
         <button
@@ -410,7 +410,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
 
             <div>
               <label htmlFor="edit-asgn-scope" className="dh-profile-dialog__label">
-                Scope of work <span className="dh-profile-dialog__required">*</span>
+                Project details <span className="dh-profile-dialog__required">*</span>
               </label>
               <textarea
                 id="edit-asgn-scope"
@@ -424,7 +424,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                 className={`dh-profile-dialog__textarea ${errors.scope ? 'dh-profile-dialog__input--error' : ''}`}
               />
               <div className="dh-profile-dialog__meta">
-                <span>Visible in sanitized team brief</span>
+                <span>Visible to assigned team members</span>
                 <span>{scope.trim().length}/{MAX_ASSIGNMENT_SCOPE_LENGTH}</span>
               </div>
               {errors.scope && <p className="dh-profile-dialog__error">{errors.scope}</p>}
@@ -465,7 +465,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
             <div className="dh-profile-dialog__row">
               <div>
                 <label htmlFor="edit-asgn-squad" className="dh-profile-dialog__label">
-                  Squad <span className="dh-profile-dialog__required">*</span>
+                  Department <span className="dh-profile-dialog__required">*</span>
                 </label>
                 <select
                   id="edit-asgn-squad"
@@ -487,7 +487,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
 
               <div>
                 <label htmlFor="edit-asgn-lead" className="dh-profile-dialog__label">
-                  Squad lead
+                  Team lead
                 </label>
                 <select
                   id="edit-asgn-lead"
@@ -501,7 +501,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                   }}
                   className="dh-profile-dialog__input"
                 >
-                  <option value="">Direct Management (No Squad Leader)</option>
+                  <option value="">No team lead (manage directly)</option>
                   {eligibleLeaders.map((ldr) => (
                     <option key={ldr.id} value={ldr.id}>
                       {ldr.name} ({getPickerRoleLabel(ldr)} · {ldr.groupId || 'HQ'})
@@ -544,7 +544,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                 className="text-xs font-semibold uppercase tracking-wider"
                 style={{ color: 'var(--portal-text-muted)' }}
               >
-                Key deliverables
+                What will be delivered
               </span>
               <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
                 {deliverables.length}/{MAX_ASSIGNMENT_DELIVERABLES}
@@ -716,7 +716,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                     handleAddDeliverable();
                   }
                 }}
-                placeholder="Add deliverable..."
+                placeholder="Add a deliverable item..."
                 aria-label="Add deliverable"
                 className="dh-profile-dialog__input flex-1 min-w-0"
               />
@@ -726,7 +726,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                 disabled={deliverables.length >= MAX_ASSIGNMENT_DELIVERABLES}
                 className="dh-profile-dialog__btn dh-profile-dialog__btn--secondary shrink-0"
               >
-                Add item
+                Add
               </button>
             </div>
             {(deliverableInputError || errors.deliverables) && (
@@ -746,7 +746,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                 className="text-xs font-semibold uppercase tracking-wider"
                 style={{ color: 'var(--portal-text-muted)' }}
               >
-                Client & budget (CEO & Manager only)
+                Client details (CEO & Manager only)
               </div>
 
               <div className="dh-profile-dialog__row">
@@ -797,7 +797,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
                 </div>
                 <div>
                   <label htmlFor="edit-asgn-budget" className="dh-profile-dialog__label">
-                    Total budget (optional)
+                    Budget (optional)
                   </label>
                   <div className="flex items-center gap-2">
                     <select
