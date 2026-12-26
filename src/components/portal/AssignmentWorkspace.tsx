@@ -33,6 +33,7 @@ import {
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { PageHeader, EmptyState, PortalModal } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
+import { DeliverablesBuilder } from './DeliverablesBuilder';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
 import { AssignmentSelectorCard } from './AssignmentSelectorCard';
@@ -81,6 +82,7 @@ export const AssignmentWorkspace: React.FC = () => {
   const [newTotalBudgetCurrency, setNewTotalBudgetCurrency] = useState(DEFAULT_ASSIGNMENT_CURRENCY);
   const [createErrors, setCreateErrors] = useState<AssignmentValidationErrors>({});
   const [isCreatingAssignment, setIsCreatingAssignment] = useState(false);
+  const [newDeliverables, setNewDeliverables] = useState<string[]>([]);
   const [newChecklistSteps, setNewChecklistSteps] = useState<SubTask[]>([]);
   const [isSavingChecklistOrder, setIsSavingChecklistOrder] = useState(false);
   const [savingStepIds, setSavingStepIds] = useState<Set<string>>(() => new Set());
@@ -203,6 +205,7 @@ export const AssignmentWorkspace: React.FC = () => {
       squad: newSquad,
       deadline: newDeadline,
       scope: newScope,
+      deliverables: newDeliverables,
       clientEmail: newClientEmail,
       budgetText: newTotalBudget,
       budgetCurrency: newTotalBudgetCurrency,
@@ -249,7 +252,7 @@ export const AssignmentWorkspace: React.FC = () => {
         sanitizedBrief: {
           title: newTitle.trim(),
           scope: newScope.trim(),
-          deliverables: ['Core Implementation', 'Staging QA Review', 'Final Handover Documentation'],
+          deliverables: newDeliverables.map((d) => d.trim()).filter(Boolean),
           deadline: newDeadline.trim(),
           referenceFiles: ['Architecture_Brief.pdf', 'Design_Tokens.md']
         },
@@ -273,6 +276,7 @@ export const AssignmentWorkspace: React.FC = () => {
       setNewTotalBudgetCurrency(DEFAULT_ASSIGNMENT_CURRENCY);
       setNewScope('');
       setSelectedMembers([]);
+      setNewDeliverables([]);
       setNewChecklistSteps([]);
       setCreateErrors({});
       setCreateModalOpen(false);
@@ -1072,9 +1076,21 @@ export const AssignmentWorkspace: React.FC = () => {
                       What will be delivered
                     </h4>
                     {(activeAssignment.sanitizedBrief.deliverables || []).length === 0 ? (
-                      <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                        No deliverables listed yet.
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                          Nothing listed yet.
+                        </p>
+                        {PERMISSIONS.canCreateAssignment(currentTier) && (
+                          <button
+                            type="button"
+                            onClick={() => openEditDialog('deliverables')}
+                            className="text-xs font-medium hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded"
+                            style={{ color: 'var(--portal-accent-text)' }}
+                          >
+                            Add
+                          </button>
+                        )}
+                      </div>
                     ) : (
                       <ul className="space-y-2.5">
                         {activeAssignment.sanitizedBrief.deliverables.map((del, i) => (
@@ -1673,6 +1689,21 @@ export const AssignmentWorkspace: React.FC = () => {
                     {createErrors.scope}
                   </p>
                 )}
+              </div>
+
+              <div className="p-3.5 border rounded-2xl" style={{ borderColor: 'var(--portal-border)', backgroundColor: 'var(--portal-surface)' }}>
+                <DeliverablesBuilder
+                  items={newDeliverables}
+                  onChangeItems={(next) => {
+                    setNewDeliverables(next);
+                    if (createErrors.deliverables) {
+                      setCreateErrors((p) => ({ ...p, deliverables: undefined }));
+                    }
+                  }}
+                  squadId={newSquad}
+                  error={createErrors.deliverables}
+                  idPrefix="create-deliverables"
+                />
               </div>
 
               <div className="p-3.5 border rounded-2xl" style={{ borderColor: 'var(--portal-border)', backgroundColor: 'var(--portal-surface)' }}>

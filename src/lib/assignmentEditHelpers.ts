@@ -7,10 +7,46 @@ import {
 import { validateEmailFormat } from './emailVerification';
 
 export const MAX_ASSIGNMENT_TEAM_MEMBERS = 15;
-export const MAX_ASSIGNMENT_DELIVERABLES = 20;
+export const MAX_ASSIGNMENT_DELIVERABLES = 15;
 export const MAX_ASSIGNMENT_TITLE_LENGTH = 120;
 export const MAX_ASSIGNMENT_SCOPE_LENGTH = 2000;
 export const MAX_ASSIGNMENT_DELIVERABLE_LENGTH = 120;
+
+export const DELIVERABLE_SUGGESTIONS_BY_SQUAD: Readonly<Record<string, readonly string[]>> = {
+  tech: ['Working feature or app', 'Source code', 'Test report', 'Setup and handover notes'],
+  creative: ['Design files', 'Exported images', 'Brand or style guide', 'Short demo video'],
+  data: ['Dashboard', 'Data report', 'Automation workflow', 'Handover notes'],
+  growth: ['Campaign plan', 'Content calendar', 'Ad creatives', 'Monthly report'],
+};
+
+/**
+ * Returns department-specific deliverable suggestions for known groups, else empty.
+ */
+export function getDeliverableSuggestionsForSquad(squadId?: string | null): readonly string[] {
+  if (!squadId) return [];
+  return DELIVERABLE_SUGGESTIONS_BY_SQUAD[squadId] || [];
+}
+
+/**
+ * Shared validation for an assignment's deliverable items list (max 15 items, 1-120 chars).
+ */
+export function validateDeliverablesList(list: unknown): string | undefined {
+  if (!Array.isArray(list)) {
+    return 'Items to deliver must be a list.';
+  }
+  if (list.length > MAX_ASSIGNMENT_DELIVERABLES) {
+    return `You can add up to ${MAX_ASSIGNMENT_DELIVERABLES} items.`;
+  }
+  const invalidItem = list.some((item) => {
+    if (typeof item !== 'string') return true;
+    const clean = item.trim();
+    return clean.length < 1 || clean.length > MAX_ASSIGNMENT_DELIVERABLE_LENGTH;
+  });
+  if (invalidItem) {
+    return `Each item must be 1-${MAX_ASSIGNMENT_DELIVERABLE_LENGTH} characters.`;
+  }
+  return undefined;
+}
 
 export const DEFAULT_ASSIGNMENT_CURRENCY = 'USD';
 
@@ -202,6 +238,7 @@ export function validateAssignmentCreate(
     squad: string;
     deadline: string;
     scope: string;
+    deliverables?: string[];
     clientEmail?: string;
     budgetText?: string;
     budgetCurrency?: string;
@@ -246,6 +283,13 @@ export function validateAssignmentCreate(
     );
     if (budgetCheck.error) {
       errors.totalBudget = budgetCheck.error;
+    }
+  }
+
+  if (input.deliverables !== undefined) {
+    const deliverablesErr = validateDeliverablesList(input.deliverables);
+    if (deliverablesErr) {
+      errors.deliverables = deliverablesErr;
     }
   }
 
@@ -345,19 +389,9 @@ export function validateAssignmentEdit(
   }
 
   if (edits.deliverables !== undefined) {
-    if (!Array.isArray(edits.deliverables)) {
-      errors.deliverables = 'Deliverables must be a list.';
-    } else if (edits.deliverables.length > MAX_ASSIGNMENT_DELIVERABLES) {
-      errors.deliverables = `Maximum ${MAX_ASSIGNMENT_DELIVERABLES} deliverables allowed.`;
-    } else {
-      const invalidItem = edits.deliverables.some((item) => {
-        if (typeof item !== 'string') return true;
-        const clean = item.trim();
-        return clean.length < 1 || clean.length > MAX_ASSIGNMENT_DELIVERABLE_LENGTH;
-      });
-      if (invalidItem) {
-        errors.deliverables = `Each deliverable must be 1-${MAX_ASSIGNMENT_DELIVERABLE_LENGTH} characters.`;
-      }
+    const deliverablesErr = validateDeliverablesList(edits.deliverables);
+    if (deliverablesErr) {
+      errors.deliverables = deliverablesErr;
     }
   }
 
