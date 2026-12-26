@@ -710,6 +710,72 @@ export const dbService = {
     }
   },
 
+  async rpcToggleAssignmentSubtask(
+    assignmentId: string,
+    subtaskId: string,
+    done: boolean
+  ): Promise<{ ok: boolean; data?: any; error?: string; missingFunction?: boolean }> {
+    if (previewReadOnlyMode) return { ok: true, data: null };
+    if (!isSupabaseConfigured || !supabase) return { ok: true, data: null };
+    try {
+      const { data, error } = await supabase.rpc('toggle_assignment_subtask', {
+        p_assignment_id: assignmentId,
+        p_subtask_id: subtaskId,
+        p_done: done,
+      });
+      if (error) {
+        const missingFunction =
+          error.code === 'PGRST202' ||
+          error.code === '42883' ||
+          (typeof error.message === 'string' &&
+            error.message.includes('Could not find the function'));
+        console.error('Failed to toggle assignment subtask via RPC:', error.message);
+        return { ok: false, error: error.message, missingFunction };
+      }
+      return { ok: true, data: data ?? null };
+    } catch (err: any) {
+      const msg = err?.message || 'Network error';
+      const missingFunction =
+        err?.code === 'PGRST202' ||
+        err?.code === '42883' ||
+        (typeof msg === 'string' && msg.includes('Could not find the function'));
+      console.error('Failed to toggle assignment subtask via RPC:', err);
+      return { ok: false, error: msg, missingFunction };
+    }
+  },
+
+  async rpcAddAssignmentComment(
+    assignmentId: string,
+    body: string
+  ): Promise<{ ok: boolean; data?: any; error?: string; missingFunction?: boolean }> {
+    if (previewReadOnlyMode) return { ok: true, data: null };
+    if (!isSupabaseConfigured || !supabase) return { ok: true, data: null };
+    try {
+      const { data, error } = await supabase.rpc('add_assignment_comment', {
+        p_assignment_id: assignmentId,
+        p_body: body,
+      });
+      if (error) {
+        const missingFunction =
+          error.code === 'PGRST202' ||
+          error.code === '42883' ||
+          (typeof error.message === 'string' &&
+            error.message.includes('Could not find the function'));
+        console.error('Failed to add assignment comment via RPC:', error.message);
+        return { ok: false, error: error.message, missingFunction };
+      }
+      return { ok: true, data: data ?? null };
+    } catch (err: any) {
+      const msg = err?.message || 'Network error';
+      const missingFunction =
+        err?.code === 'PGRST202' ||
+        err?.code === '42883' ||
+        (typeof msg === 'string' && msg.includes('Could not find the function'));
+      console.error('Failed to add assignment comment via RPC:', err);
+      return { ok: false, error: msg, missingFunction };
+    }
+  },
+
   // ── 6. Certificates CRUD ──
   async upsertCertificate(cert: Certificate) {
     if (previewReadOnlyMode) return;
@@ -1286,7 +1352,10 @@ function mapAssignmentFromDb(row: any): Assignment {
     clientEmail: parsedDetails.clientEmail,
     clientCompany: parsedDetails.clientCompany,
     totalBudget: parsedDetails.totalBudget || Number(row.payout_amount || 0),
-    assignedLeaderId: parsedDetails.assignedLeaderId || row.assigned_to_user_id || FALLBACK_OWNER_USER_ID,
+    assignedLeaderId:
+      typeof parsedDetails.assignedLeaderId === 'string'
+        ? parsedDetails.assignedLeaderId
+        : (row.assigned_to_user_id || FALLBACK_OWNER_USER_ID),
     assignedLeaderName: parsedDetails.assignedLeaderName || 'Lead Coordinator',
     assignedMemberIds: parsedDetails.assignedMemberIds || [row.assigned_to_user_id || FALLBACK_MEMBER_USER_ID],
     squad: (parsedDetails.squad as GroupId) || 'tech',

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useApp } from '../../context/AppContext';
 import { emailService } from '../../lib/emailService';
 import { Assignment, PipelineStage, GroupId, SubTask, User } from '../../types';
-import { Check, Loader2, Pencil } from 'lucide-react';
+import { Check, Loader2, Pencil, Shield } from 'lucide-react';
 import { PERMISSIONS, sanitizeAssignmentForUser } from '../../lib/permissions';
 import { safeUrl } from '../../lib/safeUrl';
 import {
@@ -23,6 +23,7 @@ import { PageHeader, Tag, EmptyState, IdCell, PortalModal, PortalProgressBar } f
 import { ChecklistBuilder } from './ChecklistBuilder';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
+import { AssignmentSelectorCard } from './AssignmentSelectorCard';
 
 export const AssignmentWorkspace: React.FC = () => {
   const {
@@ -48,7 +49,10 @@ export const AssignmentWorkspace: React.FC = () => {
   const [deliverableTitle, setDeliverableTitle] = useState('');
   const [deliverableLink, setDeliverableLink] = useState('');
   const [deliverableNotes, setDeliverableNotes] = useState('');
+  const [isSubmittingDeliverable, setIsSubmittingDeliverable] = useState(false);
   const [commentText, setCommentText] = useState('');
+  const [isSendingComment, setIsSendingComment] = useState(false);
+  const [commentError, setCommentError] = useState<string | null>(null);
 
   // Form state for creating assignment (CEO/Manager)
   const [newTitle, setNewTitle] = useState('');
@@ -101,14 +105,24 @@ export const AssignmentWorkspace: React.FC = () => {
     return (asgn.assignedMemberIds || []).includes(currentUser.id);
   });
 
-  const assignedPeopleOptions = getAssignedPeopleOptions(visibleAssignments, usersById);
-  const filteredAssignments = visibleAssignments.filter((asgn) =>
-    assignmentMatchesAssigneeFilter(
-      asgn,
-      { roleFilter, personId: assignedPersonId },
-      usersById
-    )
-  );
+  const isManagementView =
+    currentTier === 'ceo' ||
+    currentTier === 'manager' ||
+    currentUser.role === 'management' ||
+    currentUser.isCeoMaster === true;
+
+  const assignedPeopleOptions = isManagementView
+    ? getAssignedPeopleOptions(visibleAssignments, usersById)
+    : [];
+  const filteredAssignments = isManagementView
+    ? visibleAssignments.filter((asgn) =>
+        assignmentMatchesAssigneeFilter(
+          asgn,
+          { roleFilter, personId: assignedPersonId },
+          usersById
+        )
+      )
+    : visibleAssignments;
   const hasActiveFilters = roleFilter !== 'all' || assignedPersonId !== '';
   const clearFilters = () => {
     setRoleFilter('all');
@@ -199,7 +213,12 @@ export const AssignmentWorkspace: React.FC = () => {
     try {
       const res = await toggleSubTask(assignmentId, stepId);
       if (!res.ok) {
-        showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+        showToast(
+          res.missingFunction
+            ? 'This action is not enabled on the server yet. Please tell an admin.'
+            : "Couldn't save. Your change was not kept. Try again.",
+          'error'
+        );
       }
     } finally {
       setSavingStepIds((prev) => {
@@ -210,20 +229,55 @@ export const AssignmentWorkspace: React.FC = () => {
     }
   };
 
-  const handleAddDeliverableSubmit = (e: React.FormEvent) => {
+  const handleAddDeliverableSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!deliverableTitle.trim() || !activeAssignment) return;
-    addAssignmentDeliverable(activeAssignment.id, deliverableTitle, deliverableLink, deliverableNotes);
-    setDeliverableTitle('');
-    setDeliverableLink('');
-    setDeliverableNotes('');
+    if (!deliverableTitle.trim() || !activeAssignment || isSubmittingDeliverable) return;
+    setIsSubmittingDeliverable(true);
+    try {
+      const res = await addAssignmentDeliverable(
+        activeAssignment.id,
+        deliverableTitle,
+        deliverableLink,
+        deliverableNotes
+      );
+      if (!res.ok) {
+        showToast("Couldn't save. Your change was not kept. Try again.", 'error');
+        return;
+      }
+      setDeliverableTitle('');
+      setDeliverableLink('');
+      setDeliverableNotes('');
+    } finally {
+      setIsSubmittingDeliverable(false);
+    }
   };
 
-  const handleAddCommentSubmit = (e: React.FormEvent) => {
+  const handleAddCommentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim() || !activeAssignment) return;
-    addAssignmentComment(activeAssignment.id, commentText);
-    setCommentText('');
+    if (!activeAssignment || isSendingComment) return;
+    const clean = commentText.trim();
+    if (!clean) return;
+    if (clean.length > 1000) {
+      setCommentError('Message must be 1000 characters or less.');
+      return;
+    }
+
+    setCommentError(null);
+    setIsSendingComment(true);
+    try {
+      const res = await addAssignmentComment(activeAssignment.id, clean);
+      if (!res.ok) {
+        const msg = res.missingFunction
+          ? 'This action is not enabled on the server yet. Please tell an admin.'
+          : "Couldn't save. Your change was not kept. Try again.";
+        setCommentError(msg);
+        showToast(msg, 'error');
+        return;
+      }
+      setCommentText('');
+    } finally {
+      setIsSendingComment(false);
+    }
   };
 
   return (
@@ -233,9 +287,9 @@ export const AssignmentWorkspace: React.FC = () => {
       <PageHeader
         title="Project Assignments & Briefs"
         description={
-          canViewClientInfo
+          isManagementView
             ? 'Executive project scope, client contract parameters, and squad team assignments.'
-            : 'Sanitized project briefs, squad sub-tasks, deliverables, and milestone progress.'
+            : 'Your assigned work: briefs, checklist steps and discussion.'
         }
         primaryAction={
           PERMISSIONS.canCreateAssignment(currentTier) ? (
@@ -266,45 +320,47 @@ export const AssignmentWorkspace: React.FC = () => {
 
           {/* Left Column: Assignment Selector Cards */}
           <div className="lg:col-span-4 space-y-3">
-            <div className="space-y-2.5">
-              <div className="flex justify-start">
-                <SegmentedPillFilter
-                  options={ASSIGNEE_FILTER_OPTIONS}
-                  value={roleFilter}
-                  onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
-                  ariaLabel="Filter assignments by team role"
-                />
-              </div>
+            {isManagementView && (
+              <div className="space-y-2.5">
+                <div className="flex justify-start">
+                  <SegmentedPillFilter
+                    options={ASSIGNEE_FILTER_OPTIONS}
+                    value={roleFilter}
+                    onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
+                    ariaLabel="Filter assignments by team role"
+                  />
+                </div>
 
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="assignments-person-filter"
-                  className="text-xs font-medium shrink-0"
-                  style={{ color: 'var(--portal-text-muted)' }}
-                >
-                  Assigned to
-                </label>
-                <select
-                  id="assignments-person-filter"
-                  value={assignedPersonId}
-                  onChange={(e) => setAssignedPersonId(e.target.value)}
-                  className="flex-1 min-w-0 px-3 py-1.5 text-xs font-medium border cursor-pointer focus:outline-none"
-                  style={{
-                    backgroundColor: 'var(--portal-input-bg)',
-                    borderColor: 'var(--portal-border)',
-                    borderRadius: 'var(--portal-radius-sm)',
-                    color: 'var(--portal-text)',
-                  }}
-                >
-                  <option value="">Anyone</option>
-                  {assignedPeopleOptions.map((person) => (
-                    <option key={person.id} value={person.id}>
-                      {person.name} · {person.roleLabel}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex items-center gap-2">
+                  <label
+                    htmlFor="assignments-person-filter"
+                    className="text-xs font-medium shrink-0"
+                    style={{ color: 'var(--portal-text-muted)' }}
+                  >
+                    Assigned to
+                  </label>
+                  <select
+                    id="assignments-person-filter"
+                    value={assignedPersonId}
+                    onChange={(e) => setAssignedPersonId(e.target.value)}
+                    className="flex-1 min-w-0 px-3 py-1.5 text-xs font-medium border cursor-pointer focus:outline-none"
+                    style={{
+                      backgroundColor: 'var(--portal-input-bg)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-sm)',
+                      color: 'var(--portal-text)',
+                    }}
+                  >
+                    <option value="">Anyone</option>
+                    {assignedPeopleOptions.map((person) => (
+                      <option key={person.id} value={person.id}>
+                        {person.name} · {person.roleLabel}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-            </div>
+            )}
 
             <div className="text-xs font-medium px-1" style={{ color: 'var(--portal-text-muted)' }}>
               Active Projects ({filteredAssignments.length})
@@ -334,65 +390,18 @@ export const AssignmentWorkspace: React.FC = () => {
             ) : (
               filteredAssignments.map((asgn) => {
                 const isSelected = asgn.id === activeAssignment?.id;
-                const squadObj = groups.find(g => g.id === asgn.squad);
+                const squadObj = groups.find((g) => g.id === asgn.squad);
 
                 return (
-                  <div
+                  <AssignmentSelectorCard
                     key={asgn.id}
-                    onClick={() => setSelectedAssignmentId(asgn.id)}
-                    className={`p-4 border cursor-pointer dh-portal-card-hover ${
-                      isSelected ? 'dh-portal-card-hover--selected' : ''
-                    }`}
-                    style={{
-                      backgroundColor: isSelected ? 'var(--portal-accent-soft)' : 'var(--portal-surface)',
-                      borderColor: isSelected ? 'var(--portal-accent)' : 'var(--portal-border)',
-                      borderRadius: 'var(--portal-radius-md)',
-                    }}
-                  >
-                    <div className="flex items-center justify-between mb-1.5">
-                      <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                        {squadObj?.name.split('&')[0] || asgn.squad}
-                      </span>
-                      <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
-                        {asgn.status.replace('_', ' ')}
-                      </span>
-                    </div>
-
-                    <h3 className="font-semibold text-sm mb-1 line-clamp-1" style={{ color: 'var(--portal-text)' }}>
-                      {asgn.sanitizedBrief.title}
-                    </h3>
-
-                    <p className="text-xs line-clamp-2 mb-2.5" style={{ color: 'var(--portal-text-muted)' }}>
-                      {asgn.sanitizedBrief.scope}
-                    </p>
-
-                    {(() => {
-                      const cardProgress = getChecklistProgress(asgn);
-                      if (cardProgress.total === 0) return null;
-                      return (
-                        <div className="mb-2.5 space-y-1">
-                          <div className="flex items-center justify-between text-[11px]">
-                            <span style={{ color: 'var(--portal-text-secondary)' }}>Checklist</span>
-                            <span className="font-mono" style={{ color: 'var(--portal-text-muted)' }}>
-                              {cardProgress.done}/{cardProgress.total}
-                            </span>
-                          </div>
-                          <PortalProgressBar
-                            value={cardProgress.percent}
-                            label={`${asgn.sanitizedBrief.title} checklist progress`}
-                          />
-                        </div>
-                      );
-                    })()}
-
-                    <div
-                      className="flex items-center justify-between text-xs pt-2 border-t"
-                      style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
-                    >
-                      <span>Lead: {asgn.assignedLeaderName}</span>
-                      <span>Due: {asgn.sanitizedBrief.deadline}</span>
-                    </div>
-                  </div>
+                    assignment={asgn}
+                    squad={squadObj}
+                    usersById={usersById}
+                    selected={isSelected}
+                    showSquadChip={isManagementView}
+                    onSelect={() => setSelectedAssignmentId(asgn.id)}
+                  />
                 );
               })
             )}
@@ -531,16 +540,46 @@ export const AssignmentWorkspace: React.FC = () => {
 
                       <div className="space-y-2 text-xs">
                         {(() => {
-                          const leadUser = activeAssignment.assignedLeaderId
+                          const hasExplicitDirectMgmt =
+                            !activeAssignment.assignedLeaderId ||
+                            activeAssignment.assignedLeaderName === 'Direct Management';
+                          const leadUser = !hasExplicitDirectMgmt
                             ? users.find((u) => u.id === activeAssignment.assignedLeaderId)
                             : undefined;
-                          const leadName = activeAssignment.assignedLeaderName || 'Direct Management';
-                          const leadInitials = leadName
+
+                          if (!leadUser) {
+                            const label =
+                              activeAssignment.assignedLeaderName &&
+                              activeAssignment.assignedLeaderName !== 'Direct Management' &&
+                              !hasExplicitDirectMgmt
+                                ? activeAssignment.assignedLeaderName
+                                : 'Direct Management';
+                            return (
+                              <div className="flex items-center gap-2">
+                                <span
+                                  aria-hidden="true"
+                                  className="inline-flex items-center justify-center w-6 h-6 rounded-full border shrink-0"
+                                  style={{
+                                    backgroundColor: 'var(--p-surface-subtle)',
+                                    borderColor: 'var(--portal-border)',
+                                    color: 'var(--portal-text-secondary)',
+                                  }}
+                                >
+                                  <Shield className="w-3.5 h-3.5" />
+                                </span>
+                                <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
+                                  {label}
+                                </span>
+                              </div>
+                            );
+                          }
+
+                          const leadInitials = leadUser.name
                             .split(/\s+/)
                             .filter(Boolean)
                             .slice(0, 2)
                             .map((p) => p[0]?.toUpperCase() || '')
-                            .join('') || 'DM';
+                            .join('') || '?';
 
                           return (
                             <div className="flex items-center gap-2">
@@ -552,26 +591,22 @@ export const AssignmentWorkspace: React.FC = () => {
                                   color: 'var(--portal-accent-text)',
                                 }}
                               >
-                                {leadUser?.avatarUrl ? (
+                                {leadUser.avatarUrl ? (
                                   <img
                                     src={leadUser.avatarUrl}
-                                    alt={leadName}
+                                    alt={leadUser.name}
                                     className="w-full h-full object-cover"
                                   />
                                 ) : (
                                   leadInitials
                                 )}
                               </span>
-                              <div className="min-w-0 flex-1 flex flex-wrap items-center gap-1.5">
-                                <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
-                                  Squad Lead: {leadName}
-                                </span>
-                                {leadUser && (
-                                  <span style={{ color: 'var(--portal-text-muted)' }}>
-                                    · {getPickerRoleLabel(leadUser)}
-                                  </span>
-                                )}
-                              </div>
+                              <span className="font-semibold truncate" style={{ color: 'var(--portal-text)' }}>
+                                {leadUser.name}
+                              </span>
+                              <span className="shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
+                                · {getPickerRoleLabel(leadUser)}
+                              </span>
                             </div>
                           );
                         })()}
@@ -855,9 +890,10 @@ export const AssignmentWorkspace: React.FC = () => {
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow transition-all cursor-pointer"
+                      disabled={isSubmittingDeliverable || !deliverableTitle.trim()}
+                      className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      Upload Deliverable for QA
+                      {isSubmittingDeliverable ? 'Uploading...' : 'Upload Deliverable for QA'}
                     </button>
                   </form>
                 </div>
@@ -885,20 +921,33 @@ export const AssignmentWorkspace: React.FC = () => {
                     ))}
                   </div>
 
-                  <form onSubmit={handleAddCommentSubmit} className="flex items-center space-x-2">
-                    <input
-                      type="text"
-                      value={commentText}
-                      onChange={(e) => setCommentText(e.target.value)}
-                      placeholder="Write a message to your squad..."
-                      className="flex-1 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                    />
-                    <button
-                      type="submit"
-                      className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow transition-all cursor-pointer"
-                    >
-                      Send
-                    </button>
+                  <form onSubmit={handleAddCommentSubmit} className="space-y-1.5">
+                    <div className="flex items-center space-x-2">
+                      <input
+                        type="text"
+                        value={commentText}
+                        maxLength={1000}
+                        disabled={isSendingComment}
+                        onChange={(e) => {
+                          setCommentText(e.target.value);
+                          if (commentError) setCommentError(null);
+                        }}
+                        placeholder="Write a message to your squad..."
+                        className="flex-1 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none disabled:opacity-60"
+                      />
+                      <button
+                        type="submit"
+                        disabled={isSendingComment || !commentText.trim() || commentText.trim().length > 1000}
+                        className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                      >
+                        {isSendingComment ? 'Sending...' : 'Send'}
+                      </button>
+                    </div>
+                    {commentError && (
+                      <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
+                        {commentError}
+                      </p>
+                    )}
                   </form>
                 </div>
 
