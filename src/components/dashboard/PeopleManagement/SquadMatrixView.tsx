@@ -2,13 +2,14 @@ import React from 'react';
 import { useApp } from '../../../context/AppContext';
 import { User } from '../../../types';
 import { Tag } from '../../portal/ui';
+import { getUserAssignmentCounts } from '../../../lib/assignmentFilters';
 
 interface SquadMatrixViewProps {
   onSelectUser: (user: User) => void;
 }
 
 export const SquadMatrixView: React.FC<SquadMatrixViewProps> = ({ onSelectUser }) => {
-  const { groups, users, projects } = useApp();
+  const { groups, users, projects, assignments } = useApp();
 
   return (
     <div className="space-y-8">
@@ -141,7 +142,7 @@ export const SquadMatrixView: React.FC<SquadMatrixViewProps> = ({ onSelectUser }
                         </div>
 
                         <span className="tabular-nums text-xs shrink-0" style={{ color: 'var(--portal-text-secondary)' }}>
-                          {member.completedProjectsCount || 0}
+                          {getUserAssignmentCounts(member.id, assignments).total}
                         </span>
                       </div>
                     ))}
