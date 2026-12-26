@@ -10,7 +10,7 @@ import {
   assignmentMatchesAssigneeFilter,
   getAssignedPeopleOptions,
 } from '../../lib/assignmentFilters';
-import { formatAssignmentDueDate, AssignmentDueDateMeta } from '../../lib/assignmentCardMeta';
+import { formatAssignmentDueDate, AssignmentDueDateMeta, getDueRelativeTextColor } from '../../lib/assignmentCardMeta';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { InboundLeadsManager } from './InboundLeadsManager';
 import { PageHeader, PortalProgressBar, StatusTone } from './ui';
@@ -37,14 +37,15 @@ interface EnrichedSprint {
   isActive: boolean;
   isCompleted: boolean;
   isOverdue: boolean;
-  statusMeta: { label: string; tone: StatusTone };
+  statusMeta: { label: string; tone: StatusTone | 'overdue' };
   progress: ChecklistProgress;
 }
 
-const SPRINT_STATUS_CHIP_STYLES: Record<StatusTone, { bg: string; text: string }> = {
+const SPRINT_STATUS_CHIP_STYLES: Record<StatusTone | 'overdue', { bg: string; text: string }> = {
   active: { bg: 'var(--portal-status-active-soft)', text: 'var(--portal-status-active)' },
   locked: { bg: 'var(--portal-status-locked-soft)', text: 'var(--portal-status-locked)' },
   danger: { bg: 'var(--portal-status-danger-soft)', text: 'var(--portal-status-danger)' },
+  overdue: { bg: 'var(--portal-overdue-bg)', text: 'var(--portal-overdue-text)' },
   accent: { bg: 'var(--portal-accent-soft)', text: 'var(--p-accent-text)' },
   muted: { bg: 'var(--p-surface-subtle)', text: 'var(--portal-text-secondary)' },
 };
@@ -80,12 +81,12 @@ function resolveStatusMeta(
   status: PipelineStage,
   isCompleted: boolean,
   isOverdue: boolean
-): { label: string; tone: StatusTone } {
+): { label: string; tone: StatusTone | 'overdue' } {
   if (isCompleted) {
     return { label: status === 'paid' ? 'Paid' : 'Completed', tone: 'accent' };
   }
   if (isOverdue) {
-    return { label: 'Overdue', tone: 'danger' };
+    return { label: 'Overdue', tone: 'overdue' };
   }
   if (status === 'under_review' || status === 'review') {
     return { label: 'Under review', tone: 'locked' };
@@ -318,7 +319,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
               { id: 'all' as SprintStatusFilter, label: 'Total sprints', value: summary.total, hint: 'Excluding unconverted leads' },
               { id: 'active' as SprintStatusFilter, label: 'Active', value: summary.active, hint: 'Assigned, in progress, review' },
               { id: 'completed' as SprintStatusFilter, label: 'Completed', value: summary.completed, hint: 'Delivered or settled' },
-              { id: 'overdue' as SprintStatusFilter, label: 'Overdue', value: summary.overdue, hint: 'Past deadline, not completed', isDanger: summary.overdue > 0 },
+              { id: 'overdue' as SprintStatusFilter, label: 'Overdue', value: summary.overdue, hint: 'Past deadline, not completed', isOverdueCard: summary.overdue > 0 },
             ].map((card) => {
               const selected = statusFilter === card.id;
               return (
@@ -340,7 +341,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                   </span>
                   <div
                     className="font-semibold text-2xl mt-1 tabular-nums"
-                    style={{ color: card.isDanger ? 'var(--portal-status-danger)' : 'var(--portal-text)' }}
+                    style={{ color: card.isOverdueCard ? 'var(--portal-overdue-text)' : 'var(--portal-text)' }}
                   >
                     {card.value}
                   </div>
@@ -640,7 +641,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                         <div
                           className="text-sm font-medium tabular-nums truncate"
                           style={{
-                            color: isOverdue ? 'var(--portal-status-danger)' : 'var(--portal-text)',
+                            color: 'var(--portal-due-date-text)',
                           }}
                         >
                           {dueMeta.shortDate}
@@ -649,7 +650,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                           <div
                             className="text-xs tabular-nums truncate mt-0.5"
                             style={{
-                              color: isOverdue ? 'var(--portal-status-danger)' : 'var(--portal-text-muted)',
+                              color: getDueRelativeTextColor(isOverdue ? 'overdue' : dueMeta.tone),
                             }}
                           >
                             {dueMeta.relativeText}
@@ -797,7 +798,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                           <span
                             className="text-xs font-medium tabular-nums block"
                             style={{
-                              color: isOverdue ? 'var(--portal-status-danger)' : 'var(--portal-text)',
+                              color: 'var(--portal-due-date-text)',
                             }}
                           >
                             {dueMeta.shortDate}
@@ -806,7 +807,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                             <span
                               className="text-[11px] tabular-nums block"
                               style={{
-                                color: isOverdue ? 'var(--portal-status-danger)' : 'var(--portal-text-muted)',
+                                color: getDueRelativeTextColor(isOverdue ? 'overdue' : dueMeta.tone),
                               }}
                             >
                               {dueMeta.relativeText}

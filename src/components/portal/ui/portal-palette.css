@@ -20,6 +20,8 @@
       Violet:     --p-accent: #7C3AED; --p-on-accent: #ffffff;
       Green:      --p-accent: #238636; --p-on-accent: #ffffff;
 
+   Overdue and due-date colors are independent from the warning/danger colors.
+
    WARNING: The portal LIGHT theme and the PUBLIC WEBSITE are NOT controlled
    by this file. Everything below is scoped strictly to the dark portal UI.
 
@@ -47,8 +49,12 @@
    | --p-on-accent        | Text color inside solid --p-accent buttons        |
    | --p-success / -soft  | Completed, active, positive status chips & alerts |
    | --p-warning / -soft  | Pending review, warning chips & banners           |
-   | --p-danger / -soft   | Overdue, destructive actions & error alerts       |
+   | --p-danger / -soft   | Destructive actions, errors & validation alerts   |
    | --p-info / -soft     | Converted/informational chips & banners           |
+   | --p-overdue          | "Overdue" chip text and "n days overdue" text     |
+   | --p-overdue-soft     | "Overdue" chip background (14% of --p-overdue)    |
+   | --p-due-date         | Plain due date text (e.g. "Due 30 Sep 2026")      |
+   | --p-due-soon         | "n days left" (<= 3 days) and "Due today" text    |
    +----------------------+---------------------------------------------------+
    ========================================================================== */
 
@@ -99,4 +105,14 @@ html.dark body.dh-portal-body {
   --p-info: #6C8CF0;
   --p-info-soft: color-mix(in srgb, var(--p-info) 14%, transparent);
   --p-info-border: color-mix(in srgb, var(--p-info) 35%, transparent);
+
+  /* ── Due-Date & Overdue Colors (independent from --p-warning and --p-danger) ── */
+  /* "Overdue" chip text and "n days overdue" text */
+  --p-overdue: #E5594F;
+  /* "Overdue" chip background (derived from --p-overdue only) */
+  --p-overdue-soft: color-mix(in srgb, var(--p-overdue) 14%, transparent);
+  /* Plain due date text such as "Due 30 Sep 2026" (neutral grey so late dates stay neutral) */
+  --p-due-date: #A1A1A1;
+  /* "n days left" when 3 days or fewer remain, and "Due today" */
+  --p-due-soon: #D6A23A;
 }

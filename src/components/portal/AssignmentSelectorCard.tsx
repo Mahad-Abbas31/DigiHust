@@ -162,9 +162,8 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
             <span
               className="inline-flex items-center h-6 px-2 text-xs font-medium rounded-full shrink-0"
               style={{
-                backgroundColor: 'var(--p-surface-subtle)',
-                color: 'var(--portal-status-danger)',
-                border: '1px solid var(--portal-border)',
+                backgroundColor: 'var(--portal-overdue-bg)',
+                color: 'var(--portal-overdue-text)',
               }}
             >
               Overdue
@@ -173,9 +172,7 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
           <span
             className="truncate tabular-nums"
             style={{
-              color: dueMeta.isOverdue
-                ? 'var(--portal-status-danger)'
-                : 'var(--portal-text-muted)',
+              color: 'var(--portal-due-date-text)',
             }}
           >
             {dueMeta.label}

@@ -84,6 +84,11 @@ html.light .dh-portal-overlay-scope {
   --p-info-border: rgba(91, 72, 214, 0.28);
   --p-status-muted: #5B6779;
 
+  --p-overdue-text: #B91C1C;
+  --p-overdue-bg: rgba(185, 28, 28, 0.10);
+  --p-due-date-text: #5B6779;
+  --p-due-soon-text: #5B6779;
+
   --p-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --p-shadow-menu: 0 4px 12px rgba(16, 24, 40, 0.10);
   --p-card-hover-shadow: 0 10px 24px rgba(16, 24, 40, 0.12);
@@ -139,6 +144,11 @@ html.dark .dh-portal-overlay-scope {
   --p-status-converted-bg: var(--p-info-soft);
   --p-status-converted-text: var(--p-info);
   --p-status-muted: var(--p-grey-500);
+
+  --p-overdue-text: var(--p-overdue);
+  --p-overdue-bg: var(--p-overdue-soft);
+  --p-due-date-text: var(--p-due-date);
+  --p-due-soon-text: var(--p-due-soon);
 
   --p-shadow-sm: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 8px 24px rgba(0, 0, 0, 0.45);
   --p-shadow-menu: 0 24px 60px rgba(0, 0, 0, 0.65);
@@ -223,6 +233,10 @@ html.dark .dh-portal-overlay-scope {
   --portal-status-converted-bg: var(--p-status-converted-bg);
   --portal-status-converted-text: var(--p-status-converted-text);
   --portal-status-muted: var(--p-status-muted);
+  --portal-overdue-text: var(--p-overdue-text);
+  --portal-overdue-bg: var(--p-overdue-bg);
+  --portal-due-date-text: var(--p-due-date-text);
+  --portal-due-soon-text: var(--p-due-soon-text);
   --portal-radius-sm: var(--p-radius-sm);
   --portal-radius-md: var(--p-radius-md);
   --portal-shadow-sm: var(--p-shadow-sm);

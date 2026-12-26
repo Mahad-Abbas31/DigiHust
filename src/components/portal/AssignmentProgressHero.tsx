@@ -5,7 +5,7 @@ import {
   getChecklistProgress,
   getLatestChecklistActivity,
 } from '../../lib/checklistProgress';
-import { formatAssignmentDueDate } from '../../lib/assignmentCardMeta';
+import { formatAssignmentDueDate, getDueRelativeTextColor } from '../../lib/assignmentCardMeta';
 
 export interface AssignmentProgressHeroProps {
   assignment: Assignment;
@@ -165,7 +165,7 @@ export const AssignmentProgressHero: React.FC<AssignmentProgressHeroProps> = ({
               </div>
               <div
                 className="text-sm font-medium tabular-nums"
-                style={{ color: 'var(--portal-text)' }}
+                style={{ color: 'var(--portal-due-date-text)' }}
               >
                 {dueMeta.shortDate}
               </div>
@@ -173,9 +173,7 @@ export const AssignmentProgressHero: React.FC<AssignmentProgressHeroProps> = ({
                 <div
                   className="text-xs tabular-nums"
                   style={{
-                    color: dueMeta.isOverdue
-                      ? 'var(--portal-status-danger)'
-                      : 'var(--portal-text-muted)',
+                    color: getDueRelativeTextColor(dueMeta.tone),
                   }}
                 >
                   {dueMeta.relativeText}

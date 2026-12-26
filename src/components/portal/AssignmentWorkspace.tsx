@@ -569,11 +569,10 @@ export const AssignmentWorkspace: React.FC = () => {
                         <div className="inline-flex items-center gap-2">
                           {dueMeta.isOverdue && (
                             <span
-                              className="inline-flex items-center h-6 px-2.5 text-xs font-medium rounded-full border"
+                              className="inline-flex items-center h-6 px-2.5 text-xs font-medium rounded-full"
                               style={{
-                                backgroundColor: 'var(--p-surface-subtle)',
-                                borderColor: 'var(--portal-border)',
-                                color: 'var(--portal-status-danger)',
+                                backgroundColor: 'var(--portal-overdue-bg)',
+                                color: 'var(--portal-overdue-text)',
                               }}
                             >
                               Overdue
@@ -582,9 +581,7 @@ export const AssignmentWorkspace: React.FC = () => {
                           <span
                             className="tabular-nums"
                             style={{
-                              color: dueMeta.isOverdue
-                                ? 'var(--portal-status-danger)'
-                                : 'var(--portal-text-muted)',
+                              color: 'var(--portal-due-date-text)',
                             }}
                           >
                             {dueMeta.label}
