@@ -101,15 +101,7 @@ const AssigneeAvatarChip: React.FC<{ user: User }> = ({ user }) => {
   const [imgFailed, setImgFailed] = useState(false);
 
   return (
-    <span
-      title={user.name}
-      className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold border-2 shrink-0 overflow-hidden"
-      style={{
-        backgroundColor: 'var(--p-surface-subtle)',
-        borderColor: 'var(--portal-surface)',
-        color: 'var(--portal-text-secondary)',
-      }}
-    >
+    <span title={user.name} className="dh-avatar-chip">
       {user.avatarUrl && !imgFailed ? (
         <img
           src={user.avatarUrl}
@@ -611,29 +603,22 @@ export const InquiriesAndSprintsView: React.FC = () => {
                         </span>
                       </div>
 
-                      <div role="cell" className="flex items-center -space-x-2 min-h-[28px]">
+                      <div role="cell" className="min-h-[32px] flex items-center">
                         {assignees.length === 0 ? (
                           <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
                             No assignees
                           </span>
                         ) : (
-                          <>
+                          <div className="dh-avatar-stack">
                             {visibleAssignees.map((member) => (
                               <AssigneeAvatarChip key={member.id} user={member} />
                             ))}
                             {extraAssignees > 0 && (
-                              <span
-                                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold border-2 tabular-nums"
-                                style={{
-                                  backgroundColor: 'var(--p-surface-subtle)',
-                                  borderColor: 'var(--portal-surface)',
-                                  color: 'var(--portal-text-secondary)',
-                                }}
-                              >
+                              <span className="dh-avatar-chip dh-avatar-chip--extra">
                                 +{extraAssignees}
                               </span>
                             )}
-                          </>
+                          </div>
                         )}
                       </div>
 
@@ -768,29 +753,22 @@ export const InquiriesAndSprintsView: React.FC = () => {
                       </div>
 
                       <div className="mt-3 flex items-center justify-between gap-3">
-                        <div className="flex items-center -space-x-2 min-h-[28px]">
+                        <div className="min-h-[32px] flex items-center">
                           {assignees.length === 0 ? (
                             <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
                               No assignees
                             </span>
                           ) : (
-                            <>
+                            <div className="dh-avatar-stack">
                               {visibleAssignees.map((member) => (
                                 <AssigneeAvatarChip key={member.id} user={member} />
                               ))}
                               {extraAssignees > 0 && (
-                                <span
-                                  className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold border-2 tabular-nums"
-                                  style={{
-                                    backgroundColor: 'var(--p-surface-subtle)',
-                                    borderColor: 'var(--portal-surface)',
-                                    color: 'var(--portal-text-secondary)',
-                                  }}
-                                >
+                                <span className="dh-avatar-chip dh-avatar-chip--extra">
                                   +{extraAssignees}
                                 </span>
                               )}
-                            </>
+                            </div>
                           )}
                         </div>
 

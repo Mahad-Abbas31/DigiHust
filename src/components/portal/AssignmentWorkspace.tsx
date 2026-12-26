@@ -589,7 +589,7 @@ export const AssignmentWorkspace: React.FC = () => {
                         </div>
 
                         {memberUsers.length > 0 && (
-                          <div className="inline-flex items-center -space-x-2">
+                          <div className="dh-avatar-stack">
                             {visibleAvatars.map((m) => {
                               const initials = m.name
                                 .split(/\s+/)
@@ -598,16 +598,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                 .map((p) => p[0]?.toUpperCase() || '')
                                 .join('') || '?';
                               return (
-                                <span
-                                  key={m.id}
-                                  title={m.name}
-                                  className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold leading-none shrink-0 overflow-hidden"
-                                  style={{
-                                    backgroundColor: 'var(--p-surface-subtle)',
-                                    boxShadow: '0 0 0 2px var(--portal-surface)',
-                                    color: 'var(--portal-text-secondary)',
-                                  }}
-                                >
+                                <span key={m.id} title={m.name} className="dh-avatar-chip">
                                   {m.avatarUrl ? (
                                     <img src={m.avatarUrl} alt={m.name} className="w-full h-full object-cover" />
                                   ) : (
@@ -617,14 +608,7 @@ export const AssignmentWorkspace: React.FC = () => {
                               );
                             })}
                             {extraAvatars > 0 && (
-                              <span
-                                className="inline-flex items-center justify-center min-w-[28px] h-7 px-1.5 rounded-full text-[11px] font-semibold leading-none tabular-nums"
-                                style={{
-                                  backgroundColor: 'var(--p-surface-subtle)',
-                                  boxShadow: '0 0 0 2px var(--portal-surface)',
-                                  color: 'var(--portal-text-secondary)',
-                                }}
-                              >
+                              <span className="dh-avatar-chip dh-avatar-chip--extra">
                                 +{extraAvatars}
                               </span>
                             )}

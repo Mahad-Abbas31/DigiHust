@@ -1346,6 +1346,62 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   background-color: var(--portal-status-active);
 }
 
+/* ── Selector Card Responsive Due Date & Non-Clipping Avatar Stack ── */
+.dh-selector-card {
+  container-type: inline-size;
+}
+
+.dh-selector-due-full {
+  display: none;
+}
+
+@container (min-width: 320px) {
+  .dh-selector-due-short {
+    display: none;
+  }
+
+  .dh-selector-due-full {
+    display: inline;
+  }
+}
+
+.dh-avatar-stack {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.dh-avatar-chip {
+  position: relative;
+  box-sizing: content-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 2px solid var(--dh-avatar-ring, var(--portal-surface));
+  background-color: var(--p-surface-subtle);
+  color: var(--portal-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.dh-avatar-chip--extra {
+  width: auto;
+  min-width: 28px;
+  padding-inline: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dh-avatar-stack > .dh-avatar-chip + .dh-avatar-chip {
+  margin-left: -8px;
+}
+
 .dh-portal-overflow-menu {
   position: absolute;
   right: 0;
