@@ -129,7 +129,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
 
   const saveToCMS = async (updated: Project[]): Promise<SaveSiteContentResult> => {
     if (!isAdmin) {
-      showToast('Only management can edit work projects and case studies.', 'error');
+      showToast('Only managers can edit projects.', 'error');
       return { ok: false, error: 'Permission denied' };
     }
     if (isSaving) return { ok: false, error: 'Save already in progress' };
@@ -155,7 +155,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
 
   const handleImportLegacy = async () => {
     if (!isAdmin) {
-      showToast('Only management can edit work projects and case studies.', 'error');
+      showToast('Only managers can edit projects.', 'error');
       return;
     }
     if (isSaving) return;
@@ -173,7 +173,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       setImportConfirm(false);
       showToast(
         added > 0
-          ? `Imported ${added} home-page project(s). Edit them below; the home page now uses this list.`
+          ? `Imported ${added} project(s). Edit them below; the home page now uses this list.`
           : 'The home page now uses this list.',
         'success'
       );
@@ -204,7 +204,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     );
     const res = await saveToCMS(nextList);
     if (res.ok) {
-      showToast('Project visibility updated', 'success');
+      showToast('Visibility updated.', 'success');
     } else {
       showToast(SAVE_ERROR_MSG, 'error');
     }
@@ -216,7 +216,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     const res = await saveToCMS(nextList);
     if (res.ok) {
       setDeleteConfirmId(null);
-      showToast('Project deleted successfully', 'success');
+      showToast('Project deleted.', 'success');
     } else {
       showToast(SAVE_ERROR_MSG, 'error');
     }
@@ -290,11 +290,11 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     setUploading: (b: boolean) => void
   ) => {
     if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      onError('Invalid format. Accepted: JPG, PNG, and WebP only.');
+      onError('Use JPG, PNG, or WebP.');
       return;
     }
     if (file.size > MAX_FILE_SIZE_BYTES) {
-      onError(`File exceeds 5 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB).`);
+      onError(`File is over 5 MB (${(file.size / (1024 * 1024)).toFixed(1)} MB).`);
       return;
     }
 
@@ -322,7 +322,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     e.preventDefault();
     if (!editingProject) return;
     if (!isAdmin) {
-      showToast('Only management can edit work projects and case studies.', 'error');
+      showToast('Only managers can edit projects.', 'error');
       return;
     }
 
@@ -340,7 +340,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       return;
     }
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(candidateSlug)) {
-      setSlugError('Slug must contain only lowercase letters, numbers, and single hyphens.');
+      setSlugError('Use only lowercase letters, numbers, and hyphens.');
       showToast('Invalid slug format.', 'error');
       return;
     }
@@ -355,7 +355,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
 
     // 3. Short Description validation
     if (editingProject.shortDescription.length > 140) {
-      showToast('Short description cannot exceed 140 characters.', 'error');
+      showToast('Keep short description under 140 characters.', 'error');
       return;
     }
 
@@ -365,8 +365,8 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       editingProject.previewUrl.trim() !== '' &&
       !editingProject.previewUrl.startsWith('https://')
     ) {
-      setUrlValidationError('Preview URL must begin with https://');
-      showToast('Preview URL must be https://', 'error');
+      setUrlValidationError('Preview link must start with https://');
+      showToast('Preview link must start with https://', 'error');
       return;
     }
 
@@ -389,32 +389,32 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       return;
     }
     if (!cardImg.startsWith('https://') && !cardImg.startsWith('data:image/')) {
-      showToast('Card image URL must begin with https://', 'error');
+      showToast('Image link must start with https://', 'error');
       return;
     }
 
     // 6. Case Study validation (if enabled)
     if (editingProject.caseStudy) {
       if (!editingProject.caseStudy.summary?.trim()) {
-        showToast('Case study summary is required when case study is enabled.', 'error');
+        showToast('Enter a case study summary.', 'error');
         return;
       }
       if (editingProject.caseStudy.summary.length > 280) {
-        showToast('Case study summary cannot exceed 280 characters.', 'error');
+        showToast('Keep summary under 280 characters.', 'error');
         return;
       }
       const logoSrc = editingProject.caseStudy.logo?.src?.trim();
       if (logoSrc && !isValidImageSrc(logoSrc)) {
-        setLogoError('Logo URL must begin with https://');
-        showToast('Logo URL must begin with https://', 'error');
+        setLogoError('Logo link must start with https://');
+        showToast('Logo link must start with https://', 'error');
         return;
       }
       const badTool = (editingProject.caseStudy.tools || []).find(
         (tool) => tool.iconUrl && tool.iconUrl.trim() && !isValidImageSrc(tool.iconUrl.trim())
       );
       if (badTool) {
-        setToolError(`Icon URL for "${badTool.name || 'tool'}" must begin with https://`);
-        showToast('Tool icon URLs must begin with https://', 'error');
+        setToolError(`Icon link for "${badTool.name || 'tool'}" must start with https://`);
+        showToast('Tool icon links must start with https://', 'error');
         return;
       }
     }
@@ -446,7 +446,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       return;
     }
     setEditingProject(null);
-    showToast(isNewProject ? 'New project added successfully!' : 'Project updated successfully!', 'success');
+    showToast(isNewProject ? 'Project added.' : 'Project saved.', 'success');
   };
 
   // Case study field helpers (immutable updates on the editing draft)
@@ -547,10 +547,10 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
         <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
           <div>
             <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-              {isNewProject ? 'Add New Portfolio Project' : `Edit: ${editingProject.title}`}
+              {isNewProject ? 'Add project' : `Edit: ${editingProject.title}`}
             </h3>
             <p className="text-xs text-[var(--text-muted)] mt-1">
-              Configure 16:9 card layout, preview link, and dedicated case study detail page.
+              Set the card details, preview link, and case study page.
             </p>
           </div>
           <button
@@ -566,7 +566,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
           {/* ── CARD ESSENTIALS ── */}
           <div className="space-y-4">
             <h4 className="text-xs font-extrabold uppercase tracking-widest text-[var(--brand-teal)]">
-              1. Card Attributes (Homepage & Work Grid)
+              1. Card details
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -738,7 +738,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                     prev ? { ...prev, shortDescription: e.target.value } : null
                   )
                 }
-                placeholder="High-performance property listing platform with interactive geospatial search..."
+                placeholder="Describe what you built for this client..."
                 className="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-subtle)] text-sm text-[var(--text-heading)] focus:outline-none focus:border-[var(--brand-teal)]"
               />
             </div>
@@ -981,7 +981,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                         };
                       })
                     }
-                    placeholder="High-level narrative summary describing the business impact..."
+                    placeholder="Summarize the project and its impact..."
                     className="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm text-[var(--text-heading)] focus:outline-none focus:border-[var(--brand-teal)]"
                   />
                 </div>
@@ -1111,7 +1111,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                 {/* Challenge */}
                 <div>
                   <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                    Problem Statement (Challenge)
+                    Problem
                   </label>
                   <textarea
                     rows={3}
@@ -1125,7 +1125,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                         };
                       })
                     }
-                    placeholder="Describe legacy bottlenecks, scaling hurdles, or client pain points..."
+                    placeholder="What problem did the client have?"
                     className="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm text-[var(--text-heading)] focus:outline-none focus:border-[var(--brand-teal)]"
                   />
                 </div>
@@ -1133,7 +1133,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                 {/* Solution */}
                 <div>
                   <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                    The Solution <span className="normal-case font-normal">(one bullet per line)</span>
+                    Solution <span className="normal-case font-normal">(one bullet per line)</span>
                   </label>
                   <textarea
                     rows={3}
@@ -1147,7 +1147,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                         };
                       })
                     }
-                    placeholder="Describe the technical architecture, custom models, design systems delivered..."
+                    placeholder="How did we solve it?"
                     className="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm text-[var(--text-heading)] focus:outline-none focus:border-[var(--brand-teal)]"
                   />
                 </div>
@@ -1409,7 +1409,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                 {/* Results */}
                 <div>
                   <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                    The Results & Business Outcomes
+                    Results
                   </label>
                   <textarea
                     rows={3}
@@ -1423,7 +1423,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                         };
                       })
                     }
-                    placeholder="Key metrics, latency improvements, revenue uplift, or conversion stats..."
+                    placeholder="Share key results, metrics, or improvements..."
                     className="w-full px-3.5 py-2 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-sm text-[var(--text-heading)] focus:outline-none focus:border-[var(--brand-teal)]"
                   />
                 </div>
@@ -1432,7 +1432,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                 <div className="pt-2">
                   <div className="flex items-center justify-between mb-3">
                     <label className="block text-xs font-bold uppercase text-[var(--text-muted)]">
-                      Case Study Lightbox Gallery ({editingProject.caseStudy.gallery?.length || 0} images)
+                      Gallery ({editingProject.caseStudy.gallery?.length || 0} images)
                     </label>
                     <button
                       type="button"
@@ -1513,7 +1513,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                                   file,
                                   (url) => {
                                     setNewGallerySrc(url);
-                                    showToast('Gallery image uploaded!', 'success');
+                                    showToast('Image uploaded.', 'success');
                                   },
                                   (err) => setGalleryUploadError(err),
                                   setIsUploadingGalleryImg
@@ -1648,13 +1648,13 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
             <button
               type="submit"
               disabled={isUploadingAny || isSaving || !isAdmin}
-              title={!isAdmin ? 'Only management can save changes' : undefined}
+              title={!isAdmin ? 'Only managers can save changes' : undefined}
               className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
             >
               {isUploadingAny ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Uploading Asset...</span>
+                  <span>Uploading...</span>
                 </>
               ) : isSaving ? (
                 <>
@@ -1662,7 +1662,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                   <span>Saving...</span>
                 </>
               ) : (
-                <span>{isNewProject ? 'Create Project' : 'Save Project Changes'}</span>
+                <span>{isNewProject ? 'Add project' : 'Save changes'}</span>
               )}
             </button>
           </div>
@@ -1677,10 +1677,10 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between pb-4 border-b border-[var(--border-subtle)] gap-3">
         <div>
           <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">
-            Work Projects & Case Studies Studio
+            Work projects & case studies
           </h3>
           <p className="text-xs text-[var(--text-muted)] mt-1">
-            Manage 16:9 portfolio cards, sliding hover panels, preview links, and dedicated case study pages.
+            Edit portfolio cards, preview links, and case study pages.
           </p>
         </div>
         <button
@@ -1689,7 +1689,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
           className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md flex items-center space-x-1.5 w-fit cursor-pointer"
         >
           <Plus className="w-4 h-4" />
-          <span>Add New Project</span>
+          <span>Add project</span>
         </button>
       </div>
 
@@ -1707,7 +1707,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
             <p className="text-xs text-[var(--text-muted)] mt-1">
               {legacyToImport.length > 0
                 ? `${legacyToImport.length} project(s) from the old list will be imported.`
-                : 'No new legacy projects to import — all items are already in this list.'}
+                : 'All old projects are already in this list.'}
             </p>
           </div>
           {legacyToImport.length > 0 && (
@@ -1780,17 +1780,17 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                     </span>
                     {hasCaseStudy ? (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--p-success-soft)] text-[var(--p-status-active)] border border-[var(--p-success-border)] font-semibold">
-                        Case Study Active
+                        Case study
                       </span>
                     ) : (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--p-surface-subtle)] text-[var(--text-muted)] border border-[var(--p-border)] font-semibold">
-                        Card Only
+                        Card only
                       </span>
                     )}
                     {hasPreview && (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-[var(--p-accent-soft)] text-[var(--p-accent-text)] border border-[var(--p-border)] font-semibold flex items-center gap-1">
                         <ExternalLink className="w-2.5 h-2.5" />
-                        <span>Preview Active</span>
+                        <span>Preview</span>
                       </span>
                     )}
                   </div>

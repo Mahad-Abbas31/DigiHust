@@ -103,7 +103,7 @@ export const ServicesSlidesEditor: React.FC<ServicesSlidesEditorProps> = ({
       if (!publicUrl) {
         setServicesSlideImageErrors((prev) => ({
           ...prev,
-          [slideId]: 'Storage upload failed. Draft left unchanged (base64 embedding is disabled).',
+          [slideId]: 'Upload failed. Nothing changed.',
         }));
         return;
       }
@@ -118,7 +118,7 @@ export const ServicesSlidesEditor: React.FC<ServicesSlidesEditorProps> = ({
     } catch {
       setServicesSlideImageErrors((prev) => ({
         ...prev,
-        [slideId]: 'Storage upload failed. Draft left unchanged.',
+        [slideId]: 'Upload failed. Nothing changed.',
       }));
     } finally {
       setUploadingServicesSlideId(null);
@@ -190,7 +190,7 @@ export const ServicesSlidesEditor: React.FC<ServicesSlidesEditorProps> = ({
     await runSaveAction(
       'servicesHero',
       () => updateSiteContent('servicesHero', compacted),
-      'Services page slides updated!'
+      'Services slides saved.'
     );
   };
 
@@ -229,7 +229,7 @@ export const ServicesSlidesEditor: React.FC<ServicesSlidesEditorProps> = ({
               /services hero slides
             </h3>
             <p className="dh-cms-hero-section__desc">
-              {SERVICES_HERO_BUILTIN_SLIDES.length} showcase slides displayed in fixed order at the top of /services.
+              {SERVICES_HERO_BUILTIN_SLIDES.length} slides at the top of /services (order is fixed).
             </p>
           </div>
         </div>
@@ -537,7 +537,7 @@ export const ServicesSlidesEditor: React.FC<ServicesSlidesEditorProps> = ({
       <div className="dh-cms-hero-savebar">
         <span className="dh-cms-hero-savebar__status">
           {hasValidationErrors
-            ? 'Fix highlighted validation errors before saving'
+            ? 'Fix the errors above before saving.'
             : isServicesHeroDirty
             ? 'Unsaved changes'
             : 'No unsaved changes'}

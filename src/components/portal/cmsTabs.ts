@@ -23,14 +23,14 @@ export const CMS_NAV_GROUPS: CmsNavGroup[] = [
     items: [
       { id: 'work', label: 'Work (Portfolio)' },
       { id: 'testimonials', label: 'Testimonials' },
-      { id: 'blog', label: 'Blog & Insights' },
+      { id: 'blog', label: 'Blog' },
       { id: 'faqs', label: 'FAQs' },
     ],
   },
   {
     group: 'Company',
     items: [
-      { id: 'about', label: 'Company Story' },
+      { id: 'about', label: 'About' },
       { id: 'careers', label: 'Careers' },
       { id: 'contact', label: 'Contact Info' },
     ],

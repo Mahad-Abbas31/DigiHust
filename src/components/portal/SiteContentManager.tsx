@@ -261,30 +261,30 @@ export const SiteContentManager: React.FC = () => {
       <div className="max-w-4xl mx-auto px-4 py-16 text-center">
         <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--p-danger-border)] shadow-xl max-w-md mx-auto">
           <ShieldAlert className="w-12 h-12 text-[var(--p-status-danger)] mx-auto mb-3" />
-          <h2 className="font-display font-bold text-lg text-[var(--text-heading)] mb-1">Restricted Access</h2>
+          <h2 className="font-display font-bold text-lg text-[var(--text-heading)] mb-1">No access</h2>
           <p className="text-xs text-[var(--text-body)] mb-4">
-            Only management (CEO or managers) can access the Live Website CMS Studio.
+            Only managers can edit site content.
           </p>
           <a
             href="/portal/dashboard"
             className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold"
           >
-            Return to Dashboard
+            Back to overview
           </a>
         </div>
       </div>
     );
   }
 
-  const triggerSaved = (msg: string = 'Changes saved successfully!') => {
+  const triggerSaved = (msg: string = 'Saved.') => {
     setSavedFeedback(msg);
-    showToast(msg, 'success', 'Changes Saved', 4000);
+    showToast(msg, 'success', 'Saved', 4000);
     setTimeout(() => setSavedFeedback(null), 3500);
   };
 
   const triggerSaveError = () => {
     setSavedFeedback(null);
-    showToast(SAVE_ERROR_MSG, 'error', 'Save Failed', 6000);
+    showToast(SAVE_ERROR_MSG, 'error', 'Save failed', 6000);
   };
 
   const runSaveAction = async (
@@ -330,7 +330,7 @@ export const SiteContentManager: React.FC = () => {
         hero: nextHero,
         howItWorksVideoUrl: howItWorksVideoUrlDraft,
       }),
-      'Hero section updated!'
+      'Hero saved.'
     );
   };
 
@@ -343,7 +343,7 @@ export const SiteContentManager: React.FC = () => {
     await runSaveAction(
       'about',
       () => updateSiteContent('about', aboutDraft),
-      'Company story & mission updated!'
+      'About section saved.'
     );
   };
 
@@ -432,16 +432,16 @@ export const SiteContentManager: React.FC = () => {
         } as any);
 
         if (res.ok) {
-          showToast('Contact form illustration uploaded and saved!', 'success');
+          showToast('Image uploaded and saved.', 'success');
         } else {
           triggerSaveError();
         }
       } else {
-        showToast('Failed to process image file.', 'error');
+        showToast('Could not process image.', 'error');
       }
     } catch (err) {
       console.error('Illustration upload error:', err);
-      showToast('Error uploading image.', 'error');
+      showToast('Could not upload image.', 'error');
     } finally {
       setIsUploadingIllustration(false);
       e.target.value = '';
@@ -455,14 +455,14 @@ export const SiteContentManager: React.FC = () => {
       applyUrl: pos.applyUrl?.trim() || undefined,
     }));
     if (openPositions.some((pos) => pos.applyUrl && !pos.applyUrl.startsWith('https://'))) {
-      showToast('Every application form link must start with https://', 'error');
+      showToast('Each link must start with https://', 'error');
       return;
     }
     const cleaned = { ...careersDraft, openPositions };
     const ok = await runSaveAction(
       'careers',
       () => updateSiteContent('careers', cleaned),
-      'Careers page updated!'
+      'Careers saved.'
     );
     if (ok) {
       setCareersDraft(cleaned);
@@ -485,7 +485,7 @@ export const SiteContentManager: React.FC = () => {
     const ok = await runSaveAction(
       'addTestimonial',
       () => addItemToSiteContent('testimonials', item),
-      'New Testimonial added!'
+      'Testimonial added.'
     );
     if (ok) {
       setShowAddTestimonial(false);
@@ -507,7 +507,7 @@ export const SiteContentManager: React.FC = () => {
     const ok = await runSaveAction(
       'faqs',
       () => updateSiteContent('homeFaqs', validItems),
-      'FAQs updated!'
+      'FAQs saved.'
     );
     if (ok && validItems.length !== homeFaqsDraft.length) {
       setHomeFaqsDraft(validItems);
@@ -515,13 +515,13 @@ export const SiteContentManager: React.FC = () => {
   };
 
   const handleResetHomeFaqs = async () => {
-    if (!window.confirm('Reset FAQs back to the built-in default questions? Any custom FAQs will be cleared.')) {
+    if (!window.confirm('Reset FAQs to the default questions? Custom FAQs will be removed.')) {
       return;
     }
     const ok = await runSaveAction(
       'faqs-reset',
       () => updateSiteContent('homeFaqs', undefined),
-      'FAQs reset to built-in defaults!'
+      'FAQs reset to defaults.'
     );
     if (ok) {
       setHomeFaqsDraft(normalizeHomeFaqsDraft(undefined));
@@ -550,7 +550,7 @@ export const SiteContentManager: React.FC = () => {
     const ok = await runSaveAction(
       'addBlog',
       () => addItemToSiteContent('blogPosts', item),
-      'New Blog post published!'
+      'Blog post published.'
     );
     if (ok) {
       setShowAddBlog(false);
@@ -571,16 +571,16 @@ export const SiteContentManager: React.FC = () => {
   const handleResetDefaults = async () => {
     setOverflowOpen(false);
     const confirmText = window.prompt(
-      'DANGER: This action replaces all live website content (services, blogs, case studies, images) with default placeholder templates.\n\nTo confirm, type "RESET" below:'
+      'This replaces all live site content with the default text and images. Type "RESET" to confirm:'
     );
     if (confirmText === 'RESET') {
       await runSaveAction(
         'reset',
         () => resetSiteContent(),
-        'Website restored to defaults!'
+        'Website reset to defaults.'
       );
     } else if (confirmText !== null) {
-      showToast('Reset cancelled: verification text did not match.', 'info');
+      showToast('Reset cancelled.', 'info');
     }
   };
 
@@ -653,7 +653,7 @@ export const SiteContentManager: React.FC = () => {
               <Check className="w-4 h-4" />
               <span>{savedFeedback}</span>
             </span>
-            <span className="text-[10px] uppercase">Live In Storage</span>
+            <span className="text-[10px] uppercase">Saved</span>
           </div>
         )}
 
@@ -672,7 +672,7 @@ export const SiteContentManager: React.FC = () => {
                   Headline slides
                 </h3>
                 <p className="dh-cms-hero-section__desc">
-                  Five rotating two-line headlines and their supporting sub-lines. Both lines must be filled to override a slide headline.
+                  5 rotating headlines and sub-lines. Fill both headline lines to change one.
                 </p>
               </div>
             </div>
@@ -799,7 +799,7 @@ export const SiteContentManager: React.FC = () => {
                             className="dh-cms-hero-input"
                           />
                           <p className="dh-cms-hero-helper">
-                            Keep lines concise so the headline fits without clipping or breaking the scramble animation.
+                            Keep lines short so headlines fit on screen.
                           </p>
                         </div>
 
@@ -842,7 +842,7 @@ export const SiteContentManager: React.FC = () => {
                   Buttons
                 </h3>
                 <p className="dh-cms-hero-section__desc">
-                  Primary and secondary call-to-action labels and destinations. Links accept internal /paths or https:// URLs.
+                  Button labels and links. Use a /path or https:// URL.
                 </p>
               </div>
             </div>
@@ -948,7 +948,7 @@ export const SiteContentManager: React.FC = () => {
                   Trust points
                 </h3>
                 <p className="dh-cms-hero-section__desc">
-                  Three short guarantee highlights displayed beneath the hero buttons.
+                  3 short trust points under the hero buttons.
                 </p>
               </div>
             </div>
@@ -1150,23 +1150,23 @@ export const SiteContentManager: React.FC = () => {
       {activeTab === 'testimonials' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">Client Testimonials ({(siteContent.testimonials || []).length})</h3>
+            <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">Testimonials ({(siteContent.testimonials || []).length})</h3>
             <div className="flex items-center gap-2">
               <button
                 type="button"
                 disabled={savingAction !== null}
-                onClick={() => runSaveAction('testimonials-all', () => updateSiteContent('testimonials', safeContent.testimonials || []), 'All client testimonials saved!')}
+                onClick={() => runSaveAction('testimonials-all', () => updateSiteContent('testimonials', safeContent.testimonials || []), 'Testimonials saved.')}
                 className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
-                <span>{savingAction === 'testimonials-all' ? 'Saving...' : 'Save All Testimonials'}</span>
+                <span>{savingAction === 'testimonials-all' ? 'Saving...' : 'Save all'}</span>
               </button>
               <button
                 onClick={() => setShowAddTestimonial(true)}
                 className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add Testimonial</span>
+                <span>Add testimonial</span>
               </button>
             </div>
           </div>
@@ -1260,7 +1260,7 @@ export const SiteContentManager: React.FC = () => {
                     className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
                   >
                     <Check className="w-3.5 h-3.5" />
-                    <span>{savingAction === `testimonial-${t.id}` ? 'Saving...' : 'Save Testimonial'}</span>
+                    <span>{savingAction === `testimonial-${t.id}` ? 'Saving...' : 'Save'}</span>
                   </button>
                 </div>
               </div>
@@ -1277,11 +1277,11 @@ export const SiteContentManager: React.FC = () => {
           >
             <form onSubmit={handleCreateTestimonial} className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                <h3 id="cms-add-testimonial-modal-title" className="font-bold text-base text-[var(--text-heading)]">Add Testimonial</h3>
+                <h3 id="cms-add-testimonial-modal-title" className="font-bold text-base text-[var(--text-heading)]">Add testimonial</h3>
                 <button type="button" aria-label="Close" onClick={() => setShowAddTestimonial(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)]"><X className="w-5 h-5" /></button>
               </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Client Full Name</label>
+                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Client name</label>
                   <input
                     type="text"
                     required
@@ -1311,7 +1311,7 @@ export const SiteContentManager: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Star Rating (1 | 5)</label>
+                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Rating (1–5)</label>
                   <div className="flex items-center space-x-1.5 py-1">
                     {[1, 2, 3, 4, 5].map((star) => (
                       <button
@@ -1327,7 +1327,7 @@ export const SiteContentManager: React.FC = () => {
                   </div>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Avatar Image URL</label>
+                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Photo link</label>
                   <input
                     type="url"
                     value={newTestimonial.avatarUrl}
@@ -1348,7 +1348,7 @@ export const SiteContentManager: React.FC = () => {
                 </div>
                 <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
                   <button type="button" onClick={() => setShowAddTestimonial(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer">Cancel</button>
-                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold cursor-pointer disabled:opacity-50">{savingAction === 'addTestimonial' ? 'Saving...' : 'Add Testimonial'}</button>
+                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold cursor-pointer disabled:opacity-50">{savingAction === 'addTestimonial' ? 'Saving...' : 'Add testimonial'}</button>
                 </div>
               </form>
           </PortalModal>
@@ -1361,28 +1361,28 @@ export const SiteContentManager: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] gap-4">
             <div>
               <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                Knowledge Hub & Technical Articles ({(siteContent.blogPosts || []).length})
+                Blog posts ({(siteContent.blogPosts || []).length})
               </h3>
               <p className="text-xs text-[var(--text-muted)]">
-                Publish, edit, and manage articles dynamically visible at /blog and /blog/:slug.
+                Write and edit posts shown at /blog.
               </p>
             </div>
             <div className="flex items-center gap-2 self-start sm:self-auto">
               <button
                 type="button"
                 disabled={savingAction !== null}
-                onClick={() => runSaveAction('blog-all', () => updateSiteContent('blogPosts', safeContent.blogPosts || []), 'All blog posts saved!')}
+                onClick={() => runSaveAction('blog-all', () => updateSiteContent('blogPosts', safeContent.blogPosts || []), 'All blog posts saved.')}
                 className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50"
               >
                 <Check className="w-4 h-4" />
-                <span>{savingAction === 'blog-all' ? 'Saving...' : 'Save All Posts'}</span>
+                <span>{savingAction === 'blog-all' ? 'Saving...' : 'Save all'}</span>
               </button>
               <button
                 onClick={() => setShowAddBlog(true)}
                 className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
-                <span>Create Blog Post</span>
+                <span>New post</span>
               </button>
             </div>
           </div>
@@ -1391,9 +1391,9 @@ export const SiteContentManager: React.FC = () => {
             {(siteContent.blogPosts || []).length === 0 ? (
               <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-center space-y-3">
                 <FileText className="w-10 h-10 text-[var(--brand-teal)] mx-auto opacity-50" />
-                <h4 className="font-bold text-sm text-[var(--text-heading)]">No Custom Blog Posts Yet</h4>
+                <h4 className="font-bold text-sm text-[var(--text-heading)]">No blog posts yet</h4>
                 <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto">
-                  Click "Create Blog Post" above to write and publish your first technical article or architectural guide.
+                  Click "New post" above to write your first post.
                 </p>
               </div>
             ) : (
@@ -1574,12 +1574,12 @@ export const SiteContentManager: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">Full Article Body (Markdown supported)</label>
+                        <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">Post body (Markdown supported)</label>
                         <textarea
                           value={post.content || ''}
                           onChange={(e) => updateItemInSiteContent('blogPosts', post.id, { content: e.target.value })}
                           rows={5}
-                          placeholder="Write article content using markdown (e.g. ## Heading 2, ### Heading 3, | Bullet item)..."
+                          placeholder="Write your post (Markdown supported)..."
                           className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-body)] leading-relaxed"
                         />
                       </div>
@@ -1617,8 +1617,8 @@ export const SiteContentManager: React.FC = () => {
             <form onSubmit={handleCreateBlog} className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
                 <div>
-                  <h3 id="cms-add-blog-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">Write & Publish New Blog Article</h3>
-                  <p className="text-xs text-[var(--text-muted)]">This will be published live to the DigiHust Insights Hub</p>
+                  <h3 id="cms-add-blog-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">New blog post</h3>
+                  <p className="text-xs text-[var(--text-muted)]">This post goes live on /blog.</p>
                 </div>
                 <button type="button" aria-label="Close" onClick={() => setShowAddBlog(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1">
                   <X className="w-5 h-5" />
@@ -1672,7 +1672,7 @@ export const SiteContentManager: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Estimated Read Time</label>
+                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Read time</label>
                     <input
                       type="text"
                       value={newBlog.readTime}
@@ -1696,7 +1696,7 @@ export const SiteContentManager: React.FC = () => {
                 {/* Cover Image Uploader & Presets */}
                 <div className="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)]">Article Cover Image</label>
+                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)]">Cover image</label>
                     {newBlog.imageUrl && (
                       <button
                         type="button"
@@ -1756,9 +1756,9 @@ export const SiteContentManager: React.FC = () => {
                                 const url = await uploadAssetSafely(file, 'blog');
                                 if (url) {
                                   setNewBlog({ ...newBlog, imageUrl: url });
-                                  showToast('Cover image uploaded successfully!', 'success');
+                                  showToast('Image uploaded.', 'success');
                                 } else {
-                                  showToast('Failed to process image file.', 'error');
+                                  showToast('Could not process image.', 'error');
                                 }
                                 setUploadingTargetId(null);
                               }
@@ -1799,7 +1799,7 @@ export const SiteContentManager: React.FC = () => {
 
                 <div>
                   <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                    Article Full Content (Markdown supported) *
+                    Post body (Markdown supported) *
                   </label>
                   <textarea
                     required
@@ -1824,7 +1824,7 @@ export const SiteContentManager: React.FC = () => {
                     disabled={savingAction !== null}
                     className="px-6 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50"
                   >
-                    {savingAction === 'addBlog' ? 'Saving...' : 'Publish Article Live'}
+                    {savingAction === 'addBlog' ? 'Saving...' : 'Publish post'}
                   </button>
                 </div>
               </form>
@@ -2101,15 +2101,15 @@ export const SiteContentManager: React.FC = () => {
       {activeTab === 'about' && (
         <form onSubmit={handleSaveAbout} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Company Story, Mission & Core Values</h3>
+            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">About section</h3>
             <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50">
-              {savingAction === 'about' ? 'Saving...' : 'Save Story Changes'}
+              {savingAction === 'about' ? 'Saving...' : 'Save changes'}
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Company Mission</label>
+              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Mission</label>
               <textarea
                 value={aboutDraft.mission}
                 onChange={(e) => setAboutDraft({ ...aboutDraft, mission: e.target.value })}
@@ -2118,7 +2118,7 @@ export const SiteContentManager: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Company Vision</label>
+              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Vision</label>
               <textarea
                 value={aboutDraft.vision}
                 onChange={(e) => setAboutDraft({ ...aboutDraft, vision: e.target.value })}
@@ -2129,7 +2129,7 @@ export const SiteContentManager: React.FC = () => {
           </div>
 
           <div>
-            <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Founding Story Paragraph</label>
+            <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Story</label>
             <textarea
               value={aboutDraft.story}
               onChange={(e) => setAboutDraft({ ...aboutDraft, story: e.target.value })}
@@ -2144,15 +2144,15 @@ export const SiteContentManager: React.FC = () => {
       {activeTab === 'contact' && (
         <form onSubmit={handleSaveContact} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Global Contact Information & Social Handles</h3>
+            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Contact info & links</h3>
             <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50">
-              {savingAction === 'contact' ? 'Saving...' : 'Save Contact Details'}
+              {savingAction === 'contact' ? 'Saving...' : 'Save changes'}
             </button>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Official Email</label>
+              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Email</label>
               <input
                 type="email"
                 value={contactDraft.email}
@@ -2206,10 +2206,10 @@ export const SiteContentManager: React.FC = () => {
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
               <div>
                 <h4 className="font-display font-bold text-sm text-[var(--text-heading)]">
-                  Contact Form Left Side Illustration / Image
+                  Contact form image
                 </h4>
                 <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Upload an image for the left side of the /contact page form or provide an image URL. Automatically synced live.
+                  Image shown next to the /contact form.
                 </p>
               </div>
               {(((contactDraft as any).illustrationUrl && (contactDraft as any).illustrationUrl !== '/contact-illustration.png') ||
@@ -2273,7 +2273,7 @@ export const SiteContentManager: React.FC = () => {
               <div className="space-y-4 flex-1 w-full">
                 <div>
                   <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1.5">
-                    Illustration Image URL
+                    Image URL
                   </label>
                   <input
                     type="text"
@@ -2298,7 +2298,7 @@ export const SiteContentManager: React.FC = () => {
                     ) : (
                       <Upload className="w-4 h-4" />
                     )}
-                    <span>{isUploadingIllustration ? 'Uploading & Optimizing...' : 'Upload Image'}</span>
+                    <span>{isUploadingIllustration ? 'Uploading...' : 'Upload Image'}</span>
                     <input
                       type="file"
                       accept="image/*"
@@ -2309,7 +2309,7 @@ export const SiteContentManager: React.FC = () => {
                   </label>
 
                   <span className="text-xs text-[var(--text-muted)]">
-                    Supports PNG, JPG, WebP, SVG. Stored in Cloud Storage with automatic compression.
+                    PNG, JPG, WebP, or SVG.
                   </span>
                 </div>
               </div>
@@ -2323,9 +2323,9 @@ export const SiteContentManager: React.FC = () => {
       {activeTab === 'careers' && (
         <form onSubmit={handleSaveCareers} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
           <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Careers Page Content</h3>
+            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Careers</h3>
             <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50">
-              {savingAction === 'careers' ? 'Saving...' : 'Save Careers Changes'}
+              {savingAction === 'careers' ? 'Saving...' : 'Save changes'}
             </button>
           </div>
 
@@ -2453,7 +2453,7 @@ export const SiteContentManager: React.FC = () => {
                 </span>
               </div>
               <p className="text-xs text-[var(--text-muted)] mt-1">
-                Captured via the website footer newsletter form and synced with Supabase.
+                Emails collected from the footer signup form.
               </p>
             </div>
             <div className="flex items-center space-x-3">
@@ -2482,11 +2482,11 @@ export const SiteContentManager: React.FC = () => {
           {isNewsletterLoading ? (
             <div className="py-12 flex items-center justify-center space-x-2 text-xs text-[var(--text-muted)]">
               <Loader2 className="w-4 h-4 animate-spin text-[var(--brand-teal)]" />
-              <span>Loading subscribers from database...</span>
+              <span>Loading subscribers...</span>
             </div>
           ) : newsletterSubscribers.length === 0 ? (
             <div className="py-12 text-center text-xs text-[var(--text-muted)] border border-dashed border-[var(--border-subtle)] rounded-2xl">
-              No newsletter subscribers yet. Submissions from the website footer will appear here.
+              No subscribers yet. Footer signups appear here.
             </div>
           ) : (
             <div className="overflow-x-auto border border-[var(--border-subtle)] rounded-2xl">
@@ -2531,7 +2531,7 @@ export const SiteContentManager: React.FC = () => {
             <CheckCircle2 className="w-5 h-5 text-[var(--p-status-active)] shrink-0" />
             <span>{savedFeedback}</span>
             <span className="ml-2 px-2 py-0.5 rounded-md bg-[var(--p-success-soft)] text-[var(--p-status-active)] text-[10px] uppercase tracking-wider font-extrabold">
-              Saved Live
+              Saved
             </span>
           </motion.div>
         )}

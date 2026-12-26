@@ -195,3 +195,60 @@ Every visible UI string changed in the portal plain-language pass, grouped by ar
 | `src/components/portal/InquiriesAndSprintsView.tsx:314` | `Excluding unconverted leads` / `Past deadline, not completed` / `No sprints match your current search or filter criteria.` | `All converted projects` / `Past due date` / `No sprints match your filters.` |
 | `src/components/portal/AssignmentWorkspace.tsx:1072` | `No deliverables listed yet.` | `Nothing listed yet.` |
 | `src/components/portal/EditAssignmentModal.tsx:368` | `deliverables` / `No deliverables listed yet.` | `items to deliver` / `Nothing listed yet.` |
+
+## Area 7 — Site CMS
+
+| File | Before | After |
+| :--- | :--- | :--- |
+| `src/components/portal/cmsTabs.ts:24` | `Blog & Insights` | `Blog` |
+| `src/components/portal/cmsTabs.ts:30` | `Company Story` | `About` |
+| `src/components/portal/ServicesSlidesEditor.tsx:96` | `Storage upload failed. Draft left unchanged (base64 embedding is disabled).` | `Upload failed. Nothing changed.` |
+| `src/components/portal/ServicesSlidesEditor.tsx:110` | `Storage upload failed. Draft left unchanged.` | `Upload failed. Nothing changed.` |
+| `src/components/portal/ServicesSlidesEditor.tsx:193` | `Services page slides updated!` | `Services slides saved.` |
+| `src/components/portal/ServicesSlidesEditor.tsx:234` | `showcase slides displayed in fixed order at the top of /services.` | `slides at the top of /services (order is fixed).` |
+| `src/components/portal/ServicesSlidesEditor.tsx:532` | `Fix highlighted validation errors before saving` | `Fix the errors above before saving.` |
+| `src/components/portal/ServicesCardsEditor.tsx:81` | `Services cards updated!` | `Service cards saved.` |
+| `src/components/portal/ServicesCardsEditor.tsx:110` | `Storage upload failed. Draft left unchanged (base64 embedding is disabled).` | `Upload failed. Nothing changed.` |
+| `src/components/portal/ServicesCardsEditor.tsx:125` | `Storage upload failed. Draft left unchanged.` | `Upload failed. Nothing changed.` |
+| `src/components/portal/ServicesCardsEditor.tsx:177` | `Eight capability cards displayed in the Services section on the home page and on /services.` | `8 service cards shown on the home page and /services.` |
+| `src/components/portal/SiteContentManager.tsx:264` | `Restricted Access` / `Only management (CEO or managers) can access the Live Website CMS Studio.` / `Return to Dashboard` | `No access` / `Only managers can edit site content.` / `Back to overview` |
+| `src/components/portal/SiteContentManager.tsx:279` | `Changes saved successfully!` / `Changes Saved` / `Save Failed` | `Saved.` / `Saved` / `Save failed` |
+| `src/components/portal/SiteContentManager.tsx:333` | `Hero section updated!` | `Hero saved.` |
+| `src/components/portal/SiteContentManager.tsx:345` | `Company story & mission updated!` | `About section saved.` |
+| `src/components/portal/SiteContentManager.tsx:435` | `Contact form illustration uploaded and saved!` / `Failed to process image file.` / `Error uploading image.` | `Image uploaded and saved.` / `Could not process image.` / `Could not upload image.` |
+| `src/components/portal/SiteContentManager.tsx:458` | `Every application form link must start with https://` / `Careers page updated!` | `Each link must start with https://` / `Careers saved.` |
+| `src/components/portal/SiteContentManager.tsx:488` | `New Testimonial added!` | `Testimonial added.` |
+| `src/components/portal/SiteContentManager.tsx:510` | `FAQs updated!` | `FAQs saved.` |
+| `src/components/portal/SiteContentManager.tsx:520` | `Reset FAQs back to the built-in default questions? Any custom FAQs will be cleared.` / `FAQs reset to built-in defaults!` | `Reset FAQs to the default questions? Custom FAQs will be removed.` / `FAQs reset to defaults.` |
+| `src/components/portal/SiteContentManager.tsx:551` | `New Blog post published!` | `Blog post published.` |
+| `src/components/portal/SiteContentManager.tsx:571` | `DANGER: This action replaces all live website content...` / `Website restored to defaults!` / `Reset cancelled: verification text did not match.` | `This replaces all live site content with the default text and images. Type "RESET" to confirm:` / `Website reset to defaults.` / `Reset cancelled.` |
+| `src/components/portal/SiteContentManager.tsx:656` | `Live In Storage` | `Saved` |
+| `src/components/portal/SiteContentManager.tsx:675` | `Five rotating two-line headlines and their supporting sub-lines. Both lines must be filled to override a slide headline.` | `5 rotating headlines and sub-lines. Fill both headline lines to change one.` |
+| `src/components/portal/SiteContentManager.tsx:802` | `Keep lines concise so the headline fits without clipping or breaking the scramble animation.` | `Keep lines short so headlines fit on screen.` |
+| `src/components/portal/SiteContentManager.tsx:845` | `Primary and secondary call-to-action labels and destinations. Links accept internal /paths or https:// URLs.` | `Button labels and links. Use a /path or https:// URL.` |
+| `src/components/portal/SiteContentManager.tsx:951` | `Three short guarantee highlights displayed beneath the hero buttons.` | `3 short trust points under the hero buttons.` |
+| `src/components/portal/SiteContentManager.tsx:1153` | `Client Testimonials` / `All client testimonials saved!` / `Save All Testimonials` / `Add Testimonial` / `Save Testimonial` | `Testimonials` / `Testimonials saved.` / `Save all` / `Add testimonial` / `Save` |
+| `src/components/portal/SiteContentManager.tsx:1284` | `Add Testimonial` / `Client Full Name` / `Star Rating (1 \| 5)` / `Avatar Image URL` | `Add testimonial` / `Client name` / `Rating (1–5)` / `Photo link` |
+| `src/components/portal/SiteContentManager.tsx:1364` | `Knowledge Hub & Technical Articles` / `Publish, edit, and manage articles...` / `Save All Posts` / `Create Blog Post` / `No Custom Blog Posts Yet` | `Blog posts` / `Write and edit posts shown at /blog.` / `Save all` / `New post` / `No blog posts yet` |
+| `src/components/portal/SiteContentManager.tsx:1577` | `Full Article Body (Markdown supported)` / `Write article content using markdown...` | `Post body (Markdown supported)` / `Write your post (Markdown supported)...` |
+| `src/components/portal/SiteContentManager.tsx:1620` | `Write & Publish New Blog Article` / `This will be published live to the DigiHust Insights Hub` / `Estimated Read Time` / `Article Cover Image` / `Publish Article Live` | `New blog post` / `This post goes live on /blog.` / `Read time` / `Cover image` / `Publish post` |
+| `src/components/portal/SiteContentManager.tsx:2104` | `Company Story, Mission & Core Values` / `Save Story Changes` / `Company Mission` / `Company Vision` / `Founding Story Paragraph` | `About section` / `Save changes` / `Mission` / `Vision` / `Story` |
+| `src/components/portal/SiteContentManager.tsx:2147` | `Global Contact Information & Social Handles` / `Save Contact Details` / `Official Email` | `Contact info & links` / `Save changes` / `Email` |
+| `src/components/portal/SiteContentManager.tsx:2208` | `Contact Form Left Side Illustration / Image` / `Upload an image...` / `Illustration Image URL` / `Uploading & Optimizing...` / `Supports PNG, JPG, WebP, SVG...` | `Contact form image` / `Image shown next to the /contact form.` / `Image URL` / `Uploading...` / `PNG, JPG, WebP, or SVG.` |
+| `src/components/portal/SiteContentManager.tsx:2326` | `Careers Page Content` / `Save Careers Changes` | `Careers` / `Save changes` |
+| `src/components/portal/SiteContentManager.tsx:2456` | `Captured via the website footer newsletter form and synced with Supabase.` / `Loading subscribers from database...` / `No newsletter subscribers yet...` | `Emails collected from the footer signup form.` / `Loading subscribers...` / `No subscribers yet. Footer signups appear here.` |
+| `src/components/portal/SiteContentManager.tsx:2536` | `Saved Live` | `Saved` |
+| `src/components/portal/WorkContentTab.tsx:132` | `Only management can edit work projects and case studies.` | `Only managers can edit projects.` |
+| `src/components/portal/WorkContentTab.tsx:176` | `Imported ... home-page project(s).` | `Imported ... project(s).` |
+| `src/components/portal/WorkContentTab.tsx:207` | `Project visibility updated` / `Project deleted successfully` | `Visibility updated.` / `Project deleted.` |
+| `src/components/portal/WorkContentTab.tsx:293` | `Invalid format. Accepted: JPG, PNG, and WebP only.` / `File exceeds 5 MB limit...` | `Use JPG, PNG, or WebP.` / `File is over 5 MB...` |
+| `src/components/portal/WorkContentTab.tsx:343` | `Slug must contain only lowercase letters, numbers, and single hyphens.` / `Short description cannot exceed 140 characters.` / `Preview URL must begin with https://` | `Use only lowercase letters, numbers, and hyphens.` / `Keep short description under 140 characters.` / `Preview link must start with https://` |
+| `src/components/portal/WorkContentTab.tsx:392` | `Card image URL / Logo URL / Tool icon URLs must begin with https://` / `Case study summary is required...` / `Case study summary cannot exceed 280 characters.` | `Image link / Logo link / Tool icon links must start with https://` / `Enter a case study summary.` / `Keep summary under 280 characters.` |
+| `src/components/portal/WorkContentTab.tsx:449` | `New project added successfully!` / `Project updated successfully!` | `Project added.` / `Project saved.` |
+| `src/components/portal/WorkContentTab.tsx:550` | `Add New Portfolio Project` / `Configure 16:9 card layout, preview link, and dedicated case study detail page.` / `1. Card Attributes (Homepage & Work Grid)` | `Add project` / `Set the card details, preview link, and case study page.` / `1. Card details` |
+| `src/components/portal/WorkContentTab.tsx:741` | `High-performance property listing platform...` / `High-level narrative summary...` | `Describe what you built for this client...` / `Summarize the project and its impact...` |
+| `src/components/portal/WorkContentTab.tsx:1113` | `Problem Statement (Challenge)` / `The Solution` / `The Results & Business Outcomes` / `Case Study Lightbox Gallery` | `Problem` / `Solution` / `Results` / `Gallery` |
+| `src/components/portal/WorkContentTab.tsx:1651` | `Only management can save changes` / `Uploading Asset...` / `Create Project` / `Save Project Changes` | `Only managers can save changes` / `Uploading...` / `Add project` / `Save changes` |
+| `src/components/portal/WorkContentTab.tsx:1679` | `Work Projects & Case Studies Studio` / `Manage 16:9 portfolio cards...` / `Add New Project` | `Work projects & case studies` / `Edit portfolio cards, preview links, and case study pages.` / `Add project` |
+| `src/components/portal/WorkContentTab.tsx:1710` | `No new legacy projects to import — all items are already in this list.` | `All old projects are already in this list.` |
+| `src/components/portal/WorkContentTab.tsx:1784` | `Case Study Active` / `Card Only` / `Preview Active` | `Case study` / `Card only` / `Preview` |

@@ -75,7 +75,7 @@ export const ServicesCardsEditor: React.FC<ServicesCardsEditorProps> = ({
     await runSaveAction(
       'homeServices',
       () => updateSiteContent('homeServices', compacted),
-      'Services cards updated!'
+      'Service cards saved.'
     );
   };
 
@@ -103,7 +103,7 @@ export const ServicesCardsEditor: React.FC<ServicesCardsEditorProps> = ({
       if (!publicUrl) {
         setServiceUploadErrors((prev) => ({
           ...prev,
-          [slotKey]: 'Storage upload failed. Draft left unchanged (base64 embedding is disabled).',
+          [slotKey]: 'Upload failed. Nothing changed.',
         }));
         return;
       }
@@ -119,7 +119,7 @@ export const ServicesCardsEditor: React.FC<ServicesCardsEditorProps> = ({
     } catch {
       setServiceUploadErrors((prev) => ({
         ...prev,
-        [slotKey]: 'Storage upload failed. Draft left unchanged.',
+        [slotKey]: 'Upload failed. Nothing changed.',
       }));
     } finally {
       setUploadingServiceSlot(null);
@@ -174,7 +174,7 @@ export const ServicesCardsEditor: React.FC<ServicesCardsEditorProps> = ({
               Home page service cards
             </h3>
             <p className="dh-cms-hero-section__desc">
-              Eight capability cards displayed in the Services section on the home page and on /services.
+              8 service cards shown on the home page and /services.
             </p>
           </div>
         </div>
