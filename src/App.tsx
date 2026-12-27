@@ -172,7 +172,7 @@ export const App: React.FC = () => {
                   <Route path="/portal/people" element={<ProtectedRoute allow={PERMISSIONS.canViewSquadRoster}><PeopleDirectoryView /></ProtectedRoute>} />
                   <Route path="/portal/directory" element={<ProtectedRoute allow={PERMISSIONS.canViewSquadRoster}><PeopleDirectoryView /></ProtectedRoute>} />
                   <Route path="/portal/announcements" element={<ProtectedRoute><AnnouncementsFeed /></ProtectedRoute>} />
-                  <Route path="/portal/certificates" element={<ProtectedRoute allow={(tier) => tier === 'ceo' || tier === 'manager'}><CertificateManager /></ProtectedRoute>} />
+                  <Route path="/portal/certificates" element={<ProtectedRoute><CertificateManager /></ProtectedRoute>} />
                   <Route path="/portal/cms" element={<ProtectedRoute allow={PERMISSIONS.canEditWebsiteContent}><SiteContentManager /></ProtectedRoute>} />
                   <Route path="/portal/migration" element={<ProtectedRoute allow={(tier) => tier === 'ceo' || tier === 'manager'}><PortalDashboard /></ProtectedRoute>} />
                   <Route path="/portal/ledger" element={<Navigate to="/portal/dashboard" replace />} />

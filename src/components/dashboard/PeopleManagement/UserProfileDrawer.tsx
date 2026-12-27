@@ -8,7 +8,23 @@ import { useApp } from '../../../context/AppContext';
 import { User, UserRole, UserStatus, GroupId, SplitOverride } from '../../../types';
 import { PRESET_AVATARS, SHORT_INFO_MAX, isValidPortfolioUrl } from '../../portal/PortalNavbar';
 import { compressAvatarFile } from '../../../lib/utils';
-import { PortalModal, IdCell, StatusText, Tag as NeutralTag, getDisplayRoleLabel, getUserStatusDisplay, formatJoinedDate } from '../../portal/ui';
+import {
+  PortalModal,
+  IdCell,
+  StatusText,
+  Tag as NeutralTag,
+  PortalProgressBar,
+  getDisplayRoleLabel,
+  getUserStatusDisplay,
+  formatJoinedDate,
+} from '../../portal/ui';
+import {
+  getUserAssignments,
+  getUserAssignmentCounts,
+  buildUserActivityHistory,
+} from '../../../lib/assignmentFilters';
+import { getChecklistProgress } from '../../../lib/checklistProgress';
+import { formatAssignmentDueDate, formatAssignmentStatusLabel } from '../../../lib/assignmentCardMeta';
 
 interface UserProfileDrawerProps {
   user: User | null;
@@ -19,7 +35,8 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
   const {
     currentUser,
     groups,
-    projects,
+    assignments,
+    certificates,
     payouts,
     updateUserProfile,
     changeUserStatus,
@@ -60,6 +77,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
 
   // Note State
   const [noteText, setNoteText] = useState('');
+  const [isPostingNote, setIsPostingNote] = useState(false);
 
   // Split Override State
   const [hasSplitOverride, setHasSplitOverride] = useState(false);
@@ -73,15 +91,14 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
   const isSelf = currentUser.id === user.id;
   const canEdit = isManagement || isSelf;
 
-  // Pull active user projects
-  const userProjects = projects.filter(
-    (p) => p.assignedLeaderId === user.id || p.assignments.some((a) => a.freelancerId === user.id)
-  );
+  // Pull real member assignments & chronological activity events
+  const userAssignments = getUserAssignments(user.id, assignments);
+  const assignmentCounts = getUserAssignmentCounts(user.id, assignments);
+  const activityEvents = buildUserActivityHistory(user.id, assignments, certificates, 50);
 
   // Pull ledger payouts
   const userPayouts = payouts.filter((p) => p.userId === user.id);
   const totalEarned = userPayouts.reduce((acc, p) => acc + p.amount, 0) || user.totalEarnings;
-  const pendingProjects = userProjects.filter((p) => p.status !== 'paid');
 
   const startEdit = () => {
     setEditTitle(user.title);
@@ -158,11 +175,22 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
     }
   };
 
-  const handleAddNote = (e: React.FormEvent) => {
+  const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!noteText.trim()) return;
-    addUserNote(user.id, noteText, currentUser.id, currentUser.name);
+    if (!noteText.trim() || isPostingNote) return;
+    setIsPostingNote(true);
+    const result = await addUserNote(user.id, noteText.trim(), currentUser.id, currentUser.name);
+    setIsPostingNote(false);
+    if (!result?.success) {
+      showToast(
+        result?.error || 'Could not save note. Database storage for notes is not connected yet.',
+        'error',
+        'Note Not Saved'
+      );
+      return;
+    }
     setNoteText('');
+    showToast('Note saved.', 'success');
   };
 
   const handleSaveSplitOverride = (e: React.FormEvent) => {
@@ -283,9 +311,9 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
           <div className="flex border-b border-[var(--border-subtle)] px-6 bg-[var(--bg-surface)] overflow-x-auto scrollbar-none flex-shrink-0">
             {[
               { id: 'overview', label: 'Overview' },
-              { id: 'workload', label: `Workload (${userProjects.length})` },
-              { id: 'history', label: `Status Logs (${user.statusHistory?.length || 0})` },
-              { id: 'notes', label: `Admin Notes (${user.notes?.length || 0})` },
+              { id: 'workload', label: `Projects (${userAssignments.length})` },
+              { id: 'history', label: `History (${activityEvents.length})` },
+              { id: 'notes', label: `Notes (${user.notes?.length || 0})` },
             ].map((t) => (
               <button
                 key={t.id}
@@ -479,18 +507,18 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   </div>
                 ) : (
                   <>
-                    {/* Performance Stat Strip */}
+                    {/* Assignment Stat Strip */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="p-4 border text-center" style={{ backgroundColor: 'var(--portal-surface)', borderColor: 'var(--portal-border)', borderRadius: 'var(--portal-radius-sm)' }}>
-                        <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>On-Time %</span>
-                        <p className="font-semibold text-lg mt-0.5" style={{ color: 'var(--portal-text)' }}>
-                          {user.onTimeDeliveryPct || 98}%
+                        <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Active assignments</span>
+                        <p className="font-semibold text-lg mt-0.5 tabular-nums" style={{ color: 'var(--portal-text)' }}>
+                          {assignmentCounts.active}
                         </p>
                       </div>
                       <div className="p-4 border text-center" style={{ backgroundColor: 'var(--portal-surface)', borderColor: 'var(--portal-border)', borderRadius: 'var(--portal-radius-sm)' }}>
-                        <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Projects</span>
-                        <p className="font-semibold text-lg mt-0.5" style={{ color: 'var(--portal-text)' }}>
-                          {user.completedProjectsCount}
+                        <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Completed</span>
+                        <p className="font-semibold text-lg mt-0.5 tabular-nums" style={{ color: 'var(--portal-text)' }}>
+                          {assignmentCounts.completed}
                         </p>
                       </div>
                     </div>
@@ -500,14 +528,14 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       <h4 className="font-semibold" style={{ color: 'var(--portal-text)' }}>
                         Identity & Credentials
                       </h4>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-[var(--text-body)]">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" style={{ color: 'var(--portal-text-secondary)' }}>
                         <div>
-                          <span className="text-[var(--text-dim)] block">Email Address:</span>
-                          <span className="font-semibold text-[var(--text-heading)]">{user.email}</span>
+                          <span className="block" style={{ color: 'var(--portal-text-muted)' }}>Email Address:</span>
+                          <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>{user.email || '—'}</span>
                         </div>
                         <div>
-                          <span className="text-[var(--text-dim)] block">Phone / WhatsApp:</span>
-                          <span className="font-semibold text-[var(--text-heading)]">{user.phone || '+92 300 0000000'}</span>
+                          <span className="block" style={{ color: 'var(--portal-text-muted)' }}>Phone / WhatsApp:</span>
+                          <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>{user.phone?.trim() || '—'}</span>
                         </div>
                       </div>
                     </div>
@@ -536,86 +564,178 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
               </div>
             )}
 
-            {/* ── TAB 2: ACTIVE WORKLOAD ── */}
+            {/* ── TAB 2: PROJECTS (REAL ASSIGNMENTS) ── */}
             {activeTab === 'workload' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider">
-                    Assigned Projects & Deliverables
+                  <h4
+                    className="text-xs font-semibold uppercase tracking-wider"
+                    style={{ color: 'var(--portal-text)' }}
+                  >
+                    Assigned Projects
                   </h4>
-                  <Link to="/dashboard" className="text-xs font-bold text-[var(--text-heading)] hover:underline">
-                    Open Kanban Board
+                  <Link
+                    to="/portal/assignments"
+                    onClick={onClose}
+                    className="text-xs font-medium hover:underline"
+                    style={{ color: 'var(--portal-accent)' }}
+                  >
+                    Open Assignments
                   </Link>
                 </div>
 
-                {userProjects.length === 0 ? (
-                  <div className="p-8 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-xs">
-                    No active kanban projects currently assigned to this member.
+                {userAssignments.length === 0 ? (
+                  <div
+                    className="p-8 text-center border text-xs"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                      color: 'var(--portal-text-muted)',
+                    }}
+                  >
+                    No assignments yet.
                   </div>
                 ) : (
-                  userProjects.map((p) => (
-                    <div
-                      key={p.id}
-                      className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center justify-between gap-4"
-                    >
-                      <div>
-                        <div className="flex items-center space-x-2">
-                          <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[var(--p-accent-soft)] text-[var(--p-accent-text)] uppercase">
-                            {p.status.replace('_', ' ')}
-                          </span>
-                        </div>
-                        <h5 className="font-bold text-sm text-[var(--text-heading)] mt-1">{p.title}</h5>
-                        <p className="text-xs text-[var(--text-muted)]">Client: {p.clientName}</p>
-                      </div>
-                      <Link
-                        to="/portal/assignments"
-                        className="px-3 py-1.5 rounded-lg bg-[var(--bg-subtle)] hover:bg-[var(--bg-subtle)] text-xs font-bold text-[var(--text-body)] border border-[var(--border-subtle)] transition-colors"
-                      >
-                        View Project
-                      </Link>
-                    </div>
-                  ))
+                  <div className="space-y-3">
+                    {userAssignments.map((asgn) => {
+                      const progress = getChecklistProgress(asgn);
+                      const dueMeta = formatAssignmentDueDate(asgn.sanitizedBrief?.deadline, asgn.status);
+                      const statusLabel = formatAssignmentStatusLabel(asgn.status);
+                      const title = asgn.sanitizedBrief?.title || 'Untitled assignment';
+
+                      return (
+                        <Link
+                          key={asgn.id}
+                          to={`/portal/assignments?id=${encodeURIComponent(asgn.id)}`}
+                          onClick={onClose}
+                          className="block p-4 border space-y-3 dh-portal-card-hover"
+                          style={{
+                            backgroundColor: 'var(--portal-surface)',
+                            borderColor: 'var(--portal-border)',
+                            borderRadius: 'var(--portal-radius-md)',
+                          }}
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <h5 className="font-semibold text-sm min-w-0" style={{ color: 'var(--portal-text)' }}>
+                              {title}
+                            </h5>
+                            <span
+                              className="text-[11px] font-medium px-2 py-0.5 border shrink-0"
+                              style={{
+                                borderRadius: '9999px',
+                                backgroundColor: 'var(--portal-accent-soft)',
+                                borderColor: 'var(--portal-border)',
+                                color: 'var(--portal-accent-text, var(--portal-text))',
+                              }}
+                            >
+                              {statusLabel}
+                            </span>
+                          </div>
+
+                          <div className="space-y-1.5">
+                            <PortalProgressBar
+                              value={progress.done}
+                              max={progress.total > 0 ? progress.total : 1}
+                              label={`${title} checklist progress`}
+                              variant="compact"
+                            />
+                            <div
+                              className="flex items-center justify-between text-xs tabular-nums"
+                              style={{ color: 'var(--portal-text-muted)' }}
+                            >
+                              <span>
+                                {progress.total > 0
+                                  ? `${progress.done} of ${progress.total} ${progress.total === 1 ? 'step' : 'steps'}`
+                                  : 'No steps added'}
+                              </span>
+                              <span>{dueMeta.compactLabel}</span>
+                            </div>
+                          </div>
+                        </Link>
+                      );
+                    })}
+                  </div>
                 )}
               </div>
             )}
 
-            {/* ── TAB 3: STATUS & AUDIT HISTORY ── */}
+            {/* ── TAB 3: ACTIVITY HISTORY ── */}
             {activeTab === 'history' && (
               <div className="space-y-4">
-                <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider">
-                  Audit Trail & Status Transitions
+                <h4
+                  className="text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--portal-text)' }}
+                >
+                  Activity History
                 </h4>
 
-                {(!user.statusHistory || user.statusHistory.length === 0) ? (
-                  <div className="p-6 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-xs">
-                    No status change events logged for this record.
+                {activityEvents.length === 0 ? (
+                  <div
+                    className="p-6 text-center border text-xs"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                      color: 'var(--portal-text-muted)',
+                    }}
+                  >
+                    No activity yet.
                   </div>
                 ) : (
-                  <div className="relative border-l-2 border-[var(--border-subtle)] ml-3 pl-4 space-y-4">
-                    {user.statusHistory.map((item, idx) => (
-                      <div key={idx} className="relative">
-                        <div className="absolute -left-[23px] top-1 w-3 h-3 rounded-full bg-[var(--brand-teal)] border-2 border-[var(--bg-surface)]" />
-                        <div className="p-3.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs">
-                          <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] mb-1">
-                            <span className="font-bold text-[var(--text-heading)]">
-                              {item.from.replace('_', ' ')} → <span className="text-[var(--text-heading)]">{item.to.replace('_', ' ')}</span>
-                            </span>
-                            <span>{new Date(item.timestamp).toLocaleString()}</span>
+                  <div
+                    className="relative border-l-2 ml-3 pl-4 space-y-3"
+                    style={{ borderColor: 'var(--portal-border)' }}
+                  >
+                    {activityEvents.map((event) => {
+                      const parsedMs = Date.parse(event.timestamp);
+                      const formattedDate = Number.isFinite(parsedMs)
+                        ? new Date(parsedMs).toLocaleDateString('en-US', {
+                            month: 'short',
+                            day: 'numeric',
+                            year: 'numeric',
+                          })
+                        : event.timestamp;
+
+                      return (
+                        <div key={event.id} className="relative">
+                          <div
+                            className="absolute -left-[23px] top-2 w-2.5 h-2.5 rounded-full border-2"
+                            style={{
+                              backgroundColor: 'var(--portal-accent)',
+                              borderColor: 'var(--portal-surface)',
+                            }}
+                          />
+                          <div
+                            className="p-3.5 border text-xs space-y-1"
+                            style={{
+                              backgroundColor: 'var(--portal-surface)',
+                              borderColor: 'var(--portal-border)',
+                              borderRadius: 'var(--portal-radius-sm)',
+                            }}
+                          >
+                            <p className="font-medium" style={{ color: 'var(--portal-text)' }}>
+                              {event.label}
+                            </p>
+                            <p className="text-[11px] tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
+                              {formattedDate}
+                            </p>
                           </div>
-                          <p className="text-[var(--text-body)] font-medium">"{item.reason}"</p>
-                          <p className="text-[10px] text-[var(--text-dim)] mt-1">Authorized by: {item.changedBy}</p>
                         </div>
-                      </div>
-                    ))}
+                      );
+                    })}
                   </div>
                 )}
               </div>
             )}
 
-            {/* ── TAB 5: ADMIN NOTES ── */}
+            {/* ── TAB 4: NOTES ── */}
             {activeTab === 'notes' && (
               <div className="space-y-4">
-                <h4 className="text-xs font-bold text-[var(--text-heading)] uppercase tracking-wider">
+                <h4
+                  className="text-xs font-semibold uppercase tracking-wider"
+                  style={{ color: 'var(--portal-text)' }}
+                >
                   Internal Management Notes
                 </h4>
 
@@ -626,19 +746,39 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       value={noteText}
                       onChange={(e) => setNoteText(e.target.value)}
                       placeholder="Add an internal context note or warning..."
-                      className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-heading)] text-xs focus:outline-none focus:border-[var(--brand-teal)]"
+                      className="flex-1 px-4 py-2.5 border text-xs focus:outline-none"
+                      style={{
+                        backgroundColor: 'var(--portal-input-bg, var(--portal-surface))',
+                        borderColor: 'var(--portal-border)',
+                        borderRadius: 'var(--portal-radius-sm)',
+                        color: 'var(--portal-text)',
+                      }}
                     />
                     <button
                       type="submit"
-                      className="px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-xs"
+                      disabled={isPostingNote || !noteText.trim()}
+                      className="px-4 py-2.5 font-semibold text-xs disabled:opacity-50 cursor-pointer"
+                      style={{
+                        backgroundColor: 'var(--portal-accent)',
+                        color: 'var(--portal-accent-contrast)',
+                        borderRadius: 'var(--portal-radius-sm)',
+                      }}
                     >
-                      Post Note
+                      {isPostingNote ? 'Saving…' : 'Post Note'}
                     </button>
                   </form>
                 )}
 
                 {(!user.notes || user.notes.length === 0) ? (
-                  <div className="p-6 text-center rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-muted)] text-xs">
+                  <div
+                    className="p-6 text-center border text-xs"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                      color: 'var(--portal-text-muted)',
+                    }}
+                  >
                     No admin notes written yet.
                   </div>
                 ) : (

@@ -9,6 +9,7 @@ import {
 import { useApp } from '../../../context/AppContext';
 import { User, GroupId, UserStatus } from '../../../types';
 import { realtimeSync } from '../../../lib/realtimeSync';
+import { getUserAssignmentCounts } from '../../../lib/assignmentFilters';
 import {
   PortalModal,
   IdCell,
@@ -29,7 +30,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
   onSelectUser,
   onOpenQuickInvite,
 }) => {
-  const { users, groups, currentUser, currentTier, deleteUserAccount, showToast, siteContent, updatePinnedMembers, changeUserStatus, reassignUserSquad } = useApp();
+  const { users, groups, assignments, currentUser, currentTier, deleteUserAccount, showToast, siteContent, updatePinnedMembers, changeUserStatus, reassignUserSquad } = useApp();
 
   const isManagement = currentTier === 'ceo' || currentTier === 'manager' || currentUser?.role === 'management';
   const isLeader = currentTier === 'group_leader' || currentUser?.role === 'group_leader';
@@ -95,6 +96,14 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
   const [bulkSquadModal, setBulkSquadModal] = useState(false);
   const [bulkSquad, setBulkSquad] = useState<GroupId>('tech');
 
+  const assignmentCountByUser = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const u of users) {
+      counts.set(u.id, getUserAssignmentCounts(u.id, assignments).total);
+    }
+    return counts;
+  }, [users, assignments]);
+
   // Filtered and Sorted Users (Hierarchy default, or active column sort)
   const filteredUsers = useMemo(() => {
     const matching = users.filter((u) => {
@@ -135,15 +144,15 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
       let valB: string | number = (b.name || '').toLowerCase();
 
       if (sortField === 'projects') {
-        valA = a.completedProjectsCount || 0;
-        valB = b.completedProjectsCount || 0;
+        valA = assignmentCountByUser.get(a.id) ?? 0;
+        valB = assignmentCountByUser.get(b.id) ?? 0;
       }
 
       if (valA < valB) return sortAsc ? -1 : 1;
       if (valA > valB) return sortAsc ? 1 : -1;
       return 0;
     });
-  }, [users, searchTerm, roleFilter, squadFilter, statusFilter, sortField, sortAsc, isLeader, currentUser, pinnedIds]);
+  }, [users, searchTerm, roleFilter, squadFilter, statusFilter, sortField, sortAsc, isLeader, currentUser, pinnedIds, assignmentCountByUser]);
 
   const cycleColumnSort = (field: 'name' | 'projects') => {
     if (sortField !== field) {
@@ -213,7 +222,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
       `"${u.title}"`,
       u.groupId || 'Executive',
       u.status,
-      u.completedProjectsCount || 0,
+      assignmentCountByUser.get(u.id) ?? 0,
     ]);
 
     const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
@@ -677,7 +686,7 @@ export const PeopleDirectory: React.FC<PeopleDirectoryProps> = ({
                         className="dh-col-projects px-3 py-2.5 text-right align-middle tabular-nums"
                         style={{ color: 'var(--p-text)' }}
                       >
-                        {person.completedProjectsCount || 0}
+                        {assignmentCountByUser.get(person.id) ?? 0}
                       </td>
 
                       {/* Actions: single "..." menu */}

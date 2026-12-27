@@ -1,13 +1,14 @@
 import React from 'react';
 import { useApp } from '../../../context/AppContext';
 import { User } from '../../../types';
+import { getUserAssignmentCounts } from '../../../lib/assignmentFilters';
 
 interface PeopleAnalyticsViewProps {
   onSelectUser: (user: User) => void;
 }
 
 export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSelectUser }) => {
-  const { users, applicants, groups } = useApp();
+  const { users, applicants, groups, assignments } = useApp();
 
   const totalHeadcount = users.length;
   const activeCount = users.filter((u) => u.status === 'active').length;
@@ -16,8 +17,17 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
   const approvedApplicants = applicants.filter((a) => a.status === 'approved').length;
   const conversionRate = ((approvedApplicants / (applicants.length || 1)) * 100).toFixed(1);
 
+  const completedAssignmentsCount = assignments.filter(
+    (a) => a.status === 'completed' || a.status === 'paid'
+  ).length;
+  const activeAssignmentsCount = assignments.length - completedAssignmentsCount;
+
   const topSpecialists = [...users]
-    .sort((a, b) => (b.completedProjectsCount || 0) - (a.completedProjectsCount || 0))
+    .sort(
+      (a, b) =>
+        getUserAssignmentCounts(b.id, assignments).total -
+        getUserAssignmentCounts(a.id, assignments).total
+    )
     .slice(0, 4);
 
   return (
@@ -73,13 +83,13 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
           }}
         >
           <span className="text-xs font-medium" style={{ color: 'var(--portal-text-muted)' }}>
-            On-Time Milestone Delivery
+            Completed Assignments
           </span>
-          <p className="font-semibold text-2xl mt-1" style={{ color: 'var(--portal-text)' }}>
-            99.4%
+          <p className="font-semibold text-2xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
+            {completedAssignmentsCount}
           </p>
           <p className="text-xs mt-1.5" style={{ color: 'var(--portal-text-muted)' }}>
-            Verified quality SLA benchmark
+            {activeAssignmentsCount} active right now
           </p>
         </div>
       </div>
@@ -168,7 +178,10 @@ export const PeopleAnalyticsView: React.FC<PeopleAnalyticsViewProps> = ({ onSele
                 </div>
 
                 <span className="text-xs tabular-nums" style={{ color: 'var(--portal-text-secondary)' }}>
-                  {specialist.completedProjectsCount} projects
+                  {(() => {
+                    const total = getUserAssignmentCounts(specialist.id, assignments).total;
+                    return `${total} ${total === 1 ? 'assignment' : 'assignments'}`;
+                  })()}
                 </span>
               </div>
             ))}

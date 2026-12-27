@@ -93,7 +93,7 @@ export function canAccessPortalRoute(tier: UserRoleTier, route: string, user?: U
     return false;
   }
   if (route.startsWith('/portal/certificates')) {
-    return tier === 'manager';
+    return true;
   }
   if (route.startsWith('/portal/roster')) {
     return tier !== 'member';

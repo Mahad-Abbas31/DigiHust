@@ -147,7 +147,7 @@ interface AppContextType {
   // People & Community Management Actions
   updateUserProfile: (userId: string, updates: Partial<User>) => Promise<{ success: boolean; error?: string }>;
   changeUserStatus: (userId: string, newStatus: UserStatus, reason: string, changedBy: string) => void;
-  addUserNote: (userId: string, text: string, authorId: string, authorName: string) => void;
+  addUserNote: (userId: string, text: string, authorId: string, authorName: string) => Promise<{ success: boolean; error?: string }>;
   deleteUserNote: (userId: string, noteId: string) => void;
   setUserSplitOverride: (userId: string, splitOverride?: SplitOverride) => void;
   reassignUserSquad: (userId: string, newGroupId?: GroupId) => void;
@@ -2330,9 +2330,26 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
-  const addUserNote = (userId: string, text: string, authorId: string, authorName: string) => {
-    const newNote = { id: `note-${Date.now()}`, timestamp: new Date().toISOString(), authorId, authorName, text };
+  const addUserNote = async (
+    userId: string,
+    text: string,
+    authorId: string,
+    authorName: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    const trimmed = text.trim();
+    if (!trimmed) {
+      return { success: false, error: 'Note text cannot be empty.' };
+    }
+    if (isPreviewReadOnlySession()) {
+      return { success: false, error: 'Preview mode is read-only. Notes cannot be saved.' };
+    }
+    // public.users has no notes column and no user_notes table is connected yet.
+    if (isSupabaseConfigured) {
+      return { success: false, error: 'Notes cannot be saved yet. Database storage for notes is not connected.' };
+    }
+    const newNote = { id: `note-${Date.now()}`, timestamp: new Date().toISOString(), authorId, authorName, text: trimmed };
     saveUserChange(userId, u => ({ ...u, notes: [newNote, ...(u.notes || [])] }));
+    return { success: true };
   };
 
   const deleteUserNote = (userId: string, noteId: string) => {

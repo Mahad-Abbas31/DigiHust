@@ -4,6 +4,11 @@ import { useApp } from '../../context/AppContext';
 import { ForcePasswordReset } from './ForcePasswordReset';
 import { resolvePortalTab, type PortalDashboardTabId } from '../../lib/portalNavigation';
 import { getChecklistProgress } from '../../lib/checklistProgress';
+import {
+  getUnseenReleasedCertificates,
+  markCertificatesSeen,
+  subscribeSeenCertificates,
+} from '../../lib/seenCertificates';
 import { User } from '../../types';
 import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar } from './ui';
 
@@ -92,9 +97,17 @@ export const PortalDashboard: React.FC = () => {
   const myPendingTasksCount = mySubTasks.filter(st => st.status !== 'completed').length;
   const mySquad = groups.find(g => g.id === currentUser.groupId);
   const myLeader = users.find(u => (u.groupId === currentUser.groupId && u.role === 'group_leader') || u.id === mySquad?.leaderId);
+  const [seenCertVersion, setSeenCertVersion] = useState(0);
+
+  useEffect(() => subscribeSeenCertificates(() => setSeenCertVersion((v) => v + 1)), []);
+
   const myAllCerts = (certificates || []).filter(c => c.memberId === currentUser.id);
   const myReleasedCerts = myAllCerts.filter(c => !c.isLocked);
   const myLockedCerts = myAllCerts.filter(c => c.isLocked && !c.isHidden);
+  const unseenReleasedCerts =
+    !isManagement && seenCertVersion >= 0
+      ? getUnseenReleasedCertificates(currentUser.id, certificates)
+      : [];
 
   if (isManagement && mgmtTab === 'inquiries') {
     return <InquiriesAndSprintsView />;
@@ -355,6 +368,66 @@ export const PortalDashboard: React.FC = () => {
       ) : (
         /* ── CONFIDENTIAL SPECIALIST & INTERN PORTAL OVERVIEW ── */
         <>
+          {unseenReleasedCerts.length > 0 && (
+            <div
+              role="status"
+              className="p-4 border flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+              style={{
+                backgroundColor: 'var(--portal-surface)',
+                borderColor: 'var(--portal-accent)',
+                borderRadius: 'var(--portal-radius-md)',
+              }}
+            >
+              <p className="text-xs sm:text-sm font-medium" style={{ color: 'var(--portal-text)' }}>
+                {unseenReleasedCerts.length === 1
+                  ? `You have a new certificate: ${
+                      unseenReleasedCerts[0].documentTitle ||
+                      unseenReleasedCerts[0].type.replace(/_/g, ' ')
+                    }.`
+                  : `You have ${unseenReleasedCerts.length} new certificates, including ${
+                      unseenReleasedCerts[0].documentTitle ||
+                      unseenReleasedCerts[0].type.replace(/_/g, ' ')
+                    }.`}
+              </p>
+              <div className="flex items-center gap-2 shrink-0">
+                <Link
+                  to="/portal/certificates"
+                  onClick={() =>
+                    markCertificatesSeen(
+                      currentUser.id,
+                      unseenReleasedCerts.map((c) => c.id)
+                    )
+                  }
+                  className="px-3 py-1.5 text-xs font-medium"
+                  style={{
+                    borderRadius: 'var(--portal-radius-sm)',
+                    backgroundColor: 'var(--portal-accent)',
+                    color: 'var(--portal-accent-contrast)',
+                  }}
+                >
+                  View certificate
+                </Link>
+                <button
+                  type="button"
+                  onClick={() =>
+                    markCertificatesSeen(
+                      currentUser.id,
+                      unseenReleasedCerts.map((c) => c.id)
+                    )
+                  }
+                  className="px-2.5 py-1.5 border text-xs font-medium cursor-pointer"
+                  style={{
+                    borderRadius: 'var(--portal-radius-sm)',
+                    borderColor: 'var(--portal-border)',
+                    color: 'var(--portal-text-secondary)',
+                  }}
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Personal Key Metrics */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <div
@@ -420,9 +493,9 @@ export const PortalDashboard: React.FC = () => {
               </p>
             </div>
 
-            <div
-              onClick={() => setStaffTab('my_documents')}
-              className="p-4 border cursor-pointer select-none dh-portal-card-hover"
+            <Link
+              to="/portal/certificates"
+              className="p-4 border cursor-pointer select-none dh-portal-card-hover block"
               style={{
                 backgroundColor: 'var(--portal-surface)',
                 borderColor: 'var(--portal-border)',
@@ -431,15 +504,15 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Documents
+                Credentials
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {myReleasedCerts.length}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                {myReleasedCerts.length > 0 ? `${myReleasedCerts.length} released` : 'Offer letters & certificates'}
+                {myReleasedCerts.length > 0 ? `${myReleasedCerts.length} released` : 'View offer letters & certificates'}
               </p>
-            </div>
+            </Link>
           </div>
 
           {/* Specialist Tab Panels */}
