@@ -3,13 +3,13 @@ import { useSearchParams } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   FileText, Image as ImageIcon, Check, RotateCcw,
-  Plus, Trash2, Eye, Star, Briefcase, Users, Layers, ExternalLink,
+  Plus, Trash2, Eye, Briefcase, Users, Layers, ExternalLink,
   DollarSign, HelpCircle, Info, PhoneCall, ChevronDown, ChevronRight, ArrowUp, ArrowDown, X, ShieldAlert, CheckCircle2,
   Mail, Download, Upload, Loader2, Award, MoreHorizontal
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
-  SiteContent, SiteTestimonial, SiteBlogPost,
+  SiteContent, SiteBlogPost,
   type HeroV6CardId, type SiteHeroContent, type SiteHomeFaqItem
 } from '../../types';
 import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
@@ -18,6 +18,7 @@ import { dbService, type SaveSiteContentResult } from '../../lib/dbService';
 import { compressAvatarFile } from '../../lib/utils';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
+import { TestimonialsContentTab } from './TestimonialsContentTab';
 import { PortalModal } from './ui';
 import { ServicesCardsEditor } from './ServicesCardsEditor';
 import { ServicesSlidesEditor } from './ServicesSlidesEditor';
@@ -238,12 +239,6 @@ export const SiteContentManager: React.FC = () => {
       syncDraft(prev, prevSources.customImages, nextSources.customImages)
     );
   }, [siteContent]);
-
-  // New item modal states
-  const [showAddTestimonial, setShowAddTestimonial] = useState(false);
-  const [newTestimonial, setNewTestimonial] = useState<Partial<SiteTestimonial>>({
-    name: '', role: '', company: '', quote: '', avatarUrl: '', rating: 5
-  });
 
   const [showAddBlog, setShowAddBlog] = useState(false);
   const [newBlog, setNewBlog] = useState<Partial<SiteBlogPost>>({
@@ -470,29 +465,6 @@ export const SiteContentManager: React.FC = () => {
   };
 
   // Create Handlers
-  const handleCreateTestimonial = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTestimonial.name || !newTestimonial.quote) return;
-    const item: SiteTestimonial = {
-      id: `t-${Date.now()}`,
-      name: newTestimonial.name,
-      role: newTestimonial.role || 'Executive',
-      company: newTestimonial.company || 'Enterprise',
-      quote: newTestimonial.quote,
-      avatarUrl: newTestimonial.avatarUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&q=80&w=150',
-      rating: newTestimonial.rating || 5
-    };
-    const ok = await runSaveAction(
-      'addTestimonial',
-      () => addItemToSiteContent('testimonials', item),
-      'New Testimonial added!'
-    );
-    if (ok) {
-      setShowAddTestimonial(false);
-      setNewTestimonial({ name: '', role: '', company: '', quote: '', avatarUrl: '', rating: 5 });
-    }
-  };
-
   const handleSaveHomeFaqs = async (e: React.FormEvent) => {
     e.preventDefault();
     const validItems = homeFaqsDraft
@@ -1148,211 +1120,12 @@ export const SiteContentManager: React.FC = () => {
 
       {/* ── TAB 4: CLIENT TESTIMONIALS ── */}
       {activeTab === 'testimonials' && (
-        <div className="space-y-6">
-          <div className="flex items-center justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">Client Testimonials ({(siteContent.testimonials || []).length})</h3>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={savingAction !== null}
-                onClick={() => runSaveAction('testimonials-all', () => updateSiteContent('testimonials', safeContent.testimonials || []), 'All client testimonials saved!')}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                <span>{savingAction === 'testimonials-all' ? 'Saving...' : 'Save All Testimonials'}</span>
-              </button>
-              <button
-                onClick={() => setShowAddTestimonial(true)}
-                className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Testimonial</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {(siteContent.testimonials || []).map((t) => (
-              <div key={t.id} className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <span className="font-bold text-xs text-[var(--brand-teal)]">{t.name}</span>
-                    <div className="flex items-center space-x-0.5">
-                      {[1, 2, 3, 4, 5].map((star) => (
-                        <button
-                          key={star}
-                          type="button"
-                          onClick={() => updateItemInSiteContent('testimonials', t.id, { rating: star })}
-                          className="p-0.5 hover:scale-125 transition-transform cursor-pointer"
-                          title={`Set rating to ${star} stars`}
-                        >
-                          <Star className={`w-3.5 h-3.5 ${(t.rating || 5) >= star ? 'text-[var(--p-status-locked)] fill-[var(--p-status-locked)]' : 'text-[var(--p-text-3)]'}`} />
-                        </button>
-                      ))}
-                      <span className="text-[11px] font-bold text-[var(--p-status-locked)] ml-1">({t.rating || 5} Stars)</span>
-                    </div>
-                  </div>
-                  <button
-                    disabled={savingAction !== null}
-                    onClick={() => {
-                      if (confirm(`Delete testimonial from ${t.name}?`)) {
-                        void runSaveAction(`remove-testimonial-${t.id}`, () => removeItemFromSiteContent('testimonials', t.id), 'Testimonial removed.');
-                      }
-                    }}
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-[var(--p-status-danger)] hover:bg-[var(--p-danger-soft)] cursor-pointer transition-colors disabled:opacity-50"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Author Name</label>
-                    <input
-                      type="text"
-                      value={t.name}
-                      onChange={(e) => updateItemInSiteContent('testimonials', t.id, { name: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Role & Company</label>
-                    <input
-                      type="text"
-                      value={`${t.role} · ${t.company}`}
-                      onChange={(e) => {
-                        const parts = e.target.value.split('·');
-                        updateItemInSiteContent('testimonials', t.id, { role: parts[0]?.trim() || '', company: parts[1]?.trim() || '' });
-                      }}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Avatar Photo URL</label>
-                    <input
-                      type="url"
-                      value={t.avatarUrl}
-                      onChange={(e) => updateItemInSiteContent('testimonials', t.id, { avatarUrl: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Quote</label>
-                  <textarea
-                    value={t.quote}
-                    onChange={(e) => updateItemInSiteContent('testimonials', t.id, { quote: e.target.value })}
-                    rows={2}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-
-                {/* Card Save Action Bar */}
-                <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                  <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                    Shown on site (rating not shown yet)
-                  </span>
-                  <button
-                    type="button"
-                    disabled={savingAction !== null}
-                    onClick={() => runSaveAction(`testimonial-${t.id}`, () => updateSiteContent('testimonials', safeContent.testimonials || []), `Testimonial from '${t.name}' saved!`)}
-                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                  >
-                    <Check className="w-3.5 h-3.5" />
-                    <span>{savingAction === `testimonial-${t.id}` ? 'Saving...' : 'Save Testimonial'}</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          {/* Add Testimonial Modal */}
-          <PortalModal
-            open={showAddTestimonial}
-            onClose={() => setShowAddTestimonial(false)}
-            labelledBy="cms-add-testimonial-modal-title"
-            maxWidthClassName="max-w-md"
-            panelClassName="p-6 sm:p-8"
-          >
-            <form onSubmit={handleCreateTestimonial} className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                <h3 id="cms-add-testimonial-modal-title" className="font-bold text-base text-[var(--text-heading)]">Add Testimonial</h3>
-                <button type="button" aria-label="Close" onClick={() => setShowAddTestimonial(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)]"><X className="w-5 h-5" /></button>
-              </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Client Full Name</label>
-                  <input
-                    type="text"
-                    required
-                    value={newTestimonial.name}
-                    onChange={(e) => setNewTestimonial({ ...newTestimonial, name: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Job Title</label>
-                    <input
-                      type="text"
-                      value={newTestimonial.role}
-                      onChange={(e) => setNewTestimonial({ ...newTestimonial, role: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Company</label>
-                    <input
-                      type="text"
-                      value={newTestimonial.company}
-                      onChange={(e) => setNewTestimonial({ ...newTestimonial, company: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Star Rating (1 | 5)</label>
-                  <div className="flex items-center space-x-1.5 py-1">
-                    {[1, 2, 3, 4, 5].map((star) => (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => setNewTestimonial({ ...newTestimonial, rating: star })}
-                        className="p-1 hover:scale-125 transition-transform cursor-pointer"
-                      >
-                        <Star className={`w-5 h-5 ${(newTestimonial.rating || 5) >= star ? 'text-[var(--p-status-locked)] fill-[var(--p-status-locked)]' : 'text-[var(--p-text-3)]'}`} />
-                      </button>
-                    ))}
-                    <span className="text-xs font-bold text-[var(--p-status-locked)] ml-2">({newTestimonial.rating || 5} Stars)</span>
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Avatar Image URL</label>
-                  <input
-                    type="url"
-                    value={newTestimonial.avatarUrl}
-                    onChange={(e) => setNewTestimonial({ ...newTestimonial, avatarUrl: e.target.value })}
-                    placeholder="https://images.unsplash.com/..."
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Quote</label>
-                  <textarea
-                    required
-                    rows={3}
-                    value={newTestimonial.quote}
-                    onChange={(e) => setNewTestimonial({ ...newTestimonial, quote: e.target.value })}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)]"
-                  />
-                </div>
-                <div className="flex justify-end space-x-2 pt-3 border-t border-[var(--border-subtle)]">
-                  <button type="button" onClick={() => setShowAddTestimonial(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer">Cancel</button>
-                  <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold cursor-pointer disabled:opacity-50">{savingAction === 'addTestimonial' ? 'Saving...' : 'Add Testimonial'}</button>
-                </div>
-              </form>
-          </PortalModal>
-        </div>
+        <TestimonialsContentTab
+          siteContent={safeContent}
+          updateSiteContent={updateSiteContent}
+          showToast={showToast}
+          uploadAssetSafely={uploadAssetSafely}
+        />
       )}
 
       {/* ── TAB 7: BLOG & TECHNICAL INSIGHTS STUDIO ── */}
