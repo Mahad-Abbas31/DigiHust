@@ -168,19 +168,32 @@ html.dark body.dh-portal-body {
   --p-progress-ring-inner:
     color-mix(in srgb, var(--p-accent) 55%, transparent);
 
-  /* Portal Login Brand Panel (dark teal panel + static teal/gold gradients; light theme has its own block in tokens.css) */
-  --p-login-teal: #082F37;
-  --p-login-teal-accent: #1F7A8C;
+  /* Portal Login Brand Panel (dark teal panel + static/drifting lava blobs; light theme has its own block in tokens.css) */
+  --p-login-teal: #04242D;
+  --p-login-teal-mid: #1F7A8C;
+  --p-login-teal-bright: #2EC4D6;
+  --p-login-teal-deep: #155E6E;
   --p-login-panel-bg:
-    color-mix(in srgb, var(--p-login-teal) 85%, var(--p-black));
-  --p-login-glow-teal:
-    color-mix(in srgb, var(--p-login-teal-accent) 36%, transparent);
-  --p-login-glow-gold:
-    color-mix(in srgb, var(--p-accent) 20%, transparent);
-  --p-login-panel-text: var(--p-grey-100);
-  --p-login-panel-muted: var(--p-grey-400);
+    color-mix(in srgb, var(--p-login-teal) 88%, var(--p-black));
+  --p-login-blob-1:
+    color-mix(in srgb, var(--p-login-teal-mid) 56%, transparent);
+  --p-login-blob-2:
+    color-mix(in srgb, var(--p-login-teal-bright) 30%, transparent);
+  --p-login-blob-3:
+    color-mix(in srgb, var(--p-login-teal-deep) 52%, transparent);
+  --p-login-blob-gold:
+    color-mix(in srgb, var(--p-accent) 26%, transparent);
+  --p-login-grid-dot:
+    color-mix(in srgb, var(--p-white) 6%, transparent);
+  --p-login-panel-text: var(--p-white);
+  --p-login-panel-muted:
+    color-mix(in srgb, var(--p-white) 70%, transparent);
   --p-login-panel-border:
-    color-mix(in srgb, var(--p-grey-100) 14%, transparent);
-  --p-login-surface-card:
-    color-mix(in srgb, var(--p-black) 30%, transparent);
+    color-mix(in srgb, var(--p-white) 14%, transparent);
+  --p-login-page-bg: var(--p-black);
+  --p-login-card-bg: var(--p-grey-900);
+  --p-login-input-bg: var(--p-grey-950);
+  --p-login-accent-ring:
+    color-mix(in srgb, var(--p-accent) 25%, transparent);
+  --p-login-card-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
 }
