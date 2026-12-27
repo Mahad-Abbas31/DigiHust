@@ -20,10 +20,12 @@ import {
 import {
   Project,
   GalleryItem,
-  PROJECTS,
   toSlug,
+  sanitizeSlugInput,
   normalizeProject,
   normalizeCaseStudy,
+  getShowcaseProjects,
+  hasSavedWorkProjects,
   getLegacyProjectsToImport,
   buildHomeImportList,
   CaseStudyData,
@@ -67,6 +69,15 @@ const CATEGORY_PRESETS = [
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 const MAX_FILE_SIZE_BYTES = 5 * 1024 * 1024; // 5 MB
 
+const resolveEditorProjects = (content?: SiteContent): Project[] => {
+  if (Array.isArray(content?.workProjects)) {
+    return content.workProjects
+      .map((p, idx) => normalizeProject(p, idx))
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  }
+  return getShowcaseProjects(content);
+};
+
 export const WorkContentTab: React.FC<WorkContentTabProps> = ({
   siteContent,
   updateSiteContent,
@@ -77,16 +88,15 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
   const { currentTier, currentUser } = useApp();
   const isAdmin = PERMISSIONS.canEditWebsiteContent(currentTier, currentUser);
 
-  // Use existing workProjects or seed from PROJECTS
-  const currentProjects: Project[] =
-    siteContent.workProjects && siteContent.workProjects.length > 0
-      ? siteContent.workProjects.map((p, idx) => normalizeProject(p, idx))
-      : PROJECTS.map((p, idx) => normalizeProject(p, idx));
-
-  const [projectsList, setProjectsList] = useState<Project[]>(currentProjects);
+  const [projectsList, setProjectsList] = useState<Project[]>(() =>
+    resolveEditorProjects(siteContent)
+  );
   const [editingProject, setEditingProject] = useState<Project | null>(null);
+  const [formBaselineJson, setFormBaselineJson] = useState<string>('');
   const [isNewProject, setIsNewProject] = useState(false);
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<Date | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   // Form state
   const [slugCustomized, setSlugCustomized] = useState(false);
@@ -117,32 +127,42 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
   // Sync with prop updates if not actively editing
   React.useEffect(() => {
     if (!editingProject) {
-      if (siteContent.workProjects && siteContent.workProjects.length > 0) {
-        setProjectsList(siteContent.workProjects.map((p, idx) => normalizeProject(p, idx)));
-      } else {
-        setProjectsList(PROJECTS.map((p, idx) => normalizeProject(p, idx)));
-      }
+      setProjectsList(resolveEditorProjects(siteContent));
     }
-  }, [siteContent.workProjects, editingProject]);
+  }, [siteContent, editingProject]);
 
   const SAVE_ERROR_MSG = 'Could not save. Check your connection or your permissions.';
 
   const saveToCMS = async (updated: Project[]): Promise<SaveSiteContentResult> => {
     if (!isAdmin) {
-      showToast('Only management can edit work projects and case studies.', 'error');
-      return { ok: false, error: 'Permission denied' };
+      const msg = 'Only management can edit work projects and case studies.';
+      setSaveError(msg);
+      setLastSavedAt(null);
+      showToast(msg, 'error');
+      return { ok: false, error: msg };
     }
     if (isSaving) return { ok: false, error: 'Save already in progress' };
     const prevList = projectsList;
     const sorted = [...updated].map((p, idx) => ({ ...p, order: idx }));
+    setSaveError(null);
     setIsSaving(true);
     setProjectsList(sorted);
     try {
-      const res = await updateSiteContent('workProjects', sorted);
+      const res = await updateSiteContent({ workProjects: sorted, workSource: 'work' });
       if (!res.ok) {
         setProjectsList(prevList);
+        setLastSavedAt(null);
+        setSaveError(res.error || SAVE_ERROR_MSG);
+      } else {
+        setSaveError(null);
+        setLastSavedAt(new Date());
       }
       return res;
+    } catch (err: any) {
+      setProjectsList(prevList);
+      setLastSavedAt(null);
+      setSaveError(err?.message || SAVE_ERROR_MSG);
+      return { ok: false, error: err?.message || SAVE_ERROR_MSG };
     } finally {
       setIsSaving(false);
     }
@@ -151,7 +171,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
   // ── Import home-page (legacy) projects so everything is edited in one place ──
   const [importConfirm, setImportConfirm] = useState(false);
   const legacyToImport = getLegacyProjectsToImport(siteContent);
-  const homeUsesWorkList = siteContent.workSource === 'work';
+  const homeUsesWorkList = hasSavedWorkProjects(siteContent) || siteContent.workSource === 'work';
 
   const handleImportLegacy = async () => {
     if (!isAdmin) {
@@ -161,15 +181,19 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     if (isSaving) return;
     const prevList = projectsList;
     const { list, added } = buildHomeImportList(siteContent);
+    setSaveError(null);
     setIsSaving(true);
     setProjectsList(list);
     try {
       const res = await updateSiteContent({ workProjects: list, workSource: 'work' });
       if (!res.ok) {
         setProjectsList(prevList);
+        setLastSavedAt(null);
+        setSaveError(res.error || SAVE_ERROR_MSG);
         showToast(SAVE_ERROR_MSG, 'error');
         return;
       }
+      setLastSavedAt(new Date());
       setImportConfirm(false);
       showToast(
         added > 0
@@ -248,6 +272,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       img: '',
     };
     setEditingProject(newProj);
+    setFormBaselineJson(JSON.stringify(newProj));
     setIsNewProject(true);
     setSlugCustomized(false);
     setCardImageMode('url');
@@ -255,12 +280,13 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     setCardImgUploadError(null);
     setUrlValidationError(null);
     setSlugError(null);
+    setSaveError(null);
     setShowAddGallery(false);
   };
 
   // Start Edit
   const handleStartEdit = (proj: Project) => {
-    setEditingProject({
+    const draftCopy: Project = {
       ...proj,
       cardImage: { ...proj.cardImage },
       caseStudy: proj.caseStudy
@@ -269,7 +295,9 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
             gallery: proj.caseStudy.gallery ? [...proj.caseStudy.gallery] : [],
           }
         : undefined,
-    });
+    };
+    setEditingProject(draftCopy);
+    setFormBaselineJson(JSON.stringify(draftCopy));
     setIsNewProject(false);
     setSlugCustomized(true);
     setCardImageMode('url');
@@ -277,6 +305,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     setCardImgUploadError(null);
     setUrlValidationError(null);
     setSlugError(null);
+    setSaveError(null);
     setShowAddGallery(false);
     setLogoError(null);
     setToolError(null);
@@ -333,9 +362,9 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
     }
 
     // 2. Slug validation
-    const candidateSlug = (editingProject.slug || toSlug(editingProject.title)).trim();
+    const candidateSlug = toSlug(editingProject.slug || editingProject.title);
     if (!candidateSlug) {
-      setSlugError('Slug is required.');
+      setSlugError('Slug is required and must use letters or numbers.');
       showToast('Slug is required.', 'error');
       return;
     }
@@ -345,7 +374,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       return;
     }
     const duplicate = projectsList.some(
-      (p) => p.slug === candidateSlug && p.id !== editingProject.id
+      (p) => p.slug.toLowerCase() === candidateSlug && p.id !== editingProject.id
     );
     if (duplicate) {
       setSlugError(`Slug "${candidateSlug}" is already used by another project.`);
@@ -442,10 +471,11 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
 
     const res = await saveToCMS(updatedList);
     if (!res.ok) {
-      showToast(SAVE_ERROR_MSG, 'error');
+      showToast(res.error || SAVE_ERROR_MSG, 'error');
       return;
     }
     setEditingProject(null);
+    setFormBaselineJson('');
     showToast(isNewProject ? 'New project added successfully!' : 'Project updated successfully!', 'success');
   };
 
@@ -605,8 +635,11 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
                   onChange={(e) => {
                     setSlugCustomized(true);
                     setSlugError(null);
-                    setEditingProject((prev) => prev ? { ...prev, slug: toSlug(e.target.value) } : null);
+                    setEditingProject((prev) => prev ? { ...prev, slug: sanitizeSlugInput(e.target.value) } : null);
                   }}
+                  onBlur={() =>
+                    setEditingProject((prev) => (prev ? { ...prev, slug: toSlug(prev.slug) } : null))
+                  }
                   placeholder="e.g. real-estate-marketplace-portal"
                   className={`w-full px-3.5 py-2.5 rounded-xl bg-[var(--bg-page)] border text-sm text-[var(--text-heading)] focus:outline-none ${
                     slugError ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)] focus:border-[var(--brand-teal)]'
@@ -1636,21 +1669,48 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
           </div>
           )}
 
+          {saveError && (
+            <div
+              role="alert"
+              className="p-3 rounded-xl border text-xs flex items-center gap-2"
+              style={{
+                backgroundColor: 'var(--p-danger-soft)',
+                borderColor: 'var(--p-danger-border)',
+                color: 'var(--p-status-danger)',
+              }}
+            >
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{saveError}</span>
+            </div>
+          )}
+
           {/* Form Actions */}
-          <div className="flex items-center justify-end space-x-3 pt-4 border-t border-[var(--border-subtle)]">
-            <button
-              type="button"
-              onClick={() => setEditingProject(null)}
-              className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)]"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={isUploadingAny || isSaving || !isAdmin}
-              title={!isAdmin ? 'Only management can save changes' : undefined}
-              className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2"
-            >
+          <div className="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[var(--border-subtle)]">
+            <div>
+              {JSON.stringify(editingProject) !== formBaselineJson && (
+                <span className="text-xs font-medium" style={{ color: 'var(--p-warning)' }}>
+                  Unsaved changes
+                </span>
+              )}
+            </div>
+            <div className="flex items-center space-x-3">
+              <button
+                type="button"
+                disabled={isSaving}
+                onClick={() => {
+                  setSaveError(null);
+                  setEditingProject(null);
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={isUploadingAny || isSaving || !isAdmin}
+                title={!isAdmin ? 'Only management can save changes' : undefined}
+                className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md disabled:opacity-50 disabled:cursor-not-allowed flex items-center space-x-2 cursor-pointer"
+              >
               {isUploadingAny ? (
                 <>
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -1664,7 +1724,8 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
               ) : (
                 <span>{isNewProject ? 'Create Project' : 'Save Project Changes'}</span>
               )}
-            </button>
+              </button>
+            </div>
           </div>
         </form>
       </div>
@@ -1683,15 +1744,37 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
             Manage 16:9 portfolio cards, sliding hover panels, preview links, and dedicated case study pages.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={handleAddNew}
-          className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md flex items-center space-x-1.5 w-fit cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>Add New Project</span>
-        </button>
+        <div className="flex items-center gap-3">
+          {lastSavedAt && !saveError && (
+            <span className="text-xs tabular-nums" style={{ color: 'var(--p-status-active)' }}>
+              Saved at {lastSavedAt.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={handleAddNew}
+            className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md flex items-center space-x-1.5 w-fit cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add New Project</span>
+          </button>
+        </div>
       </div>
+
+      {saveError && (
+        <div
+          role="alert"
+          className="p-3 rounded-xl border text-xs flex items-center gap-2"
+          style={{
+            backgroundColor: 'var(--p-danger-soft)',
+            borderColor: 'var(--p-danger-border)',
+            color: 'var(--p-status-danger)',
+          }}
+        >
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <span>{saveError}</span>
+        </div>
+      )}
 
       {/* Import banner: until imported, the home page & Portfolio show the old project list */}
       {isAdmin && !homeUsesWorkList && (
@@ -1749,6 +1832,20 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
       )}
 
       {/* Projects Table / Card List */}
+      {projectsList.length === 0 ? (
+        <div className="p-10 rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-page)] text-center space-y-3">
+          <p className="text-sm font-medium text-[var(--text-heading)]">No work projects yet.</p>
+          <p className="text-xs text-[var(--text-muted)]">Add a project to show it on the home page and /work.</p>
+          <button
+            type="button"
+            onClick={handleAddNew}
+            className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold inline-flex items-center space-x-1.5 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>Add New Project</span>
+          </button>
+        </div>
+      ) : (
       <div className="space-y-3">
         {projectsList.map((project, index) => {
           const hasCaseStudy = Boolean(
@@ -1891,6 +1988,7 @@ export const WorkContentTab: React.FC<WorkContentTabProps> = ({
           );
         })}
       </div>
+      )}
     </div>
   );
 };

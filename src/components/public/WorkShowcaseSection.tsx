@@ -9,8 +9,13 @@ import { WorkGrid } from './WorkGrid';
 import './WorkShowcaseSection.css';
 
 export const WorkShowcaseSection: React.FC = () => {
-  const { siteContent } = useApp();
+  const { siteContent, cmsReady } = useApp();
   const { t } = useLanguage();
+
+  // Wait for initial cloud sync on uncached loads so built-in defaults do not flash
+  if (!cmsReady && !Array.isArray(siteContent?.workProjects)) {
+    return null;
+  }
 
   // Shared with CaseStudyPage so every card's link resolves to a page
   const allProjects: Project[] = getShowcaseProjects(siteContent);

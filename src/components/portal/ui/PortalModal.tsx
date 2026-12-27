@@ -10,7 +10,7 @@ export interface PortalModalProps {
   ariaLabel?: string;
   closeOnBackdrop?: boolean;
   closeOnEscape?: boolean;
-  variant?: 'center' | 'sheet';
+  variant?: 'center' | 'sheet' | 'drawer';
   maxWidthClassName?: string;
   panelClassName?: string;
   panelStyle?: React.CSSProperties;
@@ -169,7 +169,11 @@ export const PortalModal: React.FC<PortalModalProps> = ({
         mouseDownOnBackdropRef.current = false;
       }}
       className={`dh-portal-overlay-scope dh-portal-modal-backdrop ${
-        variant === 'sheet' ? 'dh-portal-modal-backdrop--sheet' : ''
+        variant === 'sheet'
+          ? 'dh-portal-modal-backdrop--sheet'
+          : variant === 'drawer'
+            ? 'dh-portal-modal-backdrop--drawer'
+            : ''
       }`}
     >
       <div
@@ -181,7 +185,11 @@ export const PortalModal: React.FC<PortalModalProps> = ({
         aria-label={!labelledBy ? ariaLabel : undefined}
         tabIndex={-1}
         className={`dh-portal-modal-panel ${
-          variant === 'sheet' ? 'dh-portal-modal-panel--sheet' : ''
+          variant === 'sheet'
+            ? 'dh-portal-modal-panel--sheet'
+            : variant === 'drawer'
+              ? 'dh-portal-modal-panel--drawer'
+              : ''
         } ${maxWidthClassName} ${panelClassName}`}
         style={panelStyle}
       >

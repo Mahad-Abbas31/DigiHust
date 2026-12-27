@@ -17,7 +17,7 @@ export { getProjectLiveUrl, PROJECTS, getValidProjects, normalizeProject };
 const FILTER_CATS = ['All', 'Development', 'Creative', 'AI & Data'];
 
 export const Work: React.FC = () => {
-  const { siteContent } = useApp();
+  const { siteContent, cmsReady } = useApp();
   const { t } = useLanguage();
   const shouldReduceMotion = useReducedMotion();
   const [activeFilter, setActiveFilter] = useState<string>('All');
@@ -187,7 +187,9 @@ export const Work: React.FC = () => {
       {/* Projects Grid */}
       <section className="bg-[var(--bg-page)] pt-4 md:pt-7 pb-16 px-6 lg:px-8 relative z-20">
         <div className="max-w-7xl mx-auto">
-          {filtered.length > 0 ? (
+          {!cmsReady && !Array.isArray(siteContent?.workProjects) ? (
+            <div className="min-h-[320px]" aria-busy="true" />
+          ) : filtered.length > 0 ? (
             <WorkGrid projects={filtered} />
           ) : (
             <div className="p-12 sm:p-16 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-center space-y-4 shadow-sm max-w-2xl mx-auto my-8">

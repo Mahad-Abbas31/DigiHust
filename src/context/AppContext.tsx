@@ -61,6 +61,7 @@ interface AppContextType {
 
   // Cloud sync state (LOGIC-009)
   cloudSyncStatus: CloudSyncStatus;
+  cmsReady: boolean;
   retryCloudSync: () => void;
 
   // Real Auth Actions (Supabase Auth)
@@ -359,6 +360,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [settings, setSettings] = useState<GlobalAdminSettings>(() => INITIAL_SETTINGS);
 
+  const [cmsReady, setCmsReady] = useState<boolean>(() => {
+    if (!isSupabaseConfigured) return true;
+    try {
+      return Boolean(localStorage.getItem(`${LOCAL_STORAGE_KEY}_site_content`));
+    } catch {
+      return false;
+    }
+  });
+
   const [siteContent, setSiteContent] = useState<SiteContent>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY}_site_content`);
     return sanitizeSiteContent(saved ? JSON.parse(saved) : DEFAULT_SITE_CONTENT);
@@ -607,10 +617,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     syncCloudDataRef.current = syncCloudData;
 
     // Initial mount sync (public-only if logged out)
-    syncCloudData();
+    const runInitialSync = async () => {
+      await syncCloudData();
+      setCmsReady(true);
+    };
+    void runInitialSync();
+
+    // Refresh public & portal CMS content when tab regains focus or visibility
+    let lastFocusSyncAt = Date.now();
+    const refreshOnResume = () => {
+      if (document.visibilityState === 'hidden') return;
+      const now = Date.now();
+      if (now - lastFocusSyncAt < 4000) return;
+      lastFocusSyncAt = now;
+      void syncCloudDataRef.current?.();
+    };
+    window.addEventListener('focus', refreshOnResume);
+    document.addEventListener('visibilitychange', refreshOnResume);
 
     return () => {
       unsubscribeMesh();
+      window.removeEventListener('focus', refreshOnResume);
+      document.removeEventListener('visibilitychange', refreshOnResume);
     };
   }, []);
 
@@ -3072,13 +3100,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   ): Promise<SaveSiteContentResult> => {
     if (!canWriteSiteContent()) return { ok: false, error: 'Permission denied' };
 
+    const previousContent = siteContentRef.current;
     // PERF-003: persist + broadcast outside the updater; the cache effect writes localStorage
     const newContent = commitSiteContent((prev): SiteContent => typeof section === 'string'
       ? { ...prev, [section]: data }
       : { ...prev, ...section });
     const contentToPersist = newContent || siteContentRef.current;
     const res = await persistSiteContent(contentToPersist);
-    if (!res.ok) return res;
+    if (!res.ok) {
+      siteContentRef.current = previousContent;
+      setSiteContent(previousContent);
+      return res;
+    }
 
     realtimeSync.broadcast('CMS_UPDATED', contentToPersist);
 
@@ -3382,6 +3415,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         siteContent,
         auditLogs,
         cloudSyncStatus,
+        cmsReady,
         retryCloudSync,
 
         // Auth

@@ -93,6 +93,18 @@ export const toSlug = (text: string): string => {
     .replace(/^-+|-+$/g, '');
 };
 
+export const sanitizeSlugInput = (text: string): string => {
+  return text
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, '')
+    .replace(/[\s_]+/g, '-')
+    .replace(/-{2,}/g, '-')
+    .replace(/^-+/, '');
+};
+
+export const hasSavedWorkProjects = (siteContent?: Partial<SiteContent> | null): boolean =>
+  Array.isArray(siteContent?.workProjects);
+
 export const getProjectLiveUrl = (project: { previewUrl?: string; projectUrl?: string; title?: string }): string => {
   if (project.previewUrl && project.previewUrl.trim() !== '') {
     return project.previewUrl;
@@ -479,10 +491,13 @@ export const PROJECTS: Project[] = [
 ];
 
 export const getValidProjects = (siteContent?: any): Project[] => {
-  if (siteContent?.workProjects && Array.isArray(siteContent.workProjects) && siteContent.workProjects.length > 0) {
+  if (Array.isArray(siteContent?.workProjects)) {
     return siteContent.workProjects
       .map((p: any, idx: number) => normalizeProject(p, idx))
       .sort((a: Project, b: Project) => (a.order ?? 0) - (b.order ?? 0));
+  }
+  if (siteContent?.workSource === 'work') {
+    return [];
   }
   return PROJECTS.map((p, idx) => normalizeProject(p, idx));
 };
@@ -512,14 +527,15 @@ const legacyToProject = (cs: SiteCaseStudy, idx: number): Project =>
   }, idx);
 
 /**
- * Projects shown on the home page "Work" section and /portfolio.
- * - After the admin imports the home-page projects into the Work tab
- *   (`workSource === 'work'`), the Work list is the single source.
- * - Before that, the legacy `siteContent.caseStudies` list is used
- *   (sanitizeSiteContent keeps it non-empty); otherwise getValidProjects().
+ * Projects shown on the home page "Work" section and /work (/portfolio).
+ * - Whenever `siteContent.workProjects` has been saved as an array (even empty `[]`)
+ *   or `workSource === 'work'`, `workProjects` is the single source of truth.
+ * - Defaults / legacy `caseStudies` are only used when the Work CMS has never saved.
  */
 export const getShowcaseProjects = (siteContent?: Partial<SiteContent> | null): Project[] => {
-  if (siteContent?.workSource === 'work') return getValidProjects(siteContent);
+  if (hasSavedWorkProjects(siteContent) || siteContent?.workSource === 'work') {
+    return getValidProjects(siteContent);
+  }
   const legacy: SiteCaseStudy[] = siteContent?.caseStudies || [];
   if (legacy.length === 0) return getValidProjects(siteContent);
   return legacy.map(legacyToProject);
@@ -706,18 +722,22 @@ export const buildHomeImportList = (siteContent?: Partial<SiteContent> | null): 
 };
 
 /**
- * Resolves a /work/:slug or /portfolio/:slug param. Looks in the Work
- * projects first (richest data, edited in the Work tab), then in the projects
- * shown on the home page, so every home card resolves to a page.
+ * Resolves a /work/:slug or /portfolio/:slug param.
+ * When Work projects have been saved (or `workSource === 'work'`), resolves strictly
+ * against `workProjects` so deleted cards return undefined (404) instead of falling back
+ * to legacy case studies.
  */
 export const findProjectBySlug = (siteContent: Partial<SiteContent> | null | undefined, slug?: string): Project | undefined => {
   if (!slug) return undefined;
   const matches = (p: Project) => p.slug === slug || p.id === slug;
+  if (hasSavedWorkProjects(siteContent) || siteContent?.workSource === 'work') {
+    return getValidProjects(siteContent).find(matches);
+  }
+
   const direct = getValidProjects(siteContent).find(matches) || getShowcaseProjects(siteContent).find(matches);
   if (direct) return direct;
 
-  // Old-style URL using a legacy entry's own slug/id (e.g. /work/autonomous-logistics-support-ai):
-  // resolve to the project that entry became (same title-based slug or id).
+  // Old-style URL using a legacy entry's own slug/id before Work CMS has saved
   const legacy = (siteContent?.caseStudies || []).find((cs) => cs.slug === slug || cs.id === slug);
   if (!legacy) return undefined;
   const target = toSlug(legacy.title || '');
