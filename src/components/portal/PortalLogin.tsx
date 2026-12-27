@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Shield, ShieldCheck, ArrowRight, Lock, Bell, AlertCircle, CheckCircle2, Eye, EyeOff, Mail, Key, RefreshCw, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { AnnouncementBody } from '../../lib/announcementRenderer';
 import { SEOHead } from '../seo/SEOHead';
 import { CloudSyncBanner } from './CloudSyncBanner';
 import { PortalModal } from './ui';
@@ -293,9 +294,7 @@ export const PortalLogin: React.FC = () => {
                       <h3 className="font-bold text-xs text-[var(--text-heading)] mb-1">
                         {ann.title}
                       </h3>
-                      <p className="text-xs text-[var(--text-body)] leading-relaxed">
-                        {ann.content || ann.body || ''}
-                      </p>
+                      <AnnouncementBody text={ann.content || ann.body || ''} className="!text-xs" />
                     </div>
                   ))}
                 </div>

@@ -10,6 +10,7 @@ import {
   subscribeSeenCertificates,
 } from '../../lib/seenCertificates';
 import { getUserNoteKindLabel, getUserNoteBadgeStyle } from '../../lib/userNotes';
+import { AnnouncementBody } from '../../lib/announcementRenderer';
 import { User } from '../../types';
 import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar } from './ui';
 
@@ -87,16 +88,33 @@ export const PortalDashboard: React.FC = () => {
   });
 
   // Calculate Operational Metrics
-  const activeAssignmentsCount = visibleAssignments.filter(a => a.status === 'in_progress' || a.status === 'assigned').length;
-  
-  // Staff Specific Metrics
-  const mySubTasks = visibleAssignments.flatMap(a => 
-    (a.subTasks || [])
-      .filter(st => st.assignedMemberId === currentUser.id)
-      .map(st => ({ ...st, assignmentTitle: a.sanitizedBrief.title, assignmentId: a.id, squad: a.squad, deadline: a.sanitizedBrief.deadline }))
+  const activeAssignmentsCount = visibleAssignments.filter(
+    (a) => a.status !== 'completed' && a.status !== 'paid'
+  ).length;
+
+  // Staff Specific Metrics (real checklist progress across active assignments)
+  const activeMemberAssignments = visibleAssignments.filter(
+    (a) => a.status !== 'completed' && a.status !== 'paid'
   );
-  const myCompletedTasksCount = mySubTasks.filter(st => st.status === 'completed').length;
-  const myPendingTasksCount = mySubTasks.filter(st => st.status !== 'completed').length;
+  const memberChecklistTotals = activeMemberAssignments.reduce(
+    (acc, asgn) => {
+      const p = getChecklistProgress(asgn);
+      acc.done += p.done;
+      acc.total += p.total;
+      return acc;
+    },
+    { done: 0, total: 0 }
+  );
+  const mySubTasks = activeMemberAssignments.flatMap((a) =>
+    (a.subTasks || []).map((st) => ({
+      ...st,
+      assignmentTitle: a.sanitizedBrief.title,
+      assignmentId: a.id,
+      squad: a.squad,
+      deadline: a.sanitizedBrief.deadline,
+    }))
+  );
+  const myCompletedTasksCount = memberChecklistTotals.done;
   const mySquad = groups.find(g => g.id === currentUser.groupId);
   const myLeader = users.find(u => (u.groupId === currentUser.groupId && u.role === 'group_leader') || u.id === mySquad?.leaderId);
   const [seenCertVersion, setSeenCertVersion] = useState(0);
@@ -168,12 +186,14 @@ export const PortalDashboard: React.FC = () => {
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
                 Client Inquiries
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {leads.length}
               </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                {pendingLeadsCount > 0 ? `${pendingLeadsCount} new unreviewed` : 'Inbound project intakes'}
-              </p>
+              {pendingLeadsCount > 0 && (
+                <p className="text-xs mt-1 tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
+                  {pendingLeadsCount} new unreviewed
+                </p>
+              )}
             </div>
 
             <div
@@ -189,12 +209,9 @@ export const PortalDashboard: React.FC = () => {
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
                 Specialist Squads
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {groups.length}
               </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Technical & creative divisions
-              </p>
             </div>
 
             <div
@@ -210,12 +227,9 @@ export const PortalDashboard: React.FC = () => {
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
                 Active Sprints
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {activeAssignmentsCount}
               </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Coordinated squad deliveries
-              </p>
             </div>
 
             <div
@@ -231,12 +245,9 @@ export const PortalDashboard: React.FC = () => {
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
                 Verified Staff
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {users.length}
               </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Active member identities
-              </p>
             </div>
           </div>
 
@@ -365,9 +376,9 @@ export const PortalDashboard: React.FC = () => {
                             </span>
                           </div>
                           <h5 className="font-semibold text-xs" style={{ color: 'var(--portal-text)' }}>{ann.title}</h5>
-                          <p className="text-xs line-clamp-2 leading-relaxed" style={{ color: 'var(--portal-text-secondary)' }}>
-                            {ann.content || ann.body || ''}
-                          </p>
+                          <div className="line-clamp-2">
+                            <AnnouncementBody text={ann.content || ann.body || ''} className="!text-xs" />
+                          </div>
                         </div>
                       ))
                     )}
@@ -497,13 +508,15 @@ export const PortalDashboard: React.FC = () => {
               }}
             >
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
-                Deliverables
+                Steps done
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
-                {myCompletedTasksCount} / {mySubTasks.length}
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
+                {memberChecklistTotals.done} / {memberChecklistTotals.total}
               </div>
               <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                {myPendingTasksCount === 0 ? 'All tasks complete' : `${myPendingTasksCount} in progress`}
+                {memberChecklistTotals.total === 0
+                  ? 'No steps yet'
+                  : `${activeMemberAssignments.length} ${activeMemberAssignments.length === 1 ? 'assignment' : 'assignments'}`}
               </p>
             </div>
 
@@ -1053,9 +1066,7 @@ export const PortalDashboard: React.FC = () => {
                           </span>
                         </div>
                         <h4 className="font-semibold text-sm" style={{ color: 'var(--portal-text)' }}>{ann.title}</h4>
-                        <p className="text-xs leading-relaxed" style={{ color: 'var(--portal-text-secondary)' }}>
-                          {ann.content || ann.body || ''}
-                        </p>
+                        <AnnouncementBody text={ann.content || ann.body || ''} className="!text-xs" />
                       </div>
                     ))
                   )}

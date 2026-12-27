@@ -308,10 +308,10 @@ export const InquiriesAndSprintsView: React.FC = () => {
           {/* Summary Strip */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {[
-              { id: 'all' as SprintStatusFilter, label: 'Total sprints', value: summary.total, hint: 'Excluding unconverted leads' },
-              { id: 'active' as SprintStatusFilter, label: 'Active', value: summary.active, hint: 'Assigned, in progress, review' },
-              { id: 'completed' as SprintStatusFilter, label: 'Completed', value: summary.completed, hint: 'Delivered or settled' },
-              { id: 'overdue' as SprintStatusFilter, label: 'Overdue', value: summary.overdue, hint: 'Past deadline, not completed', isOverdueCard: summary.overdue > 0 },
+              { id: 'all' as SprintStatusFilter, label: 'Total sprints', value: summary.total },
+              { id: 'active' as SprintStatusFilter, label: 'Active', value: summary.active },
+              { id: 'completed' as SprintStatusFilter, label: 'Completed', value: summary.completed },
+              { id: 'overdue' as SprintStatusFilter, label: 'Overdue', value: summary.overdue, isOverdueCard: summary.overdue > 0 },
             ].map((card) => {
               const selected = statusFilter === card.id;
               return (
@@ -337,9 +337,6 @@ export const InquiriesAndSprintsView: React.FC = () => {
                   >
                     {card.value}
                   </div>
-                  <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                    {card.hint}
-                  </p>
                 </button>
               );
             })}
@@ -543,20 +540,15 @@ export const InquiriesAndSprintsView: React.FC = () => {
             </div>
           ) : (
             <>
-              {/* Desktop Sticky-Header Table */}
+              {/* Desktop Sticky-Header Table (spacing between rows, no horizontal dividers) */}
               <div
                 role="table"
                 aria-label="Sprints list"
-                className="hidden xl:block border rounded-[12px]"
-                style={{
-                  backgroundColor: 'var(--portal-surface)',
-                  borderColor: 'var(--portal-border)',
-                  boxShadow: 'var(--portal-shadow-sm)',
-                }}
+                className="hidden xl:block space-y-2"
               >
                 <div
                   role="row"
-                  className="sticky top-[60px] z-10 grid grid-cols-[minmax(200px,2fr)_minmax(110px,1fr)_116px_140px_124px_minmax(200px,260px)] items-center gap-4 px-4 py-2.5 border-b rounded-t-[11px] text-[11px] font-semibold uppercase tracking-[0.06em]"
+                  className="sticky top-[60px] z-10 grid grid-cols-[minmax(200px,2fr)_minmax(110px,1fr)_116px_140px_124px_minmax(200px,260px)] items-center gap-4 px-4 py-2.5 border rounded-[12px] text-[11px] font-semibold uppercase tracking-[0.06em]"
                   style={{
                     backgroundColor: 'var(--p-surface-subtle)',
                     borderColor: 'var(--portal-border)',
@@ -584,8 +576,11 @@ export const InquiriesAndSprintsView: React.FC = () => {
                       key={assignment.id}
                       role="row"
                       to={`/portal/assignments?id=${encodeURIComponent(assignment.id)}`}
-                      className="grid grid-cols-[minmax(200px,2fr)_minmax(110px,1fr)_116px_140px_124px_minmax(200px,260px)] items-center gap-4 px-4 py-3.5 border-b last:border-b-0 last:rounded-b-[11px] transition-colors duration-150 hover:bg-[var(--p-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--portal-accent)]"
-                      style={{ borderColor: 'var(--portal-border)' }}
+                      className="grid grid-cols-[minmax(200px,2fr)_minmax(110px,1fr)_116px_140px_124px_minmax(200px,260px)] items-center gap-4 px-4 py-3.5 border rounded-[12px] transition-colors duration-150 hover:bg-[var(--p-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--portal-accent)]"
+                      style={{
+                        backgroundColor: 'var(--portal-surface)',
+                        borderColor: 'var(--portal-border)',
+                      }}
                     >
                       <div role="cell" className="min-w-0">
                         <div className="text-sm font-semibold dh-wrap-anywhere line-clamp-2" style={{ color: 'var(--portal-text)' }}>
