@@ -1,4 +1,4 @@
-/* Portal Sign-In Page Styles — Split Illustration Layout + Mobile Wave */
+/* Portal Sign-In Page Styles — Full-Bleed Split Illustration + Mobile Wave */
 
 .dh-login-shell {
   min-height: 100dvh;
@@ -16,39 +16,39 @@
   min-height: 100dvh;
 }
 
-/* ── Left Illustration Panel (~56% desktop, ~38vh banner <900px) ── */
+/* ── Left Full-Bleed Illustration Panel (~56% desktop, ~38vh banner <900px) ── */
 .dh-login-art {
   position: relative;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   height: 38dvh;
   min-height: 240px;
   max-height: 340px;
-  padding: 18px 24px 36px;
+  padding: 20px 24px 36px;
   background-color: var(--p-login-art-bg);
   color: var(--p-login-art-text);
   overflow: hidden;
   transition: background-color 200ms ease;
 }
 
-.dh-login-art__media {
-  flex: 1 1 auto;
-  min-height: 0;
+.dh-login-art__img {
+  position: absolute;
+  inset: 0;
   width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+  display: block;
+  z-index: 0;
 }
 
-.dh-login-art__img {
-  max-width: 100%;
-  max-height: 100%;
-  width: auto;
-  height: auto;
-  object-fit: contain;
-  display: block;
+.dh-login-art__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: var(--p-login-art-scrim);
 }
 
 .dh-login-art__footer {
@@ -56,7 +56,6 @@
   z-index: 2;
   width: 100%;
   text-align: center;
-  padding-top: 8px;
 }
 
 .dh-login-art__title {
@@ -118,8 +117,7 @@
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 20px 24px 36px;
+  padding: 20px 24px 32px;
   background-color: var(--p-login-right-bg);
   transition: background-color 200ms ease;
 }
@@ -128,17 +126,28 @@
   display: none;
 }
 
-.dh-login-col {
+.dh-login-col-shell {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   max-width: 400px;
   margin-inline: auto;
+}
+
+.dh-login-col-center {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
 }
 
 .dh-login-logo {
   width: 48px;
   height: 48px;
   display: block;
-  margin-bottom: 22px;
+  margin: 0 0 28px;
+  background: none;
   color: var(--portal-text);
 }
 
@@ -152,10 +161,20 @@
 }
 
 .dh-login-sub {
-  margin: 6px 0 0;
+  margin: 8px 0 0;
   font-size: 14px;
   line-height: 1.45;
   color: var(--portal-text-muted);
+}
+
+.dh-login-form {
+  margin-top: 32px;
+}
+
+.dh-login-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 }
 
 .dh-login-input {
@@ -178,15 +197,45 @@
   color: var(--portal-text-muted);
 }
 
-.dh-login-input:focus {
+/* Single clean focus style (overrides global index.css outline) */
+.dh-login-input:focus,
+.dh-login-input:focus-visible {
   outline: none;
   border-color: var(--portal-accent);
   box-shadow: 0 0 0 3px var(--p-login-accent-ring);
 }
 
 .dh-login-input--error,
-.dh-login-input--error:focus {
+.dh-login-input--error:focus,
+.dh-login-input--error:focus-visible {
+  outline: none;
   border-color: var(--p-status-danger);
+  box-shadow: 0 0 0 3px var(--p-danger-soft);
+}
+
+/* Prevent browser autofill blue/yellow wash in both dark and light themes */
+.dh-login-input:-webkit-autofill,
+.dh-login-input:-webkit-autofill:hover,
+.dh-login-input:-webkit-autofill:focus,
+.dh-login-input:-webkit-autofill:active,
+.dh-login-input:autofill {
+  -webkit-text-fill-color: var(--portal-text);
+  caret-color: var(--portal-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--p-login-input-bg) inset;
+  box-shadow: 0 0 0 1000px var(--p-login-input-bg) inset;
+  border-color: var(--portal-border);
+  transition: background-color 99999s ease-in-out 0s, color 99999s ease-in-out 0s;
+}
+
+.dh-login-input:-webkit-autofill:focus,
+.dh-login-input:-webkit-autofill:focus-visible {
+  border-color: var(--portal-accent);
+  -webkit-box-shadow:
+    0 0 0 1000px var(--p-login-input-bg) inset,
+    0 0 0 3px var(--p-login-accent-ring);
+  box-shadow:
+    0 0 0 1000px var(--p-login-input-bg) inset,
+    0 0 0 3px var(--p-login-accent-ring);
 }
 
 .dh-login-pw-wrap {
@@ -220,6 +269,7 @@
 }
 
 .dh-login-submit {
+  margin-top: 24px;
   width: 100%;
   height: 48px;
   border-radius: 12px;
@@ -258,7 +308,9 @@
 }
 
 .dh-login-access-note {
-  margin: 28px 0 0;
+  margin: 0;
+  padding-top: 32px;
+  text-align: center;
   font-size: 13px;
   color: var(--portal-text-muted);
 }
@@ -318,8 +370,7 @@
   }
 
   .dh-login-art__img {
-    max-width: min(560px, 100%);
-    max-height: calc(100dvh - 210px);
+    object-position: center 40%;
   }
 
   .dh-login-art__title {
@@ -348,7 +399,8 @@
 
   .dh-login-main {
     position: relative;
-    padding: 48px 44px;
+    min-height: 100dvh;
+    padding: 32px 44px;
   }
 
   .dh-login-desktop-back {

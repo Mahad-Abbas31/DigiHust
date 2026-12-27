@@ -174,9 +174,15 @@ html.dark body.dh-portal-body {
   /* Sampled from public/images/portal/login-light.webp (1254x1254) */
   --p-login-art-bg-light: #DCE2F5;
   --p-login-art-bg: var(--p-login-art-bg-dark);
+  --p-login-art-scrim: linear-gradient(
+    to top,
+    rgba(5, 15, 23, 0.94) 0%,
+    rgba(5, 15, 23, 0.72) 22%,
+    rgba(5, 15, 23, 0) 42%
+  );
   --p-login-art-text: var(--p-grey-100);
   --p-login-art-muted:
-    color-mix(in srgb, var(--p-white) 70%, transparent);
+    color-mix(in srgb, var(--p-white) 72%, transparent);
   --p-login-art-border:
     color-mix(in srgb, var(--p-white) 14%, transparent);
   --p-login-right-bg: var(--p-grey-900);

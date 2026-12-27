@@ -108,6 +108,12 @@ html.light .dh-portal-overlay-scope {
 
   /* Portal Login Illustration Panel (light illustration sampled background from login-light.webp) */
   --p-login-art-bg: #DCE2F5;
+  --p-login-art-scrim: linear-gradient(
+    to top,
+    rgba(220, 226, 245, 0.94) 0%,
+    rgba(220, 226, 245, 0.72) 22%,
+    rgba(220, 226, 245, 0) 42%
+  );
   --p-login-art-text: #0A1F2B;
   --p-login-art-muted: #3F4A5A;
   --p-login-art-border: rgba(10, 31, 43, 0.14);
