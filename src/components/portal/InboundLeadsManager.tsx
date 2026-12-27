@@ -441,124 +441,126 @@ export const InboundLeadsManager: React.FC = () => {
         </div>
       </div>
 
-      {/* Toolbar: Wrapping status pills (NO counts, NO horizontal scrollbar) + Search / Selects / WhatsApp button */}
+      {/* Toolbar: Single-row non-wrapping filter pills + aligned search/controls row below */}
       <div
-        className="p-4 border space-y-4"
+        className="p-4 border space-y-3"
         style={{
           backgroundColor: 'var(--portal-surface)',
           borderColor: 'var(--portal-border)',
           borderRadius: '12px',
         }}
       >
-        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter inquiries by status">
-            {[
-              { id: 'all', label: 'All' },
-              { id: 'new_lead', label: 'New' },
-              { id: 'under_review', label: 'In review' },
-              { id: 'assigned', label: 'Converted' },
-              { id: 'completed', label: 'Completed' },
-            ].map((tab) => {
-              const active = filterStatus === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => setFilterStatus(tab.id)}
-                  className="px-3.5 h-9 rounded-full text-xs font-medium border cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                  style={{
-                    backgroundColor: active ? 'var(--portal-accent)' : 'var(--p-surface-subtle)',
-                    borderColor: active ? 'var(--portal-accent)' : 'var(--portal-border)',
-                    color: active ? 'var(--portal-accent-contrast)' : 'var(--portal-text-secondary)',
-                  }}
-                >
-                  {tab.label}
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2.5">
-            <div className="relative flex-1 min-w-[200px] sm:w-56">
-              <Search
-                className="w-[18px] h-[18px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                style={{ color: 'var(--portal-text-muted)' }}
-              />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search client, email, scope..."
-                aria-label="Search inquiries"
-                className="w-full h-10 pl-9 pr-8 rounded-[8px] border text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+        <div
+          className="flex flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-none"
+          role="group"
+          aria-label="Filter inquiries by status"
+        >
+          {[
+            { id: 'all', label: 'All' },
+            { id: 'new_lead', label: 'New' },
+            { id: 'under_review', label: 'In review' },
+            { id: 'assigned', label: 'Converted' },
+            { id: 'completed', label: 'Completed' },
+          ].map((tab) => {
+            const active = filterStatus === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                aria-pressed={active}
+                onClick={() => setFilterStatus(tab.id)}
+                className="px-3 sm:px-3.5 h-9 rounded-full text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                 style={{
-                  backgroundColor: 'var(--portal-input-bg)',
-                  borderColor: 'var(--portal-border)',
-                  color: 'var(--portal-text)',
+                  backgroundColor: active ? 'var(--portal-accent)' : 'var(--p-surface-subtle)',
+                  borderColor: active ? 'var(--portal-accent)' : 'var(--portal-border)',
+                  color: active ? 'var(--portal-accent-contrast)' : 'var(--portal-text-secondary)',
                 }}
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  aria-label="Clear search"
-                  className="w-7 h-7 inline-flex items-center justify-center rounded-[8px] absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
-                  style={{ color: 'var(--portal-text-muted)' }}
-                >
-                  <X className="w-[18px] h-[18px]" />
-                </button>
-              )}
-            </div>
+              >
+                {tab.label}
+              </button>
+            );
+          })}
+        </div>
 
-            <select
-              value={filterSquad}
-              onChange={(e) => setFilterSquad(e.target.value)}
-              aria-label="Filter by division"
-              className="h-10 px-3 rounded-[8px] border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-2.5 items-center">
+          <div className="relative sm:col-span-2 lg:col-span-1 min-w-0">
+            <Search
+              className="w-[18px] h-[18px] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              style={{ color: 'var(--portal-text-muted)' }}
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search client, email, scope..."
+              aria-label="Search inquiries"
+              className="w-full h-10 pl-9 pr-8 rounded-[8px] border text-xs focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
               style={{
                 backgroundColor: 'var(--portal-input-bg)',
                 borderColor: 'var(--portal-border)',
                 color: 'var(--portal-text)',
               }}
-            >
-              <option value="all">All Divisions</option>
-              <option value="tech">Tech & Engineering</option>
-              <option value="creative">Creative & Design</option>
-              <option value="data">AI & Automation</option>
-              <option value="growth">Growth & Marketing</option>
-            </select>
-
-            <select
-              value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
-              aria-label="Sort inquiries"
-              className="h-10 px-3 rounded-[8px] border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-              style={{
-                backgroundColor: 'var(--portal-input-bg)',
-                borderColor: 'var(--portal-border)',
-                color: 'var(--portal-text)',
-              }}
-            >
-              <option value="newest">Newest First</option>
-              <option value="oldest">Oldest First</option>
-              <option value="highest_budget">Highest Budget</option>
-            </select>
-
-            <button
-              type="button"
-              onClick={() => setShowGatewayConfig(!showGatewayConfig)}
-              className="inline-flex items-center gap-1.5 px-3 h-10 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--p-sidebar-pill-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-              style={{
-                borderColor: 'var(--portal-border)',
-                backgroundColor: 'var(--portal-surface)',
-                color: 'var(--portal-text)',
-              }}
-            >
-              <Zap className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-secondary)' }} />
-              <span>{showGatewayConfig ? 'Hide Gateway' : 'WhatsApp Gateway & Tester'}</span>
-            </button>
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                aria-label="Clear search"
+                className="w-7 h-7 inline-flex items-center justify-center rounded-[8px] absolute right-1.5 top-1/2 -translate-y-1/2 cursor-pointer"
+                style={{ color: 'var(--portal-text-muted)' }}
+              >
+                <X className="w-[18px] h-[18px]" />
+              </button>
+            )}
           </div>
+
+          <select
+            value={filterSquad}
+            onChange={(e) => setFilterSquad(e.target.value)}
+            aria-label="Filter by division"
+            className="w-full lg:w-auto h-10 px-3 rounded-[8px] border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+            style={{
+              backgroundColor: 'var(--portal-input-bg)',
+              borderColor: 'var(--portal-border)',
+              color: 'var(--portal-text)',
+            }}
+          >
+            <option value="all">All Divisions</option>
+            <option value="tech">Tech & Engineering</option>
+            <option value="creative">Creative & Design</option>
+            <option value="data">AI & Automation</option>
+            <option value="growth">Growth & Marketing</option>
+          </select>
+
+          <select
+            value={sortBy}
+            onChange={(e) => setSortBy(e.target.value as any)}
+            aria-label="Sort inquiries"
+            className="w-full lg:w-auto h-10 px-3 rounded-[8px] border text-xs font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+            style={{
+              backgroundColor: 'var(--portal-input-bg)',
+              borderColor: 'var(--portal-border)',
+              color: 'var(--portal-text)',
+            }}
+          >
+            <option value="newest">Newest First</option>
+            <option value="oldest">Oldest First</option>
+            <option value="highest_budget">Highest Budget</option>
+          </select>
+
+          <button
+            type="button"
+            onClick={() => setShowGatewayConfig(!showGatewayConfig)}
+            className="sm:col-span-2 lg:col-span-1 w-full lg:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 h-10 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--p-sidebar-pill-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] whitespace-nowrap"
+            style={{
+              borderColor: 'var(--portal-border)',
+              backgroundColor: 'var(--portal-surface)',
+              color: 'var(--portal-text)',
+            }}
+          >
+            <Zap className="w-[18px] h-[18px] shrink-0" style={{ color: 'var(--portal-text-secondary)' }} />
+            <span>{showGatewayConfig ? 'Hide Tester' : 'WhatsApp Tester'}</span>
+          </button>
         </div>
 
         {showGatewayConfig && (
@@ -717,23 +719,15 @@ export const InboundLeadsManager: React.FC = () => {
           )}
         </div>
       ) : (
-        <div
-          className="border overflow-visible"
-          style={{
-            backgroundColor: 'var(--portal-surface)',
-            borderColor: 'var(--portal-border)',
-            borderRadius: '12px',
-          }}
-        >
-          {/* Desktop Column Headers */}
+        <div className="space-y-2.5 overflow-visible">
+          {/* Desktop Column Headers sharing exact CSS grid template with rows */}
           <div
-            className="hidden lg:grid lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1.25fr)_minmax(0,1fr)_168px_auto] gap-4 px-5 py-3 text-xs font-semibold uppercase tracking-wider border-b"
+            className="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,0.95fr)_172px_320px] items-center gap-4 px-5 py-2.5 border text-xs font-semibold uppercase tracking-wider"
             style={{
               backgroundColor: 'var(--p-surface-subtle)',
               borderColor: 'var(--portal-border)',
               color: 'var(--portal-text-muted)',
-              borderTopLeftRadius: '12px',
-              borderTopRightRadius: '12px',
+              borderRadius: '12px',
             }}
           >
             <span>Client</span>
@@ -743,7 +737,7 @@ export const InboundLeadsManager: React.FC = () => {
             <span className="text-right">Actions</span>
           </div>
 
-          <div className="divide-y" style={{ borderColor: 'var(--portal-border)' }}>
+          <div className="space-y-2">
             {filteredLeads.map((lead) => {
               const isExpanded = expandedLeadId === lead.id;
               const isScopeLongExpanded = expandedLongScopeIds.has(lead.id);
@@ -765,18 +759,204 @@ export const InboundLeadsManager: React.FC = () => {
               const dateLabel = lead.createdAt
                 ? new Date(lead.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                 : 'Recent';
+              const primaryActionLabel = isConvertedMissingAssignment
+                ? 'Assign'
+                : normStatus !== 'assigned' && normStatus !== 'completed'
+                  ? 'Convert to sprint'
+                  : null;
+
+              const renderActionButtons = (isMobile = false) => (
+                <div
+                  data-lead-menu-root="true"
+                  className={`flex items-center gap-1.5 ${isMobile ? 'flex-wrap justify-between w-full pt-2' : 'justify-end'}`}
+                >
+                  <div className="shrink-0">
+                    {primaryActionLabel && (
+                      <button
+                        type="button"
+                        onClick={() => openConvertModal(lead)}
+                        className="inline-flex items-center gap-1.5 px-3 h-8 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] whitespace-nowrap"
+                        style={{
+                          borderColor: 'var(--portal-accent)',
+                          color: 'var(--portal-accent-text)',
+                          backgroundColor: 'transparent',
+                        }}
+                      >
+                        <Briefcase className="w-[16px] h-[16px] shrink-0" />
+                        <span>{primaryActionLabel}</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="inline-flex items-center gap-1 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleWhatsAppClient(lead)}
+                      aria-label={`WhatsApp ${clientName}`}
+                      title={clientPhone ? `WhatsApp ${clientPhone}` : 'WhatsApp Client'}
+                      className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                      style={{
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text-secondary)',
+                      }}
+                    >
+                      <MessageSquare className="w-[18px] h-[18px]" />
+                    </button>
+
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOverflowLeadId(null);
+                          setActiveEmailDropdownLeadId(activeEmailDropdownLeadId === lead.id ? null : lead.id);
+                        }}
+                        aria-label={`Email options for ${clientName}`}
+                        aria-haspopup="menu"
+                        aria-expanded={activeEmailDropdownLeadId === lead.id}
+                        title="Email client"
+                        className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                        style={{
+                          borderColor: 'var(--portal-border)',
+                          color: 'var(--portal-text-secondary)',
+                        }}
+                      >
+                        <Mail className="w-[18px] h-[18px]" />
+                      </button>
+
+                      {activeEmailDropdownLeadId === lead.id && (
+                        <div role="menu" aria-label="Email options" className="dh-portal-overflow-menu" style={{ minWidth: '210px' }}>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleEmailClient(lead, 'gmail')}
+                            className="dh-portal-overflow-item"
+                            style={{ color: 'var(--portal-text)' }}
+                          >
+                            <Mail className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
+                            <span>Open in Gmail Web</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleEmailClient(lead, 'mailto')}
+                            className="dh-portal-overflow-item"
+                            style={{ color: 'var(--portal-text)' }}
+                          >
+                            <ExternalLink className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-muted)' }} />
+                            <span>Default Mail App</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleCopyEmailDraft(lead)}
+                            className="dh-portal-overflow-item"
+                            style={{ color: 'var(--portal-text)' }}
+                          >
+                            <Copy className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-muted)' }} />
+                            <span>Copy Discovery Draft</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => clientEmail && handleCopyEmail(clientEmail)}
+                      disabled={!clientEmail}
+                      aria-label={clientEmail ? `Copy email ${clientEmail}` : 'No email to copy'}
+                      title={copiedEmail === clientEmail ? 'Copied' : 'Copy email'}
+                      className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                      style={{
+                        borderColor: 'var(--portal-border)',
+                        color: copiedEmail === clientEmail ? 'var(--portal-accent-text)' : 'var(--portal-text-secondary)',
+                      }}
+                    >
+                      {copiedEmail === clientEmail ? (
+                        <Check className="w-[18px] h-[18px]" />
+                      ) : (
+                        <Copy className="w-[18px] h-[18px]" />
+                      )}
+                    </button>
+
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveEmailDropdownLeadId(null);
+                          setOverflowLeadId(overflowLeadId === lead.id ? null : lead.id);
+                        }}
+                        aria-label={`More actions for ${clientName}`}
+                        aria-haspopup="menu"
+                        aria-expanded={overflowLeadId === lead.id}
+                        className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                        style={{
+                          borderColor: 'var(--portal-border)',
+                          color: 'var(--portal-text-secondary)',
+                        }}
+                      >
+                        <MoreHorizontal className="w-[18px] h-[18px]" />
+                      </button>
+
+                      {overflowLeadId === lead.id && (
+                        <div role="menu" aria-label="More inquiry actions" className="dh-portal-overflow-menu">
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => {
+                              setOverflowLeadId(null);
+                              setDeleteConfirmId(lead.id);
+                            }}
+                            className="dh-portal-overflow-item"
+                            style={{ color: 'var(--portal-status-danger)' }}
+                          >
+                            <Trash2 className="w-[18px] h-[18px] shrink-0" />
+                            <span>Delete inquiry</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
+                      aria-expanded={isExpanded}
+                      aria-label={isExpanded ? `Collapse ${clientName} details` : `Expand ${clientName} details`}
+                      className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                      style={{
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text-secondary)',
+                      }}
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="w-[18px] h-[18px]" />
+                      ) : (
+                        <ChevronDown className="w-[18px] h-[18px]" />
+                      )}
+                    </button>
+                  </div>
+                </div>
+              );
 
               return (
-                <div key={lead.id} style={{ borderColor: 'var(--portal-border)' }}>
-                  <div className="p-4 lg:px-5 lg:py-4 grid grid-cols-1 lg:grid-cols-[minmax(0,2.1fr)_minmax(0,1.25fr)_minmax(0,1fr)_168px_auto] gap-3 lg:gap-4 items-center transition-colors hover:bg-[var(--p-sidebar-pill-hover)]">
+                <div
+                  key={lead.id}
+                  className="border overflow-visible"
+                  style={{
+                    backgroundColor: 'var(--portal-surface)',
+                    borderColor: 'var(--portal-border)',
+                    borderRadius: '12px',
+                  }}
+                >
+                  {/* Desktop Row (shared grid template) */}
+                  <div className="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,0.95fr)_172px_320px] items-center gap-4 px-5 py-3.5 transition-colors hover:bg-[var(--p-sidebar-pill-hover)] rounded-[12px]">
                     {/* Col 1: Client */}
                     <button
                       type="button"
                       onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
-                      className="flex items-start gap-3 text-left min-w-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded-[8px]"
+                      className="flex items-center gap-3 text-left min-w-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded-[8px]"
                     >
                       <span
-                        className="w-8 h-8 rounded-full inline-flex items-center justify-center text-xs font-semibold shrink-0 mt-0.5"
+                        className="w-8 h-8 rounded-full inline-flex items-center justify-center text-xs font-semibold shrink-0"
                         style={{
                           backgroundColor: 'var(--p-surface-subtle)',
                           border: '1px solid var(--portal-border)',
@@ -794,16 +974,16 @@ export const InboundLeadsManager: React.FC = () => {
                               style={{ backgroundColor: 'var(--portal-accent)' }}
                             />
                           )}
-                          <span className="text-sm font-semibold break-words" style={{ color: 'var(--portal-text)' }}>
+                          <span className="text-sm font-semibold truncate" style={{ color: 'var(--portal-text)' }}>
                             {clientName}
                           </span>
                         </div>
                         {company && (
-                          <div className="text-xs break-words" style={{ color: 'var(--portal-text-muted)' }}>
+                          <div className="text-xs truncate" style={{ color: 'var(--portal-text-muted)' }}>
                             {company}
                           </div>
                         )}
-                        <div className="text-xs tabular-nums mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                        <div className="text-xs tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
                           {dateLabel}
                         </div>
                       </div>
@@ -816,7 +996,7 @@ export const InboundLeadsManager: React.FC = () => {
                     >
                       <div
                         title={budgetMeta.full}
-                        className="text-xs font-semibold tabular-nums break-words"
+                        className="text-xs font-semibold tabular-nums truncate"
                         style={{ color: 'var(--portal-text)' }}
                       >
                         {budgetMeta.display}
@@ -836,220 +1016,105 @@ export const InboundLeadsManager: React.FC = () => {
                     </div>
 
                     {/* Col 4: Status */}
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    <div className="flex flex-col items-start gap-1">
                       {renderStatusBadge(lead.status, lead.id)}
                       {isConvertedMissingAssignment && (
-                        <span
-                          className="inline-flex items-center h-6 px-2.5 rounded-full text-xs font-medium border"
-                          style={{
-                            backgroundColor: 'var(--portal-status-locked-soft)',
-                            borderColor: 'var(--portal-border)',
-                            color: 'var(--portal-status-locked)',
-                          }}
-                        >
+                        <span className="text-[11px] font-medium" style={{ color: 'var(--portal-status-locked)' }}>
                           No assignment yet
                         </span>
                       )}
                     </div>
 
                     {/* Col 5: Actions */}
-                    <div data-lead-menu-root="true" className="flex flex-wrap items-center lg:justify-end gap-1.5">
-                      {normStatus !== 'assigned' && normStatus !== 'completed' && (
-                        <button
-                          type="button"
-                          onClick={() => openConvertModal(lead)}
-                          className="inline-flex items-center gap-1.5 px-3 h-8 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                          style={{
-                            borderColor: 'var(--portal-accent)',
-                            color: 'var(--portal-accent-text)',
-                            backgroundColor: 'transparent',
-                          }}
-                        >
-                          <Briefcase className="w-[18px] h-[18px]" />
-                          <span>Convert to sprint</span>
-                        </button>
-                      )}
-                      {isConvertedMissingAssignment && (
-                        <button
-                          type="button"
-                          onClick={() => openConvertModal(lead)}
-                          className="inline-flex items-center gap-1.5 px-3 h-8 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                          style={{
-                            borderColor: 'var(--portal-accent)',
-                            color: 'var(--portal-accent-text)',
-                            backgroundColor: 'transparent',
-                          }}
-                        >
-                          <Briefcase className="w-[18px] h-[18px]" />
-                          <span>Create assignment</span>
-                        </button>
-                      )}
+                    {renderActionButtons(false)}
+                  </div>
 
-                      <div className="inline-flex items-center gap-1">
-                        <button
-                          type="button"
-                          onClick={() => handleWhatsAppClient(lead)}
-                          aria-label={`WhatsApp ${clientName}`}
-                          title={clientPhone ? `WhatsApp ${clientPhone}` : 'WhatsApp Client'}
-                          className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                  {/* Mobile Card View (no horizontal scroll) */}
+                  <div className="lg:hidden p-4 space-y-3">
+                    <div className="flex items-start justify-between gap-3">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
+                        className="flex items-start gap-2.5 text-left min-w-0 flex-1 cursor-pointer"
+                      >
+                        <span
+                          className="w-8 h-8 rounded-full inline-flex items-center justify-center text-xs font-semibold shrink-0"
                           style={{
-                            borderColor: 'var(--portal-border)',
+                            backgroundColor: 'var(--p-surface-subtle)',
+                            border: '1px solid var(--portal-border)',
                             color: 'var(--portal-text-secondary)',
                           }}
                         >
-                          <MessageSquare className="w-[18px] h-[18px]" />
-                        </button>
-
-                        <div className="relative">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setOverflowLeadId(null);
-                              setActiveEmailDropdownLeadId(activeEmailDropdownLeadId === lead.id ? null : lead.id);
-                            }}
-                            aria-label={`Email options for ${clientName}`}
-                            aria-haspopup="menu"
-                            aria-expanded={activeEmailDropdownLeadId === lead.id}
-                            title="Email client"
-                            className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                            style={{
-                              borderColor: 'var(--portal-border)',
-                              color: 'var(--portal-text-secondary)',
-                            }}
-                          >
-                            <Mail className="w-[18px] h-[18px]" />
-                          </button>
-
-                          {activeEmailDropdownLeadId === lead.id && (
-                            <div role="menu" aria-label="Email options" className="dh-portal-overflow-menu" style={{ minWidth: '210px' }}>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => handleEmailClient(lead, 'gmail')}
-                                className="dh-portal-overflow-item"
-                                style={{ color: 'var(--portal-text)' }}
-                              >
-                                <Mail className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
-                                <span>Open in Gmail Web</span>
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => handleEmailClient(lead, 'mailto')}
-                                className="dh-portal-overflow-item"
-                                style={{ color: 'var(--portal-text)' }}
-                              >
-                                <ExternalLink className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-muted)' }} />
-                                <span>Default Mail App</span>
-                              </button>
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => handleCopyEmailDraft(lead)}
-                                className="dh-portal-overflow-item"
-                                style={{ color: 'var(--portal-text)' }}
-                              >
-                                <Copy className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-muted)' }} />
-                                <span>Copy Discovery Draft</span>
-                              </button>
+                          {clientName.charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            {normStatus === 'new_lead' && (
+                              <span
+                                aria-label="Unreviewed inquiry"
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: 'var(--portal-accent)' }}
+                              />
+                            )}
+                            <span className="text-sm font-semibold break-words" style={{ color: 'var(--portal-text)' }}>
+                              {clientName}
+                            </span>
+                          </div>
+                          {company && (
+                            <div className="text-xs break-words" style={{ color: 'var(--portal-text-muted)' }}>
+                              {company}
                             </div>
                           )}
+                          <div className="text-xs tabular-nums mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                            {dateLabel}
+                          </div>
                         </div>
+                      </button>
 
-                        <button
-                          type="button"
-                          onClick={() => clientEmail && handleCopyEmail(clientEmail)}
-                          disabled={!clientEmail}
-                          aria-label={clientEmail ? `Copy email ${clientEmail}` : 'No email to copy'}
-                          title={copiedEmail === clientEmail ? 'Copied' : 'Copy email'}
-                          className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                          style={{
-                            borderColor: 'var(--portal-border)',
-                            color: copiedEmail === clientEmail ? 'var(--portal-accent-text)' : 'var(--portal-text-secondary)',
-                          }}
-                        >
-                          {copiedEmail === clientEmail ? (
-                            <Check className="w-[18px] h-[18px]" />
-                          ) : (
-                            <Copy className="w-[18px] h-[18px]" />
-                          )}
-                        </button>
-
-                        <div className="relative">
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setActiveEmailDropdownLeadId(null);
-                              setOverflowLeadId(overflowLeadId === lead.id ? null : lead.id);
-                            }}
-                            aria-label={`More actions for ${clientName}`}
-                            aria-haspopup="menu"
-                            aria-expanded={overflowLeadId === lead.id}
-                            className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                            style={{
-                              borderColor: 'var(--portal-border)',
-                              color: 'var(--portal-text-secondary)',
-                            }}
-                          >
-                            <MoreHorizontal className="w-[18px] h-[18px]" />
-                          </button>
-
-                          {overflowLeadId === lead.id && (
-                            <div role="menu" aria-label="More inquiry actions" className="dh-portal-overflow-menu">
-                              <button
-                                type="button"
-                                role="menuitem"
-                                onClick={() => {
-                                  setOverflowLeadId(null);
-                                  setDeleteConfirmId(lead.id);
-                                }}
-                                className="dh-portal-overflow-item"
-                                style={{ color: 'var(--portal-status-danger)' }}
-                              >
-                                <Trash2 className="w-[18px] h-[18px] shrink-0" />
-                                <span>Delete inquiry</span>
-                              </button>
-                            </div>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
-                          aria-expanded={isExpanded}
-                          aria-label={isExpanded ? `Collapse ${clientName} details` : `Expand ${clientName} details`}
-                          className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--portal-surface)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                          style={{
-                            borderColor: 'var(--portal-border)',
-                            color: 'var(--portal-text-secondary)',
-                          }}
-                        >
-                          {isExpanded ? (
-                            <ChevronUp className="w-[18px] h-[18px]" />
-                          ) : (
-                            <ChevronDown className="w-[18px] h-[18px]" />
-                          )}
-                        </button>
+                      <div className="flex flex-col items-end gap-1 shrink-0">
+                        {renderStatusBadge(lead.status, lead.id)}
+                        {isConvertedMissingAssignment && (
+                          <span className="text-[11px] font-medium" style={{ color: 'var(--portal-status-locked)' }}>
+                            No assignment yet
+                          </span>
+                        )}
                       </div>
                     </div>
+
+                    <div className="grid grid-cols-2 gap-3 text-xs">
+                      <div className="min-w-0">
+                        <span className="block text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                          Budget & timeline
+                        </span>
+                        <span className="font-semibold tabular-nums break-words" style={{ color: 'var(--portal-text)' }}>
+                          {budgetMeta.display}
+                        </span>
+                        <span className="block truncate" style={{ color: 'var(--portal-text-muted)' }}>
+                          {timeline}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                          Division
+                        </span>
+                        <span className="font-medium truncate block" style={{ color: 'var(--portal-text-secondary)' }}>
+                          {squadObj?.name.split('&')[0].trim() || squadId.toUpperCase()}
+                        </span>
+                      </div>
+                    </div>
+
+                    {renderActionButtons(true)}
                   </div>
 
                   {/* Expanded Detail Area (clean surface, NO nested boxes) */}
                   {isExpanded && (
                     <div
-                      className="px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-6"
+                      className="px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-6 rounded-b-[12px]"
                       style={{ backgroundColor: 'var(--p-surface-subtle)' }}
                     >
                       {isConvertedMissingAssignment && (
                         <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pb-1">
-                          <span
-                            className="inline-flex items-center h-6 px-2.5 rounded-full text-xs font-medium border"
-                            style={{
-                              backgroundColor: 'var(--portal-status-locked-soft)',
-                              borderColor: 'var(--portal-border)',
-                              color: 'var(--portal-status-locked)',
-                            }}
-                          >
+                          <span className="text-xs font-medium" style={{ color: 'var(--portal-status-locked)' }}>
                             No assignment yet
                           </span>
                           <button
@@ -1062,8 +1127,8 @@ export const InboundLeadsManager: React.FC = () => {
                               backgroundColor: 'transparent',
                             }}
                           >
-                            <Briefcase className="w-[18px] h-[18px]" />
-                            <span>Create assignment</span>
+                            <Briefcase className="w-[16px] h-[16px]" />
+                            <span>Assign</span>
                           </button>
                         </div>
                       )}

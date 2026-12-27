@@ -186,12 +186,14 @@ export const PortalDashboard: React.FC = () => {
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
                 Client Inquiries
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {leads.length}
               </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                {pendingLeadsCount > 0 ? `${pendingLeadsCount} new unreviewed` : 'Inbound project intakes'}
-              </p>
+              {pendingLeadsCount > 0 && (
+                <p className="text-xs mt-1 tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
+                  {pendingLeadsCount} new unreviewed
+                </p>
+              )}
             </div>
 
             <div
@@ -207,12 +209,9 @@ export const PortalDashboard: React.FC = () => {
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
                 Specialist Squads
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {groups.length}
               </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Technical & creative divisions
-              </p>
             </div>
 
             <div
@@ -228,12 +227,9 @@ export const PortalDashboard: React.FC = () => {
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
                 Active Sprints
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {activeAssignmentsCount}
               </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Coordinated squad deliveries
-              </p>
             </div>
 
             <div
@@ -249,12 +245,9 @@ export const PortalDashboard: React.FC = () => {
               <span className="text-xs font-medium block" style={{ color: 'var(--portal-text-muted)' }}>
                 Verified Staff
               </span>
-              <div className="font-semibold text-xl mt-1" style={{ color: 'var(--portal-text)' }}>
+              <div className="font-semibold text-xl mt-1 tabular-nums" style={{ color: 'var(--portal-text)' }}>
                 {users.length}
               </div>
-              <p className="text-xs mt-1" style={{ color: 'var(--portal-text-muted)' }}>
-                Active member identities
-              </p>
             </div>
           </div>
 
