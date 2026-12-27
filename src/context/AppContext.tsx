@@ -150,13 +150,16 @@ interface AppContextType {
   internTasksAvailable: boolean;
   internTasksLoading: boolean;
   loadInternTasks: (options?: { force?: boolean; minIntervalMs?: number }) => Promise<{ success: boolean; data?: InternTask[]; error?: string }>;
-  createInternTaskAction: (input: {
-    internUserId: string;
-    title: string;
-    description?: string | null;
-    dueDate?: string | null;
-    steps: ReadonlyArray<{ title: string }>;
-  }) => Promise<{ success: boolean; data?: InternTask; error?: string }>;
+  createInternTaskAction: (
+    input: {
+      internUserId: string;
+      title: string;
+      description?: string | null;
+      dueDate?: string | null;
+      steps: ReadonlyArray<{ title: string }>;
+    },
+    options?: { silentErrorToast?: boolean }
+  ) => Promise<{ success: boolean; data?: InternTask; error?: string }>;
   updateInternTaskAction: (
     taskId: string,
     fields: { title: string; description?: string | null; dueDate?: string | null },
@@ -2523,25 +2526,28 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     [currentUser, currentTier, internTasks]
   );
 
-  const createInternTaskAction = async (input: {
-    internUserId: string;
-    title: string;
-    description?: string | null;
-    dueDate?: string | null;
-    steps: ReadonlyArray<{ title: string }>;
-  }): Promise<{ success: boolean; data?: InternTask; error?: string }> => {
+  const createInternTaskAction = async (
+    input: {
+      internUserId: string;
+      title: string;
+      description?: string | null;
+      dueDate?: string | null;
+      steps: ReadonlyArray<{ title: string }>;
+    },
+    options?: { silentErrorToast?: boolean }
+  ): Promise<{ success: boolean; data?: InternTask; error?: string }> => {
     const isAllowed =
       currentTier === 'ceo' || currentTier === 'manager' || currentTier === 'group_leader';
     if (!currentUser || !isAllowed) {
       const error = 'Only managers and squad leaders can create intern tasks.';
-      showToast(error, 'error');
+      if (!options?.silentErrorToast) showToast(error, 'error');
       return { success: false, error };
     }
 
     const internUser = users.find((u) => u.id === input.internUserId);
     if (!internUser || !isInternUser(internUser)) {
       const error = 'Tasks can only be created for interns.';
-      showToast(error, 'error');
+      if (!options?.silentErrorToast) showToast(error, 'error');
       return { success: false, error };
     }
 
@@ -2553,7 +2559,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       internUser.groupId !== currentUser.groupId
     ) {
       const error = 'Squad leaders can only create tasks for interns in their own squad.';
-      showToast(error, 'error');
+      if (!options?.silentErrorToast) showToast(error, 'error');
       return { success: false, error };
     }
 
@@ -2573,7 +2579,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
     if (!res.success || !res.data) {
       const errMsg = res.error || 'Could not create intern task.';
-      showToast(errMsg, 'error');
+      if (!options?.silentErrorToast) showToast(errMsg, 'error');
       return { success: false, error: errMsg };
     }
 

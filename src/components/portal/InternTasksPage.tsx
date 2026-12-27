@@ -59,6 +59,7 @@ export const InternTasksPage: React.FC = () => {
     setInternTaskStepScoreAction,
     setInternTaskRemarksAction,
     deleteInternTaskAction,
+    showToast,
   } = useApp();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -143,20 +144,26 @@ export const InternTasksPage: React.FC = () => {
     return map;
   }, [users]);
 
-  const scopedInternOptions = useMemo(() => {
+  const modalInternOptions = useMemo(() => {
     return (users || [])
       .filter((u) => {
         if (!isInternUser(u)) return false;
         if (isLeader && currentUser?.groupId) {
           return u.groupId === currentUser.groupId;
         }
-        if (isAdmin && squadFilter !== 'all') {
-          return u.groupId === squadFilter;
-        }
         return true;
       })
       .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  }, [users, isLeader, isAdmin, currentUser?.groupId, squadFilter]);
+  }, [users, isLeader, currentUser?.groupId]);
+
+  const scopedInternOptions = useMemo(() => {
+    return modalInternOptions.filter((u) => {
+      if (isAdmin && squadFilter !== 'all') {
+        return u.groupId === squadFilter;
+      }
+      return true;
+    });
+  }, [modalInternOptions, isAdmin, squadFilter]);
 
   const visibleTasks = useMemo(() => {
     if (!currentUser) return [];
@@ -965,11 +972,14 @@ export const InternTasksPage: React.FC = () => {
         open={formModalState.open}
         mode={formModalState.mode}
         initialTask={formModalState.task}
-        internOptions={scopedInternOptions}
+        internOptions={modalInternOptions}
+        isAdmin={isAdmin}
+        groups={groups}
         defaultInternId={internFilter !== 'all' ? internFilter : ''}
         onClose={() => setFormModalState({ open: false, mode: 'create', task: null })}
         onCreate={createInternTaskAction}
         onUpdate={updateInternTaskAction}
+        onBatchSuccessToast={(msg) => showToast(msg, 'success')}
       />
 
       {/* Delete Task Confirmation Modal */}
