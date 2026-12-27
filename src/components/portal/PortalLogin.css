@@ -1,0 +1,272 @@
+/* Portal Sign-In Page Styles — Strictly Scoped & Palette-Tokenized */
+
+.dh-login-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--portal-bg);
+  color: var(--portal-text);
+}
+
+.dh-login-grid {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+.dh-login-brand {
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  background-color: var(--p-login-panel-bg);
+  background-image:
+    radial-gradient(460px circle at 12% 18%, var(--p-login-glow-teal) 0%, transparent 62%),
+    radial-gradient(380px circle at 88% 82%, var(--p-login-glow-gold) 0%, transparent 60%);
+  color: var(--p-login-panel-text);
+}
+
+.dh-login-brand__top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.dh-login-brand__logo {
+  height: 30px;
+  width: auto;
+  object-fit: contain;
+}
+
+.dh-login-brand__name {
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--p-login-panel-text);
+}
+
+.dh-login-brand__bottom {
+  display: none;
+}
+
+.dh-login-mobile-back {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--p-login-panel-muted);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.dh-login-mobile-back:hover {
+  color: var(--p-login-panel-text);
+}
+
+.dh-login-desktop-back {
+  display: none;
+}
+
+.dh-login-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 24px;
+  background-color: var(--portal-bg);
+}
+
+.dh-login-form-wrap {
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
+}
+
+.dh-login-input {
+  width: 100%;
+  height: 48px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--portal-border);
+  background-color: var(--portal-input-bg);
+  color: var(--portal-text);
+  font-size: 15px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.dh-login-input--password {
+  padding-right: 44px;
+}
+
+.dh-login-input:focus {
+  outline: none;
+  border-color: var(--portal-accent);
+  box-shadow: 0 0 0 3px var(--p-accent-soft);
+}
+
+.dh-login-input:focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 1px;
+}
+
+.dh-login-submit {
+  width: 100%;
+  height: 48px;
+  border-radius: 12px;
+  background-color: var(--portal-accent);
+  color: var(--portal-accent-contrast);
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.dh-login-submit:hover:not(:disabled) {
+  background-color: var(--portal-accent-hover);
+}
+
+.dh-login-submit:focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 2px;
+}
+
+.dh-login-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dh-login-ann-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.dh-login-ann-item {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background-color: var(--p-login-surface-card);
+  border: 1px solid var(--p-login-panel-border);
+}
+
+.dh-login-ann-item__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.dh-login-ann-item__title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--p-login-panel-text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dh-login-ann-item__date {
+  font-size: 11px;
+  color: var(--p-login-panel-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.dh-login-ann-item__body {
+  margin-top: 3px;
+  font-size: 12px !important;
+  line-height: 1.4 !important;
+  color: var(--p-login-panel-muted) !important;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+.dh-login-ann-item__body > * {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: inherit !important;
+  font-weight: 400 !important;
+  line-height: inherit !important;
+  color: inherit !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+@media (min-width: 1024px) {
+  .dh-login-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 45%) minmax(0, 55%);
+  }
+
+  .dh-login-brand {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+    padding: 40px 44px;
+    background-image:
+      radial-gradient(640px circle at 14% 16%, var(--p-login-glow-teal) 0%, transparent 62%),
+      radial-gradient(560px circle at 88% 82%, var(--p-login-glow-gold) 0%, transparent 60%),
+      radial-gradient(420px circle at 72% 24%, var(--p-login-glow-teal) 0%, transparent 68%);
+  }
+
+  .dh-login-brand__logo {
+    height: 36px;
+  }
+
+  .dh-login-brand__name {
+    font-size: 20px;
+  }
+
+  .dh-login-brand__bottom {
+    display: block;
+    margin-top: auto;
+  }
+
+  .dh-login-mobile-back {
+    display: none;
+  }
+
+  .dh-login-main {
+    position: relative;
+    padding: 48px 56px;
+  }
+
+  .dh-login-desktop-back {
+    display: inline-block;
+    position: absolute;
+    top: 32px;
+    right: 40px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--portal-text-muted);
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+
+  .dh-login-desktop-back:hover {
+    color: var(--portal-text);
+  }
+
+  .dh-login-desktop-back:focus-visible {
+    outline: 2px solid var(--portal-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-login-input,
+  .dh-login-submit,
+  .dh-login-mobile-back,
+  .dh-login-desktop-back {
+    transition: none;
+  }
+}

@@ -1,13 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Shield, ShieldCheck, ArrowRight, Lock, Bell, AlertCircle, CheckCircle2, Eye, EyeOff, Mail, Key, RefreshCw, X } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { AnnouncementBody } from '../../lib/announcementRenderer';
 import { SEOHead } from '../seo/SEOHead';
-import { CloudSyncBanner } from './CloudSyncBanner';
 import { PortalModal } from './ui';
 import logoImg from '../../assets/logo.png';
+import './PortalLogin.css';
+
+function formatAnnouncementDate(raw?: string): string {
+  if (!raw) return 'Recent';
+  const parsed = Date.parse(raw);
+  if (!Number.isFinite(parsed)) return 'Recent';
+  return new Date(parsed).toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 export const PortalLogin: React.FC = () => {
   const {
@@ -15,6 +24,8 @@ export const PortalLogin: React.FC = () => {
     isAuthenticated,
     authLoading,
     authError,
+    cloudSyncStatus,
+    retryCloudSync,
     currentUser,
     announcements,
     requestPasswordReset,
@@ -22,15 +33,20 @@ export const PortalLogin: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as any)?.from?.pathname || '/portal/dashboard';
+  const isUpgradedNotice =
+    new URLSearchParams(location.search).get('upgraded') === 'true';
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoggingIn, setIsLoggingIn] = useState(false);
+  const [hasAttemptedAction, setHasAttemptedAction] = useState(false);
 
-  // Filter Global announcements visible before login
-  const globalAnnouncements = (announcements || []).filter(a => a.scope === 'global');
+  // Public global announcements for the left brand panel (up to 2)
+  const globalAnnouncements = (announcements || [])
+    .filter((a) => a && a.scope === 'global')
+    .slice(0, 2);
 
   useEffect(() => {
     if (typeof document === 'undefined') return;
@@ -46,7 +62,7 @@ export const PortalLogin: React.FC = () => {
     }
   }, [authLoading, isAuthenticated, currentUser, navigate, from]);
 
-  // Single-step Password Reset Request State (Supabase recovery link)
+  // Forgot password modal state
   const [resetModalOpen, setResetModalOpen] = useState(false);
   const [resetEmail, setResetEmail] = useState('');
   const [resetLoading, setResetLoading] = useState(false);
@@ -56,14 +72,15 @@ export const PortalLogin: React.FC = () => {
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+    setHasAttemptedAction(true);
 
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setErrorMessage('Please enter a valid registered email address.');
+      setErrorMessage('Enter a valid email address.');
       return;
     }
     if (!password) {
-      setErrorMessage('Please enter your account password.');
+      setErrorMessage('Enter your password.');
       return;
     }
 
@@ -76,7 +93,9 @@ export const PortalLogin: React.FC = () => {
         setErrorMessage(res.error || 'Email or password is incorrect.');
       }
     } catch {
-      setErrorMessage('Authentication failed. Please try again.');
+      if (cloudSyncStatus !== 'error') {
+        setErrorMessage('Could not sign in. Try again.');
+      }
     } finally {
       setIsLoggingIn(false);
     }
@@ -96,7 +115,7 @@ export const PortalLogin: React.FC = () => {
     setResetError('');
     const cleanEmail = resetEmail.trim().toLowerCase();
     if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-      setResetError('Please enter a valid registered email address.');
+      setResetError('Enter a valid email address.');
       return;
     }
 
@@ -106,319 +125,324 @@ export const PortalLogin: React.FC = () => {
       if (res.success) {
         setResetSentMessage(res.message);
       } else {
-        setResetError(res.message || 'Unable to process password reset request.');
+        setResetError(res.message || 'Could not send reset link.');
       }
     } catch {
-      setResetError('Failed to process password reset request. Please try again.');
+      setResetError('Could not send reset link. Try again.');
     } finally {
       setResetLoading(false);
     }
   };
 
+  const activeSignInError = errorMessage || authError || '';
+  const showSyncError =
+    !activeSignInError && hasAttemptedAction && cloudSyncStatus === 'error';
+
   return (
-    <div className="dh-portal-shell dh-portal-main min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] flex flex-col justify-between pt-12 pb-8 px-4 sm:px-6 lg:px-8 relative overflow-hidden">
+    <div className="dh-portal-shell dh-login-shell">
       <SEOHead
-        title="Staff Portal Login | DigiHust"
-        description="Internal access portal for DigiHust CEO, Managers, Group Leaders, and Specialists."
+        title="Sign in | DigiHust Portal"
+        description="Internal access portal for DigiHust team members."
       />
 
-      {/* Header Logo */}
-      <div className="max-w-6xl mx-auto w-full flex items-center justify-between py-4">
-        <div className="flex items-center space-x-3">
-          <img 
-            src={logoImg} 
-            alt="DigiHust Logo" 
-            className="h-9 sm:h-10 w-auto max-w-[44px] object-contain" 
-          />
-          <div>
-            <span className="font-display font-extrabold text-xl text-[var(--text-heading)] tracking-tight">DigiHust</span>
-            <span className="ml-2 text-[10px] uppercase font-bold px-2.5 py-0.5 rounded-full bg-[var(--brand-teal-subtle)] text-[var(--brand-teal)] border border-[var(--border-subtle)]">
-              Staff Portal
-            </span>
+      <div className="dh-login-grid">
+        {/* Left brand panel (slim header on mobile, 45% split panel on desktop) */}
+        <aside className="dh-login-brand" aria-label="DigiHust workspace">
+          <div className="dh-login-brand__top">
+            <img
+              src={logoImg}
+              alt="DigiHust"
+              className="dh-login-brand__logo"
+            />
+            <span className="dh-login-brand__name">DigiHust</span>
           </div>
-        </div>
-        <a
-          href="/"
-          className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--brand-teal)] transition-colors flex items-center gap-1"
-        >
-          ← Return to Public Website
-        </a>
-      </div>
 
-      {/* Main Grid: Production Login Box + Pre-Login Global Announcements Feed */}
-      <div className="max-w-6xl mx-auto w-full my-auto py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-          
-          {/* Left Column: Secure Login Card */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            className="lg:col-span-6 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-3xl p-6 sm:p-10 shadow-2xl relative"
-          >
-            <div className="mb-6">
-              <h1 className="font-display font-extrabold text-2xl sm:text-3xl text-[var(--text-heading)] mb-2">
-                Sign In to Portal
-              </h1>
-              <p className="text-xs sm:text-sm text-[var(--text-body)]">
-                Enter your registered DigiHust Email and password to access your workspace.
-              </p>
-            </div>
+          <Link to="/" className="dh-login-mobile-back">
+            Back to website
+          </Link>
 
-            {/* Migration Security Upgrade Banner */}
-            <div className="mb-5 p-3.5 rounded-2xl bg-[var(--brand-teal-subtle)] border border-[var(--border-subtle)] flex items-start gap-2.5">
-              <Shield className="w-4 h-4 text-[var(--brand-teal)] flex-shrink-0 mt-0.5" />
-              <p className="text-xs text-[var(--text-body)] leading-relaxed">
-                <strong className="text-[var(--text-heading)]">Account Security Upgrade:</strong> Sign in with your registered email and password, or use &ldquo;Forgot password&rdquo; to set a new password.
-              </p>
-            </div>
-
-            <CloudSyncBanner className="mb-5" />
-
-            {(errorMessage || authError) && (
-              <div className="mb-5 p-3.5 rounded-xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{errorMessage || authError}</span>
+          <div className="dh-login-brand__bottom">
+            {globalAnnouncements.length > 0 && (
+              <div className="dh-login-ann-list" aria-label="Announcements">
+                {globalAnnouncements.map((ann) => (
+                  <div key={ann.id} className="dh-login-ann-item">
+                    <div className="dh-login-ann-item__head">
+                      <span className="dh-login-ann-item__title">{ann.title}</span>
+                      <span className="dh-login-ann-item__date">
+                        {formatAnnouncementDate(ann.postedAt || ann.createdAt)}
+                      </span>
+                    </div>
+                    {(ann.content || ann.body) && (
+                      <AnnouncementBody
+                        text={ann.content || ann.body || ''}
+                        className="dh-login-ann-item__body"
+                      />
+                    )}
+                  </div>
+                ))}
               </div>
             )}
 
+            <p className="text-sm" style={{ color: 'var(--p-login-panel-muted)' }}>
+              Sign in to your DigiHust workspace.
+            </p>
+          </div>
+        </aside>
+
+        {/* Right sign-in column */}
+        <main className="dh-login-main">
+          <Link to="/" className="dh-login-desktop-back">
+            Back to website
+          </Link>
+
+          <div className="dh-login-form-wrap">
+            <div className="mb-7">
+              <h1
+                className="text-2xl font-semibold tracking-tight"
+                style={{ color: 'var(--portal-text)' }}
+              >
+                Sign in
+              </h1>
+              <p className="text-sm mt-1.5" style={{ color: 'var(--portal-text-muted)' }}>
+                Use your DigiHust email and password.
+              </p>
+              {isUpgradedNotice && (
+                <p className="text-sm mt-2" style={{ color: 'var(--p-status-active)' }}>
+                  Password updated. Sign in with your new password.
+                </p>
+              )}
+            </div>
+
             <form onSubmit={handleLogin} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                  Registered Email
+                <label
+                  htmlFor="portal-login-email"
+                  className="block text-[14px] font-medium mb-1.5"
+                  style={{ color: 'var(--portal-text)' }}
+                >
+                  Email
                 </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-3" />
-                  <input
-                    type="email"
-                    autoComplete="email"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="you@digihust.tech"
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-sm text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none transition-all"
-                  />
-                </div>
+                <input
+                  id="portal-login-email"
+                  type="email"
+                  autoComplete="username"
+                  autoFocus
+                  required
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  placeholder="you@digihust.tech"
+                  className="dh-login-input"
+                />
               </div>
 
               <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor="portal-login-password"
+                    className="block text-[14px] font-medium"
+                    style={{ color: 'var(--portal-text)' }}
+                  >
                     Password
                   </label>
                   <button
                     type="button"
                     onClick={handleOpenResetModal}
-                    className="text-xs text-[var(--brand-teal)] hover:underline font-semibold cursor-pointer"
+                    className="text-[13px] font-medium hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded"
+                    style={{ color: 'var(--portal-accent-text, var(--portal-accent))' }}
                   >
-                    Forgot Password?
+                    Forgot password?
                   </button>
                 </div>
+
                 <div className="relative">
-                  <Lock className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-3" />
                   <input
+                    id="portal-login-password"
                     type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     required
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••••••"
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-10 py-2.5 text-sm text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none transition-all"
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage('');
+                    }}
+                    placeholder="Enter your password"
+                    className="dh-login-input dh-login-input--password"
                   />
                   <button
                     type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-[var(--text-muted)] hover:text-[var(--text-heading)] p-0.5 rounded cursor-pointer transition-colors"
+                    onClick={() => setShowPassword((prev) => !prev)}
                     aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 w-9 h-9 inline-flex items-center justify-center rounded-[8px] cursor-pointer hover:bg-[var(--p-row-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                    style={{ color: 'var(--portal-text-muted)' }}
                   >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               </div>
 
-              <button
-                type="submit"
-                disabled={isLoggingIn}
-                className="w-full py-3.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] disabled:opacity-60 text-[var(--portal-accent-contrast)] font-bold text-sm shadow-lg flex items-center justify-center space-x-2 transition-colors cursor-pointer mt-4"
-              >
-                {isLoggingIn ? (
-                  <>
-                    <RefreshCw className="w-4 h-4 animate-spin" />
-                    <span>Verifying Credentials...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Authorize & Enter</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
+              <button type="submit" disabled={isLoggingIn} className="dh-login-submit mt-2">
+                {isLoggingIn && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
+                <span>{isLoggingIn ? 'Signing in...' : 'Sign in'}</span>
               </button>
             </form>
-          </motion.div>
 
-          {/* Right Column: Pre-Login Global Announcements Feed */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.1 }}
-            className="lg:col-span-6 space-y-4"
-          >
-            <div className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl">
-              <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
-                <div className="flex items-center space-x-2">
-                  <Bell className="w-4 h-4 text-[var(--brand-teal)]" />
-                  <h2 className="font-display font-bold text-sm text-[var(--text-heading)]">
-                    Company-Wide Broadcasts
-                  </h2>
-                </div>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-md bg-[var(--bg-subtle)] text-[var(--text-muted)] uppercase">
-                  Staff Bulletin
-                </span>
-              </div>
+            {activeSignInError && (
+              <p
+                role="alert"
+                className="mt-3 text-sm"
+                style={{ color: 'var(--p-status-danger)' }}
+              >
+                {activeSignInError}
+              </p>
+            )}
 
-              {globalAnnouncements.length === 0 ? (
-                <p className="text-xs text-[var(--text-muted)] italic">No active public announcements at this time.</p>
-              ) : (
-                <div className="space-y-4">
-                  {globalAnnouncements.map((ann) => (
-                    <div
-                      key={ann.id}
-                      className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] dh-portal-card-hover"
-                    >
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[10px] font-extrabold uppercase tracking-wide text-[var(--brand-teal)]">
-                          {(ann.postedByRole || 'STAFF').toUpperCase()} NOTICE
-                        </span>
-                        <span className="text-[10px] text-[var(--text-muted)]">
-                          {ann.postedAt ? new Date(ann.postedAt).toLocaleDateString() : 'Recent'}
-                        </span>
-                      </div>
-                      <h3 className="font-bold text-xs text-[var(--text-heading)] mb-1">
-                        {ann.title}
-                      </h3>
-                      <AnnouncementBody text={ann.content || ann.body || ''} className="!text-xs" />
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-          </motion.div>
-
-        </div>
+            {showSyncError && (
+              <p
+                role="alert"
+                className="mt-3 text-sm flex flex-wrap items-center gap-x-2"
+                style={{ color: 'var(--p-status-danger)' }}
+              >
+                <span>Could not reach the server.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasAttemptedAction(true);
+                    retryCloudSync();
+                  }}
+                  className="font-medium underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded"
+                  style={{ color: 'var(--portal-accent-text, var(--portal-accent))' }}
+                >
+                  Try again
+                </button>
+              </p>
+            )}
+          </div>
+        </main>
       </div>
 
-      {/* Supabase Recovery Link Modal */}
+      {/* Password reset request modal */}
       <PortalModal
         open={resetModalOpen}
         onClose={() => setResetModalOpen(false)}
         labelledBy="portal-login-reset-modal-title"
         maxWidthClassName="max-w-md"
-        panelClassName="p-6 sm:p-8 overflow-hidden"
+        panelClassName="p-6 sm:p-7 space-y-4"
       >
-            {/* Header */}
-            <div className="flex items-center justify-between pb-4 mb-4 border-b border-[var(--border-subtle)]">
-              <div className="flex items-center space-x-3">
-                <div className="w-9 h-9 rounded-2xl bg-[var(--brand-teal)]/15 border border-[var(--brand-teal)]/30 flex items-center justify-center text-[var(--brand-teal)]">
-                  <Key className="w-4 h-4" />
-                </div>
-                <div>
-                  <h3 id="portal-login-reset-modal-title" className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                    Reset Your Password
-                  </h3>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    {resetSentMessage ? 'Check your email inbox' : 'We will send a secure recovery link'}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setResetModalOpen(false)}
-                className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] transition-colors"
-                aria-label="Close modal"
+        <div
+          className="flex items-center justify-between gap-3 pb-3 border-b"
+          style={{ borderColor: 'var(--portal-border)' }}
+        >
+          <h2
+            id="portal-login-reset-modal-title"
+            className="text-base font-semibold"
+            style={{ color: 'var(--portal-text)' }}
+          >
+            Reset password
+          </h2>
+          <button
+            type="button"
+            onClick={() => setResetModalOpen(false)}
+            className="p-1.5 rounded-[8px] cursor-pointer hover:bg-[var(--p-row-hover)]"
+            style={{ color: 'var(--portal-text-muted)' }}
+            aria-label="Close"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        {resetSentMessage ? (
+          <div className="space-y-4 py-1 text-center">
+            <CheckCircle2
+              className="w-9 h-9 mx-auto"
+              style={{ color: 'var(--p-status-active)' }}
+              aria-hidden="true"
+            />
+            <p className="text-sm" style={{ color: 'var(--portal-text-secondary)' }}>
+              {resetSentMessage}
+            </p>
+            <button
+              type="button"
+              onClick={() => setResetModalOpen(false)}
+              className="w-full h-10 rounded-[8px] text-sm font-medium cursor-pointer"
+              style={{
+                backgroundColor: 'var(--portal-accent)',
+                color: 'var(--portal-accent-contrast)',
+              }}
+            >
+              Done
+            </button>
+          </div>
+        ) : (
+          <form onSubmit={handleSendResetLink} className="space-y-4">
+            <p className="text-sm" style={{ color: 'var(--portal-text-muted)' }}>
+              Enter your email address to receive a password reset link.
+            </p>
+
+            <div>
+              <label
+                htmlFor="portal-reset-email"
+                className="block text-[14px] font-medium mb-1.5"
+                style={{ color: 'var(--portal-text)' }}
               >
-                <X className="w-4 h-4" />
-              </button>
+                Email
+              </label>
+              <input
+                id="portal-reset-email"
+                type="email"
+                autoComplete="email"
+                required
+                value={resetEmail}
+                onChange={(e) => {
+                  setResetEmail(e.target.value);
+                  if (resetError) setResetError('');
+                }}
+                placeholder="you@digihust.tech"
+                className="dh-login-input"
+              />
             </div>
 
             {resetError && (
-              <div className="mb-4 p-3 rounded-2xl bg-[var(--p-danger-soft)] border border-[var(--p-danger-border)] text-[var(--p-status-danger)] text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 flex-shrink-0" />
-                <span>{resetError}</span>
-              </div>
+              <p role="alert" className="text-sm" style={{ color: 'var(--p-status-danger)' }}>
+                {resetError}
+              </p>
             )}
 
-            {resetSentMessage ? (
-              <div className="text-center space-y-4 py-2">
-                <div className="w-14 h-14 rounded-full bg-[var(--p-success-soft)] border border-[var(--p-success-border)] flex items-center justify-center text-[var(--p-status-active)] mx-auto">
-                  <CheckCircle2 className="w-7 h-7" />
-                </div>
-                <p className="text-xs text-[var(--text-body)] leading-relaxed">
-                  {resetSentMessage}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => setResetModalOpen(false)}
-                  className="w-full py-3 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold shadow-lg transition-colors cursor-pointer"
-                >
-                  Back to Login
-                </button>
-              </div>
-            ) : (
-              <form onSubmit={handleSendResetLink} className="space-y-4">
-                <p className="text-xs text-[var(--text-body)] leading-relaxed">
-                  Enter your registered email address and we will send a secure one-time password reset link to your inbox.
-                </p>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                    Registered Email *
-                  </label>
-                  <div className="relative">
-                    <Mail className="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-3" />
-                    <input
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={resetEmail}
-                      onChange={(e) => setResetEmail(e.target.value)}
-                      placeholder="you@digihust.tech"
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl pl-10 pr-4 py-2.5 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-end space-x-2 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setResetModalOpen(false)}
-                    className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] transition-colors"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={resetLoading}
-                    className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md flex items-center space-x-2 disabled:opacity-50 transition-all cursor-pointer"
-                  >
-                    {resetLoading ? (
-                      <>
-                        <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                        <span>Sending Link...</span>
-                      </>
-                    ) : (
-                      <>
-                        <span>Send Reset Link</span>
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </>
-                    )}
-                  </button>
-                </div>
-              </form>
-            )}
+            <div className="flex items-center justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => setResetModalOpen(false)}
+                className="px-4 h-9 rounded-[8px] border text-sm font-medium cursor-pointer hover:bg-[var(--p-row-hover)]"
+                style={{
+                  borderColor: 'var(--portal-border)',
+                  color: 'var(--portal-text-secondary)',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={resetLoading}
+                className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[8px] text-sm font-medium cursor-pointer disabled:opacity-50"
+                style={{
+                  backgroundColor: 'var(--portal-accent)',
+                  color: 'var(--portal-accent-contrast)',
+                }}
+              >
+                {resetLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                <span>{resetLoading ? 'Sending...' : 'Send link'}</span>
+                {!resetLoading && <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}
+              </button>
+            </div>
+          </form>
+        )}
       </PortalModal>
-
-      {/* Footer */}
-      <div className="max-w-6xl mx-auto w-full text-center text-xs text-[var(--text-muted)] pt-4 border-t border-[var(--border-subtle)]">
-        DigiHust Internal Operations Platform · Restricted to Authorized Staff Only
-      </div>
     </div>
   );
 };

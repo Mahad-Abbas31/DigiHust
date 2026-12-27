@@ -105,6 +105,15 @@ html.light .dh-portal-overlay-scope {
   --p-shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.06);
   --p-shadow-menu: 0 4px 12px rgba(16, 24, 40, 0.10);
   --p-card-hover-shadow: 0 10px 24px rgba(16, 24, 40, 0.12);
+
+  /* Portal Login Brand Panel (light theme keeps dark teal brand panel) */
+  --p-login-panel-bg: #082F37;
+  --p-login-glow-teal: rgba(31, 122, 140, 0.36);
+  --p-login-glow-gold: rgba(230, 187, 119, 0.22);
+  --p-login-panel-text: #F8FAFC;
+  --p-login-panel-muted: #CBD5E1;
+  --p-login-panel-border: rgba(255, 255, 255, 0.14);
+  --p-login-surface-card: rgba(0, 0, 0, 0.24);
 }
 
 /* Dark Theme (portal-only neutral black & grey palette — sourced from portal-palette.css) */

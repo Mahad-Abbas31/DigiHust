@@ -167,4 +167,20 @@ html.dark body.dh-portal-body {
   /* Thin inner ring on the radial gauge (accent at 55%) */
   --p-progress-ring-inner:
     color-mix(in srgb, var(--p-accent) 55%, transparent);
+
+  /* Portal Login Brand Panel (dark teal panel + static teal/gold gradients; light theme has its own block in tokens.css) */
+  --p-login-teal: #082F37;
+  --p-login-teal-accent: #1F7A8C;
+  --p-login-panel-bg:
+    color-mix(in srgb, var(--p-login-teal) 85%, var(--p-black));
+  --p-login-glow-teal:
+    color-mix(in srgb, var(--p-login-teal-accent) 36%, transparent);
+  --p-login-glow-gold:
+    color-mix(in srgb, var(--p-accent) 20%, transparent);
+  --p-login-panel-text: var(--p-grey-100);
+  --p-login-panel-muted: var(--p-grey-400);
+  --p-login-panel-border:
+    color-mix(in srgb, var(--p-grey-100) 14%, transparent);
+  --p-login-surface-card:
+    color-mix(in srgb, var(--p-black) 30%, transparent);
 }
