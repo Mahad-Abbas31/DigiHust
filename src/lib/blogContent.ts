@@ -14,6 +14,7 @@ export interface ResolvedBlogPost {
   authorAvatar: string;
   authorRole?: string;
   image: string;
+  hasCoverImage: boolean;
   tags: string[];
   isFromCms: boolean;
 }
@@ -78,6 +79,7 @@ function normalizeCmsBlogPost(
   users?: readonly User[]
 ): ResolvedBlogPost {
   const author = (bp.author || '').trim() || 'DigiHust';
+  const rawImage = (bp.imageUrl || '').trim();
   return {
     slug: bp.slug,
     title: bp.title,
@@ -90,13 +92,15 @@ function normalizeCmsBlogPost(
     author,
     authorAvatar: (bp.authorAvatar || '').trim(),
     authorRole: resolveBlogAuthorRole(author, teamMembers, users),
-    image: formatImageUrl(bp.imageUrl, bp.category),
+    image: rawImage ? formatImageUrl(rawImage, bp.category) : '',
+    hasCoverImage: Boolean(rawImage),
     tags: Array.isArray(bp.tags) ? bp.tags : [],
     isFromCms: true,
   };
 }
 
 function normalizeStaticFallback(fallback: StaticBlogFallback): ResolvedBlogPost {
+  const rawImage = (fallback.image || '').trim();
   return {
     slug: fallback.slug,
     title: fallback.title,
@@ -109,7 +113,8 @@ function normalizeStaticFallback(fallback: StaticBlogFallback): ResolvedBlogPost
     author: fallback.author,
     authorAvatar: '',
     authorRole: fallback.authorRole,
-    image: fallback.image,
+    image: rawImage,
+    hasCoverImage: Boolean(rawImage),
     tags: fallback.tags || [],
     isFromCms: false,
   };

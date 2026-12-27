@@ -285,6 +285,17 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'Describe your custom scope',
     contact_custom_scope_placeholder: 'e.g. A mobile app for ...',
     contact_custom_scope_error: 'Please describe your custom scope (at least 10 characters).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'Back to Insights',
+    blog_copy_link: 'Copy link',
+    blog_copied: 'Copied',
+    blog_on_this_page: 'On this page',
+    blog_more_articles: 'More articles',
+    blog_read_article: 'Read article',
+    blog_cta_heading: 'Want Custom Engineering for Your Business?',
+    blog_cta_sub: 'Our specialized squads build bespoke web architectures, AI automations, and growth systems.',
+    blog_cta_btn: 'Get a Scoped Proposal',
   },
 
   de: {
@@ -556,6 +567,17 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'Beschreiben Sie Ihren individuellen Projektumfang',
     contact_custom_scope_placeholder: 'z. B. Eine Mobile-App für ...',
     contact_custom_scope_error: 'Bitte beschreiben Sie Ihren Projektumfang (mindestens 10 Zeichen).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'Zurück',
+    blog_copy_link: 'Kopieren',
+    blog_copied: 'Kopiert',
+    blog_on_this_page: 'Inhalt',
+    blog_more_articles: 'Weitere Artikel',
+    blog_read_article: 'Artikel lesen',
+    blog_cta_heading: 'Maßgeschneiderte Software für Ihr Unternehmen?',
+    blog_cta_sub: 'Unsere Fachteams entwickeln maßgeschneiderte Web-Architekturen, KI-Automatisierung und Wachstumssysteme.',
+    blog_cta_btn: 'Angebot anfragen',
   },
 
   ar: {
@@ -827,6 +849,17 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'صف نطاق عملك المخصص',
     contact_custom_scope_placeholder: 'مثال: تطبيق جوال لـ ...',
     contact_custom_scope_error: 'يرجى وصف نطاق عملك المخصص (10 أحرف على الأقل).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'العودة',
+    blog_copy_link: 'نسخ الرابط',
+    blog_copied: 'تم النسخ',
+    blog_on_this_page: 'في هذه الصفحة',
+    blog_more_articles: 'مقالات أخرى',
+    blog_read_article: 'اقرأ المقال',
+    blog_cta_heading: 'هل تريد حلولاً هندسية مخصصة لأعمالك؟',
+    blog_cta_sub: 'تبني فرقنا المتخصصة معمارية ويب مخصصة وأتمتة ذكاء اصطناعي وأنظمة نمو.',
+    blog_cta_btn: 'عرض نطاق محدد',
   },
 
   es: {
@@ -1098,6 +1131,17 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'Describe tu alcance personalizado',
     contact_custom_scope_placeholder: 'ej. Una aplicación móvil para ...',
     contact_custom_scope_error: 'Por favor describe tu alcance personalizado (al menos 10 caracteres).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'Volver',
+    blog_copy_link: 'Copiar enlace',
+    blog_copied: 'Copiado',
+    blog_on_this_page: 'En esta página',
+    blog_more_articles: 'Más artículos',
+    blog_read_article: 'Leer artículo',
+    blog_cta_heading: '¿Quiere ingeniería a medida para su empresa?',
+    blog_cta_sub: 'Nuestros equipos especializados diseñan arquitecturas web a medida, automatizaciones con IA y sistemas de crecimiento.',
+    blog_cta_btn: 'Pedir propuesta',
   },
 
   fr: {
@@ -1369,5 +1413,16 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'Décrivez votre périmètre sur mesure',
     contact_custom_scope_placeholder: 'ex. Une application mobile pour ...',
     contact_custom_scope_error: 'Veuillez décrire votre périmètre sur mesure (au moins 10 caractères).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'Retour',
+    blog_copy_link: 'Copier le lien',
+    blog_copied: 'Copié',
+    blog_on_this_page: 'Sur cette page',
+    blog_more_articles: 'Plus d’articles',
+    blog_read_article: 'Lire l’article',
+    blog_cta_heading: 'Besoin d’ingénierie sur mesure pour votre entreprise ?',
+    blog_cta_sub: 'Nos équipes spécialisées conçoivent des architectures web sur mesure, des automatisations IA et des systèmes de croissance.',
+    blog_cta_btn: 'Obtenir un devis',
   },
 };

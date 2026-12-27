@@ -1,15 +1,21 @@
-import React from 'react';
-import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, CheckCircle2, Clock } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowLeft, Check, Clock, Copy } from 'lucide-react';
+import { useParams } from 'react-router-dom';
 import { SEOHead } from '../seo/SEOHead';
 import { NotFoundPage } from '../utility/NotFoundPage';
 import { BLOG_POSTS } from './Blog';
 import { BlogCard } from './BlogCard';
 import { LavaButton } from '../ui/LavaButton';
 import { useApp } from '../../context/AppContext';
-import { findBlogPostBySlug, getPublishedBlogPosts, hasSavedBlogPosts } from '../../lib/blogContent';
-import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
-import { RichTextBody } from '../../lib/richTextRenderer';
+import { useLanguage } from '../../context/LanguageContext';
+import {
+  findBlogPostBySlug,
+  getPublishedBlogPosts,
+  hasSavedBlogPosts,
+} from '../../lib/blogContent';
+import { extractRichHeadings, RichTextBody } from '../../lib/richTextRenderer';
+import './BlogPost.css';
 
 function getInitials(name: string): string {
   const parts = (name || '').trim().split(/\s+/).filter(Boolean);
@@ -21,19 +27,129 @@ function getInitials(name: string): string {
 export const BlogPost: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const { siteContent, cmsReady, users } = useApp();
+  const { t } = useLanguage();
+
+  const articleRef = useRef<HTMLElement>(null);
+  const [readProgress, setReadProgress] = useState(0);
+  const [activeHeadingId, setActiveHeadingId] = useState<string | null>(null);
+  const [coverFailed, setCoverFailed] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<number | null>(null);
+
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  );
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
+    setPrefersReducedMotion(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   const hasSavedPosts = hasSavedBlogPosts(siteContent);
-  const allPosts = React.useMemo(
+  const allPosts = useMemo(
     () => getPublishedBlogPosts(siteContent, BLOG_POSTS, users),
     [siteContent, users]
   );
 
-  const post = React.useMemo(
+  const post = useMemo(
     () => findBlogPostBySlug(siteContent, slug, BLOG_POSTS, users),
     [siteContent, slug, users]
   );
 
-  const moreArticles = React.useMemo(() => {
+  useEffect(() => {
+    setCoverFailed(false);
+  }, [post?.slug, post?.image]);
+
+  const headings = useMemo(
+    () => (post?.content ? extractRichHeadings(post.content) : []),
+    [post?.content]
+  );
+  const showToc = headings.length >= 3;
+
+  useEffect(() => {
+    if (headings.length > 0) {
+      setActiveHeadingId(headings[0].id);
+    } else {
+      setActiveHeadingId(null);
+    }
+  }, [headings]);
+
+  // Reading progress bar (requestAnimationFrame throttled; omitted when reduced-motion)
+  useEffect(() => {
+    if (prefersReducedMotion || typeof window === 'undefined') {
+      setReadProgress(0);
+      return;
+    }
+
+    let rafId: number | null = null;
+    const updateProgress = () => {
+      rafId = null;
+      const node = articleRef.current;
+      if (!node) return;
+      const rect = node.getBoundingClientRect();
+      const total = Math.max(1, node.offsetHeight - window.innerHeight * 0.45);
+      const passed = window.innerHeight * 0.35 - rect.top;
+      const next = Math.max(0, Math.min(1, passed / total));
+      setReadProgress(next);
+    };
+
+    const schedule = () => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    updateProgress();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule, { passive: true });
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+    };
+  }, [prefersReducedMotion, post?.slug]);
+
+  // Sticky TOC heading tracker via IntersectionObserver
+  useEffect(() => {
+    if (!showToc || typeof document === 'undefined' || typeof IntersectionObserver === 'undefined') {
+      return;
+    }
+    const elements = headings
+      .map((h) => document.getElementById(h.id))
+      .filter((el): el is HTMLElement => el !== null);
+
+    if (elements.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const visible = entries.filter((entry) => entry.isIntersecting);
+        if (visible.length > 0) {
+          visible.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+          setActiveHeadingId(visible[0].target.id);
+        }
+      },
+      { rootMargin: '-96px 0px -65% 0px', threshold: 0 }
+    );
+
+    elements.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [showToc, headings]);
+
+  const moreArticles = useMemo(() => {
     if (!post) return [];
     const others = allPosts.filter((p) => p.slug !== post.slug);
     const sameCategory = others.filter((p) => p.category === post.category);
@@ -54,12 +170,14 @@ export const BlogPost: React.FC = () => {
       ? `${window.location.origin}/blog/${post.slug}`
       : `https://digihust.vercel.app/blog/${post.slug}`;
 
-  const articleSchema = {
+  const showCoverImage = Boolean(post.hasCoverImage && post.image && !coverFailed);
+
+  const articleSchema: Record<string, unknown> = {
     '@context': 'https://schema.org',
     '@type': 'Article',
     headline: post.title,
     description: post.excerpt,
-    image: post.image,
+    ...(showCoverImage ? { image: post.image } : {}),
     author: {
       '@type': 'Person',
       name: post.author,
@@ -81,6 +199,29 @@ export const BlogPost: React.FC = () => {
 
   const authorInitials = getInitials(post.author);
 
+  const handleCopyLink = () => {
+    if (typeof window === 'undefined' || !navigator.clipboard) return;
+    navigator.clipboard
+      .writeText(window.location.href)
+      .then(() => {
+        setCopiedLink(true);
+        if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current);
+        copyTimerRef.current = window.setTimeout(() => setCopiedLink(false), 2000);
+      })
+      .catch(() => {});
+  };
+
+  const handleTocClick = (e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    e.preventDefault();
+    const target = document.getElementById(id);
+    if (!target) return;
+    target.scrollIntoView({
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+      block: 'start',
+    });
+    setActiveHeadingId(id);
+  };
+
   return (
     <div className="pt-16 min-h-screen bg-[var(--bg-page)] text-[var(--text-body)] overflow-x-clip">
       <SEOHead
@@ -88,187 +229,222 @@ export const BlogPost: React.FC = () => {
         description={post.excerpt}
         canonical={canonical}
         ogType="article"
-        ogImage={post.image || undefined}
+        ogImage={showCoverImage ? post.image : undefined}
         schema={articleSchema}
       />
 
-      {/* ── Article Hero ── */}
-      <header className="bg-[var(--bg-page)] pt-14 sm:pt-20 pb-8 px-6 lg:px-8">
-        <div className="max-w-3xl mx-auto">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-6 text-sm">
-            <Link
-              to="/blog"
-              className="inline-flex items-center gap-1.5 font-medium text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
-            >
-              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-              <span>Back to Insights</span>
-            </Link>
+      {!prefersReducedMotion && (
+        <div
+          aria-hidden="true"
+          className="dh-article-progress"
+          style={{ transform: `scaleX(${readProgress})` }}
+        />
+      )}
 
-            {post.category && (
+      {/* ── Wide Rounded Hero Card (max 1200px) ── */}
+      <header className="dh-article-hero-wrap">
+        <div className="dh-article-container">
+          <div className="dh-article-hero">
+            {showCoverImage && (
               <>
-                <span className="text-[var(--border-subtle)]" aria-hidden="true">·</span>
-                <Link
-                  to={`/blog?category=${encodeURIComponent(post.category)}`}
-                  className="font-semibold text-[var(--brand-teal)] hover:underline"
-                >
-                  {post.category}
-                </Link>
+                <img
+                  src={post.image}
+                  alt={post.title}
+                  width={1200}
+                  height={520}
+                  loading="eager"
+                  fetchPriority="high"
+                  decoding="async"
+                  referrerPolicy="no-referrer"
+                  onError={() => setCoverFailed(true)}
+                  className="dh-article-hero__img"
+                />
+                <div className="dh-article-hero__scrim" aria-hidden="true" />
               </>
             )}
-          </div>
 
-          <h1
-            className="font-display font-bold text-[clamp(1.875rem,3.6vw,3rem)] leading-[1.12] tracking-[-0.025em] text-[var(--text-heading)] mb-7"
-            style={{ textWrap: 'balance' }}
-          >
-            {post.title}
-          </h1>
+            <div className="dh-article-hero__content">
+              <div className="dh-article-hero__crumbs">
+                <Link to="/blog" className="dh-article-hero__back">
+                  <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+                  <span>{t('blog_back_to_insights')}</span>
+                </Link>
 
-          {/* Meta Row */}
-          <div className="flex flex-wrap items-center justify-between gap-4 pt-5 border-t border-[var(--border-subtle)]">
-            <div className="flex items-center gap-3">
-              {post.authorAvatar ? (
-                <img
-                  src={post.authorAvatar}
-                  alt={post.author}
-                  width={40}
-                  height={40}
-                  className="w-10 h-10 rounded-full object-cover border border-[var(--border-subtle)] shrink-0"
-                />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="w-10 h-10 rounded-full bg-[var(--brand-teal)]/15 text-[var(--brand-teal)] border border-[var(--brand-teal)]/25 inline-flex items-center justify-center font-display font-bold text-xs shrink-0"
-                >
-                  {authorInitials}
-                </span>
-              )}
-              <div>
-                <p className="text-sm font-semibold text-[var(--text-heading)] leading-tight">
-                  {post.author}
-                </p>
-                {post.authorRole && (
-                  <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-tight">
-                    {post.authorRole}
-                  </p>
+                {post.category && (
+                  <Link
+                    to={`/blog?category=${encodeURIComponent(post.category)}`}
+                    className="dh-article-hero__category"
+                  >
+                    {post.category}
+                  </Link>
                 )}
               </div>
-            </div>
 
-            <div className="flex flex-wrap items-center gap-2.5 text-xs sm:text-sm text-[var(--text-muted)]">
-              <span>{post.date}</span>
-              <span aria-hidden="true">·</span>
-              <span className="inline-flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>{post.readTime}</span>
-              </span>
+              <h1 className="dh-article-hero__title">{post.title}</h1>
+
+              <div className="dh-article-hero__meta">
+                <div className="dh-article-hero__meta-left">
+                  <div className="dh-article-hero__author">
+                    {post.authorAvatar ? (
+                      <img
+                        src={post.authorAvatar}
+                        alt={post.author}
+                        width={36}
+                        height={36}
+                        className="w-9 h-9 rounded-full object-cover border border-white/20 shrink-0"
+                      />
+                    ) : (
+                      <span
+                        aria-hidden="true"
+                        className="w-9 h-9 rounded-full bg-white/15 text-white border border-white/25 inline-flex items-center justify-center font-heading font-semibold text-xs shrink-0"
+                      >
+                        {authorInitials}
+                      </span>
+                    )}
+                    <div>
+                      <span className="font-semibold text-white">{post.author}</span>
+                      {post.authorRole && (
+                        <span className="text-white/75"> · {post.authorRole}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <span aria-hidden="true" className="text-white/40">·</span>
+                  <span>{post.date}</span>
+                  <span aria-hidden="true" className="text-white/40">·</span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Clock className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>{post.readTime}</span>
+                  </span>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleCopyLink}
+                  className="dh-article-hero__copy-btn"
+                >
+                  {copiedLink ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t('blog_copied')}</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>{t('blog_copy_link')}</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
           </div>
         </div>
       </header>
 
-      {/* ── Wide Rounded Cover Image ── */}
-      <div className="px-6 lg:px-8 pb-8 sm:pb-12">
-        <div className="max-w-4xl mx-auto">
-          <div className="aspect-video rounded-[24px] overflow-hidden border border-[var(--border-subtle)] bg-[var(--bg-subtle)] shadow-sm">
-            <img
-              src={formatImageUrl(post.image, post.category)}
-              alt={post.title}
-              width={1200}
-              height={675}
-              loading="lazy"
-              decoding="async"
-              referrerPolicy="no-referrer"
-              onError={(e) => handleImageError(e, undefined, post.category)}
-              className="w-full h-full object-cover"
-            />
+      {/* ── Body + Sticky Left TOC inside Wide 1200px Container ── */}
+      <article ref={articleRef} className="dh-article-body-section">
+        <div className="dh-article-container">
+          <div className={`dh-article-flow ${showToc ? 'dh-article-flow--with-toc' : ''}`}>
+            {showToc && (
+              <nav className="dh-article-toc" aria-label={t('blog_on_this_page')}>
+                <h2 className="dh-article-toc__title">{t('blog_on_this_page')}</h2>
+                <ul className="dh-article-toc__list">
+                  {headings.map((heading) => {
+                    const isActive = activeHeadingId === heading.id;
+                    return (
+                      <li key={heading.id}>
+                        <a
+                          href={`#${heading.id}`}
+                          onClick={(e) => handleTocClick(e, heading.id)}
+                          aria-current={isActive ? 'location' : undefined}
+                          className={`dh-article-toc__link ${
+                            heading.level === 3 ? 'dh-article-toc__link--sub' : ''
+                          } ${isActive ? 'dh-article-toc__link--active' : ''}`}
+                        >
+                          {heading.text}
+                        </a>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </nav>
+            )}
+
+            <div className="dh-article-reading-col">
+              {post.excerpt && <p className="dh-article-lead">{post.excerpt}</p>}
+
+              {post.content && <RichTextBody text={post.content} />}
+
+              {post.tags && post.tags.length > 0 && (
+                <div className="dh-article-tags">
+                  {post.tags.map((tag) => (
+                    <Link
+                      key={tag}
+                      to={`/blog${post.category ? `?category=${encodeURIComponent(post.category)}` : ''}`}
+                      className="dh-article-tag-link"
+                    >
+                      #{tag}
+                    </Link>
+                  ))}
+                </div>
+              )}
+
+              <div className="dh-article-author-row">
+                {post.authorAvatar ? (
+                  <img
+                    src={post.authorAvatar}
+                    alt={post.author}
+                    width={44}
+                    height={44}
+                    className="w-11 h-11 rounded-full object-cover border border-[var(--border-subtle)] shrink-0"
+                  />
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className="w-11 h-11 rounded-full bg-[var(--brand-teal)]/15 text-[var(--brand-teal)] border border-[var(--brand-teal)]/25 inline-flex items-center justify-center font-heading font-semibold text-sm shrink-0"
+                  >
+                    {authorInitials}
+                  </span>
+                )}
+                <div>
+                  <p className="text-sm font-semibold text-[var(--text-heading)] leading-tight">
+                    {post.author}
+                  </p>
+                  {post.authorRole && (
+                    <p className="text-xs text-[var(--text-muted)] mt-1 leading-tight">
+                      {post.authorRole}
+                    </p>
+                  )}
+                </div>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
-
-      {/* ── Reading Column (~720px) ── */}
-      <article className="px-6 lg:px-8 pb-16 sm:pb-20">
-        <div className="max-w-[720px] mx-auto space-y-8">
-          {post.excerpt && (
-            <p className="text-lg sm:text-xl font-medium text-[var(--text-heading)] leading-relaxed border-l-[3px] border-[var(--brand-teal)] pl-5 py-1">
-              {post.excerpt}
-            </p>
-          )}
-
-          {post.content ? (
-            <RichTextBody text={post.content} />
-          ) : (
-            <div className="space-y-6 text-[18px] leading-[1.75]">
-              <h2 className="font-display font-bold text-2xl sm:text-[1.75rem] leading-snug text-[var(--text-heading)] pt-4">
-                1. The Evolution of Search &amp; AI Bot Crawlers
-              </h2>
-              <p>
-                Search engines are undergoing their largest shift in two decades. Traditional search engine indexers like Googlebot are increasingly supplemented by automated LLM retrieval spiders (such as OpenAI&apos;s GPTBot, Anthropic&apos;s ClaudeBot, and PerplexityBot).
-              </p>
-              <p>
-                Unlike classical desktop browsers, many AI scrapers fetch raw responses without executing client-side JavaScript. This means standard single-page applications (SPAs) serving bare root nodes are invisible to semantic AI citations unless pre-rendered at build time.
-              </p>
-
-              <h2 className="font-display font-bold text-2xl sm:text-[1.75rem] leading-snug text-[var(--text-heading)] pt-4">
-                2. Key Architectural Takeaways for Teams
-              </h2>
-              <ul className="space-y-3 pt-1">
-                {[
-                  'Pre-render all public marketing, case study, and documentation routes into valid static HTML at build time.',
-                  'Provide an explicit /llms.txt file declaring corporate capabilities, squad structures, and indexable endpoints.',
-                  'Embed structured Schema.org JSON-LD (ProfessionalService, FAQPage, Article) for maximum search engine precision.',
-                  'Maintain strict Web Content Accessibility Guidelines (WCAG) to ensure both humans and AI parsers navigate with zero ambiguity.',
-                ].map((point) => (
-                  <li key={point} className="flex items-start gap-3">
-                    <CheckCircle2 className="w-5 h-5 text-[var(--brand-teal)] shrink-0 mt-1" aria-hidden="true" />
-                    <span className="text-[var(--text-heading)]">{point}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Quiet Tags */}
-          {post.tags && post.tags.length > 0 && (
-            <div className="pt-8 border-t border-[var(--border-subtle)] flex flex-wrap items-center gap-x-5 gap-y-2">
-              {post.tags.map((tag) => (
-                <Link
-                  key={tag}
-                  to={`/blog${post.category ? `?category=${encodeURIComponent(post.category)}` : ''}`}
-                  className="text-sm text-[var(--text-muted)] hover:text-[var(--text-heading)] transition-colors"
-                >
-                  #{tag}
-                </Link>
-              ))}
-            </div>
-          )}
         </div>
       </article>
 
-      {/* ── Scoped Proposal CTA Card ── */}
-      <section className="px-6 lg:px-8 pb-16 sm:pb-20">
-        <div className="max-w-4xl mx-auto rounded-[24px] bg-[var(--bg-surface)] border border-[var(--border-subtle)] p-8 sm:p-12 text-center shadow-sm">
-          <h2
-            className="font-display font-bold text-2xl sm:text-3xl text-[var(--text-heading)] mb-3"
-            style={{ textWrap: 'balance' }}
-          >
-            Want Custom Engineering for Your Business?
-          </h2>
-          <p className="text-base text-[var(--text-muted)] mb-8 max-w-lg mx-auto leading-relaxed">
-            Our specialized squads build bespoke web architectures, AI automations, and growth systems.
-          </p>
-          <LavaButton to="/contact" label="Get a Scoped Proposal" />
+      {/* ── Scoped Proposal CTA Card (max 1200px) ── */}
+      <section className="dh-article-cta-wrap">
+        <div className="dh-article-container">
+          <div className="dh-article-cta">
+            <div className="dh-article-cta__copy">
+              <h2 className="dh-article-cta__title">{t('blog_cta_heading')}</h2>
+              <p className="dh-article-cta__sub">{t('blog_cta_sub')}</p>
+            </div>
+            <LavaButton to="/contact" label={t('blog_cta_btn')} />
+          </div>
         </div>
       </section>
 
-      {/* ── More Articles ── */}
+      {/* ── More Articles (max 1200px) ── */}
       {moreArticles.length > 0 && (
-        <section className="px-6 lg:px-8 pb-20">
-          <div className="max-w-7xl mx-auto border-t border-[var(--border-subtle)] pt-14">
-            <h2 className="font-display font-bold text-2xl sm:text-3xl text-[var(--text-heading)] mb-8">
-              More articles
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+        <section className="dh-article-more-section">
+          <div className="dh-article-container">
+            <h2 className="dh-article-more__title">{t('blog_more_articles')}</h2>
+            <div
+              className={`dh-article-more-grid ${
+                moreArticles.length === 1 ? 'dh-article-more-grid--single' : ''
+              }`}
+            >
               {moreArticles.map((item, idx) => (
                 <BlogCard key={item.slug} post={item} index={idx} />
               ))}

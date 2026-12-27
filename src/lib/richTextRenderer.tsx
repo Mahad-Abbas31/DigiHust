@@ -386,6 +386,64 @@ function renderRichInlineTokens(tokens: RichInlineToken[], keyPrefix: string): R
   });
 }
 
+export interface RichHeadingItem {
+  id: string;
+  level: 2 | 3;
+  text: string;
+}
+
+export function slugifyHeading(text: string): string {
+  const slug = (text || '')
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9\s-]+/g, '')
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-')
+    .replace(/(^-|-$)/g, '');
+  return slug || 'section';
+}
+
+function tokensToPlainText(tokens: RichInlineToken[]): string {
+  return tokens
+    .map((token) => {
+      if (token.type === 'text' || token.type === 'code') return token.text;
+      if (token.type === 'link') return token.text;
+      if (token.type === 'image') return token.alt;
+      return tokensToPlainText(token.children);
+    })
+    .join('');
+}
+
+function createSlugAllocator() {
+  const counts = new Map<string, number>();
+  return (text: string): string => {
+    const base = slugifyHeading(text);
+    const seen = counts.get(base) ?? 0;
+    counts.set(base, seen + 1);
+    return seen === 0 ? base : `${base}-${seen + 1}`;
+  };
+}
+
+export function extractRichHeadings(rawText?: string | null): RichHeadingItem[] {
+  const blocks = parseRichBlocks(rawText);
+  const nextSlug = createSlugAllocator();
+  const headings: RichHeadingItem[] = [];
+
+  for (const block of blocks) {
+    if (block.type !== 'heading') continue;
+    const text = tokensToPlainText(block.tokens).trim();
+    if (!text) continue;
+    const level: 2 | 3 = block.level === 3 ? 3 : 2;
+    headings.push({
+      id: nextSlug(text),
+      level,
+      text,
+    });
+  }
+
+  return headings;
+}
+
 export interface RichTextBodyProps {
   text?: string | null;
   className?: string;
@@ -398,6 +456,8 @@ export const RichTextBody: React.FC<RichTextBodyProps> = ({ text, className = ''
   const blocks = parseRichBlocks(text);
   if (blocks.length === 0) return null;
 
+  const nextHeadingSlug = createSlugAllocator();
+
   return (
     <div
       className={`space-y-5 text-[18px] leading-[1.75] ${className}`}
@@ -405,11 +465,14 @@ export const RichTextBody: React.FC<RichTextBodyProps> = ({ text, className = ''
     >
       {blocks.map((block, blockIdx) => {
         if (block.type === 'heading') {
+          const headingText = tokensToPlainText(block.tokens).trim();
+          const headingId = headingText ? nextHeadingSlug(headingText) : undefined;
           if (block.level === 3) {
             return (
               <h3
                 key={`rt-${blockIdx}`}
-                className="font-display font-semibold text-xl sm:text-[1.35rem] leading-snug pt-4"
+                id={headingId}
+                className="font-heading font-semibold text-xl sm:text-[1.5rem] leading-[1.28] pt-6 scroll-mt-24"
                 style={{ color: 'var(--text-heading, var(--portal-text))' }}
               >
                 {renderRichInlineTokens(block.tokens, `rt-${blockIdx}-h3`)}
@@ -419,7 +482,8 @@ export const RichTextBody: React.FC<RichTextBodyProps> = ({ text, className = ''
           return (
             <h2
               key={`rt-${blockIdx}`}
-              className="font-display font-bold text-2xl sm:text-[1.75rem] leading-snug pt-6"
+              id={headingId}
+              className="font-heading font-bold text-[1.625rem] sm:text-[2rem] leading-[1.2] tracking-[-0.015em] pt-8 first:pt-0 scroll-mt-24"
               style={{ color: 'var(--text-heading, var(--portal-text))' }}
             >
               {renderRichInlineTokens(block.tokens, `rt-${blockIdx}-h2`)}
@@ -451,7 +515,7 @@ export const RichTextBody: React.FC<RichTextBodyProps> = ({ text, className = ''
           return (
             <pre
               key={`rt-${blockIdx}`}
-              className="rounded-xl border p-4 overflow-x-auto font-mono text-sm leading-relaxed"
+              className="rounded-[14px] border p-4 overflow-x-auto max-w-full font-mono text-sm leading-relaxed"
               style={{
                 backgroundColor: 'var(--bg-subtle, var(--p-surface-subtle))',
                 borderColor: 'var(--border-subtle, var(--portal-border))',
@@ -465,14 +529,14 @@ export const RichTextBody: React.FC<RichTextBodyProps> = ({ text, className = ''
 
         if (block.type === 'image') {
           return (
-            <figure key={`rt-${blockIdx}`} className="my-6">
+            <figure key={`rt-${blockIdx}`} className="my-6 w-full">
               <img
                 src={block.url}
                 alt={block.alt}
                 loading="lazy"
                 decoding="async"
                 referrerPolicy="no-referrer"
-                className="w-full max-w-full h-auto rounded-[20px] border block"
+                className="w-full max-w-full h-auto rounded-[18px] border block"
                 style={{ borderColor: 'var(--border-subtle, var(--portal-border))' }}
               />
               {block.alt && (
