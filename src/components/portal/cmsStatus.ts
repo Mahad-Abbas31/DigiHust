@@ -61,7 +61,6 @@ export const CMS_FIELD_STATUS: Record<CmsTabId, CmsStatusEntry> = {
   contact: {
     status: 'CONNECTED',
     label: 'Shown on site',
-    partialNote: 'Address, Facebook, X, Instagram and Threads have no editor yet.',
   },
   careers: {
     status: 'CONNECTED',

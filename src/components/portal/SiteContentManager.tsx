@@ -20,6 +20,7 @@ import { WorkContentTab } from './WorkContentTab';
 import { TestimonialsContentTab } from './TestimonialsContentTab';
 import { BlogContentTab } from './BlogContentTab';
 import { CareersContentTab } from './CareersContentTab';
+import { ContactContentTab } from './ContactContentTab';
 import { ServicesCardsEditor } from './ServicesCardsEditor';
 import { ServicesSlidesEditor } from './ServicesSlidesEditor';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
@@ -63,36 +64,13 @@ export const SiteContentManager: React.FC = () => {
   const [savingAction, setSavingAction] = useState<string | null>(null);
   const SAVE_ERROR_MSG = 'Could not save. Check your connection or your permissions.';
 
-  // Helper to reliably resolve current active contact illustration
-  const getResolvedContactIllustration = (content?: SiteContent | null): string => {
-    if (!content) return '/contact-illustration.png';
-    return (
-      (content.customImages?.contactFormImage && content.customImages.contactFormImage !== '/contact-illustration.png' ? content.customImages.contactFormImage : null) ||
-      (content.contact?.illustrationUrl && content.contact.illustrationUrl !== '/contact-illustration.png' ? content.contact.illustrationUrl : null) ||
-      (content.contact?.formImageUrl && content.contact.formImageUrl !== '/contact-illustration.png' ? content.contact.formImageUrl : null) ||
-      (content.contactIllustrationUrl && content.contactIllustrationUrl !== '/contact-illustration.png' ? content.contactIllustrationUrl : null) ||
-      content.customImages?.contactFormImage ||
-      content.contact?.illustrationUrl ||
-      content.contactIllustrationUrl ||
-      '/contact-illustration.png'
-    );
-  };
-
   const buildDraftSources = (content: SiteContent) => {
-    const baseContact = content.contact || DEFAULT_SITE_CONTENT.contact;
-    const resolvedIll = getResolvedContactIllustration(content);
     return {
       hero: content.hero || DEFAULT_SITE_CONTENT.hero,
       heroV6: normalizeHeroV6Draft(content.hero?.v6),
       howItWorksVideoUrl: content.howItWorksVideoUrl || '',
       about: content.about || DEFAULT_SITE_CONTENT.about,
       homeFaqs: normalizeHomeFaqsDraft(content.homeFaqs),
-      contact: {
-        ...baseContact,
-        illustrationUrl: baseContact.illustrationUrl || resolvedIll,
-        formImageUrl: baseContact.formImageUrl || resolvedIll,
-      },
-      customImages: content.customImages || {},
     };
   };
 
@@ -119,14 +97,11 @@ export const SiteContentManager: React.FC = () => {
   );
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [confirmDeleteFaqId, setConfirmDeleteFaqId] = useState<string | null>(null);
-  const [contactDraft, setContactDraft] = useState(() => initialSourcesRef.current!.contact);
-  const [customImagesDraft, setCustomImagesDraft] = useState(() => initialSourcesRef.current!.customImages);
 
-  // Newsletter & Illustration state
+  // Newsletter state
   const [newsletterSubscribers, setNewsletterSubscribers] = useState<Array<{ id: string; email: string; created_at: string }>>([]);
   const [isNewsletterLoading, setIsNewsletterLoading] = useState(false);
   const [newsletterSearch, setNewsletterSearch] = useState('');
-  const [isUploadingIllustration, setIsUploadingIllustration] = useState(false);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
   const [servicesSubTab, setServicesSubTab] = useState<'slides' | 'cards'>('slides');
@@ -218,10 +193,6 @@ export const SiteContentManager: React.FC = () => {
     );
     setAboutDraft((prev) => syncDraft(prev, prevSources.about, nextSources.about));
     setHomeFaqsDraft((prev) => syncDraft(prev, prevSources.homeFaqs, nextSources.homeFaqs));
-    setContactDraft((prev) => syncDraft(prev, prevSources.contact, nextSources.contact));
-    setCustomImagesDraft((prev) =>
-      syncDraft(prev, prevSources.customImages, nextSources.customImages)
-    );
   }, [siteContent]);
 
   const canEdit = PERMISSIONS.canEditWebsiteContent(currentTier, currentUser);
@@ -317,35 +288,6 @@ export const SiteContentManager: React.FC = () => {
     );
   };
 
-  const handleSaveContact = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const illUrl = (contactDraft as any).illustrationUrl || (contactDraft as any).formImageUrl || getResolvedContactIllustration(safeContent);
-    const updatedContact = {
-      ...contactDraft,
-      illustrationUrl: illUrl,
-      formImageUrl: illUrl,
-    };
-    const updatedCustomImages = {
-      ...customImagesDraft,
-      contactFormImage: illUrl,
-    };
-
-    // Atomically persist all contact illustration properties in one transaction
-    const ok = await runSaveAction(
-      'contact',
-      () => updateSiteContent({
-        contact: updatedContact,
-        contactIllustrationUrl: illUrl,
-        customImages: updatedCustomImages,
-      } as any),
-      'Contact information and illustration updated!'
-    );
-    if (ok) {
-      setContactDraft(updatedContact);
-      setCustomImagesDraft(updatedCustomImages);
-    }
-  };
-
   const handleExportNewsletterCsv = () => {
     if (newsletterSubscribers.length === 0) {
       showToast('No subscribers to export.', 'info');
@@ -362,60 +304,6 @@ export const SiteContentManager: React.FC = () => {
     link.click();
     document.body.removeChild(link);
     showToast('Subscribers exported to CSV successfully.', 'success');
-  };
-
-  const handleIllustrationUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    setIsUploadingIllustration(true);
-    try {
-      let finalUrl: string | null = null;
-      try {
-        finalUrl = await dbService.uploadSiteAsset(file, 'contact');
-      } catch (uploadErr) {
-        console.warn('Storage upload error, falling back to local compression:', uploadErr);
-      }
-
-      if (!finalUrl) {
-        // Fallback to client-side compressed base64 data URL
-        finalUrl = await compressAvatarFile(file, 900, 0.85);
-      }
-
-      if (finalUrl) {
-        const updatedContact = {
-          ...contactDraft,
-          illustrationUrl: finalUrl,
-          formImageUrl: finalUrl,
-        };
-        setContactDraft(updatedContact);
-        const updatedCustomImages = {
-          ...customImagesDraft,
-          contactFormImage: finalUrl,
-        };
-        setCustomImagesDraft(updatedCustomImages);
-
-        // Atomically persist all contact illustration properties in one transaction
-        const res = await updateSiteContent({
-          contact: updatedContact,
-          contactIllustrationUrl: finalUrl,
-          customImages: updatedCustomImages,
-        } as any);
-
-        if (res.ok) {
-          showToast('Contact form illustration uploaded and saved!', 'success');
-        } else {
-          triggerSaveError();
-        }
-      } else {
-        showToast('Failed to process image file.', 'error');
-      }
-    } catch (err) {
-      console.error('Illustration upload error:', err);
-      showToast('Error uploading image.', 'error');
-    } finally {
-      setIsUploadingIllustration(false);
-      e.target.value = '';
-    }
   };
 
   // Create Handlers
@@ -1369,180 +1257,11 @@ export const SiteContentManager: React.FC = () => {
 
       {/* ── TAB 8: CONTACT & SOCIALS ── */}
       {activeTab === 'contact' && (
-        <form onSubmit={handleSaveContact} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Global Contact Information & Social Handles</h3>
-            <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-[var(--portal-accent-contrast)] text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50">
-              {savingAction === 'contact' ? 'Saving...' : 'Save Contact Details'}
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Official Email</label>
-              <input
-                type="email"
-                value={contactDraft.email}
-                onChange={(e) => setContactDraft({ ...contactDraft, email: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Phone Number</label>
-              <input
-                type="text"
-                value={contactDraft.phone}
-                onChange={(e) => setContactDraft({ ...contactDraft, phone: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">WhatsApp Direct</label>
-              <input
-                type="text"
-                value={contactDraft.whatsapp}
-                onChange={(e) => setContactDraft({ ...contactDraft, whatsapp: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">LinkedIn URL</label>
-              <input
-                type="url"
-                value={contactDraft.linkedin}
-                onChange={(e) => setContactDraft({ ...contactDraft, linkedin: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-            <div>
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">GitHub URL</label>
-              <input
-                type="url"
-                value={contactDraft.github}
-                onChange={(e) => setContactDraft({ ...contactDraft, github: e.target.value })}
-                className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs"
-              />
-            </div>
-          </div>
-
-          {/* Contact Side Illustration Section */}
-          <div className="pt-6 border-t border-[var(--border-subtle)] space-y-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-              <div>
-                <h4 className="font-display font-bold text-sm text-[var(--text-heading)]">
-                  Contact Form Left Side Illustration / Image
-                </h4>
-                <p className="text-xs text-[var(--text-muted)] mt-0.5">
-                  Upload an image for the left side of the /contact page form or provide an image URL. Automatically synced live.
-                </p>
-              </div>
-              {(((contactDraft as any).illustrationUrl && (contactDraft as any).illustrationUrl !== '/contact-illustration.png') ||
-                ((contactDraft as any).formImageUrl && (contactDraft as any).formImageUrl !== '/contact-illustration.png')) && (
-                <button
-                  type="button"
-                  disabled={savingAction !== null}
-                  onClick={async () => {
-                    const updated = {
-                      ...contactDraft,
-                      illustrationUrl: '/contact-illustration.png',
-                      formImageUrl: '/contact-illustration.png',
-                    };
-                    const updatedCustomImages = {
-                      ...customImagesDraft,
-                      contactFormImage: '/contact-illustration.png',
-                    };
-                    const ok = await runSaveAction(
-                      'resetContactIllustration',
-                      () => updateSiteContent({
-                        contact: updated,
-                        contactIllustrationUrl: '/contact-illustration.png',
-                        customImages: updatedCustomImages,
-                      } as any),
-                      'Reset to default contact illustration.'
-                    );
-                    if (ok) {
-                      setContactDraft(updated);
-                      setCustomImagesDraft(updatedCustomImages);
-                    }
-                  }}
-                  className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--p-status-danger)] transition-colors flex items-center gap-1 cursor-pointer self-start sm:self-auto disabled:opacity-50"
-                >
-                  <RotateCcw className="w-3.5 h-3.5" />
-                  <span>Reset to Default</span>
-                </button>
-              )}
-            </div>
-
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-6 p-4 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)]">
-              {/* Visual Preview */}
-              <div className="w-36 h-48 sm:w-40 sm:h-52 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] overflow-hidden flex items-center justify-center p-2 shrink-0 shadow-sm relative group">
-                <img
-                  src={
-                    (contactDraft as any).illustrationUrl ||
-                    (contactDraft as any).formImageUrl ||
-                    getResolvedContactIllustration(safeContent)
-                  }
-                  alt="Contact illustration preview"
-                  className="w-full h-full object-cover rounded-xl"
-                  onError={(e) => {
-                    (e.target as HTMLImageElement).src = '/contact-illustration.png';
-                  }}
-                />
-                <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center rounded-2xl pointer-events-none">
-                  <span className="text-[10px] font-bold text-white px-2 py-1 rounded bg-black/60">Live Preview</span>
-                </div>
-              </div>
-
-              {/* Controls */}
-              <div className="space-y-4 flex-1 w-full">
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1.5">
-                    Illustration Image URL
-                  </label>
-                  <input
-                    type="text"
-                    value={(contactDraft as any).illustrationUrl || (contactDraft as any).formImageUrl || ''}
-                    placeholder="/contact-illustration.png or https://images.unsplash.com/..."
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      setContactDraft({
-                        ...contactDraft,
-                        illustrationUrl: val,
-                        formImageUrl: val,
-                      } as any);
-                    }}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-xs text-[var(--text-heading)] font-mono"
-                  />
-                </div>
-
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="inline-flex items-center space-x-2 px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer transition-all active:scale-95">
-                    {isUploadingIllustration ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Upload className="w-4 h-4" />
-                    )}
-                    <span>{isUploadingIllustration ? 'Uploading & Optimizing...' : 'Upload Image'}</span>
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleIllustrationUpload}
-                      disabled={isUploadingIllustration}
-                      className="hidden"
-                    />
-                  </label>
-
-                  <span className="text-xs text-[var(--text-muted)]">
-                    Supports PNG, JPG, WebP, SVG. Stored in Cloud Storage with automatic compression.
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </form>
+        <ContactContentTab
+          siteContent={safeContent}
+          updateSiteContent={updateSiteContent}
+          showToast={showToast}
+        />
       )}
 
       
