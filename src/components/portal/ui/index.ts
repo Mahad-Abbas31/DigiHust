@@ -1,6 +1,24 @@
 export { PortalLayout } from './PortalLayout';
 export { PortalModal } from './PortalModal';
 export type { PortalModalProps } from './PortalModal';
+export {
+  RichTextToolbar,
+  WritePreviewSwitch,
+  RichTextPreview,
+  handleRichTextKeyDown,
+  applyWrapSelection,
+  applyLinePrefixToggle,
+  applyLinkWrap,
+  isAllowedRichTextUrl,
+} from './RichTextToolbar';
+export type {
+  RichTextToolbarProps,
+  RichTextToolId,
+  RichLinePrefix,
+  TextEditResult,
+  WritePreviewSwitchProps,
+  RichTextPreviewProps,
+} from './RichTextToolbar';
 export { PageHeader } from './PageHeader';
 export { DataTable } from './DataTable';
 export type { DataTableColumn, DataTableAction } from './DataTable';
