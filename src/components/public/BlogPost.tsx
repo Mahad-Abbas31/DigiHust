@@ -446,7 +446,7 @@ export const BlogPost: React.FC = () => {
               }`}
             >
               {moreArticles.map((item, idx) => (
-                <BlogCard key={item.slug} post={item} index={idx} />
+                <BlogCard key={item.slug} post={item} index={idx} variant="small" />
               ))}
             </div>
           </div>

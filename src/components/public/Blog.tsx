@@ -1,9 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
+import { ArrowRight } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import { getPublishedBlogPosts, hasSavedBlogPosts } from '../../lib/blogContent';
+import { formatImageUrl } from '../../lib/imageUrlHelper';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { BlogCard } from './BlogCard';
 import '../common/SectionHeading.css';
@@ -130,8 +133,10 @@ function useBlogCardReveal(ref: React.RefObject<HTMLElement | null>): boolean {
 
 export const Blog: React.FC = () => {
   const { siteContent, cmsReady, users } = useApp();
+  const { t } = useLanguage();
   const shouldReduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
+  const [featuredImgFailed, setFeaturedImgFailed] = useState(false);
   const comingSoonRef = useRef<HTMLDivElement>(null);
   const comingSoonVisible = useBlogCardReveal(comingSoonRef);
 
@@ -171,6 +176,14 @@ export const Blog: React.FC = () => {
     activeCategory === 'All'
       ? allPosts
       : allPosts.filter((p) => p.category === activeCategory);
+
+  const showFeatured = activeCategory === 'All' && filteredPosts.length > 0;
+  const featuredPost = showFeatured ? filteredPosts[0] : null;
+  const gridPosts = showFeatured ? filteredPosts.slice(1) : filteredPosts;
+
+  useEffect(() => {
+    setFeaturedImgFailed(false);
+  }, [featuredPost?.slug, featuredPost?.image]);
 
   return (
     <div className="dh-blog-page pt-16 overflow-x-clip min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
@@ -213,7 +226,7 @@ export const Blog: React.FC = () => {
         </div>
       </section>
 
-      {/* ── 2. COMPACT IMAGE-OVERLAY BLOG POST CARDS ── */}
+      {/* ── 2. FEATURED ARTICLE & BLOG CARDS GRID ── */}
       <section className="bg-[var(--bg-page)] pt-4 md:pt-7 pb-16 px-6 lg:px-8 relative z-20">
         <div className="max-w-7xl mx-auto">
           {!cmsReady && !hasSavedPosts ? (
@@ -223,11 +236,60 @@ export const Blog: React.FC = () => {
               {allPosts.length === 0 ? 'No articles published yet.' : 'No articles found in this category.'}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
-              {filteredPosts.map((post, index) => (
-                <BlogCard key={post.slug} post={post} index={index} />
-              ))}
-            </div>
+            <>
+              {featuredPost && (
+                <Link to={`/blog/${featuredPost.slug}`} className="dh-blog-featured group">
+                  <div className="dh-blog-featured__media">
+                    {featuredPost.hasCoverImage !== false &&
+                    featuredPost.image?.trim() &&
+                    !featuredImgFailed ? (
+                      <img
+                        src={formatImageUrl(featuredPost.image, featuredPost.category)}
+                        alt={featuredPost.title}
+                        width={1200}
+                        height={750}
+                        loading="eager"
+                        fetchPriority="high"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() => setFeaturedImgFailed(true)}
+                        className="dh-blog-card__img"
+                      />
+                    ) : (
+                      <div className="dh-blog-card__fallback" aria-hidden="true" />
+                    )}
+                  </div>
+
+                  <div className="dh-blog-featured__body">
+                    {featuredPost.category && (
+                      <p className="dh-blog-card__category">{featuredPost.category}</p>
+                    )}
+                    <h2 className="dh-blog-featured__title">{featuredPost.title}</h2>
+                    {featuredPost.excerpt && (
+                      <p className="dh-blog-featured__excerpt">{featuredPost.excerpt}</p>
+                    )}
+                    <p className="dh-blog-card__meta">
+                      {[featuredPost.author, featuredPost.readTime].filter(Boolean).join(' · ')}
+                    </p>
+                    <span className="dh-blog-featured__cta">
+                      <span>{t('blog_read_article')}</span>
+                      <ArrowRight
+                        className="dh-blog-card__arrow w-4 h-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </div>
+                </Link>
+              )}
+
+              {gridPosts.length > 0 && (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+                  {gridPosts.map((post, index) => (
+                    <BlogCard key={post.slug} post={post} index={index} />
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>
