@@ -1996,13 +1996,36 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   transform-origin: top center;
 }
 
+.dh-chat__menu-btn {
+  opacity: 0;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.group:hover .dh-chat__menu-btn,
+.group:focus-within .dh-chat__menu-btn,
+.dh-chat__menu-btn:focus-visible {
+  opacity: 1;
+}
+
+.dh-chat__menu-btn:hover {
+  background-color: var(--p-row-hover);
+  color: var(--portal-text);
+}
+
+@media (hover: none) {
+  .dh-chat__menu-btn {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dh-hud-bar-fill,
   .dh-hud-bar-lead-track,
   .dh-portal-overflow-item,
   .dh-checklist-row,
   .dh-checklist-row__actions,
-  .dh-checklist-icon-btn {
+  .dh-checklist-icon-btn,
+  .dh-chat__menu-btn {
     transition: none;
   }
 

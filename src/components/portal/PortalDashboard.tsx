@@ -10,10 +10,10 @@ import {
   markCertificatesSeen,
   subscribeSeenCertificates,
 } from '../../lib/seenCertificates';
-import { getUserNoteKindLabel, getUserNoteBadgeStyle } from '../../lib/userNotes';
+import { getUserNoteKindLabel } from '../../lib/userNotes';
 import { AnnouncementBody } from '../../lib/announcementRenderer';
 import { User } from '../../types';
-import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar } from './ui';
+import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar, ChatThread, type ChatThreadMessage } from './ui';
 
 import { PeopleDirectory } from '../dashboard/PeopleManagement/PeopleDirectory';
 import { UserProfileDrawer } from '../dashboard/PeopleManagement/UserProfileDrawer';
@@ -568,85 +568,32 @@ export const PortalDashboard: React.FC = () => {
                 )}
               </div>
 
-              <div className="space-y-2.5">
-                {visibleMemberNotes.map((note) => {
-                  const kindStyle = getUserNoteBadgeStyle(note.kind);
-                  const isUnread = !note.readAt;
-                  const parsedMs = Date.parse(note.createdAt);
-                  const dateText = Number.isFinite(parsedMs)
-                    ? new Date(parsedMs).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })
-                    : note.createdAt;
-
-                  return (
-                    <div
-                      key={note.id}
-                      onClick={() => {
-                        if (isUnread) void markUserNoteRead(note.id);
-                      }}
-                      className={`p-3.5 border space-y-1.5 ${isUnread ? 'cursor-pointer' : ''}`}
-                      style={{
-                        backgroundColor: 'var(--portal-bg)',
-                        borderColor: isUnread ? 'var(--portal-border-strong, var(--portal-border))' : 'var(--portal-border)',
-                        borderRadius: 'var(--portal-radius-sm)',
-                      }}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          {isUnread && (
-                            <span
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: 'var(--portal-accent)' }}
-                              aria-label="Unread message"
-                            />
-                          )}
-                          <span
-                            className="px-2 py-0.5 text-[11px] font-medium border"
-                            style={{
-                              borderRadius: '9999px',
-                              backgroundColor: kindStyle.backgroundColor,
-                              color: kindStyle.color,
-                              borderColor: kindStyle.borderColor,
-                            }}
-                          >
-                            {getUserNoteKindLabel(note.kind)}
-                          </span>
-                          <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
-                            {note.authorName}
-                          </span>
-                          <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
-                            {dateText}
-                          </span>
-                        </div>
-
-                        {isUnread && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void markUserNoteRead(note.id);
-                            }}
-                            className="text-[11px] font-medium hover:underline cursor-pointer shrink-0"
-                            style={{ color: 'var(--portal-accent)' }}
-                          >
-                            Mark as read
-                          </button>
-                        )}
-                      </div>
-
-                      <p
-                        className="text-xs leading-relaxed whitespace-pre-wrap break-words"
-                        style={{ color: 'var(--portal-text-secondary)' }}
-                      >
-                        {note.body}
-                      </p>
-                    </div>
-                  );
+              <ChatThread
+                threadKey={`member-notes-${currentUser.id}-${showAllMemberNotes ? 'all' : 'recent'}`}
+                ariaLabel="Messages from management"
+                readOnly
+                emptyText="No messages yet."
+                messages={visibleMemberNotes.map((note): ChatThreadMessage => {
+                  const authorUser = users.find((u) => u.id === note.authorUserId);
+                  return {
+                    id: note.id,
+                    senderName: note.authorName,
+                    senderAvatar: authorUser?.avatarUrl,
+                    isOwn: false,
+                    body: note.body,
+                    createdAt: note.createdAt,
+                    kindLabel: getUserNoteKindLabel(note.kind),
+                    kindTone:
+                      note.kind === 'warning'
+                        ? 'warning'
+                        : note.kind === 'motivation'
+                          ? 'success'
+                          : 'accent',
+                    unread: !note.readAt,
+                    onMarkRead: !note.readAt ? () => void markUserNoteRead(note.id) : undefined,
+                  };
                 })}
-              </div>
+              />
             </section>
           )}
 

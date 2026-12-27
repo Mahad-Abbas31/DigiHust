@@ -32,7 +32,7 @@ import {
   getAssignedPeopleOptions,
 } from '../../lib/assignmentFilters';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
-import { PageHeader, EmptyState, PortalModal } from './ui';
+import { PageHeader, EmptyState, PortalModal, ChatThread, type ChatThreadMessage } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
 import { AssignmentFormFields } from './AssignmentFormFields';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
@@ -354,8 +354,7 @@ export const AssignmentWorkspace: React.FC = () => {
     }
   };
 
-  const handleAddCommentSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAddCommentSubmit = async () => {
     if (!activeAssignment || isSendingComment) return;
     const clean = commentText.trim();
     if (!clean) return;
@@ -1330,112 +1329,31 @@ export const AssignmentWorkspace: React.FC = () => {
                       Discussion
                     </h4>
 
-                    {activeAssignment.comments.length === 0 ? (
-                      <p className="text-xs py-1" style={{ color: 'var(--portal-text-muted)' }}>
-                        No messages yet.
-                      </p>
-                    ) : (
-                      <div className="space-y-4 max-h-72 overflow-y-auto pr-1">
-                        {activeAssignment.comments.map((c) => {
-                          const initials = (c.userName || '')
-                            .split(/\s+/)
-                            .filter(Boolean)
-                            .slice(0, 2)
-                            .map((p) => p[0]?.toUpperCase() || '')
-                            .join('') || '?';
-                          const roleText = (c.userRole || '')
-                            .replace(/_/g, ' ')
-                            .replace(/\b\w/g, (ch) => ch.toUpperCase());
-
-                          return (
-                            <div key={c.id} className="flex items-start gap-3">
-                              <span
-                                className="inline-flex items-center justify-center w-7 h-7 rounded-full text-[11px] font-semibold leading-none border shrink-0 overflow-hidden mt-0.5"
-                                style={{
-                                  backgroundColor: 'var(--p-surface-subtle)',
-                                  borderColor: 'var(--portal-border)',
-                                  color: 'var(--portal-text-secondary)',
-                                }}
-                              >
-                                {c.userAvatar ? (
-                                  <img
-                                    src={c.userAvatar}
-                                    alt={c.userName}
-                                    className="w-full h-full object-cover"
-                                  />
-                                ) : (
-                                  initials
-                                )}
-                              </span>
-
-                              <div className="flex-1 min-w-0">
-                                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
-                                  <span className="text-xs font-semibold" style={{ color: 'var(--portal-text)' }}>
-                                    {c.userName}
-                                  </span>
-                                  {roleText && (
-                                    <span
-                                      className="inline-flex items-center h-6 px-2.5 text-xs font-medium rounded-full border"
-                                      style={{
-                                        backgroundColor: 'var(--p-surface-subtle)',
-                                        borderColor: 'var(--portal-border)',
-                                        color: 'var(--portal-text-muted)',
-                                      }}
-                                    >
-                                      {roleText}
-                                    </span>
-                                  )}
-                                  <span className="text-xs tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
-                                    {new Date(c.timestamp).toLocaleTimeString([], {
-                                      hour: '2-digit',
-                                      minute: '2-digit',
-                                    })}
-                                  </span>
-                                </div>
-                                <p
-                                  className="text-[15px] leading-6 break-words"
-                                  style={{ color: 'var(--portal-text-secondary)' }}
-                                >
-                                  {c.text}
-                                </p>
-                              </div>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-
-                    <form onSubmit={handleAddCommentSubmit} className="space-y-1.5 pt-1">
-                      <div className="flex items-center gap-2">
-                        <input
-                          type="text"
-                          value={commentText}
-                          maxLength={1000}
-                          disabled={isSendingComment}
-                          onChange={(e) => {
-                            setCommentText(e.target.value);
-                            if (commentError) setCommentError(null);
-                          }}
-                          placeholder="Write a message..."
-                          aria-label="Write a message"
-                          className="dh-profile-dialog__input flex-1 min-w-0"
-                          style={{ borderRadius: '8px' }}
-                        />
-                        <button
-                          type="submit"
-                          disabled={isSendingComment || !commentText.trim() || commentText.trim().length > 1000}
-                          className="dh-profile-dialog__btn dh-profile-dialog__btn--primary shrink-0 disabled:opacity-50 disabled:cursor-not-allowed"
-                          style={{ borderRadius: '8px' }}
-                        >
-                          {isSendingComment ? 'Sending...' : 'Send'}
-                        </button>
-                      </div>
-                      {commentError && (
-                        <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
-                          {commentError}
-                        </p>
+                    <ChatThread
+                      threadKey={activeAssignment.id}
+                      ariaLabel="Assignment discussion"
+                      emptyText="No messages yet."
+                      messages={activeAssignment.comments.map(
+                        (c): ChatThreadMessage => ({
+                          id: c.id,
+                          senderName: c.userName,
+                          senderAvatar: c.userAvatar,
+                          isOwn: c.userId === currentUser.id,
+                          body: c.text,
+                          createdAt: c.timestamp,
+                        })
                       )}
-                    </form>
+                      draft={commentText}
+                      onDraftChange={(next) => {
+                        setCommentText(next);
+                        if (commentError) setCommentError(null);
+                      }}
+                      onSend={handleAddCommentSubmit}
+                      sending={isSendingComment}
+                      error={commentError}
+                      maxLength={1000}
+                      placeholder="Write a message..."
+                    />
                   </section>
                 </div>
 
