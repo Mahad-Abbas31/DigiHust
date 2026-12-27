@@ -18,6 +18,7 @@ export const SEEN_NOTIFICATIONS_EVENT = 'dh-seen-notifications-updated';
 const memorySeenByKey = new Map<string, Set<string>>();
 const memoryBellSeededUsers = new Set<string>();
 const memoryInternBellSeededUsers = new Set<string>();
+const memoryInternLinkBellSeededUsers = new Set<string>();
 
 export function getSeenAssignmentsStorageKey(userId: string): string {
   return `dh_seen_assignments_v1_${userId}`;
@@ -37,6 +38,10 @@ export function getSeenBellSeedStorageKey(userId: string): string {
 
 export function getSeenInternBellSeedStorageKey(userId: string): string {
   return `dh_seen_intern_tasks_seed_v1_${userId}`;
+}
+
+export function getSeenInternLinkBellSeedStorageKey(userId: string): string {
+  return `dh_seen_intern_links_seed_v1_${userId}`;
 }
 
 function readStoredSeenIds(storageKey: string): string[] | null {
@@ -173,6 +178,36 @@ function markInternBellSeeded(userId: string): void {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(getSeenInternBellSeedStorageKey(userId), '1');
+    }
+  } catch {
+    // Fall back to in-memory set
+  }
+}
+
+function isInternLinkBellSeeded(userId: string): boolean {
+  if (!userId) return true;
+  if (memoryInternLinkBellSeededUsers.has(userId)) return true;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const val = window.localStorage.getItem(getSeenInternLinkBellSeedStorageKey(userId));
+      if (val === '1') {
+        memoryInternLinkBellSeededUsers.add(userId);
+        return true;
+      }
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function markInternLinkBellSeeded(userId: string): void {
+  if (!userId) return;
+  memoryInternLinkBellSeededUsers.add(userId);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(getSeenInternLinkBellSeedStorageKey(userId), '1');
     }
   } catch {
     // Fall back to in-memory set
@@ -639,6 +674,37 @@ export function buildBellNotifications(input: BuildBellNotificationsInput): Bell
   if (seedIfMissing && !isInternBellSeeded(userId)) {
     markBellKeysRead(userId, internTaskSeedKeys);
     markInternBellSeeded(userId);
+  }
+
+  // Submitted link notifications for CEO/manager (all) and leaders (own squad only)
+  const internLinkSeedKeys: string[] = [];
+  if (isManagement || isLeader) {
+    const linkScopedTasks = (internTasks || []).filter((t) => {
+      if (!t) return false;
+      if (isManagement) return true;
+      return Boolean(userGroupId) && t.groupId === userGroupId;
+    });
+
+    for (const task of linkScopedTasks) {
+      const internName = usersById.get(task.internUserId)?.name || 'Intern';
+      for (const link of task.links || []) {
+        if (!link?.url || !link.submittedAt) continue;
+        const linkKey = `internLink:${link.id}:${link.submittedAt}`;
+        internLinkSeedKeys.push(linkKey);
+        internTaskItemsPending.push({
+          key: linkKey,
+          taskId: task.id,
+          text: `Link submitted: ${link.label} (${internName}), ${task.title}`,
+          timestamp: link.submittedAt,
+          isDeadlineState: false,
+        });
+      }
+    }
+  }
+
+  if (seedIfMissing && !isInternLinkBellSeeded(userId)) {
+    markBellKeysRead(userId, internLinkSeedKeys);
+    markInternLinkBellSeeded(userId);
   }
 
   const readBellSet = getReadBellKeys(userId);

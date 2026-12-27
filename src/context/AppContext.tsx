@@ -148,6 +148,7 @@ interface AppContextType {
   // Intern Tasks Actions
   internTasks: InternTask[];
   internTasksAvailable: boolean;
+  internTaskLinksAvailable: boolean;
   internTasksLoading: boolean;
   loadInternTasks: (options?: { force?: boolean; minIntervalMs?: number }) => Promise<{ success: boolean; data?: InternTask[]; error?: string }>;
   createInternTaskAction: (
@@ -157,14 +158,21 @@ interface AppContextType {
       description?: string | null;
       dueDate?: string | null;
       steps: ReadonlyArray<{ title: string }>;
+      links?: ReadonlyArray<{ label: string }>;
     },
     options?: { silentErrorToast?: boolean }
   ) => Promise<{ success: boolean; data?: InternTask; error?: string }>;
   updateInternTaskAction: (
     taskId: string,
     fields: { title: string; description?: string | null; dueDate?: string | null },
-    nextSteps: ReadonlyArray<{ id?: string; title: string }>
+    nextSteps: ReadonlyArray<{ id?: string; title: string }>,
+    nextLinks?: ReadonlyArray<{ id?: string; label: string }>
   ) => Promise<{ success: boolean; data?: InternTask; error?: string }>;
+  submitInternTaskLinkAction: (
+    taskId: string,
+    linkId: string,
+    url: string
+  ) => Promise<{ success: boolean; error?: string }>;
   setInternTaskStepScoreAction: (
     taskId: string,
     stepId: string,
@@ -371,6 +379,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const [internTasks, setInternTasks] = useState<InternTask[]>([]);
   const [internTasksAvailable, setInternTasksAvailable] = useState<boolean>(true);
+  const [internTaskLinksAvailable, setInternTaskLinksAvailable] = useState<boolean>(true);
   const [internTasksLoading, setInternTasksLoading] = useState<boolean>(false);
   const lastInternTasksFetchAtRef = useRef<number>(0);
   const internTasksInFlightRef = useRef<Promise<{ success: boolean; data?: InternTask[]; error?: string }> | null>(null);
@@ -436,6 +445,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     notesInFlightRef.current = {};
     setInternTasks([]);
     setInternTasksAvailable(true);
+    setInternTaskLinksAvailable(true);
     setInternTasksLoading(false);
     lastInternTasksFetchAtRef.current = 0;
     internTasksInFlightRef.current = null;
@@ -2513,6 +2523,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         if (typeof res.internTasksAvailable === 'boolean') {
           setInternTasksAvailable(res.internTasksAvailable);
         }
+        if (typeof res.internTaskLinksAvailable === 'boolean') {
+          setInternTaskLinksAvailable(res.internTaskLinksAvailable);
+        }
         if (res.success && res.data) {
           setInternTasks(res.data);
           return { success: true, data: res.data };
@@ -2533,6 +2546,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       description?: string | null;
       dueDate?: string | null;
       steps: ReadonlyArray<{ title: string }>;
+      links?: ReadonlyArray<{ label: string }>;
     },
     options?: { silentErrorToast?: boolean }
   ): Promise<{ success: boolean; data?: InternTask; error?: string }> => {
@@ -2570,12 +2584,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       description: input.description,
       dueDate: input.dueDate,
       steps: input.steps,
+      links: input.links,
       createdByUserId: currentUser.id,
       createdByName: currentUser.name,
     });
 
     if (typeof res.internTasksAvailable === 'boolean') {
       setInternTasksAvailable(res.internTasksAvailable);
+    }
+    if (typeof res.internTaskLinksAvailable === 'boolean') {
+      setInternTaskLinksAvailable(res.internTaskLinksAvailable);
     }
     if (!res.success || !res.data) {
       const errMsg = res.error || 'Could not create intern task.';
@@ -2591,7 +2609,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const updateInternTaskAction = async (
     taskId: string,
     fields: { title: string; description?: string | null; dueDate?: string | null },
-    nextSteps: ReadonlyArray<{ id?: string; title: string }>
+    nextSteps: ReadonlyArray<{ id?: string; title: string }>,
+    nextLinks?: ReadonlyArray<{ id?: string; label: string }>
   ): Promise<{ success: boolean; data?: InternTask; error?: string }> => {
     const isAllowed =
       currentTier === 'ceo' || currentTier === 'manager' || currentTier === 'group_leader';
@@ -2619,9 +2638,63 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return { success: false, error: errMsg };
     }
 
-    const updated: InternTask = { ...taskRes.data, steps: stepsRes.data };
+    let finalLinks = taskRes.data.links || existing.links || [];
+    if (nextLinks && internTaskLinksAvailable) {
+      const linksRes = await dbService.replaceInternTaskLinks(
+        taskId,
+        existing.links || [],
+        nextLinks
+      );
+      if (typeof linksRes.internTaskLinksAvailable === 'boolean') {
+        setInternTaskLinksAvailable(linksRes.internTaskLinksAvailable);
+      }
+      if (linksRes.success && linksRes.data) {
+        finalLinks = linksRes.data;
+      } else if (linksRes.internTaskLinksAvailable !== false) {
+        const errMsg = linksRes.error || 'Could not update links.';
+        showToast(errMsg, 'error');
+        return { success: false, error: errMsg };
+      }
+    }
+
+    const updated: InternTask = { ...taskRes.data, steps: stepsRes.data, links: finalLinks };
     setInternTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
     return { success: true, data: updated };
+  };
+
+  const submitInternTaskLinkAction = async (
+    taskId: string,
+    linkId: string,
+    url: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    if (!currentUser) {
+      return { success: false, error: 'Not signed in.' };
+    }
+    const cleanUrl = url.trim();
+    const res = await dbService.submitInternTaskLink(linkId, cleanUrl);
+    if (typeof res.internTaskLinksAvailable === 'boolean') {
+      setInternTaskLinksAvailable(res.internTaskLinksAvailable);
+    }
+    if (!res.success) {
+      const errMsg = res.error || 'Could not submit link.';
+      showToast(errMsg, 'error');
+      return { success: false, error: errMsg };
+    }
+
+    const nowIso = new Date().toISOString();
+    setInternTasks((prev) =>
+      prev.map((task) => {
+        if (task.id !== taskId) return task;
+        return {
+          ...task,
+          links: (task.links || []).map((link) =>
+            link.id === linkId ? { ...link, url: cleanUrl, submittedAt: nowIso } : link
+          ),
+        };
+      })
+    );
+    showToast('Link submitted.', 'success');
+    return { success: true };
   };
 
   const setInternTaskStepScoreAction = async (
@@ -3376,10 +3449,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         // Intern Tasks
         internTasks,
         internTasksAvailable,
+        internTaskLinksAvailable,
         internTasksLoading,
         loadInternTasks,
         createInternTaskAction,
         updateInternTaskAction,
+        submitInternTaskLinkAction,
         setInternTaskStepScoreAction,
         setInternTaskRemarksAction,
         deleteInternTaskAction,

@@ -696,6 +696,16 @@ export interface InternTaskStep {
   createdAt: string;
 }
 
+export interface InternTaskLink {
+  id: string;
+  taskId: string;
+  position: number;
+  label: string;
+  url: string | null;
+  submittedAt: string | null;
+  createdAt: string;
+}
+
 export interface InternTask {
   id: string;
   internUserId: string;
@@ -711,5 +721,6 @@ export interface InternTask {
   createdAt: string;
   updatedAt: string;
   steps: InternTaskStep[];
+  links?: InternTaskLink[];
 }
 

@@ -3,12 +3,15 @@ import { Search, X } from 'lucide-react';
 import type { Group, InternTask, SubTask, User } from '../../types';
 import {
   INTERN_TASK_DESCRIPTION_MAX,
+  INTERN_TASK_LINKS_MAX,
+  INTERN_TASK_LINK_LABEL_MAX,
   INTERN_TASK_MAX_STEPS,
   INTERN_TASK_TITLE_MAX,
   getTodayLocalIsoDate,
   isInternUser,
   validateInternTaskDescription,
   validateInternTaskDueDate,
+  validateInternTaskLinks,
   validateInternTaskSteps,
   validateInternTaskTitle,
 } from '../../lib/internTasks';
@@ -22,6 +25,7 @@ export interface InternTaskFormModalProps {
   internOptions: User[];
   isAdmin?: boolean;
   groups?: Group[];
+  linksAvailable?: boolean;
   defaultInternId?: string;
   onClose: () => void;
   onCreate: (
@@ -31,13 +35,15 @@ export interface InternTaskFormModalProps {
       description: string | null;
       dueDate: string | null;
       steps: ReadonlyArray<{ title: string }>;
+      links?: ReadonlyArray<{ label: string }>;
     },
     options?: { silentErrorToast?: boolean }
   ) => Promise<{ success: boolean; error?: string }>;
   onUpdate: (
     taskId: string,
     fields: { title: string; description: string | null; dueDate: string | null },
-    nextSteps: ReadonlyArray<{ id?: string; title: string }>
+    nextSteps: ReadonlyArray<{ id?: string; title: string }>,
+    nextLinks?: ReadonlyArray<{ id?: string; label: string }>
   ) => Promise<{ success: boolean; error?: string }>;
   onBatchSuccessToast?: (message: string) => void;
 }
@@ -48,6 +54,7 @@ interface FormErrors {
   description?: string;
   dueDate?: string;
   steps?: string;
+  links?: string;
   submit?: string;
 }
 
@@ -58,6 +65,7 @@ export const InternTaskFormModal: React.FC<InternTaskFormModalProps> = ({
   internOptions,
   isAdmin = false,
   groups = [],
+  linksAvailable = true,
   defaultInternId = '',
   onClose,
   onCreate,
@@ -71,6 +79,7 @@ export const InternTaskFormModal: React.FC<InternTaskFormModalProps> = ({
   const [description, setDescription] = useState('');
   const [dueDate, setDueDate] = useState('');
   const [steps, setSteps] = useState<SubTask[]>([]);
+  const [linkSteps, setLinkSteps] = useState<SubTask[]>([]);
   const [errors, setErrors] = useState<FormErrors>({});
   const [isSaving, setIsSaving] = useState(false);
 
@@ -96,6 +105,15 @@ export const InternTaskFormModal: React.FC<InternTaskFormModalProps> = ({
           status: s.score !== null ? 'completed' : 'todo',
         }))
       );
+      setLinkSteps(
+        (initialTask.links || []).map((l) => ({
+          id: l.id,
+          title: l.label,
+          assignedMemberId: initialTask.internUserId,
+          assignedMemberName: '',
+          status: l.url ? 'completed' : 'todo',
+        }))
+      );
       return;
     }
 
@@ -108,6 +126,7 @@ export const InternTaskFormModal: React.FC<InternTaskFormModalProps> = ({
     setDescription('');
     setDueDate('');
     setSteps([]);
+    setLinkSteps([]);
   }, [open, mode, initialTask, internOptions, defaultInternId]);
 
   const internById = useMemo(() => {
@@ -171,6 +190,9 @@ export const InternTaskFormModal: React.FC<InternTaskFormModalProps> = ({
     const stepsCheck = validateInternTaskSteps(steps);
     if (!stepsCheck.ok) nextErrors.steps = stepsCheck.error;
 
+    const linksCheck = validateInternTaskLinks(linkSteps.map((l) => ({ label: l.title })));
+    if (!linksCheck.ok) nextErrors.links = linksCheck.error;
+
     if (Object.keys(nextErrors).length > 0) {
       setErrors(nextErrors);
       return;
@@ -197,7 +219,8 @@ export const InternTaskFormModal: React.FC<InternTaskFormModalProps> = ({
           description: descCheck.ok ? descCheck.value : null,
           dueDate: dueCheck.ok ? dueCheck.value : null,
         },
-        steps.map((s) => ({ id: s.id, title: s.title.trim() }))
+        steps.map((s) => ({ id: s.id, title: s.title.trim() })),
+        linksAvailable ? linkSteps.map((l) => ({ id: l.id, label: l.title.trim() })) : undefined
       );
       setIsSaving(false);
       if (!res.success) {
@@ -224,6 +247,7 @@ export const InternTaskFormModal: React.FC<InternTaskFormModalProps> = ({
           description: descCheck.ok ? descCheck.value : null,
           dueDate: dueCheck.ok ? dueCheck.value : null,
           steps: steps.map((s) => ({ title: s.title.trim() })),
+          links: linksAvailable ? linkSteps.map((l) => ({ label: l.title.trim() })) : undefined,
         },
         { silentErrorToast: true }
       );
@@ -539,6 +563,60 @@ export const InternTaskFormModal: React.FC<InternTaskFormModalProps> = ({
             </p>
           )}
         </div>
+
+        {linksAvailable && (
+          <div className="space-y-1.5">
+            <div className="flex items-start justify-between gap-2">
+              <div>
+                <label
+                  htmlFor="intern-task-links-new-step"
+                  className="block text-xs font-bold uppercase tracking-wider"
+                  style={{ color: 'var(--portal-text-muted)' }}
+                >
+                  Links to submit
+                </label>
+                <p className="text-[11px] mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                  Interns add a link for each one.
+                </p>
+              </div>
+              <span className="text-xs font-mono shrink-0" style={{ color: 'var(--portal-text-muted)' }}>
+                {linkSteps.length}/{INTERN_TASK_LINKS_MAX}
+              </span>
+            </div>
+
+            <ChecklistBuilder
+              steps={linkSteps}
+              onChangeSteps={(next) => {
+                if (mode === 'edit' && initialTask?.links) {
+                  const nextIds = new Set(next.map((n) => n.id));
+                  const removedSubmitted = initialTask.links.some(
+                    (orig) => orig.url && !nextIds.has(orig.id)
+                  );
+                  if (
+                    removedSubmitted &&
+                    !confirm('An intern already submitted a link for this item. Remove it?')
+                  ) {
+                    return;
+                  }
+                }
+                setLinkSteps(next);
+                if (errors.links) setErrors((prev) => ({ ...prev, links: undefined }));
+              }}
+              showHeader={false}
+              maxSteps={INTERN_TASK_LINKS_MAX}
+              maxTitleLength={INTERN_TASK_LINK_LABEL_MAX}
+              emptyText="No links required."
+              addPlaceholder="Add a link name and press Enter"
+              addButtonLabel="Add link"
+              idPrefix="intern-task-links"
+            />
+            {errors.links && (
+              <p className="text-xs mt-1" style={{ color: 'var(--portal-status-danger)' }}>
+                {errors.links}
+              </p>
+            )}
+          </div>
+        )}
 
         {errors.submit && (
           <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>

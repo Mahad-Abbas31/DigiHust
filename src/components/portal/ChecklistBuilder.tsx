@@ -25,6 +25,14 @@ export interface ChecklistBuilderProps {
   compactAddMode?: boolean;
   /** Optional maximum number of steps allowed (defaults to MAX_CHECKLIST_STEPS). */
   maxSteps?: number;
+  /** Optional maximum length per item title (defaults to MAX_CHECKLIST_TITLE_LENGTH). */
+  maxTitleLength?: number;
+  /** Optional empty-state copy. */
+  emptyText?: string;
+  /** Optional add-input placeholder. */
+  addPlaceholder?: string;
+  /** Optional add-button label. */
+  addButtonLabel?: string;
   /** Incrementing signal to open and focus the add-step input externally. */
   focusAddSignal?: number;
   idPrefix?: string;
@@ -42,6 +50,10 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
   showHeader = true,
   compactAddMode = false,
   maxSteps = MAX_CHECKLIST_STEPS,
+  maxTitleLength = MAX_CHECKLIST_TITLE_LENGTH,
+  emptyText = 'No steps yet.',
+  addPlaceholder,
+  addButtonLabel = 'Add step',
   focusAddSignal = 0,
   idPrefix = 'checklist',
 }) => {
@@ -70,8 +82,8 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
       setValidationError('Enter a step title before adding.');
       return;
     }
-    if (trimmed.length > MAX_CHECKLIST_TITLE_LENGTH) {
-      setValidationError(`Step title must be ${MAX_CHECKLIST_TITLE_LENGTH} characters or less.`);
+    if (trimmed.length > maxTitleLength) {
+      setValidationError(`Title must be ${maxTitleLength} characters or less.`);
       return;
     }
     const next = addStep(steps, trimmed);
@@ -90,8 +102,8 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
   const commitRename = async (stepId: string) => {
     if (disabled) return;
     const clean = normalizeChecklistTitle(editingTitle);
-    if (!clean) {
-      setValidationError(`Step title must be 1-${MAX_CHECKLIST_TITLE_LENGTH} characters.`);
+    if (!clean || clean.length > maxTitleLength) {
+      setValidationError(`Title must be 1-${maxTitleLength} characters.`);
       return;
     }
     const existing = steps.find((s) => s.id === stepId);
@@ -148,7 +160,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
 
       {steps.length === 0 ? (
         <p className="text-xs py-1" style={{ color: 'var(--portal-text-muted)' }}>
-          No steps yet.
+          {emptyText}
         </p>
       ) : (
         <div className="space-y-1">
@@ -180,7 +192,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                       <input
                         type="text"
                         value={editingTitle}
-                        maxLength={MAX_CHECKLIST_TITLE_LENGTH}
+                        maxLength={maxTitleLength}
                         autoFocus
                         onChange={(e) => setEditingTitle(e.target.value)}
                         onKeyDown={(e) => {
@@ -321,7 +333,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
             id={`${idPrefix}-new-step`}
             type="text"
             value={draftTitle}
-            maxLength={MAX_CHECKLIST_TITLE_LENGTH}
+            maxLength={maxTitleLength}
             autoFocus={compactAddMode}
             disabled={disabled || atLimit}
             onChange={(e) => {
@@ -343,8 +355,8 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
             }}
             placeholder={
               atLimit
-                ? `Maximum ${maxSteps} steps reached`
-                : 'Add a step and press Enter'
+                ? `Maximum ${maxSteps} reached`
+                : addPlaceholder || 'Add a step and press Enter'
             }
             className="flex-1 min-w-0 px-3 py-2 text-xs border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] disabled:opacity-60"
             style={{
@@ -366,7 +378,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
                 color: 'var(--portal-accent-contrast)',
               }}
             >
-              Add step
+              {addButtonLabel}
             </button>
             {compactAddMode && (
               <button
