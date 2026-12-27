@@ -19,6 +19,8 @@ export interface PortalProgressBarProps {
   caption?: string;
   /** Retained for backwards compatibility with earlier callers; compact height stays 16px. */
   size?: 'sm' | 'lg' | 'xl';
+  /** Controls whether the compact variant renders the trailing percentage readout (default true). */
+  showCompactPercent?: boolean;
   className?: string;
 }
 
@@ -36,6 +38,7 @@ export const PortalProgressBar: React.FC<PortalProgressBarProps> = ({
   label,
   variant = 'compact',
   caption,
+  showCompactPercent = true,
   className = '',
 }) => {
   const safeMax =
@@ -234,9 +237,11 @@ export const PortalProgressBar: React.FC<PortalProgressBarProps> = ({
           </div>
         </div>
       </div>
-      <span className="dh-hud-compact__pct" aria-hidden="true">
-        {roundedPercent}%
-      </span>
+      {showCompactPercent && (
+        <span className="dh-hud-compact__pct" aria-hidden="true">
+          {roundedPercent}%
+        </span>
+      )}
     </div>
   );
 };

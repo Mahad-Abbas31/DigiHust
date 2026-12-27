@@ -1,19 +1,23 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { Download, Minus, Pencil, Plus, Trash2, X } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { Download, ExternalLink, Minus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
 import type { InternTask, User } from '../../types';
 import {
   INTERN_STEP_SCORE_MAX,
   INTERN_STEP_SCORE_MIN,
+  INTERN_TASK_LINK_URL_MAX,
   INTERN_TASK_REMARKS_MAX,
   buildInternTasksCsv,
   computeOverallPercent,
   computeTaskPercent,
+  getLinkHostDisplay,
   getTaskScoredCounts,
   getTodayLocalIsoDate,
   isInternUser,
   isTaskComplete,
+  sanitizeStepScoreInput,
+  validateInternTaskSubmissionUrl,
 } from '../../lib/internTasks';
 import { InternTaskFormModal } from './InternTaskFormModal';
 import { EmptyState, PageHeader, PortalModal, PortalProgressBar } from './ui';
@@ -51,13 +55,16 @@ export const InternTasksPage: React.FC = () => {
     groups,
     internTasks,
     internTasksAvailable,
+    internTaskLinksAvailable,
     internTasksLoading,
     loadInternTasks,
     createInternTaskAction,
     updateInternTaskAction,
+    submitInternTaskLinkAction,
     setInternTaskStepScoreAction,
     setInternTaskRemarksAction,
     deleteInternTaskAction,
+    showToast,
   } = useApp();
 
   const [searchParams, setSearchParams] = useSearchParams();
@@ -87,12 +94,40 @@ export const InternTasksPage: React.FC = () => {
   const [savingSteps, setSavingSteps] = useState<Set<string>>(() => new Set());
   const [savedSteps, setSavedSteps] = useState<Set<string>>(() => new Set());
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
+  const [stepHints, setStepHints] = useState<Record<string, string>>({});
+  const hintTimersRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    return () => {
+      Object.values(hintTimersRef.current).forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
+  const showStepHint = (stepId: string, message: string) => {
+    setStepHints((prev) => ({ ...prev, [stepId]: message }));
+    if (hintTimersRef.current[stepId]) {
+      window.clearTimeout(hintTimersRef.current[stepId]);
+    }
+    hintTimersRef.current[stepId] = window.setTimeout(() => {
+      setStepHints((prev) => {
+        const next = { ...prev };
+        delete next[stepId];
+        return next;
+      });
+    }, 3000);
+  };
 
   // Local remarks state synced to selected task
   const [remarksDraft, setRemarksDraft] = useState('');
   const [isSavingRemarks, setIsSavingRemarks] = useState(false);
   const [remarksError, setRemarksError] = useState<string | null>(null);
   const [remarksSavedNotice, setRemarksSavedNotice] = useState(false);
+
+  // Local intern submission link draft state
+  const [linkDrafts, setLinkDrafts] = useState<Record<string, string>>({});
+  const [replacingLinkIds, setReplacingLinkIds] = useState<Set<string>>(() => new Set());
+  const [submittingLinkIds, setSubmittingLinkIds] = useState<Set<string>>(() => new Set());
+  const [linkErrors, setLinkErrors] = useState<Record<string, string>>({});
 
   useEffect(() => {
     void loadInternTasks({ minIntervalMs: 60_000 });
@@ -120,20 +155,26 @@ export const InternTasksPage: React.FC = () => {
     return map;
   }, [users]);
 
-  const scopedInternOptions = useMemo(() => {
+  const modalInternOptions = useMemo(() => {
     return (users || [])
       .filter((u) => {
         if (!isInternUser(u)) return false;
         if (isLeader && currentUser?.groupId) {
           return u.groupId === currentUser.groupId;
         }
-        if (isAdmin && squadFilter !== 'all') {
-          return u.groupId === squadFilter;
-        }
         return true;
       })
       .sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-  }, [users, isLeader, isAdmin, currentUser?.groupId, squadFilter]);
+  }, [users, isLeader, currentUser?.groupId]);
+
+  const scopedInternOptions = useMemo(() => {
+    return modalInternOptions.filter((u) => {
+      if (isAdmin && squadFilter !== 'all') {
+        return u.groupId === squadFilter;
+      }
+      return true;
+    });
+  }, [modalInternOptions, isAdmin, squadFilter]);
 
   const visibleTasks = useMemo(() => {
     if (!currentUser) return [];
@@ -187,6 +228,13 @@ export const InternTasksPage: React.FC = () => {
     setRemarksDraft(detailTaskForSync.remarks || '');
     setRemarksError(null);
     setRemarksSavedNotice(false);
+    const nextLinks: Record<string, string> = {};
+    for (const l of detailTaskForSync.links || []) {
+      nextLinks[l.id] = l.url || '';
+    }
+    setLinkDrafts(nextLinks);
+    setReplacingLinkIds(new Set());
+    setLinkErrors({});
   }, [detailTaskForSync?.id, detailTaskForSync?.remarks]);
 
   if (!currentUser) return null;
@@ -260,6 +308,44 @@ export const InternTasksPage: React.FC = () => {
     }
     setRemarksSavedNotice(true);
     window.setTimeout(() => setRemarksSavedNotice(false), 1800);
+  };
+
+  const handleLinkSubmit = async (taskId: string, linkId: string) => {
+    if (!isIntern || submittingLinkIds.has(linkId)) return;
+    const rawUrl = linkDrafts[linkId] || '';
+    const check = validateInternTaskSubmissionUrl(rawUrl);
+    if (!check.ok) {
+      setLinkErrors((prev) => ({ ...prev, [linkId]: check.error }));
+      return;
+    }
+
+    setLinkErrors((prev) => {
+      const next = { ...prev };
+      delete next[linkId];
+      return next;
+    });
+    setSubmittingLinkIds((prev) => new Set(prev).add(linkId));
+
+    const res = await submitInternTaskLinkAction(taskId, linkId, check.value);
+
+    setSubmittingLinkIds((prev) => {
+      const next = new Set(prev);
+      next.delete(linkId);
+      return next;
+    });
+
+    if (!res.success) {
+      // Keep typed URL so the intern can fix and retry
+      setLinkErrors((prev) => ({ ...prev, [linkId]: res.error || 'Could not submit link.' }));
+      return;
+    }
+
+    setReplacingLinkIds((prev) => {
+      const next = new Set(prev);
+      next.delete(linkId);
+      return next;
+    });
+    setLinkDrafts((prev) => ({ ...prev, [linkId]: check.value }));
   };
 
   const handleExportCsv = () => {
@@ -359,6 +445,7 @@ export const InternTasksPage: React.FC = () => {
             variant="compact"
             value={pct ?? 0}
             max={100}
+            showCompactPercent={false}
             label={`${task.title} score percentage`}
           />
         </div>
@@ -370,6 +457,181 @@ export const InternTasksPage: React.FC = () => {
           >
             {task.description}
           </p>
+        )}
+
+        {/* Links */}
+        {internTaskLinksAvailable && (task.links?.length || 0) > 0 && (
+          <div className="space-y-2">
+            <h3 className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--portal-text-muted)' }}>
+              Links
+            </h3>
+            <div className="space-y-2">
+              {(task.links || []).map((link) => {
+                const urlCheck = link.url ? validateInternTaskSubmissionUrl(link.url) : { ok: false as const };
+                const safeHref = urlCheck.ok ? urlCheck.value : null;
+                const isReplacing = replacingLinkIds.has(link.id);
+                const isSubmittingLink = submittingLinkIds.has(link.id);
+                const draftUrl = linkDrafts[link.id] !== undefined ? linkDrafts[link.id] : link.url || '';
+                const linkErr = linkErrors[link.id];
+
+                return (
+                  <div
+                    key={link.id}
+                    className="p-3 border space-y-1.5"
+                    style={{
+                      backgroundColor: 'var(--portal-bg)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: '8px',
+                    }}
+                  >
+                    {canManage ? (
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                        <span className="font-medium" style={{ color: 'var(--portal-text)' }}>
+                          {link.label}
+                        </span>
+                        {safeHref ? (
+                          <div className="flex flex-wrap items-center gap-2 min-w-0">
+                            <a
+                              href={safeHref}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-medium hover:underline truncate max-w-[240px]"
+                              style={{ color: 'var(--portal-accent)' }}
+                              title={safeHref}
+                            >
+                              <span className="truncate">{getLinkHostDisplay(safeHref)}</span>
+                              <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                            </a>
+                            {link.submittedAt && (
+                              <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                                {formatShortDate(link.submittedAt)}
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span style={{ color: 'var(--portal-text-muted)' }}>
+                            Not submitted yet
+                          </span>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                          <span className="font-medium" style={{ color: 'var(--portal-text)' }}>
+                            {link.label}
+                          </span>
+                          {safeHref && !isReplacing && (
+                            <div className="flex flex-wrap items-center gap-2.5 min-w-0">
+                              <a
+                                href={safeHref}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 font-medium hover:underline truncate max-w-[220px]"
+                                style={{ color: 'var(--portal-accent)' }}
+                                title={safeHref}
+                              >
+                                <span className="truncate">{getLinkHostDisplay(safeHref)}</span>
+                                <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                              </a>
+                              {link.submittedAt && (
+                                <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                                  {formatShortDate(link.submittedAt)}
+                                </span>
+                              )}
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setLinkDrafts((prev) => ({ ...prev, [link.id]: link.url || '' }));
+                                  setReplacingLinkIds((prev) => new Set(prev).add(link.id));
+                                }}
+                                className="text-xs font-medium hover:underline cursor-pointer"
+                                style={{ color: 'var(--portal-text-secondary)' }}
+                              >
+                                Replace
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        {(!safeHref || isReplacing) && (
+                          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                            <input
+                              type="url"
+                              maxLength={INTERN_TASK_LINK_URL_MAX}
+                              value={draftUrl}
+                              onChange={(e) => {
+                                setLinkDrafts((prev) => ({ ...prev, [link.id]: e.target.value }));
+                                if (linkErr) {
+                                  setLinkErrors((prev) => {
+                                    const next = { ...prev };
+                                    delete next[link.id];
+                                    return next;
+                                  });
+                                }
+                              }}
+                              placeholder="https://..."
+                              aria-label={`${link.label} URL`}
+                              className="flex-1 min-w-0 h-9 px-3 text-xs border rounded-[8px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                              style={{
+                                backgroundColor: 'var(--portal-input-bg)',
+                                borderColor: linkErr ? 'var(--portal-status-danger)' : 'var(--portal-border)',
+                                color: 'var(--portal-text)',
+                              }}
+                            />
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              <button
+                                type="button"
+                                disabled={isSubmittingLink}
+                                onClick={() => void handleLinkSubmit(task.id, link.id)}
+                                className="px-3.5 h-9 rounded-[8px] text-xs font-medium cursor-pointer disabled:opacity-50"
+                                style={{
+                                  backgroundColor: 'var(--portal-accent)',
+                                  color: 'var(--portal-accent-contrast)',
+                                }}
+                              >
+                                {isSubmittingLink ? 'Saving...' : 'Submit'}
+                              </button>
+                              {isReplacing && (
+                                <button
+                                  type="button"
+                                  disabled={isSubmittingLink}
+                                  onClick={() => {
+                                    setReplacingLinkIds((prev) => {
+                                      const next = new Set(prev);
+                                      next.delete(link.id);
+                                      return next;
+                                    });
+                                    setLinkErrors((prev) => {
+                                      const next = { ...prev };
+                                      delete next[link.id];
+                                      return next;
+                                    });
+                                  }}
+                                  className="px-2.5 h-9 border rounded-[8px] text-xs font-medium cursor-pointer"
+                                  style={{
+                                    borderColor: 'var(--portal-border)',
+                                    color: 'var(--portal-text-muted)',
+                                  }}
+                                >
+                                  Cancel
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        )}
+
+                        {linkErr && (
+                          <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
+                            {linkErr}
+                          </p>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         )}
 
         {/* Steps & Scores */}
@@ -414,9 +676,10 @@ export const InternTasksPage: React.FC = () => {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          disabled={isSavingStep || (numericVal !== null && numericVal <= INTERN_STEP_SCORE_MIN)}
+                          disabled={isSavingStep || numericVal === null || numericVal <= INTERN_STEP_SCORE_MIN}
                           onClick={() => {
-                            const next = numericVal === null ? 0 : Math.max(INTERN_STEP_SCORE_MIN, numericVal - 1);
+                            if (numericVal === null) return;
+                            const next = Math.max(INTERN_STEP_SCORE_MIN, numericVal - 1);
                             void handleScoreSave(task.id, step.id, step.score, next);
                           }}
                           aria-label={`Decrease score for ${step.title}`}
@@ -434,25 +697,26 @@ export const InternTasksPage: React.FC = () => {
                           min={INTERN_STEP_SCORE_MIN}
                           max={INTERN_STEP_SCORE_MAX}
                           step={1}
+                          inputMode="numeric"
                           value={draftStr}
                           placeholder="Not scored"
                           aria-label={`Score for ${step.title}`}
                           onChange={(e) => {
-                            const val = e.target.value;
-                            setDraftScores((prev) => ({ ...prev, [step.id]: val }));
-                            if (val === '') return;
-                            const parsed = Number(val);
-                            if (
-                              Number.isInteger(parsed) &&
-                              parsed >= INTERN_STEP_SCORE_MIN &&
-                              parsed <= INTERN_STEP_SCORE_MAX
-                            ) {
-                              void handleScoreSave(task.id, step.id, step.score, parsed);
+                            const sanitized = sanitizeStepScoreInput(e.target.value);
+                            if (sanitized.kind === 'empty') {
+                              setDraftScores((prev) => ({ ...prev, [step.id]: '' }));
+                              if (step.score !== null) {
+                                void handleScoreSave(task.id, step.id, step.score, null);
+                              }
+                              return;
                             }
-                          }}
-                          onBlur={() => {
-                            if (draftStr === '' && step.score !== null) {
-                              setDraftScores((prev) => ({ ...prev, [step.id]: String(step.score) }));
+                            if (sanitized.kind === 'invalid') {
+                              showStepHint(step.id, sanitized.message);
+                              return;
+                            }
+                            setDraftScores((prev) => ({ ...prev, [step.id]: sanitized.text }));
+                            if (sanitized.value !== step.score) {
+                              void handleScoreSave(task.id, step.id, step.score, sanitized.value);
                             }
                           }}
                           className="w-24 h-8 px-2 text-xs text-center tabular-nums border rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
@@ -517,6 +781,12 @@ export const InternTasksPage: React.FC = () => {
                       <span style={{ color: 'var(--p-status-active)' }}>Saved</span>
                     )}
                   </div>
+
+                  {stepHints[step.id] && (
+                    <p className="text-xs" style={{ color: 'var(--p-warning)' }}>
+                      {stepHints[step.id]}
+                    </p>
+                  )}
 
                   {stepError && (
                     <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
@@ -880,16 +1150,16 @@ export const InternTasksPage: React.FC = () => {
                       variant="compact"
                       value={pct ?? 0}
                       max={100}
+                      showCompactPercent={pct !== null}
                       label={`${task.title} score progress`}
                     />
                     <div
-                      className="flex items-center justify-between text-xs tabular-nums"
+                      className="text-xs tabular-nums"
                       style={{ color: 'var(--portal-text-muted)' }}
                     >
-                      <span>{scoredCount} of {totalCount}</span>
-                      <span style={{ color: pct !== null ? 'var(--portal-text)' : 'var(--portal-text-muted)' }}>
-                        {pct !== null ? `${pct}%` : 'Not scored'}
-                      </span>
+                      {pct !== null
+                        ? `${scoredCount} of ${totalCount} ${totalCount === 1 ? 'step' : 'steps'} scored`
+                        : `${scoredCount} of ${totalCount} steps · Not scored`}
                     </div>
                   </div>
                 </button>
@@ -933,11 +1203,15 @@ export const InternTasksPage: React.FC = () => {
         open={formModalState.open}
         mode={formModalState.mode}
         initialTask={formModalState.task}
-        internOptions={scopedInternOptions}
+        internOptions={modalInternOptions}
+        isAdmin={isAdmin}
+        groups={groups}
+        linksAvailable={internTaskLinksAvailable}
         defaultInternId={internFilter !== 'all' ? internFilter : ''}
         onClose={() => setFormModalState({ open: false, mode: 'create', task: null })}
         onCreate={createInternTaskAction}
         onUpdate={updateInternTaskAction}
+        onBatchSuccessToast={(msg) => showToast(msg, 'success')}
       />
 
       {/* Delete Task Confirmation Modal */}

@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { User, UserNote, UserNoteKind, InternTask, InternTaskStep, Lead, Project, Assignment, Certificate, Announcement, SiteContent, SecurityAuditLog, Payout, Applicant, GlobalAdminSettings, GroupId, PipelineStage, UserRole, UserRoleTier } from '../types';
+import { User, UserNote, UserNoteKind, InternTask, InternTaskLink, InternTaskStep, Lead, Project, Assignment, Certificate, Announcement, SiteContent, SecurityAuditLog, Payout, Applicant, GlobalAdminSettings, GroupId, PipelineStage, UserRole, UserRoleTier } from '../types';
 import {
   USER_NOTE_FETCH_LIMIT,
   type UserNotesResult,
@@ -16,9 +16,13 @@ import {
   validateInternTaskRemarks,
   validateInternTaskStepScore,
   validateInternTaskSteps,
+  validateInternTaskLinks,
+  validateInternTaskSubmissionUrl,
   isMissingInternTasksTableError,
+  isMissingInternTaskLinksTableError,
   mapInternTaskFromDb,
   mapInternTaskStepFromDb,
+  mapInternTaskLinkFromDb,
 } from './internTasks';
 import { notificationService } from './notificationService';
 import { PREVIEW_STORAGE_KEY, isLocalPreviewAllowed } from './previewAccounts';
@@ -1479,7 +1483,12 @@ export const dbService = {
 
       const rows = Array.isArray(taskRows) ? taskRows : [];
       if (rows.length === 0) {
-        return { success: true, data: [], internTasksAvailable: true };
+        return {
+          success: true,
+          data: [],
+          internTasksAvailable: true,
+          internTaskLinksAvailable: true,
+        };
       }
 
       const taskIds = rows.map((r: any) => String(r.id));
@@ -1513,10 +1522,42 @@ export const dbService = {
         else stepsByTask.set(tid, [s]);
       }
 
+      let internTaskLinksAvailable = true;
+      const linksByTask = new Map<string, any[]>();
+      const { data: linkRows, error: linksError } = await supabase
+        .from('intern_task_links')
+        .select('*')
+        .in('task_id', taskIds)
+        .order('position', { ascending: true });
+
+      if (linksError) {
+        if (isMissingInternTaskLinksTableError(linksError)) {
+          internTaskLinksAvailable = false;
+        } else {
+          console.error('Failed to load intern task links:', linksError.message);
+        }
+      } else {
+        for (const l of linkRows || []) {
+          const tid = String(l.task_id || '');
+          const bucket = linksByTask.get(tid);
+          if (bucket) bucket.push(l);
+          else linksByTask.set(tid, [l]);
+        }
+      }
+
       const tasks = rows.map((row: any) =>
-        mapInternTaskFromDb(row, stepsByTask.get(String(row.id)) || [])
+        mapInternTaskFromDb(
+          row,
+          stepsByTask.get(String(row.id)) || [],
+          linksByTask.get(String(row.id)) || []
+        )
       );
-      return { success: true, data: tasks, internTasksAvailable: true };
+      return {
+        success: true,
+        data: tasks,
+        internTasksAvailable: true,
+        internTaskLinksAvailable,
+      };
     } catch (err: any) {
       if (isMissingInternTasksTableError(err)) {
         return {
@@ -1541,6 +1582,7 @@ export const dbService = {
     description?: string | null;
     dueDate?: string | null;
     steps: ReadonlyArray<{ title: string }>;
+    links?: ReadonlyArray<{ label: string }>;
     createdByUserId: string;
     createdByName: string;
   }): Promise<InternTasksResult<InternTask>> {
@@ -1552,6 +1594,9 @@ export const dbService = {
 
     const stepsRes = validateInternTaskSteps(input.steps);
     if (!stepsRes.ok) return { success: false, error: stepsRes.error, code: 'VALIDATION' };
+
+    const linksRes = validateInternTaskLinks(input.links);
+    if (!linksRes.ok) return { success: false, error: linksRes.error, code: 'VALIDATION' };
 
     const internUserId = typeof input.internUserId === 'string' ? input.internUserId.trim() : '';
     const groupId = typeof input.groupId === 'string' ? input.groupId.trim() : '';
@@ -1631,10 +1676,40 @@ export const dbService = {
         };
       }
 
+      let insertedLinks: any[] = [];
+      let internTaskLinksAvailable = true;
+      if (linksRes.labels.length > 0) {
+        const linkInserts = linksRes.labels.map((label, idx) => ({
+          task_id: taskRow.id,
+          position: idx,
+          label,
+        }));
+        const { data: linkRows, error: linksError } = await supabase
+          .from('intern_task_links')
+          .insert(linkInserts)
+          .select('*');
+
+        if (linksError) {
+          if (isMissingInternTaskLinksTableError(linksError)) {
+            internTaskLinksAvailable = false;
+          } else {
+            await supabase.from('intern_tasks').delete().eq('id', taskRow.id);
+            return {
+              success: false,
+              error: linksError.message || 'Could not save task links.',
+              code: linksError.code,
+            };
+          }
+        } else {
+          insertedLinks = linkRows || [];
+        }
+      }
+
       return {
         success: true,
-        data: mapInternTaskFromDb(taskRow, insertedSteps || []),
+        data: mapInternTaskFromDb(taskRow, insertedSteps || [], insertedLinks),
         internTasksAvailable: true,
+        internTaskLinksAvailable,
       };
     } catch (err: any) {
       if (isMissingInternTasksTableError(err)) {
@@ -1702,15 +1777,22 @@ export const dbService = {
         return { success: false, error: error.message || 'Could not update task.', code: error.code };
       }
 
-      const { data: stepRows } = await supabase
-        .from('intern_task_steps')
-        .select('*')
-        .eq('task_id', cleanId)
-        .order('position', { ascending: true });
+      const [{ data: stepRows }, { data: linkRows }] = await Promise.all([
+        supabase
+          .from('intern_task_steps')
+          .select('*')
+          .eq('task_id', cleanId)
+          .order('position', { ascending: true }),
+        supabase
+          .from('intern_task_links')
+          .select('*')
+          .eq('task_id', cleanId)
+          .order('position', { ascending: true }),
+      ]);
 
       return {
         success: true,
-        data: mapInternTaskFromDb(data, stepRows || []),
+        data: mapInternTaskFromDb(data, stepRows || [], linkRows || []),
         internTasksAvailable: true,
       };
     } catch (err: any) {
@@ -1957,15 +2039,22 @@ export const dbService = {
         return { success: false, error: error.message || 'Could not save remarks.', code: error.code };
       }
 
-      const { data: stepRows } = await supabase
-        .from('intern_task_steps')
-        .select('*')
-        .eq('task_id', cleanTaskId)
-        .order('position', { ascending: true });
+      const [{ data: stepRows }, { data: linkRows }] = await Promise.all([
+        supabase
+          .from('intern_task_steps')
+          .select('*')
+          .eq('task_id', cleanTaskId)
+          .order('position', { ascending: true }),
+        supabase
+          .from('intern_task_links')
+          .select('*')
+          .eq('task_id', cleanTaskId)
+          .order('position', { ascending: true }),
+      ]);
 
       return {
         success: true,
-        data: mapInternTaskFromDb(data, stepRows || []),
+        data: mapInternTaskFromDb(data, stepRows || [], linkRows || []),
         internTasksAvailable: true,
       };
     } catch (err: any) {
@@ -2021,6 +2110,216 @@ export const dbService = {
         };
       }
       return { success: false, error: err?.message || 'Could not delete task.', code: err?.code };
+    }
+  },
+
+  async replaceInternTaskLinks(
+    taskId: string,
+    existingLinks: readonly InternTaskLink[],
+    nextLinks: ReadonlyArray<{ id?: string; label: string }>
+  ): Promise<InternTasksResult<InternTaskLink[]>> {
+    const cleanTaskId = typeof taskId === 'string' ? taskId.trim() : '';
+    if (!cleanTaskId) return { success: false, error: 'Missing task ID.' };
+
+    const linksRes = validateInternTaskLinks(nextLinks);
+    if (!linksRes.ok) return { success: false, error: linksRes.error, code: 'VALIDATION' };
+
+    if (previewReadOnlyMode) {
+      return { success: false, error: 'Preview mode is read-only.', code: 'PREVIEW_READ_ONLY' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Submission links are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        internTaskLinksAvailable: false,
+      };
+    }
+
+    try {
+      const existingById = new Map(existingLinks.map((l) => [l.id, l]));
+      const keptIds = new Set<string>();
+      const updates: Array<{ id: string; position: number; label: string }> = [];
+      const inserts: Array<{ task_id: string; position: number; label: string }> = [];
+
+      nextLinks.forEach((link, idx) => {
+        const cleanLabel = linksRes.labels[idx];
+        if (link.id && existingById.has(link.id)) {
+          keptIds.add(link.id);
+          updates.push({ id: link.id, position: idx, label: cleanLabel });
+        } else {
+          inserts.push({ task_id: cleanTaskId, position: idx, label: cleanLabel });
+        }
+      });
+
+      const removedIds = existingLinks
+        .filter((l) => !keptIds.has(l.id))
+        .map((l) => l.id);
+
+      if (removedIds.length > 0) {
+        const { error: delErr } = await supabase
+          .from('intern_task_links')
+          .delete()
+          .in('id', removedIds);
+        if (delErr) {
+          if (isMissingInternTaskLinksTableError(delErr)) {
+            return {
+              success: false,
+              error: 'Submission links are not turned on in this environment yet.',
+              code: delErr.code || '42P01',
+              internTaskLinksAvailable: false,
+            };
+          }
+          return { success: false, error: delErr.message || 'Could not remove links.', code: delErr.code };
+        }
+      }
+
+      for (const u of updates) {
+        const { error: updErr } = await supabase
+          .from('intern_task_links')
+          .update({ position: u.position, label: u.label })
+          .eq('id', u.id);
+        if (updErr) {
+          if (isMissingInternTaskLinksTableError(updErr)) {
+            return {
+              success: false,
+              error: 'Submission links are not turned on in this environment yet.',
+              code: updErr.code || '42P01',
+              internTaskLinksAvailable: false,
+            };
+          }
+          return { success: false, error: updErr.message || 'Could not update links.', code: updErr.code };
+        }
+      }
+
+      if (inserts.length > 0) {
+        const { error: insErr } = await supabase.from('intern_task_links').insert(inserts);
+        if (insErr) {
+          if (isMissingInternTaskLinksTableError(insErr)) {
+            return {
+              success: false,
+              error: 'Submission links are not turned on in this environment yet.',
+              code: insErr.code || '42P01',
+              internTaskLinksAvailable: false,
+            };
+          }
+          return { success: false, error: insErr.message || 'Could not add links.', code: insErr.code };
+        }
+      }
+
+      if (existingLinks.length === 0 && inserts.length === 0) {
+        return { success: true, data: [], internTaskLinksAvailable: true };
+      }
+
+      const { data: freshRows, error: fetchErr } = await supabase
+        .from('intern_task_links')
+        .select('*')
+        .eq('task_id', cleanTaskId)
+        .order('position', { ascending: true });
+
+      if (fetchErr) {
+        if (isMissingInternTaskLinksTableError(fetchErr)) {
+          return {
+            success: false,
+            error: 'Submission links are not turned on in this environment yet.',
+            code: fetchErr.code || '42P01',
+            internTaskLinksAvailable: false,
+          };
+        }
+        return { success: false, error: fetchErr.message || 'Could not reload links.', code: fetchErr.code };
+      }
+
+      return {
+        success: true,
+        data: (freshRows || []).map(mapInternTaskLinkFromDb),
+        internTaskLinksAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingInternTaskLinksTableError(err)) {
+        return {
+          success: false,
+          error: 'Submission links are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          internTaskLinksAvailable: false,
+        };
+      }
+      return { success: false, error: err?.message || 'Could not update links.', code: err?.code };
+    }
+  },
+
+  async submitInternTaskLink(
+    linkId: string,
+    url: string
+  ): Promise<InternTasksResult<boolean>> {
+    const cleanId = typeof linkId === 'string' ? linkId.trim() : '';
+    if (!cleanId) return { success: false, error: 'Missing link ID.' };
+
+    const urlRes = validateInternTaskSubmissionUrl(url);
+    if (!urlRes.ok) {
+      return { success: false, error: urlRes.error, code: 'VALIDATION' };
+    }
+
+    if (previewReadOnlyMode) {
+      return { success: false, error: 'Preview mode is read-only.', code: 'PREVIEW_READ_ONLY' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Submission links are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        internTaskLinksAvailable: false,
+      };
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('submit_intern_task_link', {
+        p_link_id: cleanId,
+        p_url: urlRes.value,
+      });
+
+      if (error) {
+        if (isMissingInternTaskLinksTableError(error)) {
+          return {
+            success: false,
+            error: 'Submission links are not turned on in this environment yet.',
+            code: error.code || '42P01',
+            internTaskLinksAvailable: false,
+          };
+        }
+        return {
+          success: false,
+          error: error.message || 'Could not submit link.',
+          code: error.code,
+        };
+      }
+
+      if (data === false) {
+        return {
+          success: false,
+          error: 'You do not have permission to update this link.',
+          code: 'FORBIDDEN',
+        };
+      }
+
+      return {
+        success: true,
+        data: Boolean(data),
+        internTaskLinksAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingInternTaskLinksTableError(err)) {
+        return {
+          success: false,
+          error: 'Submission links are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          internTaskLinksAvailable: false,
+        };
+      }
+      return {
+        success: false,
+        error: err?.message || 'Could not submit link.',
+        code: err?.code,
+      };
     }
   }
 };

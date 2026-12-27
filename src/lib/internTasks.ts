@@ -1,4 +1,4 @@
-import type { Group, InternTask, InternTaskStep, User } from '../types';
+import type { Group, InternTask, InternTaskLink, InternTaskStep, User } from '../types';
 import { getMemberFilterCategory } from './assignmentFilters';
 
 export const INTERN_TASK_TITLE_MAX = 120;
@@ -9,6 +9,9 @@ export const INTERN_TASK_MAX_STEPS = 20;
 export const INTERN_TASK_FETCH_LIMIT = 200;
 export const INTERN_STEP_SCORE_MIN = 0;
 export const INTERN_STEP_SCORE_MAX = 10;
+export const INTERN_TASK_LINKS_MAX = 10;
+export const INTERN_TASK_LINK_LABEL_MAX = 80;
+export const INTERN_TASK_LINK_URL_MAX = 500;
 
 export interface InternTasksResult<T = undefined> {
   success: boolean;
@@ -16,6 +19,7 @@ export interface InternTasksResult<T = undefined> {
   error?: string;
   code?: string;
   internTasksAvailable?: boolean;
+  internTaskLinksAvailable?: boolean;
 }
 
 export function isInternUser(user?: Pick<User, 'role' | 'roleTier'> | null): boolean {
@@ -35,9 +39,50 @@ export function getTaskScoredCounts(
   return { scoredCount, totalCount: list.length };
 }
 
+export function clampStepScore(score: number): number {
+  if (!Number.isFinite(score)) return INTERN_STEP_SCORE_MIN;
+  return Math.min(INTERN_STEP_SCORE_MAX, Math.max(INTERN_STEP_SCORE_MIN, Math.round(score)));
+}
+
+export type SanitizedScoreInput =
+  | { kind: 'empty' }
+  | { kind: 'valid'; value: number; text: string }
+  | { kind: 'invalid'; message: string };
+
+/**
+ * Sanitizes live input for 0-10 whole-number step scoring.
+ * Empty clears to null; decimals, negatives, non-digits, and values > 10 are rejected.
+ */
+export function sanitizeStepScoreInput(raw: unknown): SanitizedScoreInput {
+  if (raw === null || raw === undefined) return { kind: 'empty' };
+  if (typeof raw === 'number') {
+    if (!Number.isInteger(raw) || raw < INTERN_STEP_SCORE_MIN || raw > INTERN_STEP_SCORE_MAX) {
+      return { kind: 'invalid', message: 'Score must be 0 to 10' };
+    }
+    return { kind: 'valid', value: raw, text: String(raw) };
+  }
+  if (typeof raw !== 'string') {
+    return { kind: 'invalid', message: 'Score must be 0 to 10' };
+  }
+  const trimmed = raw.trim();
+  if (trimmed === '') return { kind: 'empty' };
+  if (!/^\d+$/.test(trimmed)) {
+    return { kind: 'invalid', message: 'Score must be 0 to 10' };
+  }
+  const parsed = Number(trimmed);
+  if (
+    !Number.isInteger(parsed) ||
+    parsed < INTERN_STEP_SCORE_MIN ||
+    parsed > INTERN_STEP_SCORE_MAX
+  ) {
+    return { kind: 'invalid', message: 'Score must be 0 to 10' };
+  }
+  return { kind: 'valid', value: parsed, text: String(parsed) };
+}
+
 /**
  * Computes percentage out of scored steps only: round((sum / (10 * scoredCount)) * 100),
- * or null when no step has been scored yet.
+ * or null when no step has been scored yet. Defensively clamps each score to 0-10.
  */
 export function computeTaskPercent(
   steps: readonly Pick<InternTaskStep, 'score'>[] | null | undefined
@@ -47,7 +92,7 @@ export function computeTaskPercent(
   let scoredCount = 0;
   for (const step of list) {
     if (typeof step?.score === 'number' && Number.isFinite(step.score)) {
-      sum += step.score;
+      sum += clampStepScore(step.score);
       scoredCount += 1;
     }
   }
@@ -80,7 +125,7 @@ export function computeOverallPercent(
     const list = Array.isArray(task?.steps) ? task.steps : [];
     for (const step of list) {
       if (typeof step?.score === 'number' && Number.isFinite(step.score)) {
-        sum += step.score;
+        sum += clampStepScore(step.score);
         scoredCount += 1;
       }
     }
@@ -193,6 +238,81 @@ export function validateInternTaskSteps(
   return { ok: true, titles };
 }
 
+export function validateInternTaskLinks(
+  links: ReadonlyArray<{ label: string }> | null | undefined
+): { ok: true; labels: string[] } | { ok: false; error: string } {
+  const list = Array.isArray(links) ? links : [];
+  if (list.length > INTERN_TASK_LINKS_MAX) {
+    return { ok: false, error: `Maximum ${INTERN_TASK_LINKS_MAX} links allowed.` };
+  }
+  const labels: string[] = [];
+  for (const link of list) {
+    const label = typeof link?.label === 'string' ? link.label.trim() : '';
+    if (!label || label.length > INTERN_TASK_LINK_LABEL_MAX) {
+      return {
+        ok: false,
+        error: `Each link name must be 1–${INTERN_TASK_LINK_LABEL_MAX} characters.`,
+      };
+    }
+    labels.push(label);
+  }
+  return { ok: true, labels };
+}
+
+export function validateInternTaskSubmissionUrl(
+  raw?: string | null
+): { ok: true; value: string } | { ok: false; error: string } {
+  const trimmed = typeof raw === 'string' ? raw.trim() : '';
+  if (!trimmed) {
+    return { ok: false, error: 'Enter a link URL starting with https:// or http://.' };
+  }
+  if (trimmed.length > INTERN_TASK_LINK_URL_MAX) {
+    return {
+      ok: false,
+      error: `URL must be ${INTERN_TASK_LINK_URL_MAX} characters or fewer.`,
+    };
+  }
+  if (!/^https?:\/\//i.test(trimmed)) {
+    return { ok: false, error: 'Link must start with http:// or https://.' };
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { ok: false, error: 'Link must start with http:// or https://.' };
+    }
+    return { ok: true, value: trimmed };
+  } catch {
+    return { ok: false, error: 'Enter a valid URL (e.g. https://figma.com/...).' };
+  }
+}
+
+export function getLinkHostDisplay(rawUrl?: string | null): string {
+  if (!rawUrl) return '';
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.hostname.replace(/^www\./i, '') || rawUrl;
+  } catch {
+    return rawUrl;
+  }
+}
+
+export function isMissingInternTaskLinksTableError(
+  error: { code?: string; message?: string } | null | undefined
+): boolean {
+  if (!error) return false;
+  if (error.code === '42P01' || error.code === 'PGRST205' || error.code === '42883' || error.code === 'PGRST202') {
+    return true;
+  }
+  if (typeof error.message === 'string') {
+    return (
+      /relation .*intern_task_links.* does not exist/i.test(error.message) ||
+      /could not find the table .*intern_task_links/i.test(error.message) ||
+      /could not find the function .*submit_intern_task_link/i.test(error.message)
+    );
+  }
+  return false;
+}
+
 export function isMissingInternTasksTableError(
   error: { code?: string; message?: string } | null | undefined
 ): boolean {
@@ -225,9 +345,28 @@ export function mapInternTaskStepFromDb(row: any): InternTaskStep {
   };
 }
 
-export function mapInternTaskFromDb(row: any, stepRows: readonly any[] = []): InternTask {
+export function mapInternTaskLinkFromDb(row: any): InternTaskLink {
+  return {
+    id: String(row?.id || ''),
+    taskId: String(row?.task_id || ''),
+    position: Number(row?.position ?? 0),
+    label: String(row?.label || ''),
+    url: row?.url ? String(row.url) : null,
+    submittedAt: row?.submitted_at ? String(row.submitted_at) : null,
+    createdAt: String(row?.created_at || new Date().toISOString()),
+  };
+}
+
+export function mapInternTaskFromDb(
+  row: any,
+  stepRows: readonly any[] = [],
+  linkRows: readonly any[] = []
+): InternTask {
   const steps = stepRows
     .map(mapInternTaskStepFromDb)
+    .sort((a, b) => a.position - b.position);
+  const links = linkRows
+    .map(mapInternTaskLinkFromDb)
     .sort((a, b) => a.position - b.position);
 
   return {
@@ -245,6 +384,7 @@ export function mapInternTaskFromDb(row: any, stepRows: readonly any[] = []): In
     createdAt: String(row?.created_at || new Date().toISOString()),
     updatedAt: String(row?.updated_at || row?.created_at || new Date().toISOString()),
     steps,
+    links,
   };
 }
 
@@ -280,6 +420,7 @@ export function buildInternTasksCsv(
     'Task percentage',
     'Remarks',
     'Created on',
+    'Links',
   ];
 
   const rows: string[] = [headers.map(sanitizeCsvCell).join(',')];
@@ -293,9 +434,16 @@ export function buildInternTasksCsv(
     const pctLabel = pct !== null ? `${pct}%` : 'Not scored';
     const createdOn = task.createdAt ? task.createdAt.slice(0, 10) : '';
     const sortedSteps = [...(task.steps || [])].sort((a, b) => a.position - b.position);
+    const sortedLinks = [...(task.links || [])].sort((a, b) => a.position - b.position);
+    const linksSummary = sortedLinks
+      .map((l) => (l.url ? `${l.label}: ${l.url}` : `${l.label}: not submitted`))
+      .join(' | ');
 
     for (const step of sortedSteps) {
-      const scoreCell = step.score !== null ? String(step.score) : 'Not scored';
+      const scoreCell =
+        typeof step.score === 'number' && Number.isFinite(step.score)
+          ? String(clampStepScore(step.score))
+          : 'Not scored';
       const scoredOn = step.scoredAt ? step.scoredAt.slice(0, 10) : '';
       const row = [
         internName,
@@ -310,6 +458,7 @@ export function buildInternTasksCsv(
         pctLabel,
         task.remarks || '',
         createdOn,
+        linksSummary,
       ];
       rows.push(row.map(sanitizeCsvCell).join(','));
     }
