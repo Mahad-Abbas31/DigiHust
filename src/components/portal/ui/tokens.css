@@ -329,8 +329,21 @@ html.dark .dh-portal-shell .dh-portal-nav-bar {
   box-shadow: var(--p-shadow-sm);
 }
 
-html[data-theme="dark"] .dh-portal-shell .dh-pill-filter__tab[aria-selected="true"],
-html.dark .dh-portal-shell .dh-pill-filter__tab[aria-selected="true"] {
+.dh-portal-shell .dh-pill-filter__track {
+  background-color: var(--p-surface-subtle);
+  border-color: var(--portal-border);
+}
+
+.dh-portal-shell .dh-pill-filter__tab {
+  color: var(--portal-text-secondary);
+}
+
+.dh-portal-shell .dh-pill-filter__tab:not([aria-selected="true"]):hover {
+  color: var(--portal-text);
+  background-color: var(--p-row-hover);
+}
+
+.dh-portal-shell .dh-pill-filter__tab[aria-selected="true"] {
   color: var(--p-accent-contrast);
 }
 
@@ -1926,26 +1939,36 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   }
 }
 
-/* ── Assignments Left-Column Filter Controls ── */
+/* ── Assignments & Inquiries Equal-Width Segmented Filter Controls ── */
 .dh-assignments-filter {
   container-type: inline-size;
 }
 
-.dh-assignments-filter .dh-pill-filter {
+.dh-assignments-filter .dh-pill-filter,
+.dh-segmented-equal .dh-pill-filter {
   width: 100%;
-  overflow-x: hidden;
+  max-width: 100%;
+  overflow-x: auto;
 }
 
-.dh-assignments-filter .dh-pill-filter__track {
+.dh-assignments-filter .dh-pill-filter__track,
+.dh-segmented-equal .dh-pill-filter__track {
   display: flex;
   width: 100%;
+  min-width: max-content;
 }
 
-.dh-assignments-filter .dh-pill-filter__tab {
+.dh-assignments-filter .dh-pill-filter__tab,
+.dh-segmented-equal .dh-pill-filter__tab {
   flex: 1 1 0%;
   min-width: 0;
-  font-size: 14px;
-  padding: 8px 8px;
+  white-space: nowrap;
+  font-size: 13px;
+  padding: 8px 12px;
+}
+
+.dh-assignments-filter .dh-pill-filter {
+  overflow-x: hidden;
 }
 
 .dh-assignments-filter__person {
@@ -1996,13 +2019,51 @@ html.dark .dh-portal-overlay-scope .dh-portal-toast--warning {
   transform-origin: top center;
 }
 
+.dh-chat__menu-btn {
+  opacity: 0;
+  transition: opacity 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+
+.group:hover .dh-chat__menu-btn,
+.group:focus-within .dh-chat__menu-btn,
+.dh-chat__menu-btn:focus-visible {
+  opacity: 1;
+}
+
+.dh-chat__menu-btn:hover {
+  background-color: var(--p-row-hover);
+  color: var(--portal-text);
+}
+
+@media (hover: none) {
+  .dh-chat__menu-btn {
+    opacity: 1;
+  }
+}
+
+.dh-lead-delete-btn {
+  color: var(--portal-text-muted);
+  border-color: var(--portal-border);
+  background-color: transparent;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.dh-lead-delete-btn:hover,
+.dh-lead-delete-btn:focus-visible {
+  color: var(--portal-status-danger);
+  border-color: var(--p-danger-border);
+  background-color: var(--p-danger-soft);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .dh-hud-bar-fill,
   .dh-hud-bar-lead-track,
   .dh-portal-overflow-item,
   .dh-checklist-row,
   .dh-checklist-row__actions,
-  .dh-checklist-icon-btn {
+  .dh-checklist-icon-btn,
+  .dh-chat__menu-btn,
+  .dh-lead-delete-btn {
     transition: none;
   }
 

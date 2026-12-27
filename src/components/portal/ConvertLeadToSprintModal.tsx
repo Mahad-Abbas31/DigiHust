@@ -263,7 +263,7 @@ export const ConvertLeadToSprintModal: React.FC<ConvertLeadToSprintModalProps> =
         title: title.trim(),
         squad,
         leaderId: leaderId || '',
-        leaderName: leaderObj ? leaderObj.name : 'Direct Management',
+        leaderName: leaderObj ? leaderObj.name : 'None',
         selectedMembers,
         deadline: deadline.trim(),
         scope: scope.trim(),

@@ -458,9 +458,9 @@ export function applyAssignmentEdit<T extends Assignment>(
 
   let nextLeaderName = existing.assignedLeaderName;
   if (edits.assignedLeaderName !== undefined) {
-    nextLeaderName = edits.assignedLeaderName.trim() || 'Direct Management';
+    nextLeaderName = edits.assignedLeaderName.trim() || 'None';
   } else if (edits.assignedLeaderId !== undefined && !edits.assignedLeaderId) {
-    nextLeaderName = 'Direct Management';
+    nextLeaderName = 'None';
   }
 
   const rawMembers =
@@ -492,4 +492,16 @@ export function applyAssignmentEdit<T extends Assignment>(
     ...('totalBudget' in edits ? { totalBudget: edits.totalBudget } : {}),
     ...('totalBudgetCurrency' in edits ? { totalBudgetCurrency: edits.totalBudgetCurrency } : {}),
   };
+}
+
+/**
+ * Formats an assignment leader name for UI display, normalizing empty values
+ * and the legacy `'Direct Management'` placeholder to `'None'`.
+ */
+export function formatAssignmentLeaderName(leaderName?: string | null): string {
+  const trimmed = leaderName?.trim();
+  if (!trimmed || trimmed === 'Direct Management') {
+    return 'None';
+  }
+  return trimmed;
 }

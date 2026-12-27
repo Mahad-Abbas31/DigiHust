@@ -11,6 +11,12 @@ export { EmptyState } from './EmptyState';
 export { Tag } from './Tag';
 export { PortalProgressBar } from './PortalProgressBar';
 export type { PortalProgressBarProps, PortalProgressVariant } from './PortalProgressBar';
+export { ChatThread } from './ChatThread';
+export type {
+  ChatThreadProps,
+  ChatThreadMessage,
+  ChatMessageKindTone,
+} from './ChatThread';
 export {
   HIERARCHY_TIER_LABELS,
   getHierarchyBucket,

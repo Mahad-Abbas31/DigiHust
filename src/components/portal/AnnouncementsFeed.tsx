@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { Bold, Italic, X } from 'lucide-react';
+import { Bold, Heading, Italic, List, Quote, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Announcement, AnnouncementScope, GroupId } from '../../types';
 import { PERMISSIONS } from '../../lib/permissions';
@@ -54,6 +54,50 @@ export const AnnouncementsFeed: React.FC = () => {
     requestAnimationFrame(() => {
       textarea.focus();
       textarea.setSelectionRange(cursorPos, cursorPos);
+    });
+  };
+
+  const toggleLinePrefix = (prefix: '### ' | '- ' | '> ') => {
+    const textarea = bodyTextareaRef.current;
+    if (!textarea) {
+      setBody((prev) => (prev ? `${prev}\n${prefix}` : prefix));
+      return;
+    }
+    const start = textarea.selectionStart ?? body.length;
+    const end = textarea.selectionEnd ?? body.length;
+    const blockStart = body.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
+    const nextNewline = body.indexOf('\n', end);
+    const blockEnd = nextNewline === -1 ? body.length : nextNewline;
+    const slice = body.slice(blockStart, blockEnd);
+    const lines = slice.split('\n');
+
+    const isHeadingToggle = prefix === '### ';
+    const matchesPrefix = (line: string) =>
+      isHeadingToggle ? /^#{1,3}[ \t]+/.test(line) : line.startsWith(prefix);
+    const targetLines = lines.some((l) => l.length > 0) ? lines.filter((l) => l.length > 0) : lines;
+    const shouldRemove = targetLines.every(matchesPrefix);
+
+    const updatedLines = lines.map((line) => {
+      if (shouldRemove) {
+        return isHeadingToggle
+          ? line.replace(/^#{1,3}[ \t]+/, '')
+          : line.startsWith(prefix)
+            ? line.slice(prefix.length)
+            : line;
+      }
+      const stripped = line.replace(/^(#{1,3}[ \t]+|>[ \t]?|- )/, '');
+      return `${prefix}${stripped}`;
+    });
+
+    const nextBlock = updatedLines.join('\n');
+    const nextBody = `${body.slice(0, blockStart)}${nextBlock}${body.slice(blockEnd)}`;
+    setBody(nextBody);
+
+    const selStart = lines.length === 1 ? blockStart + nextBlock.length : blockStart;
+    const selEnd = blockStart + nextBlock.length;
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(selStart, selEnd);
     });
   };
 
@@ -295,6 +339,15 @@ export const AnnouncementsFeed: React.FC = () => {
                   <div className="flex items-center space-x-1 bg-[var(--bg-page)] px-2 py-1 rounded-lg border border-[var(--border-subtle)]">
                     <button
                       type="button"
+                      onClick={() => toggleLinePrefix('### ')}
+                      title="Heading"
+                      aria-label="Heading"
+                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
+                    >
+                      <Heading className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => wrapSelectionWithMarkers('**')}
                       title="Bold"
                       aria-label="Bold"
@@ -311,6 +364,24 @@ export const AnnouncementsFeed: React.FC = () => {
                     >
                       <Italic className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleLinePrefix('- ')}
+                      title="Bullet list"
+                      aria-label="Bullet list"
+                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
+                    >
+                      <List className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => toggleLinePrefix('> ')}
+                      title="Note"
+                      aria-label="Note"
+                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
+                    >
+                      <Quote className="w-3.5 h-3.5" aria-hidden="true" />
+                    </button>
                   </div>
                 </div>
 
@@ -318,7 +389,7 @@ export const AnnouncementsFeed: React.FC = () => {
                   ref={bodyTextareaRef}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  placeholder="Write your announcement... Use **bold**, *italic*, - bullets, or [text](https://...)."
+                  placeholder="Write your announcement... Use ### Heading, > note, **bold**, *italic*, - bullets, or [text](https://...)."
                   rows={5}
                   required
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none font-mono leading-relaxed"

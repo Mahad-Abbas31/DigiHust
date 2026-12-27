@@ -1,247 +1,195 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { 
-  Award, Plus, CheckCircle2, AlertTriangle, ExternalLink, 
-  FileText, Search, Check, X, Eye, EyeOff,
-  Trash2, Edit3, Lock, Unlock, Download, Link2, Filter,
-  UploadCloud, FileCheck, Loader2
+import React, { useState, useEffect } from 'react';
+import {
+  Search, X, Eye, EyeOff,
+  Trash2, Download, UploadCloud, Loader2, Link2
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { dbService } from '../../lib/dbService';
+import { getCertificateDownloadUrl, safeUrl } from '../../lib/safeUrl';
 import { markCertificatesSeen } from '../../lib/seenCertificates';
-import { Certificate, CertificateType, User as UserType, GroupId } from '../../types';
+import { Certificate, CertificateType, User as UserType } from '../../types';
 import { PageHeader, PortalModal, IdCell, StatusText, EmptyState, HIERARCHY_TIER_LABELS, getHierarchyBucket, sortUsersByHierarchy } from './ui';
 
-interface DocumentUploadEntry {
-  id: string;
-  type: CertificateType;
-  customType: string;
-  title: string;
-  sourceType: 'file' | 'url';
-  file?: File | null;
-  fileName?: string;
-  fileSize?: string;
-  driveUrl: string;
-  durationText: string;
-  visibility: 'released' | 'locked_visible' | 'locked_hidden';
-  notes: string;
+function getDefaultTitleForType(type: CertificateType, user?: UserType | null): string {
+  if (type === 'offer_letter') {
+    return user?.roleTier === 'intern'
+      ? 'Internship Offer Letter'
+      : 'Specialist Engagement Offer Letter';
+  }
+  if (type === 'internship_certificate') return 'Certificate of Internship Completion';
+  if (type === 'experience_certificate') return 'Official Certificate of Experience';
+  if (type === 'appreciation') return 'Letter of Appreciation & Contribution';
+  return 'Official Document';
 }
 
 export const CertificateManager: React.FC = () => {
-  const { 
+  const {
     certificates, users, currentTier, currentUser, groups, siteContent,
     attachMemberDriveDocument, toggleCertificateLock, toggleCertificateHidden,
-    updateCertificateDriveUrl, deleteCertificate, showToast 
+    updateCertificateDriveUrl, deleteCertificate, showToast
   } = useApp();
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedSquad, setSelectedSquad] = useState<string>('all');
   const [selectedRoleFilter, setSelectedRoleFilter] = useState<string>('all');
 
-  // Modals
-  const [attachModalOpen, setAttachModalOpen] = useState(false);
-  const [editModalCert, setEditModalCert] = useState<Certificate | null>(null);
-  const [selectedMemberForAttach, setSelectedMemberForAttach] = useState<UserType | null>(null);
+  // Unified Document Dialog state ('add' | 'edit' | null)
+  const [docDialogMode, setDocDialogMode] = useState<'add' | 'edit' | null>(null);
+  const [docMember, setDocMember] = useState<UserType | null>(null);
+  const [docAllowMemberPick, setDocAllowMemberPick] = useState(false);
+  const [editingCert, setEditingCert] = useState<Certificate | null>(null);
+  const [docType, setDocType] = useState<CertificateType>('offer_letter');
+  const [docTitle, setDocTitle] = useState('');
+  const [docDuration, setDocDuration] = useState('');
+  const [docSourceType, setDocSourceType] = useState<'file' | 'url'>('file');
+  const [docFile, setDocFile] = useState<File | null>(null);
+  const [docFileUrl, setDocFileUrl] = useState('');
+  const [docVisibility, setDocVisibility] = useState<'released' | 'locked'>('locked');
+  const [docError, setDocError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Multi-Document entries for Attach Modal
-  const [docEntries, setDocEntries] = useState<DocumentUploadEntry[]>([]);
-
-  // Form states for Edit Modal
-  const [editTitle, setEditTitle] = useState('');
-  const [editDuration, setEditDuration] = useState('');
-  const [editDriveUrl, setEditDriveUrl] = useState('');
-  const [editVisibility, setEditVisibility] = useState<'released' | 'locked_visible' | 'locked_hidden'>('locked_visible');
-  const [editSourceType, setEditSourceType] = useState<'file' | 'url'>('url');
-  const [editFile, setEditFile] = useState<File | null>(null);
 
   if (!currentUser) {
     return (
       <div className="max-w-7xl mx-auto px-4 py-16 text-center">
-        <p className="text-xs text-[var(--text-muted)]">Loading credentials vault...</p>
+        <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>Loading credentials vault...</p>
       </div>
     );
   }
 
   const isManagement = currentTier === 'ceo' || currentTier === 'manager';
 
-  // Open attach modal for a specific user
-  const handleOpenAttachModal = (user: UserType, defaultType: CertificateType = 'offer_letter') => {
-    setSelectedMemberForAttach(user);
-    
-    let defaultTitle = 'Internship Offer Letter';
-    if (defaultType === 'offer_letter') {
-      defaultTitle = user.roleTier === 'intern' ? 'Internship Offer Letter' : 'Specialist Engagement Offer Letter';
-    } else if (defaultType === 'internship_certificate') {
-      defaultTitle = 'Certificate of Internship Completion';
-    } else if (defaultType === 'experience_certificate') {
-      defaultTitle = 'Official Certificate of Experience';
-    } else if (defaultType === 'appreciation') {
-      defaultTitle = 'Letter of Appreciation & Contribution';
-    } else {
-      defaultTitle = 'Official Recommendation Letter';
-    }
-
-    setDocEntries([
-      {
-        id: `entry-${Date.now()}-1`,
-        type: defaultType,
-        customType: defaultType === 'other' ? 'Recommendation Letter' : '',
-        title: defaultTitle,
-        sourceType: 'file',
-        file: null,
-        fileName: '',
-        fileSize: '',
-        driveUrl: '',
-        durationText: '45 Days (Remote)',
-        visibility: 'locked_visible',
-        notes: ''
-      }
-    ]);
-    setAttachModalOpen(true);
+  const closeDocDialog = () => {
+    if (isSubmitting) return;
+    setDocDialogMode(null);
+    setDocMember(null);
+    setEditingCert(null);
+    setDocFile(null);
+    setDocError(null);
   };
 
-  const handleAddEntry = () => {
-    setDocEntries(prev => [
-      ...prev,
-      {
-        id: `entry-${Date.now()}-${prev.length + 1}`,
-        type: 'experience_certificate',
-        customType: '',
-        title: 'Official Certificate of Experience',
-        sourceType: 'file',
-        file: null,
-        fileName: '',
-        fileSize: '',
-        driveUrl: '',
-        durationText: '6 Months',
-        visibility: 'locked_visible',
-        notes: ''
-      }
-    ]);
+  const handleOpenAddDialog = (
+    user: UserType,
+    defaultType: CertificateType = 'offer_letter',
+    allowMemberPick = false
+  ) => {
+    setDocDialogMode('add');
+    setDocMember(user);
+    setDocAllowMemberPick(allowMemberPick);
+    setEditingCert(null);
+    setDocType(defaultType);
+    setDocTitle(getDefaultTitleForType(defaultType, user));
+    setDocDuration(defaultType === 'offer_letter' ? '45 Days (Remote)' : '6 Months');
+    setDocSourceType('file');
+    setDocFile(null);
+    setDocFileUrl('');
+    setDocVisibility('locked');
+    setDocError(null);
   };
 
-  const handleRemoveEntry = (id: string) => {
-    if (docEntries.length <= 1) return;
-    setDocEntries(prev => prev.filter(e => e.id !== id));
+  const handleOpenEditDialog = (cert: Certificate, memberObj?: UserType) => {
+    const resolvedMember =
+      memberObj ||
+      (users || []).find((u) => u.id === cert.memberId) || {
+        ...currentUser,
+        id: cert.memberId,
+        name: cert.memberName,
+        memberId: cert.memberDghId,
+      };
+    setDocDialogMode('edit');
+    setDocMember(resolvedMember);
+    setDocAllowMemberPick(false);
+    setEditingCert(cert);
+    setDocType((cert.type as CertificateType) || 'other');
+    setDocTitle(cert.documentTitle || cert.type.replace(/_/g, ' '));
+    setDocDuration(cert.durationText || '');
+    setDocFileUrl(cert.driveUrl || '');
+    setDocSourceType(
+      cert.driveUrl &&
+        !cert.driveUrl.startsWith('data:') &&
+        !cert.driveUrl.includes('storage/v1/object/public')
+        ? 'url'
+        : 'file'
+    );
+    setDocFile(null);
+    setDocVisibility(cert.isLocked ? 'locked' : 'released');
+    setDocError(null);
   };
 
-  const handleUpdateEntry = (id: string, updates: Partial<DocumentUploadEntry>) => {
-    setDocEntries(prev => prev.map(e => e.id === id ? { ...e, ...updates } : e));
-  };
-
-  const handleAttachSubmit = async (e: React.FormEvent) => {
+  const handleDocDialogSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!selectedMemberForAttach) {
-      showToast('Please select a member.', 'error');
+    if (!docMember || !docDialogMode || isSubmitting) return;
+
+    const cleanTitle = docTitle.trim();
+    if (!cleanTitle) {
+      setDocError('Please enter a document name.');
       return;
     }
 
-    // Validate entries
-    for (const entry of docEntries) {
-      if (entry.sourceType === 'url' && !entry.driveUrl.trim()) {
-        showToast(`Please provide a valid Google Drive or web URL for "${entry.title || 'document'}".`, 'error');
-        return;
-      }
-      if (entry.sourceType === 'file' && !entry.file && !entry.driveUrl.trim()) {
-        showToast(`Please select a file to upload for "${entry.title || 'document'}".`, 'error');
-        return;
-      }
-    }
-
-    setIsSubmitting(true);
-    let createdCount = 0;
-
-    try {
-      for (const entry of docEntries) {
-        let finalUrl = entry.driveUrl.trim();
-
-        // If file uploaded, upload to Supabase storage
-        if (entry.sourceType === 'file' && entry.file) {
-          const docId = `doc-${entry.type === 'offer_letter' ? 'off' : 'cert'}-${Math.random().toString(36).substring(2, 9)}`;
-          const uploadedUrl = await dbService.uploadDocument(selectedMemberForAttach.id, docId, entry.file);
-          if (uploadedUrl) {
-            finalUrl = uploadedUrl;
-          }
+    const trimmedUrl = docFileUrl.trim();
+    if (docDialogMode === 'add') {
+      if (docSourceType === 'url') {
+        if (!trimmedUrl) {
+          setDocError('Please enter a Google Drive or web link.');
+          return;
         }
-
-        const finalTitle = entry.type === 'other' && entry.customType.trim() 
-          ? (entry.title.trim() || entry.customType.trim())
-          : (entry.title.trim() || 'Official Credential');
-
-        const isLocked = entry.visibility !== 'released';
-        const isHidden = entry.visibility === 'locked_hidden';
-
-        attachMemberDriveDocument(selectedMemberForAttach.id, {
-          type: entry.type === 'other' && entry.customType.trim() ? entry.customType.trim() : entry.type,
-          documentTitle: finalTitle,
-          driveUrl: finalUrl,
-          isLocked,
-          isHidden,
-          durationText: entry.durationText.trim() || undefined,
-          notes: entry.notes.trim() || undefined
-        });
-        createdCount++;
+        if (!safeUrl(trimmedUrl)) {
+          setDocError('Please enter a valid http:// or https:// link.');
+          return;
+        }
+      } else if (!docFile && !trimmedUrl) {
+        setDocError('Please choose a file to upload.');
+        return;
       }
-
-      showToast(`Successfully saved and synced ${createdCount} document(s) to cloud.`, 'success');
-      setAttachModalOpen(false);
-    } catch (err) {
-      console.error('Failed to attach document:', err);
-      showToast('Error uploading document. Please try again.', 'error');
-    } finally {
-      setIsSubmitting(false);
+    } else if (docSourceType === 'url' && trimmedUrl && !safeUrl(trimmedUrl)) {
+      setDocError('Please enter a valid http:// or https:// link.');
+      return;
     }
-  };
 
-  const handleOpenEditModal = (cert: Certificate) => {
-    setEditModalCert(cert);
-    setEditTitle(cert.documentTitle || cert.type);
-    setEditDuration(cert.durationText || '');
-    setEditDriveUrl(cert.driveUrl || '');
-    setEditSourceType(cert.driveUrl?.startsWith('data:') || cert.driveUrl?.includes('storage/v1/object/public') ? 'file' : 'url');
-    setEditFile(null);
-
-    let vis: 'released' | 'locked_visible' | 'locked_hidden' = 'locked_visible';
-    if (!cert.isLocked) {
-      vis = 'released';
-    } else if (cert.isHidden) {
-      vis = 'locked_hidden';
-    } else {
-      vis = 'locked_visible';
-    }
-    setEditVisibility(vis);
-  };
-
-  const handleEditSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!editModalCert) return;
-
+    setDocError(null);
     setIsSubmitting(true);
     try {
-      let finalUrl = editDriveUrl.trim();
-      if (editSourceType === 'file' && editFile) {
-        const uploadedUrl = await dbService.uploadDocument(editModalCert.memberId, editModalCert.id, editFile);
+      let finalUrl = trimmedUrl;
+      if (docSourceType === 'file' && docFile) {
+        const targetCertId =
+          editingCert?.id ||
+          `doc-${docType === 'offer_letter' ? 'off' : 'cert'}-${Math.random().toString(36).substring(2, 9)}`;
+        const uploadedUrl = await dbService.uploadDocument(docMember.id, targetCertId, docFile);
         if (uploadedUrl) {
           finalUrl = uploadedUrl;
         }
       }
 
-      const isLocked = editVisibility !== 'released';
-      const isHidden = editVisibility === 'locked_hidden';
+      const isLocked = docVisibility !== 'released';
+      const isHidden = isLocked;
 
-      updateCertificateDriveUrl(
-        editModalCert.id, 
-        finalUrl, 
-        editTitle.trim(), 
-        isLocked, 
-        isHidden
-      );
+      if (docDialogMode === 'add') {
+        attachMemberDriveDocument(docMember.id, {
+          type: docType,
+          documentTitle: cleanTitle,
+          driveUrl: finalUrl,
+          isLocked,
+          isHidden,
+          durationText: docDuration.trim() || undefined,
+        });
+        showToast('Document saved.', 'success');
+      } else if (editingCert) {
+        updateCertificateDriveUrl(
+          editingCert.id,
+          finalUrl,
+          cleanTitle,
+          isLocked,
+          isHidden
+        );
+      }
 
-      setEditModalCert(null);
+      setDocDialogMode(null);
+      setDocMember(null);
+      setEditingCert(null);
+      setDocFile(null);
     } catch (err) {
-      console.error('Failed to update document:', err);
-      showToast('Error updating document.', 'error');
+      console.error('Failed to save document:', err);
+      setDocError('Could not save this document. Please try again.');
+      showToast('Error saving document. Please try again.', 'error');
     } finally {
       setIsSubmitting(false);
     }
@@ -302,7 +250,7 @@ export const CertificateManager: React.FC = () => {
           isManagement ? (
             <button
               type="button"
-              onClick={() => handleOpenAttachModal(users[0] || currentUser, 'offer_letter')}
+              onClick={() => handleOpenAddDialog(users[0] || currentUser, 'offer_letter', true)}
               className="px-3.5 py-2 text-xs font-medium cursor-pointer"
               style={{
                 borderRadius: 'var(--portal-radius-sm)',
@@ -310,7 +258,7 @@ export const CertificateManager: React.FC = () => {
                 color: 'var(--portal-accent-contrast)',
               }}
             >
-              Upload / Attach Document
+              Add document
             </button>
           ) : undefined
         }
@@ -447,37 +395,43 @@ export const CertificateManager: React.FC = () => {
                       </div>
 
                       <div
-                        className="pt-3 border-t flex flex-wrap items-center justify-between gap-2"
+                        className="pt-3 border-t flex items-center justify-end gap-2"
                         style={{ borderColor: 'var(--portal-border)' }}
                       >
-                        <IdCell value={cert.id} />
-                        {cert.driveUrl ? (
-                          <a
-                            href={cert.driveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="px-3.5 py-1.5 text-xs font-medium cursor-pointer"
-                            style={{
-                              borderRadius: 'var(--portal-radius-sm)',
-                              backgroundColor: 'var(--portal-accent)',
-                              color: 'var(--portal-accent-contrast)',
-                            }}
-                          >
-                            View
-                          </a>
-                        ) : (
-                          <Link
-                            to={`/verify/${encodeURIComponent(cert.id)}`}
-                            className="px-3.5 py-1.5 text-xs font-medium cursor-pointer"
-                            style={{
-                              borderRadius: 'var(--portal-radius-sm)',
-                              backgroundColor: 'var(--portal-accent)',
-                              color: 'var(--portal-accent-contrast)',
-                            }}
-                          >
-                            View
-                          </Link>
-                        )}
+                        {(() => {
+                          const downloadUrl = getCertificateDownloadUrl(cert.driveUrl);
+                          if (downloadUrl) {
+                            return (
+                              <a
+                                href={downloadUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                download={
+                                  cert.documentTitle
+                                    ? `${cert.documentTitle.replace(/\s+/g, '_')}.pdf`
+                                    : 'DigiHust_Credential.pdf'
+                                }
+                                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-medium cursor-pointer"
+                                style={{
+                                  borderRadius: 'var(--portal-radius-sm)',
+                                  backgroundColor: 'var(--portal-accent)',
+                                  color: 'var(--portal-accent-contrast)',
+                                }}
+                              >
+                                <Download className="w-3.5 h-3.5" aria-hidden="true" />
+                                <span>Download</span>
+                              </a>
+                            );
+                          }
+                          return (
+                            <span
+                              className="text-xs font-medium"
+                              style={{ color: 'var(--portal-text-muted)' }}
+                            >
+                              No file yet
+                            </span>
+                          );
+                        })()}
                       </div>
                     </div>
                   );
@@ -687,22 +641,25 @@ export const CertificateManager: React.FC = () => {
                                   </button>
                                 )}
 
-                                {offerLetter.driveUrl && (
-                                  <a
-                                    href={offerLetter.driveUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    download={`${offerLetter.documentTitle || 'Offer_Letter'}.pdf`}
-                                    className="text-xs font-medium hover:underline"
-                                    style={{ color: 'var(--portal-accent)' }}
-                                  >
-                                    PDF
-                                  </a>
-                                )}
+                                {(() => {
+                                  const offerDownloadUrl = getCertificateDownloadUrl(offerLetter.driveUrl);
+                                  return offerDownloadUrl ? (
+                                    <a
+                                      href={offerDownloadUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      download={`${offerLetter.documentTitle || 'Offer_Letter'}.pdf`}
+                                      className="text-xs font-medium hover:underline"
+                                      style={{ color: 'var(--portal-accent)' }}
+                                    >
+                                      PDF
+                                    </a>
+                                  ) : null;
+                                })()}
 
                                 <button
                                   type="button"
-                                  onClick={() => handleOpenEditModal(offerLetter)}
+                                  onClick={() => handleOpenEditDialog(offerLetter, member)}
                                   className="text-xs font-medium hover:underline cursor-pointer"
                                   style={{ color: 'var(--portal-text-muted)' }}
                                 >
@@ -716,7 +673,7 @@ export const CertificateManager: React.FC = () => {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => handleOpenAttachModal(member, 'offer_letter')}
+                              onClick={() => handleOpenAddDialog(member, 'offer_letter')}
                               className="px-2.5 py-1 border text-xs font-medium cursor-pointer"
                               style={{
                                 borderColor: 'var(--portal-border)',
@@ -761,22 +718,25 @@ export const CertificateManager: React.FC = () => {
                                   </button>
                                 )}
 
-                                {expCert.driveUrl && (
-                                  <a
-                                    href={expCert.driveUrl}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    download={`${expCert.documentTitle || 'Certificate'}.pdf`}
-                                    className="text-xs font-medium hover:underline"
-                                    style={{ color: 'var(--portal-accent)' }}
-                                  >
-                                    PDF
-                                  </a>
-                                )}
+                                {(() => {
+                                  const expDownloadUrl = getCertificateDownloadUrl(expCert.driveUrl);
+                                  return expDownloadUrl ? (
+                                    <a
+                                      href={expDownloadUrl}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      download={`${expCert.documentTitle || 'Certificate'}.pdf`}
+                                      className="text-xs font-medium hover:underline"
+                                      style={{ color: 'var(--portal-accent)' }}
+                                    >
+                                      PDF
+                                    </a>
+                                  ) : null;
+                                })()}
 
                                 <button
                                   type="button"
-                                  onClick={() => handleOpenEditModal(expCert)}
+                                  onClick={() => handleOpenEditDialog(expCert, member)}
                                   className="text-xs font-medium hover:underline cursor-pointer"
                                   style={{ color: 'var(--portal-text-muted)' }}
                                 >
@@ -790,7 +750,7 @@ export const CertificateManager: React.FC = () => {
                           ) : (
                             <button
                               type="button"
-                              onClick={() => handleOpenAttachModal(member, member.roleTier === 'intern' ? 'internship_certificate' : 'experience_certificate')}
+                              onClick={() => handleOpenAddDialog(member, member.roleTier === 'intern' ? 'internship_certificate' : 'experience_certificate')}
                               className="px-2.5 py-1 border text-xs font-medium cursor-pointer"
                               style={{
                                 borderColor: 'var(--portal-border)',
@@ -805,15 +765,22 @@ export const CertificateManager: React.FC = () => {
 
                         {/* Actions & Other Attached Documents */}
                         <td className="py-3.5 px-4 sm:px-6 text-right">
-                          <div className="flex items-center justify-end gap-2">
-                            {otherCerts.length > 0 && (
-                              <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                                +{otherCerts.length} more
-                              </span>
-                            )}
+                          <div className="flex flex-wrap items-center justify-end gap-2">
+                            {otherCerts.map((extra) => (
+                              <button
+                                key={extra.id}
+                                type="button"
+                                onClick={() => handleOpenEditDialog(extra, member)}
+                                className="text-xs hover:underline cursor-pointer truncate max-w-[120px]"
+                                style={{ color: 'var(--portal-text-muted)' }}
+                                title={`Edit ${extra.documentTitle || 'document'}`}
+                              >
+                                {extra.documentTitle || 'Document'}
+                              </button>
+                            ))}
                             <button
                               type="button"
-                              onClick={() => handleOpenAttachModal(member, 'other')}
+                              onClick={() => handleOpenAddDialog(member, 'other')}
                               className="px-2.5 py-1 border text-xs font-medium cursor-pointer"
                               style={{
                                 backgroundColor: 'var(--portal-surface)',
@@ -837,523 +804,370 @@ export const CertificateManager: React.FC = () => {
         </div>
       )}
 
-      {/* ── MODAL: UPLOAD & ATTACH DOCUMENTS (MULTI-DOCUMENT, DIRECT FILE & DRIVE LINK) ── */}
+      {/* ── UNIFIED MANAGER DOCUMENT DIALOG (ADD / EDIT) ── */}
       <PortalModal
-        open={Boolean(attachModalOpen && selectedMemberForAttach)}
-        onClose={() => setAttachModalOpen(false)}
-        labelledBy="cert-attach-modal-title"
-        maxWidthClassName="max-w-3xl"
-        panelClassName="p-5 sm:p-7 max-h-[92vh] flex flex-col justify-between space-y-4 overflow-y-auto"
+        open={Boolean(docDialogMode && docMember)}
+        onClose={closeDocDialog}
+        labelledBy="cert-doc-dialog-title"
+        variant="sheet"
+        maxWidthClassName="sm:max-w-[560px]"
+        panelClassName="p-5 sm:p-6 max-h-[92dvh] overflow-y-auto space-y-5"
       >
-        {selectedMemberForAttach && (
+        {docMember && docDialogMode && (
           <>
-            {/* Modal Header */}
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)] flex-shrink-0">
-              <div className="flex items-center space-x-2.5">
-                <div className="p-2 rounded-xl bg-[var(--brand-teal-subtle)] text-[var(--brand-teal)] border border-[var(--border-subtle)]">
-                  <UploadCloud className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 id="cert-attach-modal-title" className="font-display font-black text-base sm:text-lg text-[var(--text-heading)]">
-                    Upload & Attach Member Documents
-                  </h3>
-                  <p className="text-[11px] text-[var(--text-muted)]">
-                    Upload PDF files directly or paste Google Drive links. Set release & visibility status.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setAttachModalOpen(false)}
-                className="p-1.5 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-            {/* Target Member Profile Banner */}
-            <div className="p-3 sm:p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] flex items-center justify-between flex-shrink-0">
-              <div className="flex items-center space-x-3">
-                <img
-                  src={selectedMemberForAttach.avatarUrl}
-                  alt={selectedMemberForAttach.name}
-                  className="w-9 h-9 rounded-full object-cover border border-[var(--border-subtle)]"
-                />
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-xs sm:text-sm text-[var(--text-heading)]">{selectedMemberForAttach.name}</span>
-                    <span className="font-mono text-[10px] font-bold text-[var(--brand-teal)] px-2 py-0.5 rounded-md bg-[var(--brand-teal-subtle)] border border-[var(--border-subtle)]">
-                      {selectedMemberForAttach.memberId || 'DGH2600001'}
-                    </span>
-                  </div>
-                  <div className="text-[11px] text-[var(--text-muted)]">
-                    {selectedMemberForAttach.title} · <span className="uppercase font-bold text-[var(--brand-teal)]">{selectedMemberForAttach.roleTier || selectedMemberForAttach.role}</span>
-                  </div>
-                </div>
-              </div>
-              <span className="text-[11px] font-bold text-[var(--text-muted)] hidden sm:inline">
-                {docEntries.length} {docEntries.length === 1 ? 'document' : 'documents'} in queue
-              </span>
-            </div>
-
-            {/* Scrollable Document Entries Form */}
-            <form onSubmit={handleAttachSubmit} className="flex flex-col flex-1 overflow-hidden space-y-4">
-              <div className="overflow-y-auto pr-1 sm:pr-2 space-y-4 max-h-[calc(92vh-280px)]">
-                {docEntries.map((entry, index) => (
-                  <div
-                    key={entry.id}
-                    className="p-4 sm:p-5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3.5 relative transition-all"
-                  >
-                    {/* Entry Header */}
-                    <div className="flex items-center justify-between pb-2 border-b border-[var(--border-subtle)]">
-                      <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded-full bg-[var(--brand-teal)] text-white text-[10px] font-black flex items-center justify-center">
-                          {index + 1}
-                        </span>
-                        <span className="font-bold text-xs text-[var(--text-heading)]">
-                          Document #{index + 1}
-                        </span>
-                        <span className="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-[var(--brand-teal-subtle)] text-[var(--brand-teal)]">
-                          {entry.type === 'other' ? (entry.customType || 'Others') : entry.type.replace('_', ' ')}
-                        </span>
-                      </div>
-
-                      {docEntries.length > 1 && (
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveEntry(entry.id)}
-                          className="px-2 py-1 rounded-lg text-[var(--p-status-danger)] hover:bg-[var(--p-danger-soft)] text-xs font-bold transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" />
-                          <span className="hidden sm:inline">Remove</span>
-                        </button>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                      {/* Document Category Dropdown */}
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                          Document Category *
-                        </label>
-                        <select
-                          value={entry.type}
-                          onChange={(e) => {
-                            const newType = e.target.value as CertificateType;
-                            let autoTitle = entry.title;
-                            if (newType === 'offer_letter') {
-                              autoTitle = selectedMemberForAttach.roleTier === 'intern' ? 'Internship Offer Letter' : 'Specialist Offer Letter';
-                            } else if (newType === 'internship_certificate') {
-                              autoTitle = 'Certificate of Internship Completion';
-                            } else if (newType === 'experience_certificate') {
-                              autoTitle = 'Official Certificate of Experience';
-                            } else if (newType === 'appreciation') {
-                              autoTitle = 'Letter of Appreciation & Contribution';
-                            } else if (newType === 'other') {
-                              autoTitle = entry.customType ? `${entry.customType} | DigiHust` : 'Official Verified Document';
-                            }
-                            handleUpdateEntry(entry.id, { 
-                              type: newType, 
-                              title: autoTitle,
-                              customType: newType === 'other' ? (entry.customType || '') : '' 
-                            });
-                          }}
-                          className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] font-semibold focus:border-[var(--brand-teal)] focus:outline-none"
-                        >
-                          <option value="offer_letter">Offer Letter</option>
-                          <option value="internship_certificate">Internship Completion Certificate</option>
-                          <option value="experience_certificate">Experience Certificate</option>
-                          <option value="appreciation">Letter of Appreciation</option>
-                          <option value="other">Others (Specify Custom Category)</option>
-                        </select>
-                      </div>
-
-                      {/* Custom Category Input (Revealed when type is 'other') */}
-                      {entry.type === 'other' ? (
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--p-info)] mb-1">
-                            Mention Others Category *
-                          </label>
-                          <input
-                            type="text"
-                            required
-                            value={entry.customType}
-                            onChange={(e) => {
-                              const val = e.target.value;
-                              handleUpdateEntry(entry.id, { 
-                                customType: val,
-                                title: val ? `${val} | DigiHust` : entry.title 
-                              });
-                            }}
-                            placeholder="e.g. Recommendation Letter, Diploma..."
-                            className="w-full bg-[var(--bg-surface)] border-2 border-[var(--p-info-border)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] focus:border-[var(--portal-accent)] focus:outline-none"
-                          />
-                        </div>
-                      ) : (
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                            Duration / Track Period
-                          </label>
-                          <input
-                            type="text"
-                            value={entry.durationText}
-                            onChange={(e) => handleUpdateEntry(entry.id, { durationText: e.target.value })}
-                            placeholder="e.g. 45 Days (Remote), 6 Months"
-                            className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Document Title */}
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                        Document Title *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={entry.title}
-                        onChange={(e) => handleUpdateEntry(entry.id, { title: e.target.value })}
-                        placeholder="e.g. DigiHust Internship Offer Letter"
-                        className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                      />
-                    </div>
-
-                    {/* Input Method Toggle (Option C: File Upload vs Google Drive URL) */}
-                    <div>
-                      <div className="flex items-center justify-between mb-1.5">
-                        <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                          Document Source *
-                        </label>
-                        <div className="flex items-center space-x-1 bg-[var(--bg-surface)] p-0.5 rounded-lg border border-[var(--border-subtle)]">
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateEntry(entry.id, { sourceType: 'file' })}
-                            className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-all ${
-                              entry.sourceType === 'file' 
-                                ? 'bg-[var(--brand-teal)] text-white shadow-sm' 
-                                : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'
-                            }`}
-                          >
-                            Upload File (PDF)
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handleUpdateEntry(entry.id, { sourceType: 'url' })}
-                            className={`px-2.5 py-1 rounded-md text-[10px] font-bold transition-all ${
-                              entry.sourceType === 'url' 
-                                ? 'bg-[var(--brand-teal)] text-white shadow-sm' 
-                                : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'
-                            }`}
-                          >
-                            Google Drive / Web URL
-                          </button>
-                        </div>
-                      </div>
-
-                      {entry.sourceType === 'file' ? (
-                        <div className="p-3 rounded-xl border-2 border-dashed border-[var(--border-subtle)] hover:border-[var(--brand-teal)] bg-[var(--bg-surface)] transition-all">
-                          <label className="flex flex-col items-center justify-center cursor-pointer space-y-1">
-                            <UploadCloud className="w-6 h-6 text-[var(--brand-teal)]" />
-                            <span className="text-xs font-bold text-[var(--text-heading)]">
-                              {entry.fileName ? entry.fileName : 'Click to select PDF or image file'}
-                            </span>
-                            <span className="text-[10px] text-[var(--text-muted)]">
-                              {entry.fileSize ? `Size: ${entry.fileSize}` : 'Supported: PDF, JPG, PNG (Max 25MB)'}
-                            </span>
-                            <input
-                              type="file"
-                              accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                              onChange={(e) => {
-                                const file = e.target.files?.[0];
-                                if (file) {
-                                  const sizeKb = (file.size / 1024).toFixed(1);
-                                  const sizeMb = (file.size / (1024 * 1024)).toFixed(2);
-                                  handleUpdateEntry(entry.id, {
-                                    file,
-                                    fileName: file.name,
-                                    fileSize: file.size > 1024 * 1024 ? `${sizeMb} MB` : `${sizeKb} KB`
-                                  });
-                                }
-                              }}
-                              className="hidden"
-                            />
-                          </label>
-                        </div>
-                      ) : (
-                        <div className="relative">
-                          <Link2 className="w-4 h-4 text-[var(--text-muted)] absolute left-3 top-2.5" />
-                          <input
-                            type="url"
-                            required={entry.sourceType === 'url'}
-                            value={entry.driveUrl}
-                            onChange={(e) => handleUpdateEntry(entry.id, { driveUrl: e.target.value })}
-                            placeholder="https://drive.google.com/file/d/.../view"
-                            className="w-full pl-9 pr-3 py-2 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none"
-                          />
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Visibility & Lock Status Selector (Option C: 3 States) */}
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1.5">
-                        Document Release & Visibility Status (CEO Control)
-                      </label>
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        {/* 1. Released */}
-                        <div
-                          onClick={() => handleUpdateEntry(entry.id, { visibility: 'released' })}
-                          className={`p-3 rounded-xl border transition-colors cursor-pointer ${
-                            entry.visibility === 'released'
-                              ? 'bg-[var(--p-success-soft)] border-[var(--p-success-border)] text-[var(--p-status-active)] shadow-sm'
-                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-hover)]'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
-                            <Unlock className="w-3.5 h-3.5" />
-                            <span>Release to Portal</span>
-                          </div>
-                          <p className="text-[10px] leading-tight">Unlocked & immediately downloadable on member portal.</p>
-                        </div>
-
-                        {/* 2. Locked & Visible */}
-                        <div
-                          onClick={() => handleUpdateEntry(entry.id, { visibility: 'locked_visible' })}
-                          className={`p-3 rounded-xl border transition-colors cursor-pointer ${
-                            entry.visibility === 'locked_visible'
-                              ? 'bg-[var(--p-warning-soft)] border-[var(--p-warning-border)] text-[var(--p-status-locked)] shadow-sm'
-                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-hover)]'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
-                            <Lock className="w-3.5 h-3.5" />
-                            <span>Hold as Locked</span>
-                          </div>
-                          <p className="text-[10px] leading-tight">Member sees "Pending Executive Review" badge (cannot download).</p>
-                        </div>
-
-                        {/* 3. Completely Hidden */}
-                        <div
-                          onClick={() => handleUpdateEntry(entry.id, { visibility: 'locked_hidden' })}
-                          className={`p-3 rounded-xl border transition-colors cursor-pointer ${
-                            entry.visibility === 'locked_hidden'
-                              ? 'bg-[var(--p-info-soft)] border-[var(--p-info-border)] text-[var(--p-info)] shadow-sm'
-                              : 'bg-[var(--bg-surface)] border-[var(--border-subtle)] text-[var(--text-muted)] hover:border-[var(--border-hover)]'
-                          }`}
-                        >
-                          <div className="flex items-center space-x-1.5 font-bold text-xs mb-0.5">
-                            <EyeOff className="w-3.5 h-3.5" />
-                            <span>Completely Hidden</span>
-                          </div>
-                          <p className="text-[10px] leading-tight">100% invisible to member until CEO chooses to release.</p>
-                        </div>
-                      </div>
-                    </div>
-
-                  </div>
-                ))}
-
-                {/* Add Another Document Button */}
-                <button
-                  type="button"
-                  onClick={handleAddEntry}
-                  className="w-full py-3 rounded-2xl border-2 border-dashed border-[var(--border-subtle)] hover:border-[var(--brand-teal)] text-[var(--text-heading)] hover:text-[var(--brand-teal)] bg-[var(--bg-surface)] text-xs font-bold flex items-center justify-center space-x-2 transition-all cursor-pointer"
+            <div
+              className="flex items-start justify-between gap-4 pb-3 border-b"
+              style={{ borderColor: 'var(--portal-border)' }}
+            >
+              <div className="min-w-0">
+                <h3
+                  id="cert-doc-dialog-title"
+                  className="text-base font-semibold"
+                  style={{ color: 'var(--portal-text)' }}
                 >
-                  <Plus className="w-4 h-4 text-[var(--brand-teal)]" />
-                  <span>+ Add Another Document for {selectedMemberForAttach.name}</span>
-                </button>
+                  {docDialogMode === 'edit' ? 'Edit document' : 'Add document'}
+                </h3>
+                <p className="text-[13px] mt-0.5 tabular-nums truncate" style={{ color: 'var(--portal-text-muted)' }}>
+                  {docMember.name} · {docMember.memberId || 'DGH2600001'}
+                </p>
               </div>
-
-              {/* Modal Footer Controls */}
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--border-subtle)] flex-shrink-0">
-                <div className="text-[11px] text-[var(--text-muted)]">
-                  Total: <strong className="text-[var(--text-heading)]">{docEntries.length}</strong> credential(s) queued
-                </div>
-
-                <div className="flex items-center space-x-2">
-                  <button
-                    type="button"
-                    disabled={isSubmitting}
-                    onClick={() => setAttachModalOpen(false)}
-                    className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={isSubmitting}
-                    className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md hover:shadow-lg transition-all cursor-pointer flex items-center space-x-2 disabled:opacity-50"
-                  >
-                    {isSubmitting ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>Uploading & Syncing...</span>
-                      </>
-                    ) : (
-                      <>
-                        <UploadCloud className="w-4 h-4" />
-                        <span>Attach & Save {docEntries.length} Document(s)</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-            </form>
-          </>
-        )}
-      </PortalModal>
-
-      {/* ── MODAL: EDIT DOCUMENT (TITLE, FILE REPLACEMENT, VISIBILITY) ── */}
-      <PortalModal
-        open={Boolean(editModalCert)}
-        onClose={() => setEditModalCert(null)}
-        labelledBy="cert-edit-modal-title"
-        maxWidthClassName="max-w-md"
-        panelClassName="p-6 sm:p-8 space-y-4"
-      >
-        {editModalCert && (
-          <>
-            <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-              <h3 id="cert-edit-modal-title" className="font-bold text-base text-[var(--text-heading)] flex items-center gap-2">
-                <Edit3 className="w-4 h-4 text-[var(--brand-teal)]" />
-                <span>Edit Document / Status</span>
-              </h3>
               <button
                 type="button"
                 aria-label="Close"
-                onClick={() => setEditModalCert(null)}
-                className="p-1 rounded-xl text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                onClick={closeDocDialog}
+                className="p-1.5 rounded-[8px] cursor-pointer hover:bg-[var(--p-row-hover)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] shrink-0"
+                style={{ color: 'var(--portal-text-muted)' }}
               >
-                <X className="w-5 h-5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
 
-            <form onSubmit={handleEditSubmit} className="space-y-4 text-xs">
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Recipient
-                </label>
-                <div className="font-bold text-sm text-[var(--text-heading)]">
-                  {editModalCert.memberName} ({editModalCert.memberDghId})
+            <form onSubmit={handleDocDialogSubmit} className="space-y-4">
+              {docAllowMemberPick && docDialogMode === 'add' && (
+                <div>
+                  <label
+                    htmlFor="doc-dialog-member"
+                    className="block text-[13px] font-medium mb-1.5"
+                    style={{ color: 'var(--portal-text)' }}
+                  >
+                    Team member
+                  </label>
+                  <select
+                    id="doc-dialog-member"
+                    value={docMember.id}
+                    onChange={(e) => {
+                      const nextMember = (users || []).find((u) => u.id === e.target.value);
+                      if (nextMember) {
+                        setDocMember(nextMember);
+                        setDocTitle(getDefaultTitleForType(docType, nextMember));
+                      }
+                    }}
+                    className="w-full h-10 px-3 rounded-[8px] border text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                    style={{
+                      backgroundColor: 'var(--portal-input-bg)',
+                      borderColor: 'var(--portal-border)',
+                      color: 'var(--portal-text)',
+                    }}
+                  >
+                    {sortUsersByHierarchy(users || [], pinnedIds).map((u) => (
+                      <option key={u.id} value={u.id}>
+                        {u.name} ({u.memberId || 'DGH2600001'})
+                      </option>
+                    ))}
+                  </select>
                 </div>
-              </div>
+              )}
+
+              {docDialogMode === 'add' && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="doc-dialog-type"
+                      className="block text-[13px] font-medium mb-1.5"
+                      style={{ color: 'var(--portal-text)' }}
+                    >
+                      Document type
+                    </label>
+                    <select
+                      id="doc-dialog-type"
+                      value={docType}
+                      onChange={(e) => {
+                        const nextType = e.target.value as CertificateType;
+                        setDocType(nextType);
+                        setDocTitle(getDefaultTitleForType(nextType, docMember));
+                      }}
+                      className="w-full h-10 px-3 rounded-[8px] border text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                      style={{
+                        backgroundColor: 'var(--portal-input-bg)',
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text)',
+                      }}
+                    >
+                      <option value="offer_letter">Offer letter</option>
+                      <option value="internship_certificate">Internship certificate</option>
+                      <option value="experience_certificate">Experience certificate</option>
+                      <option value="appreciation">Letter of appreciation</option>
+                      <option value="other">Other document</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="doc-dialog-duration"
+                      className="block text-[13px] font-medium mb-1.5"
+                      style={{ color: 'var(--portal-text)' }}
+                    >
+                      Duration
+                    </label>
+                    <input
+                      id="doc-dialog-duration"
+                      type="text"
+                      value={docDuration}
+                      onChange={(e) => setDocDuration(e.target.value)}
+                      placeholder="e.g. 6 Months"
+                      className="w-full h-10 px-3 rounded-[8px] border text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                      style={{
+                        backgroundColor: 'var(--portal-input-bg)',
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text)',
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
 
               <div>
-                <label className="block font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Document Title
+                <label
+                  htmlFor="doc-dialog-name"
+                  className="block text-[13px] font-medium mb-1.5"
+                  style={{ color: 'var(--portal-text)' }}
+                >
+                  Document name
                 </label>
                 <input
+                  id="doc-dialog-name"
                   type="text"
                   required
-                  value={editTitle}
-                  onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-[var(--text-heading)]"
+                  value={docTitle}
+                  onChange={(e) => {
+                    setDocTitle(e.target.value);
+                    if (docError) setDocError(null);
+                  }}
+                  placeholder="e.g. Internship Offer Letter"
+                  className="w-full h-10 px-3 rounded-[8px] border text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                  style={{
+                    backgroundColor: 'var(--portal-input-bg)',
+                    borderColor: 'var(--portal-border)',
+                    color: 'var(--portal-text)',
+                  }}
                 />
               </div>
 
-              {/* Source Type Selector */}
-              <div>
-                <div className="flex items-center justify-between mb-1">
-                  <label className="block font-bold uppercase tracking-wider text-[var(--text-muted)]">
-                    Document Source
-                  </label>
-                  <div className="flex items-center space-x-1 bg-[var(--bg-page)] p-0.5 rounded-lg border border-[var(--border-subtle)]">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-medium" style={{ color: 'var(--portal-text)' }}>
+                    File
+                  </span>
+                  <div
+                    className="inline-flex items-center p-0.5 rounded-full border"
+                    role="group"
+                    aria-label="Document source"
+                    style={{
+                      backgroundColor: 'var(--p-surface-subtle)',
+                      borderColor: 'var(--portal-border)',
+                    }}
+                  >
                     <button
                       type="button"
-                      onClick={() => setEditSourceType('file')}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                        editSourceType === 'file' ? 'bg-[var(--brand-teal)] text-white' : 'text-[var(--text-muted)]'
-                      }`}
+                      aria-pressed={docSourceType === 'file'}
+                      onClick={() => {
+                        setDocSourceType('file');
+                        if (docError) setDocError(null);
+                      }}
+                      className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: docSourceType === 'file' ? 'var(--portal-accent)' : 'transparent',
+                        color:
+                          docSourceType === 'file'
+                            ? 'var(--portal-accent-contrast)'
+                            : 'var(--portal-text-secondary)',
+                      }}
                     >
-                      Upload File
+                      Upload file
                     </button>
                     <button
                       type="button"
-                      onClick={() => setEditSourceType('url')}
-                      className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                        editSourceType === 'url' ? 'bg-[var(--brand-teal)] text-white' : 'text-[var(--text-muted)]'
-                      }`}
+                      aria-pressed={docSourceType === 'url'}
+                      onClick={() => {
+                        setDocSourceType('url');
+                        if (docError) setDocError(null);
+                      }}
+                      className="px-3 py-1 rounded-full text-xs font-medium cursor-pointer transition-colors"
+                      style={{
+                        backgroundColor: docSourceType === 'url' ? 'var(--portal-accent)' : 'transparent',
+                        color:
+                          docSourceType === 'url'
+                            ? 'var(--portal-accent-contrast)'
+                            : 'var(--portal-text-secondary)',
+                      }}
                     >
-                      Web / Drive URL
+                      Link
                     </button>
                   </div>
                 </div>
 
-                {editSourceType === 'file' ? (
-                  <div className="p-3 rounded-xl border-2 border-dashed border-[var(--border-subtle)] bg-[var(--bg-page)] text-center">
-                    <label className="cursor-pointer space-y-1 block">
-                      <UploadCloud className="w-5 h-5 text-[var(--brand-teal)] mx-auto" />
-                      <span className="text-[11px] font-bold text-[var(--text-heading)] block">
-                        {editFile ? editFile.name : 'Click to replace document file'}
-                      </span>
-                      <input
-                        type="file"
-                        accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
-                        onChange={(e) => e.target.files?.[0] && setEditFile(e.target.files[0])}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
+                {docSourceType === 'file' ? (
+                  <label
+                    className="flex flex-col items-center justify-center gap-1 p-4 rounded-[8px] border border-dashed text-center cursor-pointer transition-colors hover:bg-[var(--p-row-hover)]"
+                    style={{
+                      backgroundColor: 'var(--portal-input-bg)',
+                      borderColor: 'var(--portal-border-strong)',
+                    }}
+                  >
+                    <UploadCloud className="w-5 h-5" style={{ color: 'var(--portal-accent)' }} aria-hidden="true" />
+                    <span className="text-xs font-medium" style={{ color: 'var(--portal-text)' }}>
+                      {docFile
+                        ? docFile.name
+                        : docDialogMode === 'edit' && docFileUrl
+                          ? 'Click to replace existing file'
+                          : 'Click to upload a PDF, image, or Word file'}
+                    </span>
+                    <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                      PDF, PNG, JPG, DOCX
+                    </span>
+                    <input
+                      type="file"
+                      accept=".pdf,.png,.jpg,.jpeg,.doc,.docx"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0] || null;
+                        setDocFile(file);
+                        if (docError) setDocError(null);
+                      }}
+                      className="hidden"
+                    />
+                  </label>
                 ) : (
-                  <input
-                    type="url"
-                    value={editDriveUrl}
-                    onChange={(e) => setEditDriveUrl(e.target.value)}
-                    placeholder="https://drive.google.com/file/d/.../view"
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-[var(--text-heading)]"
-                  />
+                  <div className="relative">
+                    <Link2
+                      className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      style={{ color: 'var(--portal-text-muted)' }}
+                      aria-hidden="true"
+                    />
+                    <input
+                      type="url"
+                      value={docFileUrl}
+                      onChange={(e) => {
+                        setDocFileUrl(e.target.value);
+                        if (docError) setDocError(null);
+                      }}
+                      placeholder="https://drive.google.com/file/d/.../view"
+                      className="w-full h-10 pl-9 pr-3 rounded-[8px] border text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                      style={{
+                        backgroundColor: 'var(--portal-input-bg)',
+                        borderColor: 'var(--portal-border)',
+                        color: 'var(--portal-text)',
+                      }}
+                    />
+                  </div>
                 )}
               </div>
 
-              {/* Status Selector */}
-              <div>
-                <label className="block font-bold uppercase tracking-wider text-[var(--text-muted)] mb-1">
-                  Status & Member Visibility
-                </label>
-                <select
-                  value={editVisibility}
-                  onChange={(e) => setEditVisibility(e.target.value as any)}
-                  className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2 text-[var(--text-heading)] font-semibold"
-                >
-                  <option value="released">🔓 Released (Downloadable by Member)</option>
-                  <option value="locked_visible">🔒 Locked (Visible as Pending Review)</option>
-                  <option value="locked_hidden">👁️‍🗨️ Completely Hidden from Member</option>
-                </select>
-              </div>
+              <fieldset className="space-y-2">
+                <legend className="text-[13px] font-medium mb-1" style={{ color: 'var(--portal-text)' }}>
+                  Who can download it
+                </legend>
+                <div className="space-y-2">
+                  {[
+                    {
+                      value: 'released' as const,
+                      label: 'Released: the member can download it',
+                    },
+                    {
+                      value: 'locked' as const,
+                      label: 'Locked: only managers can see it',
+                    },
+                  ].map((option) => {
+                    const selected = docVisibility === option.value;
+                    return (
+                      <label
+                        key={option.value}
+                        className="flex items-center gap-2.5 px-3 py-2.5 rounded-[8px] border cursor-pointer transition-colors"
+                        style={{
+                          backgroundColor: selected ? 'var(--portal-accent-soft)' : 'var(--portal-input-bg)',
+                          borderColor: selected ? 'var(--portal-accent)' : 'var(--portal-border)',
+                          color: 'var(--portal-text)',
+                        }}
+                      >
+                        <input
+                          type="radio"
+                          name="doc-visibility"
+                          value={option.value}
+                          checked={selected}
+                          onChange={() => setDocVisibility(option.value)}
+                          className="shrink-0"
+                        />
+                        <span className="text-xs font-medium">{option.label}</span>
+                      </label>
+                    );
+                  })}
+                </div>
+              </fieldset>
 
-              <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                <button
-                  type="button"
-                  onClick={() => {
-                    deleteCertificate(editModalCert.id);
-                    setEditModalCert(null);
-                  }}
-                  className="px-3 py-2 rounded-xl bg-[var(--p-danger-soft)] text-[var(--p-status-danger)] font-bold hover:opacity-85 text-xs flex items-center gap-1 cursor-pointer"
-                >
-                  <Trash2 className="w-3.5 h-3.5" />
-                  <span>Delete</span>
-                </button>
+              {docError && (
+                <p className="text-xs" role="alert" style={{ color: 'var(--p-status-danger)' }}>
+                  {docError}
+                </p>
+              )}
 
-                <div className="flex space-x-2">
+              <div
+                className="flex items-center justify-between gap-3 pt-3 border-t"
+                style={{ borderColor: 'var(--portal-border)' }}
+              >
+                <div>
+                  {docDialogMode === 'edit' && editingCert && (
+                    <button
+                      type="button"
+                      disabled={isSubmitting}
+                      onClick={() => {
+                        if (confirm(`Delete "${editingCert.documentTitle || 'this document'}"? This cannot be undone.`)) {
+                          deleteCertificate(editingCert.id);
+                          closeDocDialog();
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-[8px] text-xs font-medium cursor-pointer hover:bg-[var(--p-danger-soft)] disabled:opacity-50"
+                      style={{ color: 'var(--p-status-danger)' }}
+                    >
+                      <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     disabled={isSubmitting}
-                    onClick={() => setEditModalCert(null)}
-                    className="px-4 py-2 rounded-xl font-semibold text-[var(--text-muted)]"
+                    onClick={closeDocDialog}
+                    className="px-4 h-9 rounded-[8px] border text-xs font-medium cursor-pointer hover:bg-[var(--p-row-hover)] disabled:opacity-50"
+                    style={{
+                      borderColor: 'var(--portal-border)',
+                      color: 'var(--portal-text-secondary)',
+                      backgroundColor: 'transparent',
+                    }}
                   >
                     Cancel
                   </button>
                   <button
                     type="submit"
                     disabled={isSubmitting}
-                    className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] text-white font-bold cursor-pointer flex items-center gap-1.5"
+                    className="inline-flex items-center gap-1.5 px-4 h-9 rounded-[8px] text-xs font-medium cursor-pointer disabled:opacity-50"
+                    style={{
+                      backgroundColor: 'var(--portal-accent)',
+                      color: 'var(--portal-accent-contrast)',
+                    }}
                   >
-                    {isSubmitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                    <span>Save Changes</span>
+                    {isSubmitting && <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />}
+                    <span>Save</span>
                   </button>
                 </div>
               </div>

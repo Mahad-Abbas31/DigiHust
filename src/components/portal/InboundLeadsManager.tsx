@@ -12,8 +12,17 @@ import { dbService } from '../../lib/dbService';
 import { safeUrl } from '../../lib/safeUrl';
 import { formatPipelineCurrency, formatLeadBudget } from '../../lib/inquiryFormatters';
 import { findLinkedAssignmentForLead } from '../../lib/leadConversionHelpers';
+import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { PortalModal } from './ui';
 import { ConvertLeadToSprintModal } from './ConvertLeadToSprintModal';
+
+const INQUIRY_STATUS_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'new_lead', label: 'New' },
+  { value: 'under_review', label: 'In review' },
+  { value: 'assigned', label: 'Converted' },
+  { value: 'completed', label: 'Completed' },
+] as const;
 
 export const InboundLeadsManager: React.FC = () => {
   const { 
@@ -40,24 +49,24 @@ export const InboundLeadsManager: React.FC = () => {
   const [phonePromptLead, setPhonePromptLead] = useState<Lead | null>(null);
   const [manualPhoneInput, setManualPhoneInput] = useState<string>('');
 
-  // Email action & overflow dropdown state
-  const [activeEmailDropdownLeadId, setActiveEmailDropdownLeadId] = useState<string | null>(null);
+  // Overflow dropdown state
   const [overflowLeadId, setOverflowLeadId] = useState<string | null>(null);
   const [expandedLongScopeIds, setExpandedLongScopeIds] = useState<Set<string>>(() => new Set());
   const menusContainerRef = useRef<HTMLDivElement>(null);
+  const overflowTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const overflowMenuRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    if (!activeEmailDropdownLeadId && !overflowLeadId) return;
+    if (!overflowLeadId) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setActiveEmailDropdownLeadId(null);
         setOverflowLeadId(null);
+        overflowTriggerRef.current?.focus();
       }
     };
     const onMouseDown = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target?.closest('[data-lead-menu-root="true"]')) {
-        setActiveEmailDropdownLeadId(null);
         setOverflowLeadId(null);
       }
     };
@@ -67,7 +76,7 @@ export const InboundLeadsManager: React.FC = () => {
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onMouseDown);
     };
-  }, [activeEmailDropdownLeadId, overflowLeadId]);
+  }, [overflowLeadId]);
 
   // WhatsApp Gateway Configuration & Live Tester state
   const [showGatewayConfig, setShowGatewayConfig] = useState<boolean>(false);
@@ -207,15 +216,31 @@ export const InboundLeadsManager: React.FC = () => {
       window.location.href = mailtoUrl;
       showToast(`Launching desktop email client`, 'info', 'Mail Launched');
     }
-    setActiveEmailDropdownLeadId(null);
+    setOverflowLeadId(null);
   };
 
-  const handleCopyEmailDraft = (lead: Lead) => {
-    const clientName = lead.clientName || 'Client';
-    const draft = `Subject: DigiHust Discovery: Next Steps for ${lead.title || 'Your Project'}\n\nHello ${clientName},\n\nThank you for reaching out to DigiHust regarding "${lead.title || 'your digital project'}". We have reviewed your initial specifications and are excited about the opportunity to partner with you.\n\nWe would love to schedule a brief 15-minute discovery call to align on milestones, technical requirements, and target timeline.\n\nPlease let us know what time works best for you this week.\n\nBest regards,\n${currentUser?.name || 'DigiHust Operations Team'}\nDigiHust Executive Leadership\nhttps://www.digihust.tech`;
-    navigator.clipboard.writeText(draft);
-    showToast('Email draft template copied to clipboard!', 'success', 'Draft Copied');
-    setActiveEmailDropdownLeadId(null);
+  const handleCopyLeadDetails = (lead: Lead) => {
+    const clientName = lead.clientName || 'Anonymous Client';
+    const company = (lead.clientCompany || lead.companyName || '').trim();
+    const clientEmail = lead.clientEmail || lead.email || 'Not provided';
+    const clientPhone = getEffectiveLeadPhone(lead) || 'Not provided';
+    const budgetMeta = formatLeadBudget(lead.budgetRange, lead.budgetEstimate, lead.currency);
+    const timeline = lead.timeline || 'Flexible';
+    const squadId = lead.suggestedGroupId || lead.groupId || lead.targetGroupId || 'tech';
+    const squadName = groups.find((g) => g.id === squadId)?.name || squadId;
+    const scope = (lead.brief || lead.scopeDescription || '').trim() || 'Not provided';
+    const summary = [
+      `Client: ${clientName}${company ? ` (${company})` : ''}`,
+      `Email: ${clientEmail}`,
+      `Phone: ${clientPhone}`,
+      `Budget: ${budgetMeta.full}`,
+      `Timeline: ${timeline}`,
+      `Division: ${squadName}`,
+      `Scope: ${scope}`,
+    ].join('\n');
+    navigator.clipboard.writeText(summary);
+    showToast('Inquiry details copied to clipboard.', 'success', 'Copied Details');
+    setOverflowLeadId(null);
   };
 
   const handleSaveManualPhoneAndLaunch = async () => {
@@ -450,36 +475,13 @@ export const InboundLeadsManager: React.FC = () => {
           borderRadius: '12px',
         }}
       >
-        <div
-          className="flex flex-nowrap items-center gap-1.5 overflow-x-auto scrollbar-none"
-          role="group"
-          aria-label="Filter inquiries by status"
-        >
-          {[
-            { id: 'all', label: 'All' },
-            { id: 'new_lead', label: 'New' },
-            { id: 'under_review', label: 'In review' },
-            { id: 'assigned', label: 'Converted' },
-            { id: 'completed', label: 'Completed' },
-          ].map((tab) => {
-            const active = filterStatus === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setFilterStatus(tab.id)}
-                className="px-3 sm:px-3.5 h-9 rounded-full text-xs font-medium border whitespace-nowrap shrink-0 cursor-pointer transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                style={{
-                  backgroundColor: active ? 'var(--portal-accent)' : 'var(--p-surface-subtle)',
-                  borderColor: active ? 'var(--portal-accent)' : 'var(--portal-border)',
-                  color: active ? 'var(--portal-accent-contrast)' : 'var(--portal-text-secondary)',
-                }}
-              >
-                {tab.label}
-              </button>
-            );
-          })}
+        <div className="dh-segmented-equal">
+          <SegmentedPillFilter
+            options={INQUIRY_STATUS_OPTIONS}
+            value={filterStatus}
+            onChange={setFilterStatus}
+            ariaLabel="Filter inquiries by status"
+          />
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-[minmax(0,1fr)_auto_auto_auto] gap-2.5 items-center">
@@ -719,10 +721,11 @@ export const InboundLeadsManager: React.FC = () => {
           )}
         </div>
       ) : (
-        <div className="space-y-2.5 overflow-visible">
+        <div className="space-y-2 overflow-visible" role="table" aria-label="Inquiries list">
           {/* Desktop Column Headers sharing exact CSS grid template with rows */}
           <div
-            className="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,0.95fr)_172px_320px] items-center gap-4 px-5 py-2.5 border text-xs font-semibold uppercase tracking-wider"
+            role="row"
+            className="hidden xl:grid xl:grid-cols-[minmax(180px,1.7fr)_minmax(110px,1fr)_minmax(105px,0.9fr)_minmax(100px,0.85fr)_148px_196px] items-center gap-3.5 px-4 py-2.5 border text-[11px] font-semibold uppercase tracking-[0.06em]"
             style={{
               backgroundColor: 'var(--p-surface-subtle)',
               borderColor: 'var(--portal-border)',
@@ -730,11 +733,12 @@ export const InboundLeadsManager: React.FC = () => {
               borderRadius: '12px',
             }}
           >
-            <span>Client</span>
-            <span>Budget & timeline</span>
-            <span>Division</span>
-            <span>Status</span>
-            <span className="text-right">Actions</span>
+            <span role="columnheader">Client</span>
+            <span role="columnheader">Budget</span>
+            <span role="columnheader">Timeline</span>
+            <span role="columnheader">Division</span>
+            <span role="columnheader">Status</span>
+            <span role="columnheader" className="text-right">Actions</span>
           </div>
 
           <div className="space-y-2">
@@ -759,11 +763,29 @@ export const InboundLeadsManager: React.FC = () => {
               const dateLabel = lead.createdAt
                 ? new Date(lead.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                 : 'Recent';
-              const primaryActionLabel = isConvertedMissingAssignment
-                ? 'Assign'
-                : normStatus !== 'assigned' && normStatus !== 'completed'
-                  ? 'Convert to sprint'
-                  : null;
+              const canAssign = normStatus !== 'completed' && !linkedAssignment;
+              const isMenuOpen = overflowLeadId === lead.id;
+
+              const handleMenuKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+                const items = Array.from(
+                  e.currentTarget.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')
+                );
+                if (items.length === 0) return;
+                const currentIdx = items.indexOf(document.activeElement as HTMLButtonElement);
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  items[(currentIdx + 1) % items.length]?.focus();
+                } else if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  items[(currentIdx - 1 + items.length) % items.length]?.focus();
+                } else if (e.key === 'Home') {
+                  e.preventDefault();
+                  items[0]?.focus();
+                } else if (e.key === 'End') {
+                  e.preventDefault();
+                  items[items.length - 1]?.focus();
+                }
+              };
 
               const renderActionButtons = (isMobile = false) => (
                 <div
@@ -771,123 +793,43 @@ export const InboundLeadsManager: React.FC = () => {
                   className={`flex items-center gap-1.5 ${isMobile ? 'flex-wrap justify-between w-full pt-2' : 'justify-end'}`}
                 >
                   <div className="shrink-0">
-                    {primaryActionLabel && (
+                    {canAssign && (
                       <button
                         type="button"
                         onClick={() => openConvertModal(lead)}
-                        className="inline-flex items-center gap-1.5 px-3 h-8 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] whitespace-nowrap"
+                        className="inline-flex items-center gap-1.5 px-2.5 h-8 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] whitespace-nowrap"
                         style={{
                           borderColor: 'var(--portal-accent)',
                           color: 'var(--portal-accent-text)',
                           backgroundColor: 'transparent',
                         }}
                       >
-                        <Briefcase className="w-[16px] h-[16px] shrink-0" />
-                        <span>{primaryActionLabel}</span>
+                        <Briefcase className="w-[15px] h-[15px] shrink-0" />
+                        <span>Assign</span>
                       </button>
                     )}
                   </div>
 
                   <div className="inline-flex items-center gap-1 shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => handleWhatsAppClient(lead)}
-                      aria-label={`WhatsApp ${clientName}`}
-                      title={clientPhone ? `WhatsApp ${clientPhone}` : 'WhatsApp Client'}
-                      className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                      style={{
-                        borderColor: 'var(--portal-border)',
-                        color: 'var(--portal-text-secondary)',
-                      }}
-                    >
-                      <MessageSquare className="w-[18px] h-[18px]" />
-                    </button>
-
                     <div className="relative">
                       <button
                         type="button"
-                        onClick={() => {
-                          setOverflowLeadId(null);
-                          setActiveEmailDropdownLeadId(activeEmailDropdownLeadId === lead.id ? null : lead.id);
-                        }}
-                        aria-label={`Email options for ${clientName}`}
-                        aria-haspopup="menu"
-                        aria-expanded={activeEmailDropdownLeadId === lead.id}
-                        title="Email client"
-                        className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                        style={{
-                          borderColor: 'var(--portal-border)',
-                          color: 'var(--portal-text-secondary)',
-                        }}
-                      >
-                        <Mail className="w-[18px] h-[18px]" />
-                      </button>
-
-                      {activeEmailDropdownLeadId === lead.id && (
-                        <div role="menu" aria-label="Email options" className="dh-portal-overflow-menu" style={{ minWidth: '210px' }}>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => handleEmailClient(lead, 'gmail')}
-                            className="dh-portal-overflow-item"
-                            style={{ color: 'var(--portal-text)' }}
-                          >
-                            <Mail className="w-[18px] h-[18px]" style={{ color: 'var(--portal-accent-text)' }} />
-                            <span>Open in Gmail Web</span>
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => handleEmailClient(lead, 'mailto')}
-                            className="dh-portal-overflow-item"
-                            style={{ color: 'var(--portal-text)' }}
-                          >
-                            <ExternalLink className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-muted)' }} />
-                            <span>Default Mail App</span>
-                          </button>
-                          <button
-                            type="button"
-                            role="menuitem"
-                            onClick={() => handleCopyEmailDraft(lead)}
-                            className="dh-portal-overflow-item"
-                            style={{ color: 'var(--portal-text)' }}
-                          >
-                            <Copy className="w-[18px] h-[18px]" style={{ color: 'var(--portal-text-muted)' }} />
-                            <span>Copy Discovery Draft</span>
-                          </button>
-                        </div>
-                      )}
-                    </div>
-
-                    <button
-                      type="button"
-                      onClick={() => clientEmail && handleCopyEmail(clientEmail)}
-                      disabled={!clientEmail}
-                      aria-label={clientEmail ? `Copy email ${clientEmail}` : 'No email to copy'}
-                      title={copiedEmail === clientEmail ? 'Copied' : 'Copy email'}
-                      className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] disabled:opacity-40 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
-                      style={{
-                        borderColor: 'var(--portal-border)',
-                        color: copiedEmail === clientEmail ? 'var(--portal-accent-text)' : 'var(--portal-text-secondary)',
-                      }}
-                    >
-                      {copiedEmail === clientEmail ? (
-                        <Check className="w-[18px] h-[18px]" />
-                      ) : (
-                        <Copy className="w-[18px] h-[18px]" />
-                      )}
-                    </button>
-
-                    <div className="relative">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setActiveEmailDropdownLeadId(null);
-                          setOverflowLeadId(overflowLeadId === lead.id ? null : lead.id);
+                        ref={isMenuOpen ? overflowTriggerRef : undefined}
+                        onClick={(e) => {
+                          overflowTriggerRef.current = e.currentTarget;
+                          const nextOpen = isMenuOpen ? null : lead.id;
+                          setOverflowLeadId(nextOpen);
+                          if (nextOpen) {
+                            requestAnimationFrame(() => {
+                              overflowMenuRef.current
+                                ?.querySelector<HTMLButtonElement>('[role="menuitem"]')
+                                ?.focus();
+                            });
+                          }
                         }}
                         aria-label={`More actions for ${clientName}`}
                         aria-haspopup="menu"
-                        aria-expanded={overflowLeadId === lead.id}
+                        aria-expanded={isMenuOpen}
                         className="w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer transition-colors hover:bg-[var(--p-surface-subtle)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                         style={{
                           borderColor: 'var(--portal-border)',
@@ -897,24 +839,60 @@ export const InboundLeadsManager: React.FC = () => {
                         <MoreHorizontal className="w-[18px] h-[18px]" />
                       </button>
 
-                      {overflowLeadId === lead.id && (
-                        <div role="menu" aria-label="More inquiry actions" className="dh-portal-overflow-menu">
+                      {isMenuOpen && (
+                        <div
+                          ref={overflowMenuRef}
+                          role="menu"
+                          aria-label={`Actions for ${clientName}`}
+                          onKeyDown={handleMenuKeyDown}
+                          className="dh-portal-overflow-menu"
+                        >
                           <button
                             type="button"
                             role="menuitem"
                             onClick={() => {
                               setOverflowLeadId(null);
-                              setDeleteConfirmId(lead.id);
+                              handleWhatsAppClient(lead);
                             }}
                             className="dh-portal-overflow-item"
-                            style={{ color: 'var(--portal-status-danger)' }}
+                            style={{ color: 'var(--portal-text)' }}
                           >
-                            <Trash2 className="w-[18px] h-[18px] shrink-0" />
-                            <span>Delete inquiry</span>
+                            <MessageSquare className="w-[16px] h-[16px] shrink-0" style={{ color: 'var(--portal-text-secondary)' }} />
+                            <span>WhatsApp</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleEmailClient(lead, 'gmail')}
+                            className="dh-portal-overflow-item"
+                            style={{ color: 'var(--portal-text)' }}
+                          >
+                            <Mail className="w-[16px] h-[16px] shrink-0" style={{ color: 'var(--portal-text-secondary)' }} />
+                            <span>Email</span>
+                          </button>
+                          <button
+                            type="button"
+                            role="menuitem"
+                            onClick={() => handleCopyLeadDetails(lead)}
+                            className="dh-portal-overflow-item"
+                            style={{ color: 'var(--portal-text)' }}
+                          >
+                            <Copy className="w-[16px] h-[16px] shrink-0" style={{ color: 'var(--portal-text-secondary)' }} />
+                            <span>Copy details</span>
                           </button>
                         </div>
                       )}
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setDeleteConfirmId(lead.id)}
+                      aria-label={`Delete inquiry from ${clientName}`}
+                      title="Delete inquiry"
+                      className="dh-lead-delete-btn w-8 h-8 rounded-[8px] inline-flex items-center justify-center border cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                    >
+                      <Trash2 className="w-[16px] h-[16px]" />
+                    </button>
 
                     <button
                       type="button"
@@ -940,6 +918,7 @@ export const InboundLeadsManager: React.FC = () => {
               return (
                 <div
                   key={lead.id}
+                  role="row"
                   className="border overflow-visible"
                   style={{
                     backgroundColor: 'var(--portal-surface)',
@@ -948,75 +927,90 @@ export const InboundLeadsManager: React.FC = () => {
                   }}
                 >
                   {/* Desktop Row (shared grid template) */}
-                  <div className="hidden lg:grid lg:grid-cols-[minmax(0,2fr)_minmax(0,1.2fr)_minmax(0,0.95fr)_172px_320px] items-center gap-4 px-5 py-3.5 transition-colors hover:bg-[var(--p-sidebar-pill-hover)] rounded-[12px]">
+                  <div className="hidden xl:grid xl:grid-cols-[minmax(180px,1.7fr)_minmax(110px,1fr)_minmax(105px,0.9fr)_minmax(100px,0.85fr)_148px_196px] items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-[var(--p-sidebar-pill-hover)] rounded-[12px]">
                     {/* Col 1: Client */}
-                    <button
-                      type="button"
-                      onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
-                      className="flex items-center gap-3 text-left min-w-0 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded-[8px]"
-                    >
-                      <span
-                        className="w-8 h-8 rounded-full inline-flex items-center justify-center text-xs font-semibold shrink-0"
-                        style={{
-                          backgroundColor: 'var(--p-surface-subtle)',
-                          border: '1px solid var(--portal-border)',
-                          color: 'var(--portal-text-secondary)',
-                        }}
+                    <div role="cell" className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
+                        className="flex items-center gap-3 text-left min-w-0 w-full cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded-[8px]"
                       >
-                        {clientName.charAt(0).toUpperCase()}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          {normStatus === 'new_lead' && (
-                            <span
-                              aria-label="Unreviewed inquiry"
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: 'var(--portal-accent)' }}
-                            />
-                          )}
-                          <span className="text-sm font-semibold truncate" style={{ color: 'var(--portal-text)' }}>
-                            {clientName}
-                          </span>
-                        </div>
-                        {company && (
-                          <div className="text-xs truncate" style={{ color: 'var(--portal-text-muted)' }}>
-                            {company}
+                        <span
+                          className="w-8 h-8 rounded-full inline-flex items-center justify-center text-xs font-semibold shrink-0"
+                          style={{
+                            backgroundColor: 'var(--p-surface-subtle)',
+                            border: '1px solid var(--portal-border)',
+                            color: 'var(--portal-text-secondary)',
+                          }}
+                        >
+                          {clientName.charAt(0).toUpperCase()}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            {normStatus === 'new_lead' && (
+                              <span
+                                aria-label="Unreviewed inquiry"
+                                className="w-2 h-2 rounded-full shrink-0"
+                                style={{ backgroundColor: 'var(--portal-accent)' }}
+                              />
+                            )}
+                            <span className="text-sm font-semibold truncate" style={{ color: 'var(--portal-text)' }}>
+                              {clientName}
+                            </span>
                           </div>
-                        )}
-                        <div className="text-xs tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
-                          {dateLabel}
+                          {company && (
+                            <div className="text-xs truncate" style={{ color: 'var(--portal-text-muted)' }}>
+                              {company}
+                            </div>
+                          )}
+                          <div className="text-xs tabular-nums" style={{ color: 'var(--portal-text-muted)' }}>
+                            {dateLabel}
+                          </div>
                         </div>
-                      </div>
-                    </button>
+                      </button>
+                    </div>
 
-                    {/* Col 2: Budget & Timeline */}
+                    {/* Col 2: Budget */}
                     <div
+                      role="cell"
                       onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
                       className="min-w-0 cursor-pointer"
                     >
                       <div
                         title={budgetMeta.full}
-                        className="text-xs font-semibold tabular-nums truncate"
+                        className="text-xs font-semibold tabular-nums line-clamp-2 break-words leading-snug"
                         style={{ color: 'var(--portal-text)' }}
                       >
                         {budgetMeta.display}
                       </div>
-                      <div className="text-xs tabular-nums truncate" style={{ color: 'var(--portal-text-muted)' }}>
+                    </div>
+
+                    {/* Col 3: Timeline */}
+                    <div
+                      role="cell"
+                      onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
+                      className="min-w-0 cursor-pointer"
+                    >
+                      <div
+                        className="text-xs tabular-nums line-clamp-2 break-words leading-snug"
+                        style={{ color: 'var(--portal-text-secondary)' }}
+                      >
                         {timeline}
                       </div>
                     </div>
 
-                    {/* Col 3: Division */}
+                    {/* Col 4: Division */}
                     <div
+                      role="cell"
                       onClick={() => setExpandedLeadId(isExpanded ? null : lead.id)}
-                      className="text-xs font-medium cursor-pointer truncate"
+                      className="text-xs font-medium cursor-pointer truncate min-w-0"
                       style={{ color: 'var(--portal-text-secondary)' }}
                     >
                       {squadObj?.name.split('&')[0].trim() || squadId.toUpperCase()}
                     </div>
 
-                    {/* Col 4: Status */}
-                    <div className="flex flex-col items-start gap-1">
+                    {/* Col 5: Status */}
+                    <div role="cell" className="flex flex-col items-start gap-1 min-w-0">
                       {renderStatusBadge(lead.status, lead.id)}
                       {isConvertedMissingAssignment && (
                         <span className="text-[11px] font-medium" style={{ color: 'var(--portal-status-locked)' }}>
@@ -1025,12 +1019,14 @@ export const InboundLeadsManager: React.FC = () => {
                       )}
                     </div>
 
-                    {/* Col 5: Actions */}
-                    {renderActionButtons(false)}
+                    {/* Col 6: Actions */}
+                    <div role="cell" className="min-w-0">
+                      {renderActionButtons(false)}
+                    </div>
                   </div>
 
-                  {/* Mobile Card View (no horizontal scroll) */}
-                  <div className="lg:hidden p-4 space-y-3">
+                  {/* Mobile / Tablet Card View (no horizontal scroll) */}
+                  <div className="xl:hidden p-4 space-y-3">
                     <div className="flex items-start justify-between gap-3">
                       <button
                         type="button"
@@ -1081,15 +1077,20 @@ export const InboundLeadsManager: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-3 text-xs">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
                       <div className="min-w-0">
                         <span className="block text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
-                          Budget & timeline
+                          Budget
                         </span>
-                        <span className="font-semibold tabular-nums break-words" style={{ color: 'var(--portal-text)' }}>
+                        <span className="font-semibold tabular-nums break-words leading-snug block" style={{ color: 'var(--portal-text)' }}>
                           {budgetMeta.display}
                         </span>
-                        <span className="block truncate" style={{ color: 'var(--portal-text-muted)' }}>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                          Timeline
+                        </span>
+                        <span className="tabular-nums break-words leading-snug block" style={{ color: 'var(--portal-text-secondary)' }}>
                           {timeline}
                         </span>
                       </div>

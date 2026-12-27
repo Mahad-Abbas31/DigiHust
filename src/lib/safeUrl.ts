@@ -14,3 +14,32 @@ export function safeUrl(value: string | null | undefined): string | null {
     return null;
   }
 }
+
+/**
+ * Normalizes a credential file/link URL for safe download:
+ * - Only allows http: or https: URLs (rejects javascript:, data:, invalid strings)
+ * - Converts Google Drive /file/d/<id>/... share links to direct download links
+ */
+export function getCertificateDownloadUrl(value: string | null | undefined): string | null {
+  const valid = safeUrl(value);
+  if (!valid) return null;
+  try {
+    const parsed = new URL(valid);
+    const host = parsed.hostname.toLowerCase();
+    if (host === 'drive.google.com' || host === 'docs.google.com') {
+      const match = /\/file\/d\/([^/]+)/.exec(parsed.pathname);
+      if (match && match[1]) {
+        return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(match[1])}`;
+      }
+      if (parsed.pathname === '/open' || parsed.pathname === '/uc') {
+        const idParam = parsed.searchParams.get('id');
+        if (idParam && idParam.trim()) {
+          return `https://drive.google.com/uc?export=download&id=${encodeURIComponent(idParam.trim())}`;
+        }
+      }
+    }
+    return valid;
+  } catch {
+    return null;
+  }
+}

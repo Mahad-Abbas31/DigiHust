@@ -4,15 +4,17 @@ import { useApp } from '../../context/AppContext';
 import { ForcePasswordReset } from './ForcePasswordReset';
 import { resolvePortalTab, type PortalDashboardTabId } from '../../lib/portalNavigation';
 import { getChecklistProgress } from '../../lib/checklistProgress';
+import { formatAssignmentLeaderName } from '../../lib/assignmentEditHelpers';
 import {
   getUnseenReleasedCertificates,
   markCertificatesSeen,
   subscribeSeenCertificates,
 } from '../../lib/seenCertificates';
-import { getUserNoteKindLabel, getUserNoteBadgeStyle } from '../../lib/userNotes';
+import { getUserNoteKindLabel } from '../../lib/userNotes';
+import { getCertificateDownloadUrl } from '../../lib/safeUrl';
 import { AnnouncementBody } from '../../lib/announcementRenderer';
 import { User } from '../../types';
-import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar } from './ui';
+import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar, ChatThread, type ChatThreadMessage } from './ui';
 
 import { PeopleDirectory } from '../dashboard/PeopleManagement/PeopleDirectory';
 import { UserProfileDrawer } from '../dashboard/PeopleManagement/UserProfileDrawer';
@@ -290,7 +292,6 @@ export const PortalDashboard: React.FC = () => {
                       />
                     ) : (
                       visibleAssignments.map((asgn) => {
-                        const squadObj = groups.find(g => g.id === asgn.squad);
                         const progress = getChecklistProgress(asgn);
                         return (
                           <Link
@@ -303,10 +304,7 @@ export const PortalDashboard: React.FC = () => {
                               borderRadius: 'var(--portal-radius-md)',
                             }}
                           >
-                            <div className="flex items-center justify-between mb-1.5">
-                              <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                                {squadObj?.name.split('&')[0] || asgn.squad}
-                              </span>
+                            <div className="flex items-center justify-end mb-1.5">
                               <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
                                 Due: {asgn.sanitizedBrief.deadline}
                               </span>
@@ -335,7 +333,7 @@ export const PortalDashboard: React.FC = () => {
                               className="flex items-center justify-between text-xs pt-2 border-t"
                               style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
                             >
-                              <span>Lead: {asgn.assignedLeaderName || 'Direct Management'}</span>
+                              <span>Lead: {formatAssignmentLeaderName(asgn.assignedLeaderName)}</span>
                               <span style={{ color: 'var(--portal-accent)' }}>Open Workspace</span>
                             </div>
                           </Link>
@@ -571,85 +569,32 @@ export const PortalDashboard: React.FC = () => {
                 )}
               </div>
 
-              <div className="space-y-2.5">
-                {visibleMemberNotes.map((note) => {
-                  const kindStyle = getUserNoteBadgeStyle(note.kind);
-                  const isUnread = !note.readAt;
-                  const parsedMs = Date.parse(note.createdAt);
-                  const dateText = Number.isFinite(parsedMs)
-                    ? new Date(parsedMs).toLocaleDateString('en-US', {
-                        month: 'short',
-                        day: 'numeric',
-                        year: 'numeric',
-                      })
-                    : note.createdAt;
-
-                  return (
-                    <div
-                      key={note.id}
-                      onClick={() => {
-                        if (isUnread) void markUserNoteRead(note.id);
-                      }}
-                      className={`p-3.5 border space-y-1.5 ${isUnread ? 'cursor-pointer' : ''}`}
-                      style={{
-                        backgroundColor: 'var(--portal-bg)',
-                        borderColor: isUnread ? 'var(--portal-border-strong, var(--portal-border))' : 'var(--portal-border)',
-                        borderRadius: 'var(--portal-radius-sm)',
-                      }}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <div className="flex flex-wrap items-center gap-2 text-xs">
-                          {isUnread && (
-                            <span
-                              className="w-2 h-2 rounded-full shrink-0"
-                              style={{ backgroundColor: 'var(--portal-accent)' }}
-                              aria-label="Unread message"
-                            />
-                          )}
-                          <span
-                            className="px-2 py-0.5 text-[11px] font-medium border"
-                            style={{
-                              borderRadius: '9999px',
-                              backgroundColor: kindStyle.backgroundColor,
-                              color: kindStyle.color,
-                              borderColor: kindStyle.borderColor,
-                            }}
-                          >
-                            {getUserNoteKindLabel(note.kind)}
-                          </span>
-                          <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
-                            {note.authorName}
-                          </span>
-                          <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
-                            {dateText}
-                          </span>
-                        </div>
-
-                        {isUnread && (
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              void markUserNoteRead(note.id);
-                            }}
-                            className="text-[11px] font-medium hover:underline cursor-pointer shrink-0"
-                            style={{ color: 'var(--portal-accent)' }}
-                          >
-                            Mark as read
-                          </button>
-                        )}
-                      </div>
-
-                      <p
-                        className="text-xs leading-relaxed whitespace-pre-wrap break-words"
-                        style={{ color: 'var(--portal-text-secondary)' }}
-                      >
-                        {note.body}
-                      </p>
-                    </div>
-                  );
+              <ChatThread
+                threadKey={`member-notes-${currentUser.id}-${showAllMemberNotes ? 'all' : 'recent'}`}
+                ariaLabel="Messages from management"
+                readOnly
+                emptyText="No messages yet."
+                messages={visibleMemberNotes.map((note): ChatThreadMessage => {
+                  const authorUser = users.find((u) => u.id === note.authorUserId);
+                  return {
+                    id: note.id,
+                    senderName: note.authorName,
+                    senderAvatar: authorUser?.avatarUrl,
+                    isOwn: false,
+                    body: note.body,
+                    createdAt: note.createdAt,
+                    kindLabel: getUserNoteKindLabel(note.kind),
+                    kindTone:
+                      note.kind === 'warning'
+                        ? 'warning'
+                        : note.kind === 'motivation'
+                          ? 'success'
+                          : 'accent',
+                    unread: !note.readAt,
+                    onMarkRead: !note.readAt ? () => void markUserNoteRead(note.id) : undefined,
+                  };
                 })}
-              </div>
+              />
             </section>
           )}
 
@@ -674,7 +619,6 @@ export const PortalDashboard: React.FC = () => {
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {visibleAssignments.map((asgn) => {
-                      const squadObj = groups.find(g => g.id === asgn.squad);
                       const progress = getChecklistProgress(asgn);
                       return (
                         <div
@@ -688,9 +632,6 @@ export const PortalDashboard: React.FC = () => {
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                                {squadObj?.name || asgn.squad}
-                              </span>
                               <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
                                 Deadline: {asgn.sanitizedBrief.deadline}
                               </span>
@@ -723,7 +664,7 @@ export const PortalDashboard: React.FC = () => {
                             style={{ borderColor: 'var(--portal-border)' }}
                           >
                             <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                              Lead: {asgn.assignedLeaderName || 'Direct Management'}
+                              Lead: {formatAssignmentLeaderName(asgn.assignedLeaderName)}
                             </div>
                             <Link
                               to={`/portal/assignments?id=${encodeURIComponent(asgn.id)}`}
@@ -734,7 +675,7 @@ export const PortalDashboard: React.FC = () => {
                                 color: 'var(--portal-accent-contrast)',
                               }}
                             >
-                              Open Brief & Files
+                              Open
                             </Link>
                           </div>
                         </div>
@@ -858,34 +799,39 @@ export const PortalDashboard: React.FC = () => {
                           </div>
 
                           <div className="pt-3 border-t" style={{ borderColor: 'var(--portal-border)' }}>
-                            {cert.driveUrl ? (
-                              <a
-                                href={cert.driveUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                download={cert.documentTitle ? `${cert.documentTitle.replace(/\s+/g, '_')}.pdf` : 'DigiHust_Credential.pdf'}
-                                className="w-full inline-flex items-center justify-center px-4 py-2 text-xs font-medium cursor-pointer"
-                                style={{
-                                  borderRadius: 'var(--portal-radius-sm)',
-                                  backgroundColor: 'var(--portal-accent)',
-                                  color: 'var(--portal-accent-contrast)',
-                                }}
-                              >
-                                Download PDF
-                              </a>
-                            ) : (
-                              <Link
-                                to="/portal/certificates"
-                                className="w-full inline-flex items-center justify-center px-4 py-2 text-xs font-medium"
-                                style={{
-                                  borderRadius: 'var(--portal-radius-sm)',
-                                  backgroundColor: 'var(--portal-accent)',
-                                  color: 'var(--portal-accent-contrast)',
-                                }}
-                              >
-                                View in Vault
-                              </Link>
-                            )}
+                            {(() => {
+                              const downloadUrl = getCertificateDownloadUrl(cert.driveUrl);
+                              if (downloadUrl) {
+                                return (
+                                  <a
+                                    href={downloadUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    download={
+                                      cert.documentTitle
+                                        ? `${cert.documentTitle.replace(/\s+/g, '_')}.pdf`
+                                        : 'DigiHust_Credential.pdf'
+                                    }
+                                    className="w-full inline-flex items-center justify-center px-4 py-2 text-xs font-medium cursor-pointer"
+                                    style={{
+                                      borderRadius: 'var(--portal-radius-sm)',
+                                      backgroundColor: 'var(--portal-accent)',
+                                      color: 'var(--portal-accent-contrast)',
+                                    }}
+                                  >
+                                    Download
+                                  </a>
+                                );
+                              }
+                              return (
+                                <span
+                                  className="block w-full text-center py-2 text-xs font-medium"
+                                  style={{ color: 'var(--portal-text-muted)' }}
+                                >
+                                  No file yet
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
                       ))}
