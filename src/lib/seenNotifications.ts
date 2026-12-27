@@ -2,6 +2,7 @@ import type {
   Announcement,
   Assignment,
   Certificate,
+  InternTask,
   Lead,
   User,
   UserNote,
@@ -9,12 +10,14 @@ import type {
 } from '../types';
 import { getUserAssignments } from './assignmentFilters';
 import { getChecklistProgress } from './checklistProgress';
+import { isTaskComplete } from './internTasks';
 import { getSeenCertificateIds } from './seenCertificates';
 
 export const SEEN_NOTIFICATIONS_EVENT = 'dh-seen-notifications-updated';
 
 const memorySeenByKey = new Map<string, Set<string>>();
 const memoryBellSeededUsers = new Set<string>();
+const memoryInternBellSeededUsers = new Set<string>();
 
 export function getSeenAssignmentsStorageKey(userId: string): string {
   return `dh_seen_assignments_v1_${userId}`;
@@ -30,6 +33,10 @@ export function getSeenBellStorageKey(userId: string): string {
 
 export function getSeenBellSeedStorageKey(userId: string): string {
   return `dh_seen_bell_seed_v1_${userId}`;
+}
+
+export function getSeenInternBellSeedStorageKey(userId: string): string {
+  return `dh_seen_intern_tasks_seed_v1_${userId}`;
 }
 
 function readStoredSeenIds(storageKey: string): string[] | null {
@@ -136,6 +143,36 @@ function markBellSeeded(userId: string): void {
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       window.localStorage.setItem(getSeenBellSeedStorageKey(userId), '1');
+    }
+  } catch {
+    // Fall back to in-memory set
+  }
+}
+
+function isInternBellSeeded(userId: string): boolean {
+  if (!userId) return true;
+  if (memoryInternBellSeededUsers.has(userId)) return true;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const val = window.localStorage.getItem(getSeenInternBellSeedStorageKey(userId));
+      if (val === '1') {
+        memoryInternBellSeededUsers.add(userId);
+        return true;
+      }
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
+function markInternBellSeeded(userId: string): void {
+  if (!userId) return;
+  memoryInternBellSeededUsers.add(userId);
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(getSeenInternBellSeedStorageKey(userId), '1');
     }
   } catch {
     // Fall back to in-memory set
@@ -306,8 +343,10 @@ export interface BellNotificationItem {
 export interface BuildBellNotificationsInput {
   userId: string;
   tier: UserRoleTier;
+  isIntern?: boolean;
   userGroupId?: string;
   assignments: readonly Assignment[];
+  internTasks?: readonly InternTask[];
   announcements: readonly Announcement[];
   certificates: readonly Certificate[];
   leads: readonly Lead[];
@@ -328,8 +367,10 @@ export function buildBellNotifications(input: BuildBellNotificationsInput): Bell
   const {
     userId,
     tier,
+    isIntern = false,
     userGroupId,
     assignments,
+    internTasks = [],
     announcements,
     certificates,
     leads,
@@ -488,8 +529,132 @@ export function buildBellNotifications(input: BuildBellNotificationsInput): Bell
     markBellSeeded(userId);
   }
 
+  // Intern tasks notifications & dedicated first-run seeding for internTask/internScore/internRemarks
+  const internTaskSeedKeys: string[] = [];
+  const internTaskItemsPending: Array<{
+    key: string;
+    taskId: string;
+    text: string;
+    timestamp: string;
+    isDeadlineState: boolean;
+  }> = [];
+
+  if (!isManagement && !isLeader && isIntern) {
+    const myTasks = (internTasks || []).filter((t) => t && t.internUserId === userId);
+    for (const task of myTasks) {
+      const taskKey = `internTask:${task.id}`;
+      internTaskSeedKeys.push(taskKey);
+      internTaskItemsPending.push({
+        key: taskKey,
+        taskId: task.id,
+        text: `New task: ${task.title}`,
+        timestamp: task.createdAt || '',
+        isDeadlineState: false,
+      });
+
+      // Latest scored_at across steps
+      let latestScoredAt = '';
+      let latestScoredMs = 0;
+      for (const step of task.steps || []) {
+        if (!step?.scoredAt || step.score === null) continue;
+        const ms = Date.parse(step.scoredAt);
+        if (Number.isFinite(ms) && ms > latestScoredMs) {
+          latestScoredMs = ms;
+          latestScoredAt = step.scoredAt;
+        }
+      }
+      if (latestScoredAt) {
+        const scoreKey = `internScore:${task.id}:${latestScoredAt}`;
+        internTaskSeedKeys.push(scoreKey);
+        internTaskItemsPending.push({
+          key: scoreKey,
+          taskId: task.id,
+          text: `Scores updated: ${task.title}`,
+          timestamp: latestScoredAt,
+          isDeadlineState: false,
+        });
+      }
+
+      if (task.remarks && task.remarksUpdatedAt) {
+        const remKey = `internRemarks:${task.id}:${task.remarksUpdatedAt}`;
+        internTaskSeedKeys.push(remKey);
+        internTaskItemsPending.push({
+          key: remKey,
+          taskId: task.id,
+          text: `Remarks added: ${task.title}`,
+          timestamp: task.remarksUpdatedAt,
+          isDeadlineState: false,
+        });
+      }
+    }
+  } else if (isManagement || isLeader) {
+    const scopedTasks = (internTasks || []).filter((t) => {
+      if (!t || !t.dueDate || isTaskComplete(t)) return false;
+      if (isManagement) return true;
+      return Boolean(userGroupId) && t.groupId === userGroupId;
+    });
+
+    for (const task of scopedTasks) {
+      const diffDays = getAssignmentDeadlineDiffDays(task.dueDate, 'in_progress', now);
+      if (diffDays === null) continue;
+      const internName = usersById.get(task.internUserId)?.name || 'Intern';
+
+      if (diffDays === 0) {
+        internTaskItemsPending.push({
+          key: `deadline:internTask:${task.id}:${task.dueDate}`,
+          taskId: task.id,
+          text: `Intern task due today: ${task.title} (${internName})`,
+          timestamp: task.dueDate!,
+          isDeadlineState: true,
+        });
+      } else if (diffDays === 1) {
+        internTaskItemsPending.push({
+          key: `deadline:internTask:${task.id}:${task.dueDate}`,
+          taskId: task.id,
+          text: `Intern task due tomorrow: ${task.title} (${internName})`,
+          timestamp: task.dueDate!,
+          isDeadlineState: true,
+        });
+      } else if (diffDays >= 2 && diffDays <= 3) {
+        internTaskItemsPending.push({
+          key: `deadline:internTask:${task.id}:${task.dueDate}`,
+          taskId: task.id,
+          text: `Intern task due in ${diffDays} days: ${task.title} (${internName})`,
+          timestamp: task.dueDate!,
+          isDeadlineState: true,
+        });
+      } else if (diffDays < 0) {
+        const lateDays = Math.abs(diffDays);
+        internTaskItemsPending.push({
+          key: `late:internTask:${task.id}:${task.dueDate}`,
+          taskId: task.id,
+          text: `Intern task late by ${lateDays} ${lateDays === 1 ? 'day' : 'days'}: ${task.title} (${internName})`,
+          timestamp: task.dueDate!,
+          isDeadlineState: true,
+        });
+      }
+    }
+  }
+
+  if (seedIfMissing && !isInternBellSeeded(userId)) {
+    markBellKeysRead(userId, internTaskSeedKeys);
+    markInternBellSeeded(userId);
+  }
+
   const readBellSet = getReadBellKeys(userId);
   const rawItems: BellNotificationItem[] = [];
+
+  for (const itItem of internTaskItemsPending) {
+    rawItems.push({
+      key: itItem.key,
+      targetId: itItem.key,
+      actionKind: 'bell_key',
+      text: itItem.text,
+      timestamp: itItem.timestamp,
+      href: `/portal/intern-tasks?task=${encodeURIComponent(itItem.taskId)}`,
+      isUnread: !readBellSet.has(itItem.key),
+    });
+  }
 
   for (const d of deadlineCandidates) {
     rawItems.push({

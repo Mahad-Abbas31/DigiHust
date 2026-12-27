@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { Bell } from 'lucide-react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../../../context/AppContext';
+import { isInternUser } from '../../../lib/internTasks';
 import { markCertificatesSeen, subscribeSeenCertificates } from '../../../lib/seenCertificates';
 import {
   buildBellNotifications,
@@ -21,6 +22,7 @@ export const NotificationBell: React.FC = () => {
     currentTier,
     users,
     assignments,
+    internTasks,
     announcements,
     certificates,
     leads,
@@ -103,8 +105,10 @@ export const NotificationBell: React.FC = () => {
     return buildBellNotifications({
       userId,
       tier: currentTier,
+      isIntern: isInternUser(currentUser),
       userGroupId: currentUser?.groupId,
       assignments: assignments || [],
+      internTasks: internTasks || [],
       announcements: announcements || [],
       certificates: certificates || [],
       leads: leads || [],
@@ -116,8 +120,9 @@ export const NotificationBell: React.FC = () => {
   }, [
     userId,
     currentTier,
-    currentUser?.groupId,
+    currentUser,
     assignments,
+    internTasks,
     announcements,
     certificates,
     leads,
