@@ -6,22 +6,26 @@ import {
   Briefcase, RefreshCw, X, Phone, Zap, Send, Key, MoreHorizontal
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
-import { Lead, GroupId, PipelineStage } from '../../types';
+import { Lead, PipelineStage } from '../../types';
 import { notificationService } from '../../lib/notificationService';
 import { dbService } from '../../lib/dbService';
 import { safeUrl } from '../../lib/safeUrl';
 import { formatPipelineCurrency, formatLeadBudget } from '../../lib/inquiryFormatters';
+import { findLinkedAssignmentForLead } from '../../lib/leadConversionHelpers';
 import { PortalModal } from './ui';
+import { ConvertLeadToSprintModal } from './ConvertLeadToSprintModal';
 
 export const InboundLeadsManager: React.FC = () => {
   const { 
     leads, 
     groups, 
-    users, 
+    users,
+    projects,
+    assignments,
     currentUser, 
     updateLeadStatus, 
     deleteLead, 
-    reviewLeadToProject, 
+    convertLeadToSprint, 
     showToast
   } = useApp();
 
@@ -79,14 +83,6 @@ export const InboundLeadsManager: React.FC = () => {
 
   // Conversion Modal State
   const [convertingLead, setConvertingLead] = useState<Lead | null>(null);
-  const [targetSquad, setTargetSquad] = useState<GroupId>('tech');
-  const [assignedLeaderId, setAssignedLeaderId] = useState<string>('');
-  const [totalBudget, setTotalBudget] = useState<number>(3000);
-  const [externalCosts, setExternalCosts] = useState<number>(0);
-  const [splitMgmt, setSplitMgmt] = useState<number>(20);
-  const [splitLeader, setSplitLeader] = useState<number>(10);
-  const [splitFreelancer, setSplitFreelancer] = useState<number>(70);
-  const [isConverting, setIsConverting] = useState<boolean>(false);
 
   // Delete Confirmation State
   const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
@@ -288,36 +284,6 @@ export const InboundLeadsManager: React.FC = () => {
 
   const openConvertModal = (lead: Lead) => {
     setConvertingLead(lead);
-    const initialSquad: GroupId = (lead.suggestedGroupId || lead.groupId || lead.targetGroupId || 'tech') as GroupId;
-    setTargetSquad(initialSquad);
-
-    const squadLeader = users.find(u => u.groupId === initialSquad && (u.role === 'group_leader' || u.roleTier === 'group_leader'));
-    setAssignedLeaderId(squadLeader ? squadLeader.id : users[0]?.id || '');
-    setTotalBudget(lead.budgetEstimate || 3000);
-    setExternalCosts(0);
-    setSplitMgmt(20);
-    setSplitLeader(10);
-    setSplitFreelancer(70);
-  };
-
-  const handleConfirmConvert = async () => {
-    if (!convertingLead || isConverting) return;
-    setIsConverting(true);
-    // LOGIC-002: keep the modal open if the project was not saved (the context shows the error)
-    const result = await reviewLeadToProject(
-      convertingLead.id,
-      targetSquad,
-      assignedLeaderId,
-      totalBudget,
-      externalCosts,
-      false,
-      0,
-      splitMgmt,
-      splitLeader,
-      splitFreelancer
-    );
-    setIsConverting(false);
-    if (result.success) setConvertingLead(null);
   };
 
   const renderStatusBadge = (rawStatus: string, leadId: string) => {
@@ -794,6 +760,8 @@ export const InboundLeadsManager: React.FC = () => {
               const squadObj = groups.find(g => g.id === squadId);
               const clientPhone = getEffectiveLeadPhone(lead);
               const isLongScope = fullScope.length > 220;
+              const linkedAssignment = findLinkedAssignmentForLead(lead, projects, assignments);
+              const isConvertedMissingAssignment = normStatus === 'assigned' && !linkedAssignment;
               const dateLabel = lead.createdAt
                 ? new Date(lead.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
                 : 'Recent';
@@ -868,8 +836,20 @@ export const InboundLeadsManager: React.FC = () => {
                     </div>
 
                     {/* Col 4: Status */}
-                    <div className="flex items-center">
+                    <div className="flex flex-wrap items-center gap-1.5">
                       {renderStatusBadge(lead.status, lead.id)}
+                      {isConvertedMissingAssignment && (
+                        <span
+                          className="inline-flex items-center h-6 px-2.5 rounded-full text-xs font-medium border"
+                          style={{
+                            backgroundColor: 'var(--portal-status-locked-soft)',
+                            borderColor: 'var(--portal-border)',
+                            color: 'var(--portal-status-locked)',
+                          }}
+                        >
+                          No assignment yet
+                        </span>
+                      )}
                     </div>
 
                     {/* Col 5: Actions */}
@@ -887,6 +867,21 @@ export const InboundLeadsManager: React.FC = () => {
                         >
                           <Briefcase className="w-[18px] h-[18px]" />
                           <span>Convert to sprint</span>
+                        </button>
+                      )}
+                      {isConvertedMissingAssignment && (
+                        <button
+                          type="button"
+                          onClick={() => openConvertModal(lead)}
+                          className="inline-flex items-center gap-1.5 px-3 h-8 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                          style={{
+                            borderColor: 'var(--portal-accent)',
+                            color: 'var(--portal-accent-text)',
+                            backgroundColor: 'transparent',
+                          }}
+                        >
+                          <Briefcase className="w-[18px] h-[18px]" />
+                          <span>Create assignment</span>
                         </button>
                       )}
 
@@ -1045,6 +1040,33 @@ export const InboundLeadsManager: React.FC = () => {
                       className="px-5 py-4 grid grid-cols-1 md:grid-cols-2 gap-6"
                       style={{ backgroundColor: 'var(--p-surface-subtle)' }}
                     >
+                      {isConvertedMissingAssignment && (
+                        <div className="md:col-span-2 flex flex-wrap items-center justify-between gap-2 pb-1">
+                          <span
+                            className="inline-flex items-center h-6 px-2.5 rounded-full text-xs font-medium border"
+                            style={{
+                              backgroundColor: 'var(--portal-status-locked-soft)',
+                              borderColor: 'var(--portal-border)',
+                              color: 'var(--portal-status-locked)',
+                            }}
+                          >
+                            No assignment yet
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => openConvertModal(lead)}
+                            className="inline-flex items-center gap-1.5 px-3 h-8 rounded-[8px] border text-xs font-medium cursor-pointer transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                            style={{
+                              borderColor: 'var(--portal-accent)',
+                              color: 'var(--portal-accent-text)',
+                              backgroundColor: 'transparent',
+                            }}
+                          >
+                            <Briefcase className="w-[18px] h-[18px]" />
+                            <span>Create assignment</span>
+                          </button>
+                        </div>
+                      )}
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-xs font-semibold uppercase tracking-wider" style={{ color: 'var(--portal-text-muted)' }}>
@@ -1155,154 +1177,15 @@ export const InboundLeadsManager: React.FC = () => {
       )}
 
       {/* ── CONVERT LEAD TO PROJECT / SPRINT MODAL ── */}
-      <PortalModal
+      <ConvertLeadToSprintModal
         open={Boolean(convertingLead)}
+        lead={convertingLead}
+        groups={groups}
+        users={users}
+        projects={projects}
         onClose={() => setConvertingLead(null)}
-        labelledBy="lead-convert-modal-title"
-        maxWidthClassName="max-w-xl"
-        panelClassName="p-6 sm:p-8 space-y-6 max-h-[90vh] overflow-y-auto"
-      >
-        {convertingLead && (
-          <>
-            <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-3">
-                <div className="w-10 h-10 rounded-2xl bg-[var(--brand-teal-subtle)] border border-[var(--brand-teal)]/30 flex items-center justify-center text-[var(--brand-teal)]">
-                  <Briefcase className="w-5 h-5" />
-                </div>
-                <div>
-                  <h3 id="lead-convert-modal-title" className="font-display font-extrabold text-xl text-[var(--text-heading)]">
-                    Convert to Managed Project
-                  </h3>
-                  <p className="text-xs text-[var(--text-muted)]">
-                    Launch active sprint delivery for {convertingLead.clientName}
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                aria-label="Close"
-                onClick={() => setConvertingLead(null)}
-                className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1 rounded-lg"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                    Assign Delivery Squad
-                  </label>
-                  <select
-                    value={targetSquad}
-                    onChange={(e) => {
-                      const newG = e.target.value as GroupId;
-                      setTargetSquad(newG);
-                      const leader = users.find(u => u.groupId === newG && (u.role === 'group_leader' || u.roleTier === 'group_leader'));
-                      if (leader) setAssignedLeaderId(leader.id);
-                    }}
-                    className="w-full px-3 py-2.5 rounded-xl text-xs bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)] font-semibold"
-                  >
-                    {groups.map((g) => (
-                      <option key={g.id} value={g.id}>
-                        {g.name}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                    Assigned Technical / Squad Leader
-                  </label>
-                  <select
-                    value={assignedLeaderId}
-                    onChange={(e) => setAssignedLeaderId(e.target.value)}
-                    className="w-full px-3 py-2.5 rounded-xl text-xs bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)] font-semibold"
-                  >
-                    {users
-                      .filter(u => u.groupId === targetSquad)
-                      .map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} ({u.title})
-                        </option>
-                      ))}
-                    {users
-                      .filter(u => u.groupId !== targetSquad)
-                      .map((u) => (
-                        <option key={u.id} value={u.id}>
-                          {u.name} ({u.title} - {u.groupId?.toUpperCase()})
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                      Total Project Budget (USD)
-                    </label>
-                    <input
-                      type="number"
-                      value={totalBudget}
-                      onChange={(e) => setTotalBudget(Number(e.target.value) || 0)}
-                      className="w-full px-3 py-2.5 rounded-xl text-xs bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)] font-semibold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold text-[var(--text-heading)] mb-1">
-                      External Costs / Deposit (USD)
-                    </label>
-                    <input
-                      type="number"
-                      value={externalCosts}
-                      onChange={(e) => setExternalCosts(Number(e.target.value) || 0)}
-                      className="w-full px-3 py-2.5 rounded-xl text-xs bg-[var(--bg-page)] border border-[var(--border-subtle)] text-[var(--text-heading)] focus:outline-none focus:ring-2 focus:ring-[var(--brand-teal)] font-semibold"
-                    />
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
-                  <span className="text-xs font-extrabold text-[var(--text-heading)] block">
-                    DigiHust Revenue Split Policy
-                  </span>
-                  <div className="grid grid-cols-3 gap-3 text-center">
-                    <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                      <span className="text-[10px] text-[var(--text-muted)] font-bold block uppercase">Management</span>
-                      <span className="font-extrabold text-sm text-[var(--brand-teal)]">{splitMgmt}%</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                      <span className="text-[10px] text-[var(--text-muted)] font-bold block uppercase">Squad Lead</span>
-                      <span className="font-extrabold text-sm text-[var(--p-accent-text)]">{splitLeader}%</span>
-                    </div>
-                    <div className="p-2.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)]">
-                      <span className="text-[10px] text-[var(--text-muted)] font-bold block uppercase">Specialists</span>
-                      <span className="font-extrabold text-sm text-[var(--p-status-active)]">{splitFreelancer}%</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-end space-x-3 pt-4 border-t border-[var(--border-subtle)]">
-                <button
-                  onClick={() => setConvertingLead(null)}
-                  className="px-4 py-2.5 rounded-xl border border-[var(--border-subtle)] text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-heading)] hover:bg-[var(--bg-page)] transition-colors duration-150 cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleConfirmConvert}
-                  disabled={isConverting}
-                  className="px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-colors duration-150 shadow-md flex items-center space-x-2 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
-                >
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>{isConverting ? 'Launching…' : 'Launch Sprint in Workspace'}</span>
-                </button>
-              </div>
-          </>
-        )}
-      </PortalModal>
+        onSubmit={convertLeadToSprint}
+      />
 
       {/* ── DELETE CONFIRMATION MODAL ── */}
       <PortalModal

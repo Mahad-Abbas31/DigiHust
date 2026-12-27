@@ -25,6 +25,10 @@ import { PUBLIC_LEAD_ASSIGNED_TO, SESSION_INACTIVITY_TIMEOUT_MS } from '../confi
 import { clearSensitiveBrowserStorage, scrubLegacySensitiveStorage } from '../lib/sessionStorageCleanup';
 import { toggleStep } from '../lib/checklistProgress';
 import { applyAssignmentEdit, type AssignmentEditInput } from '../lib/assignmentEditHelpers';
+import type {
+  ConvertLeadSubmitPayload,
+  ConvertLeadSubmitResult,
+} from '../components/portal/ConvertLeadToSprintModal';
 import { createInactivityTimer } from '../lib/inactivityTimer';
 import {
   PREVIEW_STORAGE_KEY,
@@ -93,6 +97,10 @@ interface AppContextType {
     splitLeaderPct: number,
     splitFreelancerPct: number
   ) => Promise<{ success: boolean; error?: string }>;
+  convertLeadToSprint: (
+    leadId: string,
+    payload: ConvertLeadSubmitPayload
+  ) => Promise<ConvertLeadSubmitResult>;
   assignProjectTeam: (projectId: string, assignments: ProjectAssignment[]) => Promise<{ success: boolean; error?: string }>;
   updateProjectStatus: (projectId: string, newStatus: PipelineStage) => Promise<{ success: boolean; error?: string }>;
   deleteProject: (projectId: string) => Promise<{ success: boolean; error?: string }>;
@@ -105,7 +113,7 @@ interface AppContextType {
     assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'> & {
       subTasks?: SubTask[];
     }
-  ) => Promise<{ ok: boolean; error?: string }>;
+  ) => Promise<{ ok: boolean; assignment?: Assignment; error?: string }>;
   updateAssignmentStatus: (assignmentId: string, newStatus: PipelineStage) => Promise<{ ok: boolean; error?: string }>;
   editAssignment: (assignmentId: string, edits: Partial<AssignmentEditInput>) => Promise<{ ok: boolean; error?: string }>;
   deleteAssignment: (assignmentId: string) => Promise<{ ok: boolean; error?: string }>;
@@ -1141,6 +1149,188 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     return { success: true };
   };
 
+  const convertLeadToSprint = async (
+    leadId: string,
+    payload: ConvertLeadSubmitPayload
+  ): Promise<ConvertLeadSubmitResult> => {
+    const lead = leads.find((l) => l.id === leadId);
+    if (!lead) {
+      showToast('This lead no longer exists. Refresh and try again.', 'error', 'Conversion Failed');
+      return { ok: false, step: 'project', error: 'Inquiry not found.' };
+    }
+
+    const previousLeadStatus = lead.status;
+    const existingProject =
+      (payload.existingProjectId
+        ? projects.find((p) => p.id === payload.existingProjectId)
+        : undefined) || projects.find((p) => p.leadId === leadId);
+
+    const projectTotalValue =
+      typeof payload.totalBudget === 'number' && Number.isFinite(payload.totalBudget)
+        ? payload.totalBudget
+        : 0;
+    const netRevenue = projectTotalValue - (payload.externalFee || 0);
+
+    const projectRecord: Project = existingProject
+      ? {
+          ...existingProject,
+          leadId: lead.id,
+          title: payload.title,
+          clientName: payload.clientName,
+          clientEmail: payload.clientEmail,
+          clientCompany: payload.clientCompany,
+          groupId: payload.squad,
+          assignedLeaderId: payload.leaderId,
+          assignedLeaderName: payload.leaderName,
+          brief: payload.scope,
+          totalValue: projectTotalValue,
+          externalFee: payload.externalFee,
+          netRevenue,
+          splitManagementPct: payload.splitMgmtPct,
+          splitLeaderPct: payload.splitLeaderPct,
+          splitFreelancerPct: payload.splitFreelancerPct,
+          status: 'assigned',
+        }
+      : {
+          id: `proj-${Date.now()}`,
+          leadId: lead.id,
+          title: payload.title,
+          clientName: payload.clientName,
+          clientEmail: payload.clientEmail,
+          clientCompany: payload.clientCompany,
+          groupId: payload.squad,
+          assignedLeaderId: payload.leaderId,
+          assignedLeaderName: payload.leaderName,
+          brief: payload.scope,
+          totalValue: projectTotalValue,
+          externalFee: payload.externalFee,
+          netRevenue,
+          isLeadGenIndependent: false,
+          leadGenUserPct: 0,
+          splitManagementPct: payload.splitMgmtPct,
+          splitLeaderPct: payload.splitLeaderPct,
+          splitFreelancerPct: payload.splitFreelancerPct,
+          assignments: [],
+          status: 'assigned',
+          deliverables: [],
+          comments: [],
+          createdAt: new Date().toISOString(),
+        };
+
+    // Step (a): create or update Project without marking the lead converted yet
+    const prevProjects = projects;
+    setProjects((prev) =>
+      existingProject
+        ? prev.map((p) => (p.id === projectRecord.id ? projectRecord : p))
+        : [projectRecord, ...prev]
+    );
+
+    const projectResult = await dbService.upsertProject(projectRecord);
+    if (!projectResult.success) {
+      setProjects(prevProjects);
+      const errMsg = projectResult.error || 'The project could not be created. Please try again.';
+      showToast(errMsg, 'error', 'Conversion Failed');
+      return { ok: false, step: 'project', error: errMsg };
+    }
+
+    // Step (b): create Assignment idempotently if one does not already exist for this project/lead
+    let linkedAssignment = assignmentsRef.current.find(
+      (a) => a.projectId === projectRecord.id || a.leadId === lead.id
+    );
+
+    if (!linkedAssignment) {
+      const assignResult = await createAssignment({
+        projectId: projectRecord.id,
+        leadId: lead.id,
+        requestedTimeline: payload.requestedTimeline,
+        clientName: payload.clientName,
+        clientEmail: payload.clientEmail,
+        clientCompany: payload.clientCompany,
+        totalBudget: payload.totalBudget,
+        totalBudgetCurrency: payload.totalBudgetCurrency,
+        assignedLeaderId: payload.leaderId,
+        assignedLeaderName: payload.leaderName,
+        assignedMemberIds: payload.selectedMembers,
+        squad: payload.squad,
+        status: 'assigned',
+        sanitizedBrief: {
+          title: payload.title,
+          scope: payload.scope,
+          deliverables: payload.deliverables,
+          deadline: payload.deadline,
+          referenceFiles: [],
+        },
+        subTasks: payload.subTasks,
+        createdBy: currentUser?.name || 'Management',
+      });
+
+      if (!assignResult.ok || !assignResult.assignment) {
+        // Keep Project saved and keep Lead NOT converted so retry reuses projectRecord
+        setLeads((prev) =>
+          prev.map((l) => (l.id === lead.id ? { ...l, projectId: projectRecord.id } : l))
+        );
+        const partialMsg = 'The project was saved but the assignment could not be created. Try again.';
+        showToast(partialMsg, 'error', 'Assignment Not Created');
+        return {
+          ok: false,
+          step: 'assignment',
+          projectId: projectRecord.id,
+          error: partialMsg,
+        };
+      }
+      linkedAssignment = assignResult.assignment;
+    }
+
+    // Step (c): mark lead converted & link project/assignment ids only after (a) and (b) succeeded
+    setLeads((prev) =>
+      prev.map((l) =>
+        l.id === lead.id
+          ? {
+              ...l,
+              status: 'assigned',
+              projectId: projectRecord.id,
+              assignmentId: linkedAssignment!.id,
+            }
+          : l
+      )
+    );
+
+    if (previousLeadStatus !== 'assigned') {
+      const leadResult = await dbService.updateLead(lead.id, { status: 'assigned' });
+      if (!leadResult.success) {
+        setLeads((prev) =>
+          prev.map((l) =>
+            l.id === lead.id
+              ? {
+                  ...l,
+                  status: previousLeadStatus,
+                  projectId: projectRecord.id,
+                  assignmentId: linkedAssignment!.id,
+                }
+              : l
+          )
+        );
+        const leadErr =
+          'The project and assignment were saved, but the inquiry status could not be updated. Set it to "Converted" manually.';
+        showToast(leadErr, 'warning', 'Lead Not Updated');
+        return {
+          ok: false,
+          step: 'lead',
+          projectId: projectRecord.id,
+          assignmentId: linkedAssignment.id,
+          error: leadErr,
+        };
+      }
+    }
+
+    showToast('Sprint created and assignment added.', 'success', 'Sprint Created');
+    return {
+      ok: true,
+      projectId: projectRecord.id,
+      assignmentId: linkedAssignment.id,
+    };
+  };
+
   // LOGIC-002: optimistic project change, awaited save, rollback + error toast on failure.
   // The saved row is built outside the state updater (updaters stay side-effect free).
   const persistProjectChange = async (
@@ -1345,7 +1535,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     assignmentData: Omit<Assignment, 'id' | 'createdAt' | 'subTasks' | 'milestones' | 'deliverables' | 'comments'> & {
       subTasks?: SubTask[];
     }
-  ): Promise<{ ok: boolean; error?: string }> => {
+  ): Promise<{ ok: boolean; assignment?: Assignment; error?: string }> => {
     const newAssignment: Assignment = {
       ...assignmentData,
       id: `asgn-${Date.now()}`,
@@ -1365,7 +1555,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         setAssignments(prev => prev.filter(a => a.id !== newAssignment.id));
         return res;
       }
-      return { ok: true };
+      return { ok: true, assignment: newAssignment };
     } finally {
       markAssignmentPending(newAssignment.id, -1);
     }
@@ -2649,6 +2839,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         updateLeadStatus,
         deleteLead,
         reviewLeadToProject,
+        convertLeadToSprint,
         assignProjectTeam,
         updateProjectStatus,
         deleteProject,
