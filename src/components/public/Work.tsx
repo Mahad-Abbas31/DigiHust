@@ -7,6 +7,7 @@ import { LavaProposalButton } from '../ui/LavaProposalButton';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { WorkGrid } from './WorkGrid';
+import { HomeTestimonialsSection } from './HomeTestimonialsSection';
 import { SectionHeading } from '../common/SectionHeading';
 import { Project, getProjectLiveUrl, PROJECTS, getValidProjects, normalizeProject, getShowcaseProjects } from '../../data/workProjects';
 import './Work.css';
@@ -215,6 +216,13 @@ export const Work: React.FC = () => {
           )}
         </div>
       </section>
+
+      {/* Client Testimonials (same section as Home; hidden when empty) */}
+      <HomeTestimonialsSection
+        testimonials={siteContent?.testimonials || []}
+        t={t}
+        variant="page"
+      />
 
       {/* Bottom CTA */}
       <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 border-t border-[var(--border-subtle)] text-center">
