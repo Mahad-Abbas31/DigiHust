@@ -1,13 +1,20 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../../../context/AppContext';
-import { User, UserRole, UserStatus, GroupId, SplitOverride } from '../../../types';
+import { User, UserNoteKind, UserRole, UserStatus, GroupId, SplitOverride } from '../../../types';
 import { PRESET_AVATARS, SHORT_INFO_MAX, isValidPortfolioUrl } from '../../portal/PortalNavbar';
 import { compressAvatarFile } from '../../../lib/utils';
+import { PERMISSIONS, getUserRoleTier } from '../../../lib/permissions';
+import {
+  USER_NOTE_BODY_MAX,
+  USER_NOTE_KIND_OPTIONS,
+  getUserNoteKindLabel,
+  getUserNoteBadgeStyle,
+} from '../../../lib/userNotes';
 import {
   PortalModal,
   IdCell,
@@ -34,10 +41,15 @@ interface UserProfileDrawerProps {
 export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onClose }) => {
   const {
     currentUser,
+    currentTier,
     groups,
     assignments,
     certificates,
     payouts,
+    userNotesByTarget,
+    notesLoadingTargets,
+    notesAvailable,
+    loadUserNotes,
     updateUserProfile,
     changeUserStatus,
     addUserNote,
@@ -77,6 +89,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
 
   // Note State
   const [noteText, setNoteText] = useState('');
+  const [noteKind, setNoteKind] = useState<UserNoteKind>('message');
   const [isPostingNote, setIsPostingNote] = useState(false);
 
   // Split Override State
@@ -87,9 +100,19 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
 
   if (!user || !currentUser) return null;
 
-  const isManagement = currentUser.role === 'management';
+  const effectiveTier = getUserRoleTier(currentUser);
+  const isManagement = PERMISSIONS.canDistributeRoles(effectiveTier);
   const isSelf = currentUser.id === user.id;
   const canEdit = isManagement || isSelf;
+
+  const drawerNotes = userNotesByTarget[user.id] || [];
+  const notesLoading = Boolean(notesLoadingTargets[user.id]);
+
+  useEffect(() => {
+    if (activeTab === 'notes' && (isManagement || isSelf)) {
+      void loadUserNotes(user.id, { force: true });
+    }
+  }, [activeTab, user.id, isManagement, isSelf, loadUserNotes]);
 
   // Pull real member assignments & chronological activity events
   const userAssignments = getUserAssignments(user.id, assignments);
@@ -177,20 +200,17 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
 
   const handleAddNote = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!noteText.trim() || isPostingNote) return;
+    const trimmed = noteText.trim();
+    if (!trimmed || noteText.length > USER_NOTE_BODY_MAX || isPostingNote || !isManagement) return;
     setIsPostingNote(true);
-    const result = await addUserNote(user.id, noteText.trim(), currentUser.id, currentUser.name);
+    const result = await addUserNote(user.id, trimmed, noteKind);
     setIsPostingNote(false);
     if (!result?.success) {
-      showToast(
-        result?.error || 'Could not save note. Database storage for notes is not connected yet.',
-        'error',
-        'Note Not Saved'
-      );
       return;
     }
     setNoteText('');
-    showToast('Note saved.', 'success');
+    setNoteKind('message');
+    showToast('Note sent.', 'success');
   };
 
   const handleSaveSplitOverride = (e: React.FormEvent) => {
@@ -313,7 +333,7 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
               { id: 'overview', label: 'Overview' },
               { id: 'workload', label: `Projects (${userAssignments.length})` },
               { id: 'history', label: `History (${activityEvents.length})` },
-              { id: 'notes', label: `Notes (${user.notes?.length || 0})` },
+              { id: 'notes', label: `Notes (${drawerNotes.length})` },
             ].map((t) => (
               <button
                 key={t.id}
@@ -736,40 +756,97 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                   className="text-xs font-semibold uppercase tracking-wider"
                   style={{ color: 'var(--portal-text)' }}
                 >
-                  Internal Management Notes
+                  Notes
                 </h4>
 
                 {isManagement && (
-                  <form onSubmit={handleAddNote} className="flex gap-2">
-                    <input
-                      type="text"
+                  <form
+                    onSubmit={handleAddNote}
+                    className="p-4 border space-y-3"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                    }}
+                  >
+                    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Note type">
+                      {USER_NOTE_KIND_OPTIONS.map((opt) => {
+                        const selected = noteKind === opt.value;
+                        const badgeStyle = getUserNoteBadgeStyle(opt.value);
+                        return (
+                          <button
+                            key={opt.value}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => setNoteKind(opt.value)}
+                            className="px-3 py-1 text-xs font-medium border cursor-pointer"
+                            style={{
+                              borderRadius: '9999px',
+                              backgroundColor: selected ? badgeStyle.backgroundColor : 'transparent',
+                              color: selected ? badgeStyle.color : 'var(--portal-text-secondary)',
+                              borderColor: selected ? badgeStyle.borderColor : 'var(--portal-border)',
+                            }}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+
+                    <textarea
+                      rows={3}
                       value={noteText}
                       onChange={(e) => setNoteText(e.target.value)}
-                      placeholder="Add an internal context note or warning..."
-                      className="flex-1 px-4 py-2.5 border text-xs focus:outline-none"
+                      placeholder="Write a note for this team member..."
+                      className="w-full px-3.5 py-2.5 border text-xs focus:outline-none resize-y"
                       style={{
-                        backgroundColor: 'var(--portal-input-bg, var(--portal-surface))',
+                        backgroundColor: 'var(--portal-input-bg, var(--portal-bg))',
                         borderColor: 'var(--portal-border)',
                         borderRadius: 'var(--portal-radius-sm)',
                         color: 'var(--portal-text)',
                       }}
                     />
-                    <button
-                      type="submit"
-                      disabled={isPostingNote || !noteText.trim()}
-                      className="px-4 py-2.5 font-semibold text-xs disabled:opacity-50 cursor-pointer"
-                      style={{
-                        backgroundColor: 'var(--portal-accent)',
-                        color: 'var(--portal-accent-contrast)',
-                        borderRadius: 'var(--portal-radius-sm)',
-                      }}
-                    >
-                      {isPostingNote ? 'Saving…' : 'Post Note'}
-                    </button>
+
+                    <div className="flex items-center justify-between gap-3">
+                      <span
+                        className="text-xs tabular-nums"
+                        style={{
+                          color:
+                            noteText.length > USER_NOTE_BODY_MAX
+                              ? 'var(--p-status-danger)'
+                              : 'var(--portal-text-muted)',
+                        }}
+                      >
+                        {noteText.length} / {USER_NOTE_BODY_MAX}
+                      </span>
+
+                      <button
+                        type="submit"
+                        disabled={
+                          isPostingNote ||
+                          noteText.trim().length === 0 ||
+                          noteText.length > USER_NOTE_BODY_MAX
+                        }
+                        className="px-4 py-2 font-semibold text-xs disabled:opacity-50 cursor-pointer"
+                        style={{
+                          backgroundColor: 'var(--portal-accent)',
+                          color: 'var(--portal-accent-contrast)',
+                          borderRadius: 'var(--portal-radius-sm)',
+                        }}
+                      >
+                        {isPostingNote ? 'Sending...' : 'Send'}
+                      </button>
+                    </div>
+
+                    {!notesAvailable && (
+                      <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                        Notes are not turned on in this environment yet.
+                      </p>
+                    )}
                   </form>
                 )}
 
-                {(!user.notes || user.notes.length === 0) ? (
+                {notesLoading && drawerNotes.length === 0 ? (
                   <div
                     className="p-6 text-center border text-xs"
                     style={{
@@ -779,35 +856,91 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                       color: 'var(--portal-text-muted)',
                     }}
                   >
-                    No admin notes written yet.
+                    Loading notes...
+                  </div>
+                ) : drawerNotes.length === 0 ? (
+                  <div
+                    className="p-6 text-center border text-xs"
+                    style={{
+                      backgroundColor: 'var(--portal-surface)',
+                      borderColor: 'var(--portal-border)',
+                      borderRadius: 'var(--portal-radius-md)',
+                      color: 'var(--portal-text-muted)',
+                    }}
+                  >
+                    No notes yet.
                   </div>
                 ) : (
-                  user.notes.map((note) => (
-                    <div
-                      key={note.id}
-                      className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-xs flex justify-between items-start gap-3"
-                    >
-                      <div>
-                        <div className="flex items-center space-x-2 mb-1">
-                          <span className="font-bold text-[var(--text-heading)]">{note.authorName}</span>
-                          <span className="text-[10px] text-[var(--text-dim)]">
-                            {new Date(note.timestamp).toLocaleString()}
-                          </span>
+                  drawerNotes.map((note) => {
+                    const kindStyle = getUserNoteBadgeStyle(note.kind);
+                    const parsedDate = Date.parse(note.createdAt);
+                    const dateLabel = Number.isFinite(parsedDate)
+                      ? new Date(parsedDate).toLocaleDateString('en-US', {
+                          month: 'short',
+                          day: 'numeric',
+                          year: 'numeric',
+                        })
+                      : note.createdAt;
+
+                    return (
+                      <div
+                        key={note.id}
+                        className="p-4 border text-xs flex justify-between items-start gap-3"
+                        style={{
+                          backgroundColor: 'var(--portal-surface)',
+                          borderColor: 'var(--portal-border)',
+                          borderRadius: 'var(--portal-radius-md)',
+                        }}
+                      >
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span
+                              className="px-2 py-0.5 text-[11px] font-medium border"
+                              style={{
+                                borderRadius: '9999px',
+                                backgroundColor: kindStyle.backgroundColor,
+                                color: kindStyle.color,
+                                borderColor: kindStyle.borderColor,
+                              }}
+                            >
+                              {getUserNoteKindLabel(note.kind)}
+                            </span>
+                            <span className="font-semibold" style={{ color: 'var(--portal-text)' }}>
+                              {note.authorName}
+                            </span>
+                            <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                              {dateLabel}
+                            </span>
+                            <span className="text-[11px]" style={{ color: 'var(--portal-text-muted)' }}>
+                              {note.readAt ? 'Read' : 'Not read yet'}
+                            </span>
+                          </div>
+                          <p
+                            className="leading-relaxed whitespace-pre-wrap break-words"
+                            style={{ color: 'var(--portal-text-secondary)' }}
+                          >
+                            {note.body}
+                          </p>
                         </div>
-                        <p className="text-[var(--text-body)] leading-relaxed">{note.text}</p>
+                        {isManagement && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (confirm('Delete this note?')) {
+                                void deleteUserNote(user.id, note.id);
+                              }
+                            }}
+                            className="p-1 cursor-pointer shrink-0"
+                            style={{ color: 'var(--portal-text-muted)' }}
+                            title="Delete note"
+                            aria-label="Delete note"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                       </div>
-                      {isManagement && (
-                        <button
-                          onClick={() => deleteUserNote(user.id, note.id)}
-                          className="p-1 rounded text-[var(--text-dim)] hover:text-[var(--p-status-danger)]"
-                          title="Delete note"
-                          aria-label="Delete note"
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
-                      )}
-                    </div>
-                  ))
+                    );
+                  })
                 )}
               </div>
             )}

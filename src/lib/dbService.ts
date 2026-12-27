@@ -1,5 +1,13 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { User, Lead, Project, Assignment, Certificate, Announcement, SiteContent, SecurityAuditLog, Payout, Applicant, GlobalAdminSettings, GroupId, PipelineStage, UserRole, UserRoleTier } from '../types';
+import { User, UserNote, UserNoteKind, Lead, Project, Assignment, Certificate, Announcement, SiteContent, SecurityAuditLog, Payout, Applicant, GlobalAdminSettings, GroupId, PipelineStage, UserRole, UserRoleTier } from '../types';
+import {
+  USER_NOTE_FETCH_LIMIT,
+  type UserNotesResult,
+  validateUserNoteInput,
+  isMissingUserNotesTableError,
+  isMissingUserNotesRpcError,
+  mapUserNoteFromDb,
+} from './userNotes';
 import { notificationService } from './notificationService';
 import { PREVIEW_STORAGE_KEY, isLocalPreviewAllowed } from './previewAccounts';
 import { PUBLIC_LEAD_ASSIGNED_TO } from '../config/siteConfig';
@@ -1165,6 +1173,267 @@ export const dbService = {
     } catch (err) {
       console.error('Asset upload failed:', err);
       return null;
+    }
+  },
+
+  // ── 10. Management-to-Member Notes (`public.user_notes`) ──
+  async fetchUserNotes(targetUserId?: string): Promise<UserNotesResult<UserNote[]>> {
+    if (previewReadOnlyMode || !isSupabaseConfigured || !supabase) {
+      return { success: true, data: [], notesAvailable: false };
+    }
+    try {
+      let query = supabase
+        .from('user_notes')
+        .select('id, target_user_id, author_user_id, author_name, kind, body, read_at, created_at')
+        .order('created_at', { ascending: false })
+        .limit(USER_NOTE_FETCH_LIMIT);
+
+      const cleanTarget = typeof targetUserId === 'string' ? targetUserId.trim() : '';
+      if (cleanTarget) {
+        query = query.eq('target_user_id', cleanTarget);
+      }
+
+      const { data, error } = await query;
+      if (error) {
+        if (isMissingUserNotesTableError(error)) {
+          return {
+            success: true,
+            data: [],
+            notesAvailable: false,
+            code: error.code || '42P01',
+          };
+        }
+        return {
+          success: false,
+          error: error.message || 'Could not load notes.',
+          code: error.code,
+        };
+      }
+
+      return {
+        success: true,
+        data: (data || []).map(mapUserNoteFromDb),
+        notesAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingUserNotesTableError(err)) {
+        return {
+          success: true,
+          data: [],
+          notesAvailable: false,
+          code: err?.code || '42P01',
+        };
+      }
+      return {
+        success: false,
+        error: err?.message || 'Could not load notes.',
+        code: err?.code,
+      };
+    }
+  },
+
+  async insertUserNote(input: {
+    targetUserId: string;
+    authorUserId: string;
+    authorName: string;
+    kind: UserNoteKind;
+    body: string;
+  }): Promise<UserNotesResult<UserNote>> {
+    const validation = validateUserNoteInput(input);
+    if (!validation.ok) {
+      return {
+        success: false,
+        error: validation.error,
+        code: validation.code,
+      };
+    }
+
+    const authorUserId = typeof input.authorUserId === 'string' ? input.authorUserId.trim() : '';
+    const authorName = typeof input.authorName === 'string' ? input.authorName.trim() : '';
+    if (!authorUserId || !authorName) {
+      return { success: false, error: 'Missing author identity.', code: 'VALIDATION_AUTHOR' };
+    }
+
+    if (previewReadOnlyMode) {
+      return {
+        success: false,
+        error: 'Preview mode is read-only. Notes cannot be sent.',
+        code: 'PREVIEW_READ_ONLY',
+      };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Notes are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        notesAvailable: false,
+      };
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('user_notes')
+        .insert({
+          target_user_id: validation.value.targetUserId,
+          author_user_id: authorUserId,
+          author_name: authorName,
+          kind: validation.value.kind,
+          body: validation.value.body,
+        })
+        .select('id, target_user_id, author_user_id, author_name, kind, body, read_at, created_at')
+        .single();
+
+      if (error) {
+        if (isMissingUserNotesTableError(error)) {
+          return {
+            success: false,
+            error: 'Notes are not turned on in this environment yet.',
+            code: error.code || '42P01',
+            notesAvailable: false,
+          };
+        }
+        return {
+          success: false,
+          error: error.message || 'Could not send note.',
+          code: error.code,
+        };
+      }
+
+      return {
+        success: true,
+        data: mapUserNoteFromDb(data),
+        notesAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingUserNotesTableError(err)) {
+        return {
+          success: false,
+          error: 'Notes are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          notesAvailable: false,
+        };
+      }
+      return {
+        success: false,
+        error: err?.message || 'Could not send note.',
+        code: err?.code,
+      };
+    }
+  },
+
+  async deleteUserNote(id: string): Promise<UserNotesResult> {
+    const cleanId = typeof id === 'string' ? id.trim() : '';
+    if (!cleanId) {
+      return { success: false, error: 'Missing note ID.', code: 'VALIDATION_ID' };
+    }
+    if (previewReadOnlyMode) {
+      return {
+        success: false,
+        error: 'Preview mode is read-only. Notes cannot be deleted.',
+        code: 'PREVIEW_READ_ONLY',
+      };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Notes are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        notesAvailable: false,
+      };
+    }
+
+    try {
+      const { error } = await supabase.from('user_notes').delete().eq('id', cleanId);
+      if (error) {
+        if (isMissingUserNotesTableError(error)) {
+          return {
+            success: false,
+            error: 'Notes are not turned on in this environment yet.',
+            code: error.code || '42P01',
+            notesAvailable: false,
+          };
+        }
+        return {
+          success: false,
+          error: error.message || 'Could not delete note.',
+          code: error.code,
+        };
+      }
+      return { success: true, notesAvailable: true };
+    } catch (err: any) {
+      if (isMissingUserNotesTableError(err)) {
+        return {
+          success: false,
+          error: 'Notes are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          notesAvailable: false,
+        };
+      }
+      return {
+        success: false,
+        error: err?.message || 'Could not delete note.',
+        code: err?.code,
+      };
+    }
+  },
+
+  async markUserNoteRead(id: string): Promise<UserNotesResult<boolean>> {
+    const cleanId = typeof id === 'string' ? id.trim() : '';
+    if (!cleanId) {
+      return { success: false, error: 'Missing note ID.', code: 'VALIDATION_ID' };
+    }
+    if (previewReadOnlyMode) {
+      return {
+        success: false,
+        error: 'Preview mode is read-only.',
+        code: 'PREVIEW_READ_ONLY',
+      };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Notes are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        notesAvailable: false,
+      };
+    }
+
+    try {
+      const { data, error } = await supabase.rpc('mark_user_note_read', { p_note_id: cleanId });
+      if (error) {
+        if (isMissingUserNotesRpcError(error)) {
+          return {
+            success: false,
+            error: 'Notes are not turned on in this environment yet.',
+            code: error.code || '42P01',
+            notesAvailable: false,
+          };
+        }
+        return {
+          success: false,
+          error: error.message || 'Could not mark note as read.',
+          code: error.code,
+        };
+      }
+      return {
+        success: true,
+        data: Boolean(data),
+        notesAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingUserNotesRpcError(err)) {
+        return {
+          success: false,
+          error: 'Notes are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          notesAvailable: false,
+        };
+      }
+      return {
+        success: false,
+        error: err?.message || 'Could not mark note as read.',
+        code: err?.code,
+      };
     }
   }
 };

@@ -32,6 +32,7 @@ import {
   isValidPortfolioUrl,
 } from '../PortalNavbar';
 import { CloudSyncBanner } from '../CloudSyncBanner';
+import { NotificationBell } from './NotificationBell';
 import { PortalModal } from './PortalModal';
 import { CMS_NAV_GROUPS, parseCmsTab } from '../cmsTabs';
 import { CMS_FIELD_STATUS } from '../cmsStatus';
@@ -849,7 +850,8 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             </div>
 
             <div className="flex items-center gap-1">
-              {/* Main Website Theme Switch */}
+              {/* Portal Notifications & Theme Switch */}
+              <NotificationBell />
               <ThemeSwitch className="!w-8 !h-8" />
 
 
