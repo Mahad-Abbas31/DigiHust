@@ -66,7 +66,7 @@ const SectionTitle: React.FC<{ id: string; children: React.ReactNode }> = ({ id,
 
 export const CaseStudyPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { siteContent } = useApp();
+  const { siteContent, cmsReady } = useApp();
   const { t } = useLanguage();
 
   const project = findProjectBySlug(siteContent, slug);
@@ -118,6 +118,10 @@ export const CaseStudyPage: React.FC = () => {
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [activeImageIndex, closeLightbox, showPrevImage, showNextImage]);
+
+  if (!project && !cmsReady) {
+    return <div className="dh-case-study-page min-h-[60vh]" aria-busy="true" />;
+  }
 
   // Unknown slug or unpublished -> 404. Missing case study data renders a minimal page.
   if (!project || !project.published) {
