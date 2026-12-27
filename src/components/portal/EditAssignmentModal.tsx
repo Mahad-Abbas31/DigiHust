@@ -1,20 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import {
-  ChevronDown,
-  ChevronUp,
-  Pencil,
-  Trash2,
-  X,
-  Check,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import type { Assignment, Group, GroupId, User } from '../../types';
 import {
   ASSIGNMENT_CURRENCY_OPTIONS,
   AssignmentEditInput,
   AssignmentValidationErrors,
   DEFAULT_ASSIGNMENT_CURRENCY,
-  MAX_ASSIGNMENT_DELIVERABLE_LENGTH,
-  MAX_ASSIGNMENT_DELIVERABLES,
   MAX_ASSIGNMENT_SCOPE_LENGTH,
   MAX_ASSIGNMENT_TITLE_LENGTH,
   getPickerRoleLabel,
@@ -26,8 +17,9 @@ import {
 } from '../../lib/assignmentEditHelpers';
 import { PortalModal } from './ui';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
+import { DeliverablesBuilder } from './DeliverablesBuilder';
 
-export type EditAssignmentFocusSection = 'basics' | 'team';
+export type EditAssignmentFocusSection = 'basics' | 'team' | 'deliverables';
 
 export interface EditAssignmentModalProps {
   open: boolean;
@@ -115,10 +107,6 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
   const [scope, setScope] = useState('');
   const [deadline, setDeadline] = useState('');
   const [deliverables, setDeliverables] = useState<string[]>([]);
-  const [newDeliverable, setNewDeliverable] = useState('');
-  const [editingDeliverableIdx, setEditingDeliverableIdx] = useState<number | null>(null);
-  const [editingDeliverableText, setEditingDeliverableText] = useState('');
-  const [deliverableInputError, setDeliverableInputError] = useState<string | null>(null);
 
   const [squad, setSquad] = useState<GroupId>('tech');
   const [assignedLeaderId, setAssignedLeaderId] = useState('');
@@ -134,7 +122,9 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
   const [saving, setSaving] = useState(false);
 
   const teamSectionRef = useRef<HTMLDivElement>(null);
+  const deliverablesSectionRef = useRef<HTMLDivElement>(null);
   const teamPickerFocusId = 'edit-assignment-team-picker';
+  const deliverablesFocusId = 'edit-deliverables-new-item';
 
   const initialSerialized = useMemo(
     () => (assignment ? normalizeForCompare(buildInitialDraft(assignment)) : ''),
@@ -148,10 +138,6 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
     setScope(snap.scope);
     setDeadline(snap.deadline);
     setDeliverables(snap.deliverables);
-    setNewDeliverable('');
-    setEditingDeliverableIdx(null);
-    setEditingDeliverableText('');
-    setDeliverableInputError(null);
     setSquad(snap.squad);
     setAssignedLeaderId(snap.assignedLeaderId);
     setAssignedMemberIds(snap.assignedMemberIds);
@@ -165,11 +151,17 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
   }, [open, assignment]);
 
   useEffect(() => {
-    if (!open || initialSection !== 'team') return;
+    if (!open || (initialSection !== 'team' && initialSection !== 'deliverables')) return;
     const timer = window.setTimeout(() => {
-      teamSectionRef.current?.scrollIntoView({ block: 'start' });
-      const el = document.getElementById(teamPickerFocusId) as HTMLInputElement | null;
-      el?.focus();
+      if (initialSection === 'team') {
+        teamSectionRef.current?.scrollIntoView({ block: 'start' });
+        const el = document.getElementById(teamPickerFocusId) as HTMLInputElement | null;
+        el?.focus();
+      } else if (initialSection === 'deliverables') {
+        deliverablesSectionRef.current?.scrollIntoView({ block: 'start' });
+        const el = document.getElementById(deliverablesFocusId) as HTMLInputElement | null;
+        el?.focus();
+      }
     }, 60);
     return () => window.clearTimeout(timer);
   }, [open, initialSection]);
@@ -219,60 +211,6 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
       return;
     }
     onClose();
-  };
-
-  const handleAddDeliverable = () => {
-    const clean = newDeliverable.trim();
-    if (!clean) {
-      setDeliverableInputError('Enter a deliverable item before adding.');
-      return;
-    }
-    if (clean.length > MAX_ASSIGNMENT_DELIVERABLE_LENGTH) {
-      setDeliverableInputError(`Deliverable must be ${MAX_ASSIGNMENT_DELIVERABLE_LENGTH} chars or less.`);
-      return;
-    }
-    if (deliverables.length >= MAX_ASSIGNMENT_DELIVERABLES) {
-      setDeliverableInputError(`Maximum ${MAX_ASSIGNMENT_DELIVERABLES} deliverables allowed.`);
-      return;
-    }
-    setDeliverables((prev) => [...prev, clean]);
-    setNewDeliverable('');
-    setDeliverableInputError(null);
-    if (errors.deliverables) {
-      setErrors((prev) => ({ ...prev, deliverables: undefined }));
-    }
-  };
-
-  const commitDeliverableRename = (idx: number) => {
-    const clean = editingDeliverableText.trim();
-    if (!clean || clean.length > MAX_ASSIGNMENT_DELIVERABLE_LENGTH) {
-      setDeliverableInputError(`Deliverable must be 1-${MAX_ASSIGNMENT_DELIVERABLE_LENGTH} characters.`);
-      return;
-    }
-    setDeliverables((prev) => prev.map((item, i) => (i === idx ? clean : item)));
-    setEditingDeliverableIdx(null);
-    setEditingDeliverableText('');
-    setDeliverableInputError(null);
-  };
-
-  const moveDeliverable = (idx: number, dir: 'up' | 'down') => {
-    const target = dir === 'up' ? idx - 1 : idx + 1;
-    if (target < 0 || target >= deliverables.length) return;
-    setDeliverables((prev) => {
-      const next = [...prev];
-      const temp = next[idx];
-      next[idx] = next[target];
-      next[target] = temp;
-      return next;
-    });
-  };
-
-  const removeDeliverable = (idx: number) => {
-    setDeliverables((prev) => prev.filter((_, i) => i !== idx));
-    if (editingDeliverableIdx === idx) {
-      setEditingDeliverableIdx(null);
-      setEditingDeliverableText('');
-    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -536,204 +474,22 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
 
           {/* Section C: Key deliverables */}
           <div
-            className="pt-4 border-t space-y-3"
+            ref={deliverablesSectionRef}
+            className="pt-4 border-t"
             style={{ borderColor: 'var(--portal-border)' }}
           >
-            <div className="flex items-center justify-between gap-2">
-              <span
-                className="text-xs font-semibold uppercase tracking-wider"
-                style={{ color: 'var(--portal-text-muted)' }}
-              >
-                What will be delivered
-              </span>
-              <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
-                {deliverables.length}/{MAX_ASSIGNMENT_DELIVERABLES}
-              </span>
-            </div>
-
-            {deliverables.length === 0 ? (
-              <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                No deliverables listed yet.
-              </p>
-            ) : (
-              <div className="space-y-2">
-                {deliverables.map((item, idx) => {
-                  const isEditing = editingDeliverableIdx === idx;
-                  return (
-                    <div
-                      key={`${idx}-${item}`}
-                      className="p-2.5 border flex items-center justify-between gap-2"
-                      style={{
-                        backgroundColor: 'var(--p-surface-subtle)',
-                        borderColor: 'var(--portal-border)',
-                        borderRadius: '10px',
-                      }}
-                    >
-                      {isEditing ? (
-                        <div className="flex items-center gap-1.5 flex-1 min-w-0">
-                          <input
-                            type="text"
-                            value={editingDeliverableText}
-                            maxLength={MAX_ASSIGNMENT_DELIVERABLE_LENGTH}
-                            autoFocus
-                            onChange={(e) => setEditingDeliverableText(e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                commitDeliverableRename(idx);
-                              } else if (e.key === 'Escape') {
-                                e.preventDefault();
-                                e.stopPropagation();
-                                setEditingDeliverableIdx(null);
-                              }
-                            }}
-                            className="flex-1 min-w-0 px-2.5 py-1.5 text-xs border focus:outline-none"
-                            style={{
-                              backgroundColor: 'var(--portal-input-bg)',
-                              borderColor: 'var(--portal-accent)',
-                              borderRadius: '8px',
-                              color: 'var(--portal-text)',
-                            }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => commitDeliverableRename(idx)}
-                            aria-label="Save deliverable"
-                            className="p-1.5 border cursor-pointer"
-                            style={{
-                              borderRadius: '8px',
-                              borderColor: 'var(--portal-border)',
-                              color: 'var(--portal-accent)',
-                            }}
-                          >
-                            <Check className="w-3.5 h-3.5" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingDeliverableIdx(null)}
-                            aria-label="Cancel rename deliverable"
-                            className="p-1.5 border cursor-pointer"
-                            style={{
-                              borderRadius: '8px',
-                              borderColor: 'var(--portal-border)',
-                              color: 'var(--portal-text-muted)',
-                            }}
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <>
-                          <span
-                            className="text-xs font-medium break-words min-w-0 flex-1"
-                            style={{ color: 'var(--portal-text)' }}
-                          >
-                            {item}
-                          </span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setEditingDeliverableIdx(idx);
-                                setEditingDeliverableText(item);
-                                setDeliverableInputError(null);
-                              }}
-                              aria-label={`Rename deliverable ${item}`}
-                              className="p-1.5 border cursor-pointer"
-                              style={{
-                                borderRadius: '8px',
-                                borderColor: 'var(--portal-border)',
-                                color: 'var(--portal-text-secondary)',
-                              }}
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => moveDeliverable(idx, 'up')}
-                              disabled={idx === 0}
-                              aria-label={`Move deliverable ${item} up`}
-                              className="p-1.5 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                              style={{
-                                borderRadius: '8px',
-                                borderColor: 'var(--portal-border)',
-                                color: 'var(--portal-text-secondary)',
-                              }}
-                            >
-                              <ChevronUp className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => moveDeliverable(idx, 'down')}
-                              disabled={idx === deliverables.length - 1}
-                              aria-label={`Move deliverable ${item} down`}
-                              className="p-1.5 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
-                              style={{
-                                borderRadius: '8px',
-                                borderColor: 'var(--portal-border)',
-                                color: 'var(--portal-text-secondary)',
-                              }}
-                            >
-                              <ChevronDown className="w-3.5 h-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => removeDeliverable(idx)}
-                              aria-label={`Remove deliverable ${item}`}
-                              className="p-1.5 border cursor-pointer"
-                              style={{
-                                borderRadius: '8px',
-                                borderColor: 'var(--portal-border)',
-                                color: 'var(--portal-status-danger)',
-                              }}
-                            >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-              <input
-                type="text"
-                value={newDeliverable}
-                maxLength={MAX_ASSIGNMENT_DELIVERABLE_LENGTH}
-                disabled={deliverables.length >= MAX_ASSIGNMENT_DELIVERABLES}
-                onChange={(e) => {
-                  setNewDeliverable(e.target.value);
-                  if (deliverableInputError) setDeliverableInputError(null);
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    handleAddDeliverable();
-                  }
-                }}
-                placeholder="Add a deliverable item..."
-                aria-label="Add deliverable"
-                className="dh-profile-dialog__input flex-1 min-w-0"
-              />
-              <button
-                type="button"
-                onClick={handleAddDeliverable}
-                disabled={deliverables.length >= MAX_ASSIGNMENT_DELIVERABLES}
-                className="dh-profile-dialog__btn dh-profile-dialog__btn--secondary shrink-0"
-              >
-                Add
-              </button>
-            </div>
-            {(deliverableInputError || errors.deliverables) && (
-              <p className="dh-profile-dialog__error">
-                {deliverableInputError || errors.deliverables}
-              </p>
-            )}
+            <DeliverablesBuilder
+              items={deliverables}
+              onChangeItems={(next) => {
+                setDeliverables(next);
+                if (errors.deliverables) {
+                  setErrors((prev) => ({ ...prev, deliverables: undefined }));
+                }
+              }}
+              squadId={squad}
+              error={errors.deliverables}
+              idPrefix="edit-deliverables"
+            />
           </div>
 
           {/* Section D: Client & Budget (CEO & Manager only) */}

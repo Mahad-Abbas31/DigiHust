@@ -69,25 +69,16 @@ export const AssignmentProgressHero: React.FC<AssignmentProgressHeroProps> = ({
           )}
         </div>
       ) : (
-        <div className="space-y-5">
-          <div className="space-y-3">
-            <div
-              className="text-xs font-semibold uppercase tracking-wider"
-              style={{ color: 'var(--portal-text-muted)' }}
-            >
-              Progress
-            </div>
-
-            <PortalProgressBar
-              variant="hero"
-              value={percent}
-              caption={`${done} of ${total} ${total === 1 ? 'step' : 'steps'} complete`}
-              label={`${assignment.sanitizedBrief?.title || 'Assignment'} completion (${done} of ${total} steps complete)`}
-            />
-          </div>
+        <div className="space-y-6">
+          <PortalProgressBar
+            variant="hero"
+            value={percent}
+            caption={`${done} of ${total} ${total === 1 ? 'step' : 'steps'} complete`}
+            label={`${assignment.sanitizedBrief?.title || 'Assignment'} completion (${done} of ${total} steps complete)`}
+          />
 
           {/* Due / Remaining / Last Update */}
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+          <div className="dh-progress-facts">
             <div className="space-y-1">
               <div
                 className="text-xs font-semibold uppercase tracking-wider"

@@ -33,6 +33,7 @@ import {
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { PageHeader, EmptyState, PortalModal } from './ui';
 import { ChecklistBuilder } from './ChecklistBuilder';
+import { DeliverablesBuilder } from './DeliverablesBuilder';
 import { AssignmentTeamPicker } from './AssignmentTeamPicker';
 import { EditAssignmentModal, type EditAssignmentFocusSection } from './EditAssignmentModal';
 import { AssignmentSelectorCard } from './AssignmentSelectorCard';
@@ -81,6 +82,7 @@ export const AssignmentWorkspace: React.FC = () => {
   const [newTotalBudgetCurrency, setNewTotalBudgetCurrency] = useState(DEFAULT_ASSIGNMENT_CURRENCY);
   const [createErrors, setCreateErrors] = useState<AssignmentValidationErrors>({});
   const [isCreatingAssignment, setIsCreatingAssignment] = useState(false);
+  const [newDeliverables, setNewDeliverables] = useState<string[]>([]);
   const [newChecklistSteps, setNewChecklistSteps] = useState<SubTask[]>([]);
   const [isSavingChecklistOrder, setIsSavingChecklistOrder] = useState(false);
   const [savingStepIds, setSavingStepIds] = useState<Set<string>>(() => new Set());
@@ -203,6 +205,7 @@ export const AssignmentWorkspace: React.FC = () => {
       squad: newSquad,
       deadline: newDeadline,
       scope: newScope,
+      deliverables: newDeliverables,
       clientEmail: newClientEmail,
       budgetText: newTotalBudget,
       budgetCurrency: newTotalBudgetCurrency,
@@ -249,7 +252,7 @@ export const AssignmentWorkspace: React.FC = () => {
         sanitizedBrief: {
           title: newTitle.trim(),
           scope: newScope.trim(),
-          deliverables: ['Core Implementation', 'Staging QA Review', 'Final Handover Documentation'],
+          deliverables: newDeliverables.map((d) => d.trim()).filter(Boolean),
           deadline: newDeadline.trim(),
           referenceFiles: ['Architecture_Brief.pdf', 'Design_Tokens.md']
         },
@@ -273,6 +276,7 @@ export const AssignmentWorkspace: React.FC = () => {
       setNewTotalBudgetCurrency(DEFAULT_ASSIGNMENT_CURRENCY);
       setNewScope('');
       setSelectedMembers([]);
+      setNewDeliverables([]);
       setNewChecklistSteps([]);
       setCreateErrors({});
       setCreateModalOpen(false);
@@ -498,7 +502,7 @@ export const AssignmentWorkspace: React.FC = () => {
 
           {/* Right Column: Detailed Assignment View */}
           {activeAssignment && (
-            <div className="space-y-6 min-w-0">
+            <div className="dh-assignment-detail space-y-6 min-w-0">
               {(() => {
                 const dueMeta = formatAssignmentDueDate(
                   activeAssignment.sanitizedBrief?.deadline,
@@ -626,7 +630,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       </div>
 
                       <h2
-                        className="font-semibold text-[28px] leading-[34px] line-clamp-2 break-words"
+                        className="font-semibold text-[28px] leading-[34px] line-clamp-2 dh-wrap-anywhere"
                         style={{ color: 'var(--portal-text)' }}
                       >
                         {activeAssignment.sanitizedBrief.title}
@@ -719,11 +723,11 @@ export const AssignmentWorkspace: React.FC = () => {
                 );
               })()}
 
-              {/* 3. BODY: Two-column desktop (1.8fr / >=320px), mobile order: Scope -> Checklist -> Side cards -> Discussion */}
-              <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.8fr)_minmax(320px,1fr)] lg:grid-rows-[auto_1fr] gap-6 items-start">
+              {/* 3. BODY: Two-column when detail panel >= 900px, stacked 1-column when narrower */}
+              <div className="dh-assignment-detail__body">
 
                 {/* Left Top: (a) Scope of Work + (b) Checklist */}
-                <div className="space-y-6 lg:col-start-1">
+                <div className="dh-assignment-detail__primary space-y-6">
                   {/* (a) SCOPE OF WORK */}
                   <section
                     className="p-5 border"
@@ -740,7 +744,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       Project details
                     </h4>
                     <p
-                      className="text-[15px] leading-6 break-words whitespace-pre-line"
+                      className="text-[15px] leading-6 dh-wrap-anywhere whitespace-pre-line"
                       style={{ color: 'var(--portal-text-secondary)' }}
                     >
                       {activeAssignment.sanitizedBrief.scope}
@@ -806,7 +810,7 @@ export const AssignmentWorkspace: React.FC = () => {
                           if (!metaText) return null;
                           return (
                             <p
-                              className="text-xs mt-0.5 tabular-nums whitespace-normal sm:whitespace-nowrap sm:truncate"
+                              className="text-xs mt-0.5 tabular-nums dh-wrap-anywhere"
                               style={{ color: 'var(--portal-text-muted)' }}
                             >
                               {metaText}
@@ -835,30 +839,34 @@ export const AssignmentWorkspace: React.FC = () => {
                                 aria-label={st.title}
                                 disabled={!canTickChecklist || isSaving}
                                 onClick={() => void handleToggleChecklistStep(activeAssignment.id, st.id)}
-                                className="dh-checklist-row w-full text-left flex items-start gap-2.5 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                                className="dh-checklist-row w-full text-left cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                               >
                                 <span
                                   aria-hidden="true"
-                                  className="mt-0.5 w-5 h-5 rounded border flex items-center justify-center shrink-0"
-                                  style={{
-                                    backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
-                                    borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
-                                    color: 'var(--portal-accent-contrast)',
-                                  }}
+                                  className="dh-checklist-row__leading mt-0.5"
                                 >
-                                  {isSaving ? (
-                                    <Loader2
-                                      className="w-[18px] h-[18px] animate-spin"
-                                      style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
-                                    />
-                                  ) : (
-                                    isDone && <Check className="w-[18px] h-[18px]" strokeWidth={2.5} />
-                                  )}
+                                  <span
+                                    className="w-5 h-5 rounded border flex items-center justify-center shrink-0"
+                                    style={{
+                                      backgroundColor: isDone ? 'var(--portal-accent)' : 'var(--portal-input-bg)',
+                                      borderColor: isDone ? 'var(--portal-accent)' : 'var(--portal-border-strong)',
+                                      color: 'var(--portal-accent-contrast)',
+                                    }}
+                                  >
+                                    {isSaving ? (
+                                      <Loader2
+                                        className="w-[18px] h-[18px] animate-spin"
+                                        style={{ color: isDone ? 'var(--portal-accent-contrast)' : 'var(--portal-text-muted)' }}
+                                      />
+                                    ) : (
+                                      isDone && <Check className="w-[18px] h-[18px]" strokeWidth={2.5} />
+                                    )}
+                                  </span>
                                 </span>
 
-                                <div className="min-w-0 flex-1">
+                                <div className="dh-checklist-row__content">
                                   <div
-                                    className={`text-sm font-normal leading-snug break-words ${
+                                    className={`dh-checklist-row__title text-sm font-normal ${
                                       isDone ? 'line-through' : ''
                                     }`}
                                     style={{ color: isDone ? 'var(--portal-text-muted)' : 'var(--portal-text)' }}
@@ -867,7 +875,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                   </div>
                                   {metaText && (
                                     <div
-                                      className="text-xs mt-0.5 tabular-nums whitespace-normal sm:whitespace-nowrap sm:truncate"
+                                      className="text-xs mt-0.5 tabular-nums dh-wrap-anywhere"
                                       style={{ color: 'var(--portal-text-muted)' }}
                                     >
                                       {metaText}
@@ -884,7 +892,7 @@ export const AssignmentWorkspace: React.FC = () => {
                 </div>
 
                 {/* Right Column: (a) Team, (b) Key Deliverables, (c) Client */}
-                <div className="space-y-6 lg:col-start-2 lg:row-start-1 lg:row-span-2">
+                <div className="dh-assignment-detail__aside space-y-6">
                   {/* (a) TEAM */}
                   <section
                     className="p-5 border"
@@ -914,7 +922,7 @@ export const AssignmentWorkspace: React.FC = () => {
                       )}
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-3 min-w-0">
                       {(() => {
                         const hasExplicitDirectMgmt =
                           !activeAssignment.assignedLeaderId ||
@@ -943,7 +951,7 @@ export const AssignmentWorkspace: React.FC = () => {
                               >
                                 <Shield className="w-[18px] h-[18px]" />
                               </span>
-                              <span className="text-sm font-medium break-words" style={{ color: 'var(--portal-text)' }}>
+                              <span className="text-sm font-medium dh-wrap-anywhere min-w-0 flex-1" style={{ color: 'var(--portal-text)' }}>
                                 {label}
                               </span>
                             </div>
@@ -978,8 +986,8 @@ export const AssignmentWorkspace: React.FC = () => {
                               )}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <div className="flex flex-wrap items-center gap-2">
-                                <span className="text-sm font-medium leading-snug break-words" style={{ color: 'var(--portal-text)' }}>
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="text-sm font-medium leading-snug dh-wrap-anywhere min-w-0" style={{ color: 'var(--portal-text)' }}>
                                   {leadUser.name}
                                 </span>
                                 <span
@@ -1038,10 +1046,10 @@ export const AssignmentWorkspace: React.FC = () => {
                                 )}
                               </span>
                               <div className="min-w-0 flex-1">
-                                <div className="text-sm font-medium leading-snug break-words" style={{ color: 'var(--portal-text)' }}>
+                                <div className="text-sm font-medium leading-snug dh-wrap-anywhere" style={{ color: 'var(--portal-text)' }}>
                                   {memberName}
                                 </div>
-                                <div className="text-xs mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
+                                <div className="text-xs mt-0.5 dh-wrap-anywhere" style={{ color: 'var(--portal-text-muted)' }}>
                                   {memberRole}
                                 </div>
                               </div>
@@ -1068,9 +1076,21 @@ export const AssignmentWorkspace: React.FC = () => {
                       What will be delivered
                     </h4>
                     {(activeAssignment.sanitizedBrief.deliverables || []).length === 0 ? (
-                      <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                        No deliverables listed yet.
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
+                          Nothing listed yet.
+                        </p>
+                        {PERMISSIONS.canCreateAssignment(currentTier) && (
+                          <button
+                            type="button"
+                            onClick={() => openEditDialog('deliverables')}
+                            className="text-xs font-medium hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded"
+                            style={{ color: 'var(--portal-accent-text)' }}
+                          >
+                            Add
+                          </button>
+                        )}
+                      </div>
                     ) : (
                       <ul className="space-y-2.5">
                         {activeAssignment.sanitizedBrief.deliverables.map((del, i) => (
@@ -1083,7 +1103,7 @@ export const AssignmentWorkspace: React.FC = () => {
                               className="w-[18px] h-[18px] mt-0.5 shrink-0"
                               style={{ color: 'var(--portal-accent-text)' }}
                             />
-                            <span className="break-words min-w-0">{del}</span>
+                            <span className="dh-wrap-anywhere min-w-0 flex-1">{del}</span>
                           </li>
                         ))}
                       </ul>
@@ -1165,7 +1185,7 @@ export const AssignmentWorkspace: React.FC = () => {
                 </div>
 
                 {/* Left Bottom: Deliverable Submissions + Discussion (Discussion last on mobile) */}
-                <div className="space-y-6 lg:col-start-1">
+                <div className="dh-assignment-detail__bottom space-y-6">
                   {/* Deliverable Submissions */}
                   <section
                     className="p-5 border space-y-3"
@@ -1194,11 +1214,11 @@ export const AssignmentWorkspace: React.FC = () => {
                               borderRadius: '8px',
                             }}
                           >
-                            <div className="min-w-0">
-                              <div className="text-xs font-semibold break-words" style={{ color: 'var(--portal-text)' }}>
+                            <div className="min-w-0 flex-1">
+                              <div className="text-xs font-semibold dh-wrap-anywhere" style={{ color: 'var(--portal-text)' }}>
                                 {del.title}
                               </div>
-                              <div className="text-xs break-words" style={{ color: 'var(--portal-text-muted)' }}>
+                              <div className="text-xs dh-wrap-anywhere" style={{ color: 'var(--portal-text-muted)' }}>
                                 Submitted by {del.submittedByUserName}{del.notes ? ` · ${del.notes}` : ''}
                               </div>
                             </div>
@@ -1214,7 +1234,7 @@ export const AssignmentWorkspace: React.FC = () => {
                                   Open link
                                 </a>
                               ) : (
-                                <span className="text-xs font-medium break-all" style={{ color: 'var(--portal-text-muted)' }}>
+                                <span className="text-xs font-medium dh-wrap-anywhere" style={{ color: 'var(--portal-text-muted)' }}>
                                   {del.linkUrl}
                                 </span>
                               )
@@ -1669,6 +1689,21 @@ export const AssignmentWorkspace: React.FC = () => {
                     {createErrors.scope}
                   </p>
                 )}
+              </div>
+
+              <div className="p-3.5 border rounded-2xl" style={{ borderColor: 'var(--portal-border)', backgroundColor: 'var(--portal-surface)' }}>
+                <DeliverablesBuilder
+                  items={newDeliverables}
+                  onChangeItems={(next) => {
+                    setNewDeliverables(next);
+                    if (createErrors.deliverables) {
+                      setCreateErrors((p) => ({ ...p, deliverables: undefined }));
+                    }
+                  }}
+                  squadId={newSquad}
+                  error={createErrors.deliverables}
+                  idPrefix="create-deliverables"
+                />
               </div>
 
               <div className="p-3.5 border rounded-2xl" style={{ borderColor: 'var(--portal-border)', backgroundColor: 'var(--portal-surface)' }}>
