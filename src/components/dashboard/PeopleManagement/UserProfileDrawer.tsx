@@ -30,6 +30,7 @@ import {
   getUserAssignmentCounts,
   buildUserActivityHistory,
 } from '../../../lib/assignmentFilters';
+import { computeOverallPercent, isInternUser } from '../../../lib/internTasks';
 import { getChecklistProgress } from '../../../lib/checklistProgress';
 import { formatAssignmentDueDate, formatAssignmentStatusLabel } from '../../../lib/assignmentCardMeta';
 
@@ -46,6 +47,8 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
     assignments,
     certificates,
     payouts,
+    internTasks,
+    loadInternTasks,
     userNotesByTarget,
     notesLoadingTargets,
     notesAvailable,
@@ -102,8 +105,10 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
 
   const effectiveTier = getUserRoleTier(currentUser);
   const isManagement = PERMISSIONS.canDistributeRoles(effectiveTier);
+  const isLeaderOrManagement = isManagement || effectiveTier === 'group_leader';
   const isSelf = currentUser.id === user.id;
   const canEdit = isManagement || isSelf;
+  const targetIsIntern = isInternUser(user);
 
   const drawerNotes = userNotesByTarget[user.id] || [];
   const notesLoading = Boolean(notesLoadingTargets[user.id]);
@@ -113,6 +118,17 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
       void loadUserNotes(user.id, { force: true });
     }
   }, [activeTab, user.id, isManagement, isSelf, loadUserNotes]);
+
+  useEffect(() => {
+    if (targetIsIntern && isLeaderOrManagement) {
+      void loadInternTasks({ minIntervalMs: 60_000 });
+    }
+  }, [targetIsIntern, isLeaderOrManagement, loadInternTasks]);
+
+  const userInternTasks = targetIsIntern
+    ? internTasks.filter((t) => t.internUserId === user.id)
+    : [];
+  const userInternOverallPct = targetIsIntern ? computeOverallPercent(userInternTasks) : null;
 
   // Pull real member assignments & chronological activity events
   const userAssignments = getUserAssignments(user.id, assignments);
@@ -548,6 +564,26 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                         </p>
                       </div>
                     </div>
+
+                    {targetIsIntern && isLeaderOrManagement && (
+                      <Link
+                        to={`/portal/intern-tasks?intern=${encodeURIComponent(user.id)}`}
+                        onClick={onClose}
+                        className="p-4 border flex items-center justify-between gap-3 dh-portal-card-hover"
+                        style={{
+                          backgroundColor: 'var(--portal-surface)',
+                          borderColor: 'var(--portal-border)',
+                          borderRadius: 'var(--portal-radius-md)',
+                        }}
+                      >
+                        <span className="text-xs font-semibold" style={{ color: 'var(--portal-text)' }}>
+                          Intern tasks
+                        </span>
+                        <span className="text-xs tabular-nums" style={{ color: 'var(--portal-accent)' }}>
+                          {userInternOverallPct !== null ? `Overall: ${userInternOverallPct}%` : 'Open tasks'}
+                        </span>
+                      </Link>
+                    )}
 
                     {/* Contact & Verification info */}
                     <div className="p-5 border space-y-3 text-xs" style={{ backgroundColor: 'var(--portal-surface)', borderColor: 'var(--portal-border)', borderRadius: 'var(--portal-radius-md)' }}>

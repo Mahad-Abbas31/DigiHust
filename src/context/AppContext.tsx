@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
 import {
-  User, UserNote, UserNoteKind, Group, Lead, Project, Payout, Applicant, GlobalAdminSettings, PipelineStage,
+  User, UserNote, UserNoteKind, InternTask, InternTaskStep, Group, Lead, Project, Payout, Applicant, GlobalAdminSettings, PipelineStage,
   Deliverable, Comment, ProjectAssignment, GroupId, UserRole, UserRoleTier, UserStatus,
   SplitOverride, Assignment, SubTask, Milestone, Certificate, CertificateType, CertificateStatus,
   CertificateTemplate, Announcement, AnnouncementScope, SiteContent, SecurityAuditLog,
@@ -21,6 +21,7 @@ import { validatePassword, GENERIC_RESET_MESSAGE, requestSupabasePasswordReset }
 import { validateMemberEmail } from '../lib/memberEmail';
 import { createInvitedMember, bulkCreateInvitedMembers, BulkCreateMemberRowResult } from '../lib/adminMemberService';
 import { createDebouncedStorageWriter } from '../lib/debouncedStorage';
+import { isInternUser } from '../lib/internTasks';
 import { PUBLIC_LEAD_ASSIGNED_TO, SESSION_INACTIVITY_TIMEOUT_MS } from '../config/siteConfig';
 import { clearSensitiveBrowserStorage, scrubLegacySensitiveStorage } from '../lib/sessionStorageCleanup';
 import { toggleStep } from '../lib/checklistProgress';
@@ -143,6 +144,34 @@ interface AppContextType {
   // Announcement Actions
   postAnnouncement: (announcementData: Omit<Announcement, 'id' | 'postedBy' | 'postedByName' | 'postedByRole' | 'postedAt'>) => void;
   deleteAnnouncement: (announcementId: string) => void;
+
+  // Intern Tasks Actions
+  internTasks: InternTask[];
+  internTasksAvailable: boolean;
+  internTasksLoading: boolean;
+  loadInternTasks: (options?: { force?: boolean; minIntervalMs?: number }) => Promise<{ success: boolean; data?: InternTask[]; error?: string }>;
+  createInternTaskAction: (input: {
+    internUserId: string;
+    title: string;
+    description?: string | null;
+    dueDate?: string | null;
+    steps: ReadonlyArray<{ title: string }>;
+  }) => Promise<{ success: boolean; data?: InternTask; error?: string }>;
+  updateInternTaskAction: (
+    taskId: string,
+    fields: { title: string; description?: string | null; dueDate?: string | null },
+    nextSteps: ReadonlyArray<{ id?: string; title: string }>
+  ) => Promise<{ success: boolean; data?: InternTask; error?: string }>;
+  setInternTaskStepScoreAction: (
+    taskId: string,
+    stepId: string,
+    score: number | null
+  ) => Promise<{ success: boolean; data?: InternTaskStep; error?: string }>;
+  setInternTaskRemarksAction: (
+    taskId: string,
+    remarks: string
+  ) => Promise<{ success: boolean; data?: InternTask; error?: string }>;
+  deleteInternTaskAction: (taskId: string) => Promise<{ success: boolean; error?: string }>;
 
   // People & Community Management Actions
   userNotesByTarget: Record<string, UserNote[]>;
@@ -337,6 +366,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const lastPortalRefreshAtRef = useRef<number>(0);
   const notesInFlightRef = useRef<Record<string, Promise<{ success: boolean; data?: UserNote[]; error?: string }>>>({});
 
+  const [internTasks, setInternTasks] = useState<InternTask[]>([]);
+  const [internTasksAvailable, setInternTasksAvailable] = useState<boolean>(true);
+  const [internTasksLoading, setInternTasksLoading] = useState<boolean>(false);
+  const lastInternTasksFetchAtRef = useRef<number>(0);
+  const internTasksInFlightRef = useRef<Promise<{ success: boolean; data?: InternTask[]; error?: string }> | null>(null);
+
   // LOGIC-009: result of the last cloud fetch, so the portal can show "can't sync" + retry.
   const [cloudSyncStatus, setCloudSyncStatus] = useState<CloudSyncStatus>(
     isSupabaseConfigured ? 'syncing' : 'ok'
@@ -396,6 +431,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     lastAllNotesFetchAtRef.current = 0;
     lastPortalRefreshAtRef.current = 0;
     notesInFlightRef.current = {};
+    setInternTasks([]);
+    setInternTasksAvailable(true);
+    setInternTasksLoading(false);
+    lastInternTasksFetchAtRef.current = 0;
+    internTasksInFlightRef.current = null;
     setSettings(INITIAL_SETTINGS);
   }, [cacheWriter]);
   useEffect(() => {
@@ -2435,6 +2475,235 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     [currentUser, currentTier, allManagerNotes]
   );
 
+  const loadInternTasks = useCallback(
+    async (
+      options?: { force?: boolean; minIntervalMs?: number }
+    ): Promise<{ success: boolean; data?: InternTask[]; error?: string }> => {
+      if (!currentUser) {
+        return { success: false, error: 'Not signed in.' };
+      }
+      const canSee =
+        currentTier === 'ceo' ||
+        currentTier === 'manager' ||
+        currentTier === 'group_leader' ||
+        isInternUser(currentUser);
+      if (!canSee) {
+        return { success: true, data: [] };
+      }
+
+      const minIntervalMs = options?.minIntervalMs ?? 0;
+      if (!options?.force && minIntervalMs > 0 && Date.now() - lastInternTasksFetchAtRef.current < minIntervalMs) {
+        return { success: true, data: internTasks };
+      }
+
+      if (internTasksInFlightRef.current && !options?.force) {
+        return internTasksInFlightRef.current;
+      }
+
+      const promise = (async () => {
+        setInternTasksLoading(true);
+        const res = await dbService.fetchInternTasks();
+        lastInternTasksFetchAtRef.current = Date.now();
+        setInternTasksLoading(false);
+        internTasksInFlightRef.current = null;
+
+        if (typeof res.internTasksAvailable === 'boolean') {
+          setInternTasksAvailable(res.internTasksAvailable);
+        }
+        if (res.success && res.data) {
+          setInternTasks(res.data);
+          return { success: true, data: res.data };
+        }
+        return { success: false, error: res.error || 'Could not load intern tasks.' };
+      })();
+
+      internTasksInFlightRef.current = promise;
+      return promise;
+    },
+    [currentUser, currentTier, internTasks]
+  );
+
+  const createInternTaskAction = async (input: {
+    internUserId: string;
+    title: string;
+    description?: string | null;
+    dueDate?: string | null;
+    steps: ReadonlyArray<{ title: string }>;
+  }): Promise<{ success: boolean; data?: InternTask; error?: string }> => {
+    const isAllowed =
+      currentTier === 'ceo' || currentTier === 'manager' || currentTier === 'group_leader';
+    if (!currentUser || !isAllowed) {
+      const error = 'Only managers and squad leaders can create intern tasks.';
+      showToast(error, 'error');
+      return { success: false, error };
+    }
+
+    const internUser = users.find((u) => u.id === input.internUserId);
+    if (!internUser || !isInternUser(internUser)) {
+      const error = 'Tasks can only be created for interns.';
+      showToast(error, 'error');
+      return { success: false, error };
+    }
+
+    const internGroupId = internUser.groupId || currentUser.groupId || 'tech';
+    if (
+      currentTier === 'group_leader' &&
+      currentUser.groupId &&
+      internUser.groupId &&
+      internUser.groupId !== currentUser.groupId
+    ) {
+      const error = 'Squad leaders can only create tasks for interns in their own squad.';
+      showToast(error, 'error');
+      return { success: false, error };
+    }
+
+    const res = await dbService.createInternTask({
+      internUserId: internUser.id,
+      groupId: internGroupId,
+      title: input.title,
+      description: input.description,
+      dueDate: input.dueDate,
+      steps: input.steps,
+      createdByUserId: currentUser.id,
+      createdByName: currentUser.name,
+    });
+
+    if (typeof res.internTasksAvailable === 'boolean') {
+      setInternTasksAvailable(res.internTasksAvailable);
+    }
+    if (!res.success || !res.data) {
+      const errMsg = res.error || 'Could not create intern task.';
+      showToast(errMsg, 'error');
+      return { success: false, error: errMsg };
+    }
+
+    const created = res.data;
+    setInternTasks((prev) => [created, ...prev]);
+    return { success: true, data: created };
+  };
+
+  const updateInternTaskAction = async (
+    taskId: string,
+    fields: { title: string; description?: string | null; dueDate?: string | null },
+    nextSteps: ReadonlyArray<{ id?: string; title: string }>
+  ): Promise<{ success: boolean; data?: InternTask; error?: string }> => {
+    const isAllowed =
+      currentTier === 'ceo' || currentTier === 'manager' || currentTier === 'group_leader';
+    if (!currentUser || !isAllowed) {
+      return { success: false, error: 'Permission denied.' };
+    }
+
+    const existing = internTasks.find((t) => t.id === taskId);
+    if (!existing) return { success: false, error: 'Task not found.' };
+
+    const taskRes = await dbService.updateInternTask(taskId, fields);
+    if (typeof taskRes.internTasksAvailable === 'boolean') {
+      setInternTasksAvailable(taskRes.internTasksAvailable);
+    }
+    if (!taskRes.success || !taskRes.data) {
+      const errMsg = taskRes.error || 'Could not update task.';
+      showToast(errMsg, 'error');
+      return { success: false, error: errMsg };
+    }
+
+    const stepsRes = await dbService.replaceInternTaskSteps(taskId, existing.steps, nextSteps);
+    if (!stepsRes.success || !stepsRes.data) {
+      const errMsg = stepsRes.error || 'Could not update task steps.';
+      showToast(errMsg, 'error');
+      return { success: false, error: errMsg };
+    }
+
+    const updated: InternTask = { ...taskRes.data, steps: stepsRes.data };
+    setInternTasks((prev) => prev.map((t) => (t.id === taskId ? updated : t)));
+    return { success: true, data: updated };
+  };
+
+  const setInternTaskStepScoreAction = async (
+    taskId: string,
+    stepId: string,
+    score: number | null
+  ): Promise<{ success: boolean; data?: InternTaskStep; error?: string }> => {
+    const isAllowed =
+      currentTier === 'ceo' || currentTier === 'manager' || currentTier === 'group_leader';
+    if (!currentUser || !isAllowed) {
+      return { success: false, error: 'Only managers and squad leaders can score steps.' };
+    }
+
+    const res = await dbService.setStepScore(stepId, score, {
+      userId: currentUser.id,
+      userName: currentUser.name,
+    });
+    if (typeof res.internTasksAvailable === 'boolean') {
+      setInternTasksAvailable(res.internTasksAvailable);
+    }
+    if (!res.success || !res.data) {
+      const errMsg = res.error || 'Could not save score.';
+      showToast(errMsg, 'error');
+      return { success: false, error: errMsg };
+    }
+
+    const updatedStep = res.data;
+    setInternTasks((prev) =>
+      prev.map((task) => {
+        if (task.id !== taskId) return task;
+        return {
+          ...task,
+          steps: task.steps.map((s) => (s.id === stepId ? updatedStep : s)),
+        };
+      })
+    );
+    return { success: true, data: updatedStep };
+  };
+
+  const setInternTaskRemarksAction = async (
+    taskId: string,
+    remarks: string
+  ): Promise<{ success: boolean; data?: InternTask; error?: string }> => {
+    const isAllowed =
+      currentTier === 'ceo' || currentTier === 'manager' || currentTier === 'group_leader';
+    if (!currentUser || !isAllowed) {
+      return { success: false, error: 'Only managers and squad leaders can update remarks.' };
+    }
+
+    const res = await dbService.setTaskRemarks(taskId, remarks, currentUser.name);
+    if (typeof res.internTasksAvailable === 'boolean') {
+      setInternTasksAvailable(res.internTasksAvailable);
+    }
+    if (!res.success || !res.data) {
+      const errMsg = res.error || 'Could not save remarks.';
+      showToast(errMsg, 'error');
+      return { success: false, error: errMsg };
+    }
+
+    const updatedTask = res.data;
+    setInternTasks((prev) => prev.map((t) => (t.id === taskId ? updatedTask : t)));
+    return { success: true, data: updatedTask };
+  };
+
+  const deleteInternTaskAction = async (
+    taskId: string
+  ): Promise<{ success: boolean; error?: string }> => {
+    const isAllowed =
+      currentTier === 'ceo' || currentTier === 'manager' || currentTier === 'group_leader';
+    if (!currentUser || !isAllowed) {
+      return { success: false, error: 'Permission denied.' };
+    }
+
+    const res = await dbService.deleteInternTask(taskId);
+    if (typeof res.internTasksAvailable === 'boolean') {
+      setInternTasksAvailable(res.internTasksAvailable);
+    }
+    if (!res.success) {
+      const errMsg = res.error || 'Could not delete task.';
+      showToast(errMsg, 'error');
+      return { success: false, error: errMsg };
+    }
+
+    setInternTasks((prev) => prev.filter((t) => t.id !== taskId));
+    showToast('Task deleted.', 'info');
+    return { success: true };
+  };
+
   const refreshPortalNotifications = useCallback(
     async (options?: { force?: boolean; minIntervalMs?: number }): Promise<void> => {
       if (!currentUser) return;
@@ -2451,9 +2720,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isManagerTier
           ? loadAllUserNotesForManager({ force: options?.force, minIntervalMs })
           : loadUserNotes(currentUser.id, { force: options?.force, minIntervalMs }),
+        loadInternTasks({ force: options?.force, minIntervalMs }),
       ]);
     },
-    [currentUser, currentTier, loadAllUserNotesForManager, loadUserNotes]
+    [currentUser, currentTier, loadAllUserNotesForManager, loadUserNotes, loadInternTasks]
   );
 
   const addUserNote = async (
@@ -3096,6 +3366,17 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         // Announcements
         postAnnouncement,
         deleteAnnouncement,
+
+        // Intern Tasks
+        internTasks,
+        internTasksAvailable,
+        internTasksLoading,
+        loadInternTasks,
+        createInternTaskAction,
+        updateInternTaskAction,
+        setInternTaskStepScoreAction,
+        setInternTaskRemarksAction,
+        deleteInternTaskAction,
 
         // People & Roster
         userNotesByTarget,

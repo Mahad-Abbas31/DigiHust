@@ -684,3 +684,32 @@ export interface SecurityAuditLog {
   details: string;
 }
 
+export interface InternTaskStep {
+  id: string;
+  taskId: string;
+  position: number;
+  title: string;
+  score: number | null;
+  scoredAt: string | null;
+  scoredByUserId: string | null;
+  scoredByName: string | null;
+  createdAt: string;
+}
+
+export interface InternTask {
+  id: string;
+  internUserId: string;
+  groupId: GroupId | string;
+  title: string;
+  description: string | null;
+  dueDate: string | null;
+  remarks: string | null;
+  remarksUpdatedAt: string | null;
+  remarksUpdatedBy: string | null;
+  createdByUserId: string;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+  steps: InternTaskStep[];
+}
+

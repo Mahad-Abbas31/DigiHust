@@ -10,6 +10,7 @@ import {
   Globe,
   Layers,
   LayoutDashboard,
+  ListChecks,
   Megaphone,
   MoreHorizontal,
   Search,
@@ -232,6 +233,12 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             href: '/portal/assignments',
             show: true,
             icon: ClipboardList,
+          },
+          {
+            label: 'Intern tasks',
+            href: '/portal/intern-tasks',
+            show: PERMISSIONS.canViewInternTasks(currentTier, currentUser),
+            icon: ListChecks,
           },
           {
             label: 'Inquiries & Sprints',

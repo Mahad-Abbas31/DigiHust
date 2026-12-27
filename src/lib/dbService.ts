@@ -1,5 +1,5 @@
 import { supabase, isSupabaseConfigured } from './supabase';
-import { User, UserNote, UserNoteKind, Lead, Project, Assignment, Certificate, Announcement, SiteContent, SecurityAuditLog, Payout, Applicant, GlobalAdminSettings, GroupId, PipelineStage, UserRole, UserRoleTier } from '../types';
+import { User, UserNote, UserNoteKind, InternTask, InternTaskStep, Lead, Project, Assignment, Certificate, Announcement, SiteContent, SecurityAuditLog, Payout, Applicant, GlobalAdminSettings, GroupId, PipelineStage, UserRole, UserRoleTier } from '../types';
 import {
   USER_NOTE_FETCH_LIMIT,
   type UserNotesResult,
@@ -8,6 +8,18 @@ import {
   isMissingUserNotesRpcError,
   mapUserNoteFromDb,
 } from './userNotes';
+import {
+  INTERN_TASK_FETCH_LIMIT,
+  type InternTasksResult,
+  validateInternTaskTitle,
+  validateInternTaskDescription,
+  validateInternTaskRemarks,
+  validateInternTaskStepScore,
+  validateInternTaskSteps,
+  isMissingInternTasksTableError,
+  mapInternTaskFromDb,
+  mapInternTaskStepFromDb,
+} from './internTasks';
 import { notificationService } from './notificationService';
 import { PREVIEW_STORAGE_KEY, isLocalPreviewAllowed } from './previewAccounts';
 import { PUBLIC_LEAD_ASSIGNED_TO } from '../config/siteConfig';
@@ -1434,6 +1446,581 @@ export const dbService = {
         error: err?.message || 'Could not mark note as read.',
         code: err?.code,
       };
+    }
+  },
+
+  // ── 11. Intern Tasks (`public.intern_tasks`, `public.intern_task_steps`) ──
+  async fetchInternTasks(): Promise<InternTasksResult<InternTask[]>> {
+    if (previewReadOnlyMode || !isSupabaseConfigured || !supabase) {
+      return { success: true, data: [], internTasksAvailable: false };
+    }
+    try {
+      const { data: taskRows, error: tasksError } = await supabase
+        .from('intern_tasks')
+        .select('*')
+        .order('created_at', { ascending: false })
+        .limit(INTERN_TASK_FETCH_LIMIT);
+
+      if (tasksError) {
+        if (isMissingInternTasksTableError(tasksError)) {
+          return {
+            success: true,
+            data: [],
+            internTasksAvailable: false,
+            code: tasksError.code || '42P01',
+          };
+        }
+        return {
+          success: false,
+          error: tasksError.message || 'Could not load intern tasks.',
+          code: tasksError.code,
+        };
+      }
+
+      const rows = Array.isArray(taskRows) ? taskRows : [];
+      if (rows.length === 0) {
+        return { success: true, data: [], internTasksAvailable: true };
+      }
+
+      const taskIds = rows.map((r: any) => String(r.id));
+      const { data: stepRows, error: stepsError } = await supabase
+        .from('intern_task_steps')
+        .select('*')
+        .in('task_id', taskIds)
+        .order('position', { ascending: true });
+
+      if (stepsError) {
+        if (isMissingInternTasksTableError(stepsError)) {
+          return {
+            success: true,
+            data: [],
+            internTasksAvailable: false,
+            code: stepsError.code || '42P01',
+          };
+        }
+        return {
+          success: false,
+          error: stepsError.message || 'Could not load intern task steps.',
+          code: stepsError.code,
+        };
+      }
+
+      const stepsByTask = new Map<string, any[]>();
+      for (const s of stepRows || []) {
+        const tid = String(s.task_id || '');
+        const bucket = stepsByTask.get(tid);
+        if (bucket) bucket.push(s);
+        else stepsByTask.set(tid, [s]);
+      }
+
+      const tasks = rows.map((row: any) =>
+        mapInternTaskFromDb(row, stepsByTask.get(String(row.id)) || [])
+      );
+      return { success: true, data: tasks, internTasksAvailable: true };
+    } catch (err: any) {
+      if (isMissingInternTasksTableError(err)) {
+        return {
+          success: true,
+          data: [],
+          internTasksAvailable: false,
+          code: err?.code || '42P01',
+        };
+      }
+      return {
+        success: false,
+        error: err?.message || 'Could not load intern tasks.',
+        code: err?.code,
+      };
+    }
+  },
+
+  async createInternTask(input: {
+    internUserId: string;
+    groupId: string;
+    title: string;
+    description?: string | null;
+    dueDate?: string | null;
+    steps: ReadonlyArray<{ title: string }>;
+    createdByUserId: string;
+    createdByName: string;
+  }): Promise<InternTasksResult<InternTask>> {
+    const titleRes = validateInternTaskTitle(input.title);
+    if (!titleRes.ok) return { success: false, error: titleRes.error, code: 'VALIDATION' };
+
+    const descRes = validateInternTaskDescription(input.description);
+    if (!descRes.ok) return { success: false, error: descRes.error, code: 'VALIDATION' };
+
+    const stepsRes = validateInternTaskSteps(input.steps);
+    if (!stepsRes.ok) return { success: false, error: stepsRes.error, code: 'VALIDATION' };
+
+    const internUserId = typeof input.internUserId === 'string' ? input.internUserId.trim() : '';
+    const groupId = typeof input.groupId === 'string' ? input.groupId.trim() : '';
+    if (!internUserId || !groupId) {
+      return { success: false, error: 'Missing intern or squad.', code: 'VALIDATION' };
+    }
+
+    if (previewReadOnlyMode) {
+      return { success: false, error: 'Preview mode is read-only.', code: 'PREVIEW_READ_ONLY' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Intern tasks are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        internTasksAvailable: false,
+      };
+    }
+
+    try {
+      const { data: taskRow, error: taskError } = await supabase
+        .from('intern_tasks')
+        .insert({
+          intern_user_id: internUserId,
+          group_id: groupId,
+          title: titleRes.value,
+          description: descRes.value,
+          due_date: input.dueDate ? input.dueDate.trim() : null,
+          created_by_user_id: input.createdByUserId,
+          created_by_name: input.createdByName,
+        })
+        .select('*')
+        .single();
+
+      if (taskError) {
+        if (isMissingInternTasksTableError(taskError)) {
+          return {
+            success: false,
+            error: 'Intern tasks are not turned on in this environment yet.',
+            code: taskError.code || '42P01',
+            internTasksAvailable: false,
+          };
+        }
+        return {
+          success: false,
+          error: taskError.message || 'Could not create intern task.',
+          code: taskError.code,
+        };
+      }
+
+      const stepInserts = stepsRes.titles.map((stepTitle, idx) => ({
+        task_id: taskRow.id,
+        position: idx,
+        title: stepTitle,
+      }));
+
+      const { data: insertedSteps, error: stepsError } = await supabase
+        .from('intern_task_steps')
+        .insert(stepInserts)
+        .select('*');
+
+      if (stepsError) {
+        // Roll back the orphaned parent task if step creation failed
+        await supabase.from('intern_tasks').delete().eq('id', taskRow.id);
+        if (isMissingInternTasksTableError(stepsError)) {
+          return {
+            success: false,
+            error: 'Intern tasks are not turned on in this environment yet.',
+            code: stepsError.code || '42P01',
+            internTasksAvailable: false,
+          };
+        }
+        return {
+          success: false,
+          error: stepsError.message || 'Could not save task steps.',
+          code: stepsError.code,
+        };
+      }
+
+      return {
+        success: true,
+        data: mapInternTaskFromDb(taskRow, insertedSteps || []),
+        internTasksAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingInternTasksTableError(err)) {
+        return {
+          success: false,
+          error: 'Intern tasks are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          internTasksAvailable: false,
+        };
+      }
+      return {
+        success: false,
+        error: err?.message || 'Could not create intern task.',
+        code: err?.code,
+      };
+    }
+  },
+
+  async updateInternTask(
+    id: string,
+    fields: { title: string; description?: string | null; dueDate?: string | null }
+  ): Promise<InternTasksResult<InternTask>> {
+    const cleanId = typeof id === 'string' ? id.trim() : '';
+    const titleRes = validateInternTaskTitle(fields.title);
+    if (!cleanId) return { success: false, error: 'Missing task ID.' };
+    if (!titleRes.ok) return { success: false, error: titleRes.error, code: 'VALIDATION' };
+
+    const descRes = validateInternTaskDescription(fields.description);
+    if (!descRes.ok) return { success: false, error: descRes.error, code: 'VALIDATION' };
+
+    if (previewReadOnlyMode) {
+      return { success: false, error: 'Preview mode is read-only.', code: 'PREVIEW_READ_ONLY' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Intern tasks are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        internTasksAvailable: false,
+      };
+    }
+
+    try {
+      const { data, error } = await supabase
+        .from('intern_tasks')
+        .update({
+          title: titleRes.value,
+          description: descRes.value,
+          due_date: fields.dueDate ? fields.dueDate.trim() : null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq('id', cleanId)
+        .select('*')
+        .single();
+
+      if (error) {
+        if (isMissingInternTasksTableError(error)) {
+          return {
+            success: false,
+            error: 'Intern tasks are not turned on in this environment yet.',
+            code: error.code || '42P01',
+            internTasksAvailable: false,
+          };
+        }
+        return { success: false, error: error.message || 'Could not update task.', code: error.code };
+      }
+
+      const { data: stepRows } = await supabase
+        .from('intern_task_steps')
+        .select('*')
+        .eq('task_id', cleanId)
+        .order('position', { ascending: true });
+
+      return {
+        success: true,
+        data: mapInternTaskFromDb(data, stepRows || []),
+        internTasksAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingInternTasksTableError(err)) {
+        return {
+          success: false,
+          error: 'Intern tasks are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          internTasksAvailable: false,
+        };
+      }
+      return { success: false, error: err?.message || 'Could not update task.', code: err?.code };
+    }
+  },
+
+  async replaceInternTaskSteps(
+    taskId: string,
+    existingSteps: readonly InternTaskStep[],
+    nextSteps: ReadonlyArray<{ id?: string; title: string }>
+  ): Promise<InternTasksResult<InternTaskStep[]>> {
+    const cleanTaskId = typeof taskId === 'string' ? taskId.trim() : '';
+    if (!cleanTaskId) return { success: false, error: 'Missing task ID.' };
+
+    const stepsRes = validateInternTaskSteps(nextSteps);
+    if (!stepsRes.ok) return { success: false, error: stepsRes.error, code: 'VALIDATION' };
+
+    if (previewReadOnlyMode) {
+      return { success: false, error: 'Preview mode is read-only.', code: 'PREVIEW_READ_ONLY' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Intern tasks are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        internTasksAvailable: false,
+      };
+    }
+
+    try {
+      const existingById = new Map(existingSteps.map((s) => [s.id, s]));
+      const keptIds = new Set<string>();
+      const updates: Array<{ id: string; position: number; title: string }> = [];
+      const inserts: Array<{ task_id: string; position: number; title: string }> = [];
+
+      nextSteps.forEach((step, idx) => {
+        const cleanTitle = stepsRes.titles[idx];
+        if (step.id && existingById.has(step.id)) {
+          keptIds.add(step.id);
+          updates.push({ id: step.id, position: idx, title: cleanTitle });
+        } else {
+          inserts.push({ task_id: cleanTaskId, position: idx, title: cleanTitle });
+        }
+      });
+
+      const removedIds = existingSteps
+        .filter((s) => !keptIds.has(s.id))
+        .map((s) => s.id);
+
+      if (removedIds.length > 0) {
+        const { error: delErr } = await supabase
+          .from('intern_task_steps')
+          .delete()
+          .in('id', removedIds);
+        if (delErr) {
+          if (isMissingInternTasksTableError(delErr)) {
+            return {
+              success: false,
+              error: 'Intern tasks are not turned on in this environment yet.',
+              code: delErr.code || '42P01',
+              internTasksAvailable: false,
+            };
+          }
+          return { success: false, error: delErr.message || 'Could not remove steps.', code: delErr.code };
+        }
+      }
+
+      for (const u of updates) {
+        const { error: updErr } = await supabase
+          .from('intern_task_steps')
+          .update({ position: u.position, title: u.title })
+          .eq('id', u.id);
+        if (updErr) {
+          return { success: false, error: updErr.message || 'Could not update steps.', code: updErr.code };
+        }
+      }
+
+      if (inserts.length > 0) {
+        const { error: insErr } = await supabase.from('intern_task_steps').insert(inserts);
+        if (insErr) {
+          return { success: false, error: insErr.message || 'Could not add steps.', code: insErr.code };
+        }
+      }
+
+      const { data: freshRows, error: fetchErr } = await supabase
+        .from('intern_task_steps')
+        .select('*')
+        .eq('task_id', cleanTaskId)
+        .order('position', { ascending: true });
+
+      if (fetchErr) {
+        return { success: false, error: fetchErr.message || 'Could not reload steps.', code: fetchErr.code };
+      }
+
+      return {
+        success: true,
+        data: (freshRows || []).map(mapInternTaskStepFromDb),
+        internTasksAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingInternTasksTableError(err)) {
+        return {
+          success: false,
+          error: 'Intern tasks are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          internTasksAvailable: false,
+        };
+      }
+      return { success: false, error: err?.message || 'Could not update steps.', code: err?.code };
+    }
+  },
+
+  async setStepScore(
+    stepId: string,
+    score: number | null,
+    actor: { userId: string; userName: string }
+  ): Promise<InternTasksResult<InternTaskStep>> {
+    const cleanStepId = typeof stepId === 'string' ? stepId.trim() : '';
+    if (!cleanStepId) return { success: false, error: 'Missing step ID.' };
+
+    const scoreRes = validateInternTaskStepScore(score);
+    if (!scoreRes.ok) return { success: false, error: scoreRes.error, code: 'VALIDATION' };
+
+    if (previewReadOnlyMode) {
+      return { success: false, error: 'Preview mode is read-only.', code: 'PREVIEW_READ_ONLY' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Intern tasks are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        internTasksAvailable: false,
+      };
+    }
+
+    try {
+      const payload =
+        scoreRes.value === null
+          ? {
+              score: null,
+              scored_at: null,
+              scored_by_user_id: null,
+              scored_by_name: null,
+            }
+          : {
+              score: scoreRes.value,
+              scored_at: new Date().toISOString(),
+              scored_by_user_id: actor.userId,
+              scored_by_name: actor.userName,
+            };
+
+      const { data, error } = await supabase
+        .from('intern_task_steps')
+        .update(payload)
+        .eq('id', cleanStepId)
+        .select('*')
+        .single();
+
+      if (error) {
+        if (isMissingInternTasksTableError(error)) {
+          return {
+            success: false,
+            error: 'Intern tasks are not turned on in this environment yet.',
+            code: error.code || '42P01',
+            internTasksAvailable: false,
+          };
+        }
+        return { success: false, error: error.message || 'Could not save score.', code: error.code };
+      }
+
+      return {
+        success: true,
+        data: mapInternTaskStepFromDb(data),
+        internTasksAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingInternTasksTableError(err)) {
+        return {
+          success: false,
+          error: 'Intern tasks are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          internTasksAvailable: false,
+        };
+      }
+      return { success: false, error: err?.message || 'Could not save score.', code: err?.code };
+    }
+  },
+
+  async setTaskRemarks(
+    taskId: string,
+    text: string,
+    actorName: string
+  ): Promise<InternTasksResult<InternTask>> {
+    const cleanTaskId = typeof taskId === 'string' ? taskId.trim() : '';
+    if (!cleanTaskId) return { success: false, error: 'Missing task ID.' };
+
+    const remRes = validateInternTaskRemarks(text);
+    if (!remRes.ok) return { success: false, error: remRes.error, code: 'VALIDATION' };
+
+    if (previewReadOnlyMode) {
+      return { success: false, error: 'Preview mode is read-only.', code: 'PREVIEW_READ_ONLY' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Intern tasks are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        internTasksAvailable: false,
+      };
+    }
+
+    try {
+      const nowIso = new Date().toISOString();
+      const { data, error } = await supabase
+        .from('intern_tasks')
+        .update({
+          remarks: remRes.value,
+          remarks_updated_at: nowIso,
+          remarks_updated_by: actorName,
+          updated_at: nowIso,
+        })
+        .eq('id', cleanTaskId)
+        .select('*')
+        .single();
+
+      if (error) {
+        if (isMissingInternTasksTableError(error)) {
+          return {
+            success: false,
+            error: 'Intern tasks are not turned on in this environment yet.',
+            code: error.code || '42P01',
+            internTasksAvailable: false,
+          };
+        }
+        return { success: false, error: error.message || 'Could not save remarks.', code: error.code };
+      }
+
+      const { data: stepRows } = await supabase
+        .from('intern_task_steps')
+        .select('*')
+        .eq('task_id', cleanTaskId)
+        .order('position', { ascending: true });
+
+      return {
+        success: true,
+        data: mapInternTaskFromDb(data, stepRows || []),
+        internTasksAvailable: true,
+      };
+    } catch (err: any) {
+      if (isMissingInternTasksTableError(err)) {
+        return {
+          success: false,
+          error: 'Intern tasks are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          internTasksAvailable: false,
+        };
+      }
+      return { success: false, error: err?.message || 'Could not save remarks.', code: err?.code };
+    }
+  },
+
+  async deleteInternTask(id: string): Promise<InternTasksResult> {
+    const cleanId = typeof id === 'string' ? id.trim() : '';
+    if (!cleanId) return { success: false, error: 'Missing task ID.' };
+
+    if (previewReadOnlyMode) {
+      return { success: false, error: 'Preview mode is read-only.', code: 'PREVIEW_READ_ONLY' };
+    }
+    if (!isSupabaseConfigured || !supabase) {
+      return {
+        success: false,
+        error: 'Intern tasks are not turned on in this environment yet.',
+        code: 'NOT_CONFIGURED',
+        internTasksAvailable: false,
+      };
+    }
+
+    try {
+      const { error } = await supabase.from('intern_tasks').delete().eq('id', cleanId);
+      if (error) {
+        if (isMissingInternTasksTableError(error)) {
+          return {
+            success: false,
+            error: 'Intern tasks are not turned on in this environment yet.',
+            code: error.code || '42P01',
+            internTasksAvailable: false,
+          };
+        }
+        return { success: false, error: error.message || 'Could not delete task.', code: error.code };
+      }
+      return { success: true, internTasksAvailable: true };
+    } catch (err: any) {
+      if (isMissingInternTasksTableError(err)) {
+        return {
+          success: false,
+          error: 'Intern tasks are not turned on in this environment yet.',
+          code: err?.code || '42P01',
+          internTasksAvailable: false,
+        };
+      }
+      return { success: false, error: err?.message || 'Could not delete task.', code: err?.code };
     }
   }
 };

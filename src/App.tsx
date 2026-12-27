@@ -46,6 +46,7 @@ const PortalDashboard = React.lazy(() => import('./components/portal/PortalDashb
 const AssignmentWorkspace = React.lazy(() => import('./components/portal/AssignmentWorkspace').then(m => ({ default: m.AssignmentWorkspace })));
 const PeopleDirectoryView = React.lazy(() => import('./components/portal/PeopleDirectoryView').then(m => ({ default: m.PeopleDirectoryView })));
 const AnnouncementsFeed = React.lazy(() => import('./components/portal/AnnouncementsFeed').then(m => ({ default: m.AnnouncementsFeed })));
+const InternTasksPage = React.lazy(() => import('./components/portal/InternTasksPage').then(m => ({ default: m.InternTasksPage })));
 const CertificateManager = React.lazy(() => import('./components/portal/CertificateManager').then(m => ({ default: m.CertificateManager })));
 const SiteContentManager = React.lazy(() => import('./components/portal/SiteContentManager').then(m => ({ default: m.SiteContentManager })));
 
@@ -168,6 +169,7 @@ export const App: React.FC = () => {
                   <Route path="/portal" element={<ProtectedRoute><PortalDashboard /></ProtectedRoute>} />
                   <Route path="/portal/dashboard" element={<ProtectedRoute><PortalDashboard /></ProtectedRoute>} />
                   <Route path="/portal/assignments" element={<ProtectedRoute><AssignmentWorkspace /></ProtectedRoute>} />
+                  <Route path="/portal/intern-tasks" element={<ProtectedRoute allow={PERMISSIONS.canViewInternTasks}><InternTasksPage /></ProtectedRoute>} />
                   <Route path="/portal/roster" element={<ProtectedRoute allow={PERMISSIONS.canViewSquadRoster}><PeopleDirectoryView /></ProtectedRoute>} />
                   <Route path="/portal/people" element={<ProtectedRoute allow={PERMISSIONS.canViewSquadRoster}><PeopleDirectoryView /></ProtectedRoute>} />
                   <Route path="/portal/directory" element={<ProtectedRoute allow={PERMISSIONS.canViewSquadRoster}><PeopleDirectoryView /></ProtectedRoute>} />
