@@ -6,11 +6,10 @@ import {
   Eye,
   EyeOff,
   Loader2,
-  Lock,
-  Mail,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
+import { useTheme } from '../../context/ThemeContext';
 import { AnnouncementBody } from '../../lib/announcementRenderer';
 import { SEOHead } from '../seo/SEOHead';
 import { PortalModal } from './ui';
@@ -27,7 +26,7 @@ function formatAnnouncementDate(raw?: string): string {
 }
 
 /**
- * Monochrome light/currentColor geometric DigiHust DH mark matching the brand logo.
+ * Theme-aware DigiHust geometric DH monogram (48px form logo mark).
  */
 const DigiHustMarkSvg: React.FC<{ className?: string }> = ({ className = '' }) => (
   <svg
@@ -37,16 +36,13 @@ const DigiHustMarkSvg: React.FC<{ className?: string }> = ({ className = '' }) =
     className={className}
     aria-hidden="true"
   >
-    {/* Outer D sweep */}
     <path
       d="M7 13H52C78 13 93 27 93 50C93 73 78 87 52 87V75C70 75 80 65 80 50C80 35 70 25 52 25H19L7 13Z"
       fill="currentColor"
     />
-    {/* Inner H mark */}
     <path
       d="M14 25L27 38V66L14 79V25ZM14 87L27 74V87H14ZM27 46H53V57H27V46ZM53 33H65V87H53V33Z"
-      fill="currentColor"
-      fillOpacity="0.88"
+      fill="var(--portal-accent)"
     />
   </svg>
 );
@@ -63,6 +59,7 @@ export const PortalLogin: React.FC = () => {
     announcements,
     requestPasswordReset,
   } = useApp();
+  const { theme } = useTheme();
   const navigate = useNavigate();
   const location = useLocation();
   const from = (location.state as any)?.from?.pathname || '/portal/dashboard';
@@ -76,17 +73,7 @@ export const PortalLogin: React.FC = () => {
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [hasAttemptedAction, setHasAttemptedAction] = useState(false);
 
-  const [tabVisible, setTabVisible] = useState(
-    () => (typeof document === 'undefined' ? true : !document.hidden)
-  );
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(
-    () =>
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-  );
-
-  // Public global announcements shown quietly when present (up to 2)
+  // Public global announcements rendered quietly at bottom of left panel (up to 2)
   const globalAnnouncements = (announcements || [])
     .filter((a) => a && a.scope === 'global')
     .slice(0, 2);
@@ -97,22 +84,6 @@ export const PortalLogin: React.FC = () => {
     return () => {
       document.body.classList.remove('dh-portal-body');
     };
-  }, []);
-
-  useEffect(() => {
-    if (typeof document === 'undefined') return;
-    const onVisChange = () => setTabVisible(!document.hidden);
-    document.addEventListener('visibilitychange', onVisChange);
-    return () => document.removeEventListener('visibilitychange', onVisChange);
-  }, []);
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return;
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setPrefersReducedMotion(mq.matches);
-    const onChange = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
   }, []);
 
   useEffect(() => {
@@ -196,7 +167,11 @@ export const PortalLogin: React.FC = () => {
   const activeSignInError = errorMessage || authError || '';
   const showSyncError =
     !activeSignInError && hasAttemptedAction && cloudSyncStatus === 'error';
-  const blobsPaused = prefersReducedMotion || !tabVisible;
+
+  const illustrationSrc =
+    theme === 'dark'
+      ? '/images/portal/login-dark.webp'
+      : '/images/portal/login-light.webp';
 
   return (
     <div className="dh-portal-shell dh-login-shell">
@@ -206,37 +181,34 @@ export const PortalLogin: React.FC = () => {
       />
 
       <div className="dh-login-grid">
-        {/* Left Brand Panel (always dark teal, 50% on desktop, 180px banner <900px) */}
-        <aside
-          className="dh-login-brand"
-          data-paused={blobsPaused ? 'true' : 'false'}
-          aria-label="DigiHust workspace"
-        >
-          <div className="dh-login-blobs" aria-hidden="true">
-            <span className="dh-login-blob dh-login-blob--1" />
-            <span className="dh-login-blob dh-login-blob--2" />
-            <span className="dh-login-blob dh-login-blob--3" />
-            <span className="dh-login-blob dh-login-blob--gold" />
-          </div>
-          <div className="dh-login-grid-pattern" aria-hidden="true" />
+        {/* Left Art Panel (~56% desktop, ~38vh top banner with curved wave <900px) */}
+        <aside className="dh-login-art" aria-label="DigiHust workspace">
+          <Link to="/" className="dh-login-mobile-back">
+            Back to website
+          </Link>
 
-          <div className="dh-login-brand__top">
-            <div className="dh-login-brand__logo-wrap">
-              <DigiHustMarkSvg className="dh-login-brand__svg" />
-              <span className="dh-login-brand__name">DigiHust</span>
-            </div>
-
-            <Link to="/" className="dh-login-mobile-back">
-              Back to website
-            </Link>
+          <div className="dh-login-art__media">
+            <img
+              src={illustrationSrc}
+              width={1254}
+              height={1254}
+              alt=""
+              aria-hidden="true"
+              fetchPriority="high"
+              decoding="async"
+              className="dh-login-art__img"
+            />
           </div>
 
-          <div className="dh-login-brand__bottom">
+          <div className="dh-login-art__footer">
+            <h2 className="dh-login-art__title">Welcome back.</h2>
+            <p className="dh-login-art__sub">Sign in to your DigiHust workspace.</p>
+
             {globalAnnouncements.length > 0 && (
               <div className="dh-login-ann-list" aria-label="Announcements">
                 {globalAnnouncements.map((ann) => (
                   <div key={ann.id} className="dh-login-ann-item">
-                    <div className="dh-login-ann-item__meta">
+                    <div>
                       <span className="dh-login-ann-item__title">{ann.title}</span>
                       <span className="dh-login-ann-item__date">
                         {formatAnnouncementDate(ann.postedAt || ann.createdAt)}
@@ -252,164 +224,168 @@ export const PortalLogin: React.FC = () => {
                 ))}
               </div>
             )}
-
-            <div>
-              <h2 className="dh-login-welcome">Welcome back.</h2>
-              <p className="dh-login-sub">Sign in to your DigiHust workspace.</p>
-            </div>
           </div>
+
+          {/* Mobile bottom wave transition into form surface */}
+          <svg
+            viewBox="0 0 1440 72"
+            preserveAspectRatio="none"
+            className="dh-login-art__wave"
+            aria-hidden="true"
+          >
+            <path
+              d="M0,28 C360,72 1080,0 1440,36 L1440,72 L0,72 Z"
+              fill="currentColor"
+            />
+          </svg>
         </aside>
 
-        {/* Right Sign-In Area */}
+        {/* Right Form Column (no card; normal portal surface) */}
         <main className="dh-login-main">
           <Link to="/" className="dh-login-desktop-back">
             Back to website
           </Link>
 
-          <div className="dh-login-card-wrap">
-            <div className="dh-login-card">
-              <div className="mb-7">
-                <h1 className="dh-login-card__title">Sign in</h1>
-                <p className="dh-login-card__sub">
-                  Use your DigiHust email and password.
-                </p>
-                {isUpgradedNotice && (
-                  <p className="text-sm mt-2" style={{ color: 'var(--p-status-active)' }}>
-                    Password updated. Sign in with your new password.
-                  </p>
-                )}
-              </div>
+          <div className="dh-login-col">
+            <DigiHustMarkSvg className="dh-login-logo" />
 
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div>
-                  <label
-                    htmlFor="portal-login-email"
-                    className="block text-[14px] font-medium mb-1.5"
-                    style={{ color: 'var(--portal-text)' }}
-                  >
-                    Email
-                  </label>
-                  <div className="dh-login-field-wrap">
-                    <Mail className="dh-login-field-icon" aria-hidden="true" />
-                    <input
-                      id="portal-login-email"
-                      type="email"
-                      autoComplete="username"
-                      autoFocus
-                      required
-                      value={email}
-                      onChange={(e) => {
-                        setEmail(e.target.value);
-                        if (errorMessage) setErrorMessage('');
-                      }}
-                      placeholder="you@digihust.tech"
-                      className={`dh-login-input ${
-                        activeSignInError ? 'dh-login-input--error' : ''
-                      }`}
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-1.5">
-                    <label
-                      htmlFor="portal-login-password"
-                      className="block text-[14px] font-medium"
-                      style={{ color: 'var(--portal-text)' }}
-                    >
-                      Password
-                    </label>
-                    <button
-                      type="button"
-                      onClick={handleOpenResetModal}
-                      className="text-[13px] font-medium hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded"
-                      style={{ color: 'var(--portal-accent-text, var(--portal-accent))' }}
-                    >
-                      Forgot password?
-                    </button>
-                  </div>
-
-                  <div className="dh-login-field-wrap">
-                    <Lock className="dh-login-field-icon" aria-hidden="true" />
-                    <input
-                      id="portal-login-password"
-                      type={showPassword ? 'text' : 'password'}
-                      autoComplete="current-password"
-                      required
-                      value={password}
-                      onChange={(e) => {
-                        setPassword(e.target.value);
-                        if (errorMessage) setErrorMessage('');
-                      }}
-                      placeholder="Enter your password"
-                      className={`dh-login-input dh-login-input--password ${
-                        activeSignInError ? 'dh-login-input--error' : ''
-                      }`}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword((prev) => !prev)}
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="dh-login-pw-toggle"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="w-4 h-4" aria-hidden="true" />
-                      ) : (
-                        <Eye className="w-4 h-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <button type="submit" disabled={isLoggingIn} className="dh-login-submit mt-2">
-                  {isLoggingIn ? (
-                    <>
-                      <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-                      <span>Signing in...</span>
-                    </>
-                  ) : (
-                    <>
-                      <span>Sign in</span>
-                      <ArrowRight
-                        className="w-4 h-4 dh-login-submit__arrow"
-                        aria-hidden="true"
-                      />
-                    </>
-                  )}
-                </button>
-              </form>
-
-              {activeSignInError && (
-                <p
-                  role="alert"
-                  className="mt-3.5 text-sm"
-                  style={{ color: 'var(--p-status-danger)' }}
-                >
-                  {activeSignInError}
-                </p>
-              )}
-
-              {showSyncError && (
-                <p
-                  role="alert"
-                  className="mt-3.5 text-sm flex flex-wrap items-center gap-x-2"
-                  style={{ color: 'var(--p-status-danger)' }}
-                >
-                  <span>Could not reach the server.</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setHasAttemptedAction(true);
-                      retryCloudSync();
-                    }}
-                    className="font-medium underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded"
-                    style={{ color: 'var(--portal-accent-text, var(--portal-accent))' }}
-                  >
-                    Try again
-                  </button>
+            <div className="mb-7">
+              <h1 className="dh-login-title">Sign in</h1>
+              <p className="dh-login-sub">
+                Use your DigiHust email and password.
+              </p>
+              {isUpgradedNotice && (
+                <p className="text-sm mt-2" style={{ color: 'var(--p-status-active)' }}>
+                  Password updated. Sign in with your new password.
                 </p>
               )}
             </div>
+
+            <form onSubmit={handleLogin} className="space-y-4">
+              <div>
+                <label
+                  htmlFor="portal-login-email"
+                  className="block text-[14px] font-medium mb-1.5"
+                  style={{ color: 'var(--portal-text)' }}
+                >
+                  Email
+                </label>
+                <input
+                  id="portal-login-email"
+                  type="email"
+                  autoComplete="username"
+                  autoFocus
+                  required
+                  value={email}
+                  onChange={(e) => {
+                    setEmail(e.target.value);
+                    if (errorMessage) setErrorMessage('');
+                  }}
+                  placeholder="you@digihust.tech"
+                  className={`dh-login-input ${
+                    activeSignInError ? 'dh-login-input--error' : ''
+                  }`}
+                />
+              </div>
+
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <label
+                    htmlFor="portal-login-password"
+                    className="block text-[14px] font-medium"
+                    style={{ color: 'var(--portal-text)' }}
+                  >
+                    Password
+                  </label>
+                  <button
+                    type="button"
+                    onClick={handleOpenResetModal}
+                    className="text-[13px] font-medium hover:underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded"
+                    style={{ color: 'var(--portal-accent-text, var(--portal-accent))' }}
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+
+                <div className="dh-login-pw-wrap">
+                  <input
+                    id="portal-login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
+                    required
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errorMessage) setErrorMessage('');
+                    }}
+                    placeholder="Enter your password"
+                    className={`dh-login-input dh-login-input--password ${
+                      activeSignInError ? 'dh-login-input--error' : ''
+                    }`}
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    className="dh-login-pw-toggle"
+                  >
+                    {showPassword ? (
+                      <EyeOff className="w-4 h-4" aria-hidden="true" />
+                    ) : (
+                      <Eye className="w-4 h-4" aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </div>
+
+              <button type="submit" disabled={isLoggingIn} className="dh-login-submit mt-2">
+                {isLoggingIn ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                    <span>Signing in...</span>
+                  </>
+                ) : (
+                  <>
+                    <span>Sign in</span>
+                    <ArrowRight
+                      className="w-4 h-4 dh-login-submit__arrow"
+                      aria-hidden="true"
+                    />
+                  </>
+                )}
+              </button>
+            </form>
+
+            {activeSignInError && (
+              <p
+                role="alert"
+                className="mt-3.5 text-sm"
+                style={{ color: 'var(--p-status-danger)' }}
+              >
+                {activeSignInError}
+              </p>
+            )}
+
+            {showSyncError && (
+              <p
+                role="alert"
+                className="mt-3.5 text-sm flex flex-wrap items-center gap-x-2"
+                style={{ color: 'var(--p-status-danger)' }}
+              >
+                <span>Could not reach the server.</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHasAttemptedAction(true);
+                    retryCloudSync();
+                  }}
+                  className="font-medium underline cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded"
+                  style={{ color: 'var(--portal-accent-text, var(--portal-accent))' }}
+                >
+                  Try again
+                </button>
+              </p>
+            )}
 
             <p className="dh-login-access-note">Need access? Ask your manager.</p>
           </div>
@@ -493,7 +469,7 @@ export const PortalLogin: React.FC = () => {
                   if (resetError) setResetError('');
                 }}
                 placeholder="you@digihust.tech"
-                className="dh-login-input dh-login-input--no-icon"
+                className="dh-login-input"
               />
             </div>
 

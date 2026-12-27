@@ -1,11 +1,12 @@
-/* Portal Sign-In Page Styles — Strictly Scoped & Palette-Tokenized */
+/* Portal Sign-In Page Styles — Split Illustration Layout + Mobile Wave */
 
 .dh-login-shell {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  background-color: var(--p-login-page-bg);
+  background-color: var(--p-login-right-bg);
   color: var(--portal-text);
+  overflow-x: clip;
 }
 
 .dh-login-grid {
@@ -13,244 +14,160 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  overflow-x: clip;
 }
 
-/* ── Left Brand Panel (180px banner <900px, 50% split >=900px) ── */
-.dh-login-brand {
+/* ── Left Illustration Panel (~56% desktop, ~38vh banner <900px) ── */
+.dh-login-art {
   position: relative;
-  overflow: hidden;
-  isolation: isolate;
-  height: 180px;
-  min-height: 180px;
   display: flex;
   flex-direction: column;
+  align-items: center;
   justify-content: space-between;
-  padding: 18px 20px 20px;
-  background-color: var(--p-login-panel-bg);
-  color: var(--p-login-panel-text);
-}
-
-.dh-login-blobs {
-  position: absolute;
-  inset: 0;
+  height: 38dvh;
+  min-height: 240px;
+  max-height: 340px;
+  padding: 18px 24px 36px;
+  background-color: var(--p-login-art-bg);
+  color: var(--p-login-art-text);
   overflow: hidden;
-  pointer-events: none;
-  z-index: 0;
+  transition: background-color 200ms ease;
 }
 
-.dh-login-blob {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  will-change: transform;
-  animation-play-state: running;
-}
-
-.dh-login-brand[data-paused="true"] .dh-login-blob {
-  animation-play-state: paused;
-}
-
-.dh-login-blob--1 {
-  width: 66%;
-  height: 66%;
-  left: -16%;
-  top: -18%;
-  background: radial-gradient(circle, var(--p-login-blob-1) 0%, transparent 70%);
-  animation: dh-login-drift-1 18s ease-in-out infinite alternate;
-}
-
-.dh-login-blob--2 {
-  width: 62%;
-  height: 62%;
-  right: -18%;
-  top: 8%;
-  background: radial-gradient(circle, var(--p-login-blob-2) 0%, transparent 70%);
-  animation: dh-login-drift-2 22s ease-in-out -4s infinite alternate;
-}
-
-.dh-login-blob--3 {
-  width: 64%;
-  height: 64%;
-  left: 12%;
-  bottom: -22%;
-  background: radial-gradient(circle, var(--p-login-blob-3) 0%, transparent 70%);
-  animation: dh-login-drift-3 26s ease-in-out -9s infinite alternate;
-}
-
-.dh-login-blob--gold {
-  width: 46%;
-  height: 46%;
-  right: 14%;
-  bottom: -10%;
-  background: radial-gradient(circle, var(--p-login-blob-gold) 0%, transparent 70%);
-  animation: dh-login-drift-4 16s ease-in-out -12s infinite alternate;
-}
-
-/* Subtle 6% dot grid pattern (CSS only, no image file) */
-.dh-login-grid-pattern {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background-image: radial-gradient(var(--p-login-grid-dot) 1px, transparent 1px);
-  background-size: 20px 20px;
-}
-
-.dh-login-brand__top {
-  position: relative;
-  z-index: 2;
+.dh-login-art__media {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: center;
 }
 
-.dh-login-brand__logo-wrap {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--p-login-panel-text);
-  text-decoration: none;
-}
-
-.dh-login-brand__svg {
-  width: 40px;
-  height: 40px;
-  flex-shrink: 0;
+.dh-login-art__img {
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  object-fit: contain;
   display: block;
 }
 
-.dh-login-brand__name {
-  font-family: var(--font-display, 'Plus Jakarta Sans', system-ui, sans-serif);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  color: var(--p-login-panel-text);
-}
-
-.dh-login-mobile-back {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--p-login-panel-muted);
-  text-decoration: none;
-  transition: color 150ms ease;
-}
-
-.dh-login-mobile-back:hover {
-  color: var(--p-login-panel-text);
-}
-
-.dh-login-mobile-back:focus-visible {
-  outline: 2px solid var(--p-login-panel-text);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.dh-login-brand__bottom {
+.dh-login-art__footer {
   position: relative;
   z-index: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
+  width: 100%;
+  text-align: center;
+  padding-top: 8px;
+}
+
+.dh-login-art__title {
+  margin: 0;
+  font-family: var(--font-heading, 'Outfit', system-ui, sans-serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--p-login-art-text);
+}
+
+.dh-login-art__sub {
+  display: none;
 }
 
 .dh-login-ann-list {
   display: none;
 }
 
-.dh-login-welcome {
-  margin: 0;
-  font-family: var(--font-display, 'Plus Jakarta Sans', system-ui, sans-serif);
-  font-size: 28px;
-  font-weight: 700;
-  line-height: 1.08;
-  letter-spacing: -0.025em;
-  color: var(--p-login-panel-text);
+/* Mobile top-right "Back to website" & curved bottom wave */
+.dh-login-mobile-back {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  z-index: 3;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--p-login-art-muted);
+  text-decoration: none;
+  transition: color 150ms ease;
 }
 
-.dh-login-sub {
-  margin: 6px 0 0;
-  font-size: 14px;
-  line-height: 1.45;
-  color: var(--p-login-panel-muted);
+.dh-login-mobile-back:hover {
+  color: var(--p-login-art-text);
 }
 
-/* ── Right Column & Centered Form Card ── */
+.dh-login-mobile-back:focus-visible {
+  outline: 2px solid var(--portal-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.dh-login-art__wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 28px;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+  color: var(--p-login-right-bg);
+}
+
+/* ── Right Form Column (no card; normal portal surface) ── */
 .dh-login-main {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: center;
-  padding: 24px 20px 32px;
-  background-color: var(--p-login-page-bg);
+  padding: 20px 24px 36px;
+  background-color: var(--p-login-right-bg);
+  transition: background-color 200ms ease;
 }
 
 .dh-login-desktop-back {
   display: none;
 }
 
-.dh-login-card-wrap {
+.dh-login-col {
   width: 100%;
-  max-width: 440px;
+  max-width: 400px;
   margin-inline: auto;
 }
 
-.dh-login-card {
-  width: 100%;
-  background-color: var(--p-login-card-bg);
-  border: 1px solid var(--portal-border);
-  border-radius: 20px;
-  padding: 28px;
-  box-shadow: var(--p-login-card-shadow);
+.dh-login-logo {
+  width: 48px;
+  height: 48px;
+  display: block;
+  margin-bottom: 22px;
+  color: var(--portal-text);
 }
 
-.dh-login-card__title {
+.dh-login-title {
   margin: 0;
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 600;
-  line-height: 1.2;
+  line-height: 1.18;
   letter-spacing: -0.02em;
   color: var(--portal-text);
 }
 
-.dh-login-card__sub {
+.dh-login-sub {
   margin: 6px 0 0;
   font-size: 14px;
   line-height: 1.45;
   color: var(--portal-text-muted);
 }
 
-.dh-login-field-wrap {
-  position: relative;
-}
-
-.dh-login-field-icon {
-  position: absolute;
-  left: 14px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 16px;
-  height: 16px;
-  color: var(--portal-text-muted);
-  pointer-events: none;
-}
-
 .dh-login-input {
   width: 100%;
   height: 48px;
-  padding-left: 42px;
-  padding-right: 14px;
+  padding-inline: 14px;
   border-radius: 12px;
   border: 1px solid var(--portal-border);
   background-color: var(--p-login-input-bg);
   color: var(--portal-text);
   font-size: 15px;
   transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
-}
-
-.dh-login-input--no-icon {
-  padding-left: 14px;
 }
 
 .dh-login-input--password {
@@ -270,6 +187,10 @@
 .dh-login-input--error,
 .dh-login-input--error:focus {
   border-color: var(--p-status-danger);
+}
+
+.dh-login-pw-wrap {
+  position: relative;
 }
 
 .dh-login-pw-toggle {
@@ -337,46 +258,35 @@
 }
 
 .dh-login-access-note {
-  margin: 16px 0 0;
-  text-align: center;
+  margin: 28px 0 0;
   font-size: 13px;
   color: var(--portal-text-muted);
 }
 
-/* Quiet announcements (above Welcome back on desktop only) */
+/* Quiet bottom announcements (desktop) */
 .dh-login-ann-item {
-  padding-left: 10px;
-  border-left: 2px solid var(--p-login-panel-border);
-}
-
-.dh-login-ann-item__meta {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+  max-width: 440px;
+  margin-inline: auto;
+  text-align: center;
 }
 
 .dh-login-ann-item__title {
   font-size: 12.5px;
   font-weight: 600;
-  color: var(--p-login-panel-text);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  color: var(--p-login-art-text);
 }
 
 .dh-login-ann-item__date {
-  font-size: 11px;
-  color: var(--p-login-panel-muted);
-  white-space: nowrap;
-  flex-shrink: 0;
+  font-size: 11.5px;
+  color: var(--p-login-art-muted);
+  margin-left: 8px;
 }
 
 .dh-login-ann-item__body {
   margin-top: 2px;
   font-size: 12px !important;
   line-height: 1.35 !important;
-  color: var(--p-login-panel-muted) !important;
+  color: var(--p-login-art-muted) !important;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 1;
@@ -397,42 +307,48 @@
 @media (min-width: 900px) {
   .dh-login-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
   }
 
-  .dh-login-brand {
+  .dh-login-art {
     height: auto;
     min-height: 100dvh;
-    padding: 40px 48px 44px;
+    max-height: none;
+    padding: 40px 44px 36px;
   }
 
-  .dh-login-mobile-back {
-    display: none;
+  .dh-login-art__img {
+    max-width: min(560px, 100%);
+    max-height: calc(100dvh - 210px);
+  }
+
+  .dh-login-art__title {
+    font-size: 36px;
+  }
+
+  .dh-login-art__sub {
+    display: block;
+    margin: 8px 0 0;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--p-login-art-muted);
   }
 
   .dh-login-ann-list {
     display: flex;
     flex-direction: column;
-    gap: 10px;
-    margin-bottom: 6px;
+    gap: 8px;
+    margin-top: 16px;
   }
 
-  .dh-login-welcome {
-    font-size: 44px;
-  }
-
-  .dh-login-sub {
-    font-size: 15px;
-    margin-top: 8px;
+  .dh-login-mobile-back,
+  .dh-login-art__wave {
+    display: none;
   }
 
   .dh-login-main {
     position: relative;
-    padding: 48px;
-  }
-
-  .dh-login-card {
-    padding: 40px;
+    padding: 48px 44px;
   }
 
   .dh-login-desktop-back {
@@ -458,59 +374,9 @@
   }
 }
 
-@keyframes dh-login-drift-1 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(24%, 14%, 0) scale(1.06);
-  }
-  100% {
-    transform: translate3d(38%, -6%, 0) scale(0.95);
-  }
-}
-
-@keyframes dh-login-drift-2 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-22%, 18%, 0) scale(1.05);
-  }
-  100% {
-    transform: translate3d(-34%, -10%, 0) scale(0.94);
-  }
-}
-
-@keyframes dh-login-drift-3 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(18%, -18%, 0) scale(1.07);
-  }
-  100% {
-    transform: translate3d(-20%, -12%, 0) scale(0.96);
-  }
-}
-
-@keyframes dh-login-drift-4 {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  50% {
-    transform: translate3d(-16%, -16%, 0) scale(1.08);
-  }
-  100% {
-    transform: translate3d(14%, -8%, 0) scale(0.94);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .dh-login-blob {
-    animation: none !important;
-  }
-
+  .dh-login-art,
+  .dh-login-main,
   .dh-login-input,
   .dh-login-pw-toggle,
   .dh-login-submit,
