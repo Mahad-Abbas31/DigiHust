@@ -19,6 +19,7 @@ import { compressAvatarFile } from '../../lib/utils';
 import { WorkContentTab } from './WorkContentTab';
 import { TestimonialsContentTab } from './TestimonialsContentTab';
 import { BlogContentTab } from './BlogContentTab';
+import { CareersContentTab } from './CareersContentTab';
 import { ServicesCardsEditor } from './ServicesCardsEditor';
 import { ServicesSlidesEditor } from './ServicesSlidesEditor';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
@@ -91,10 +92,6 @@ export const SiteContentManager: React.FC = () => {
         illustrationUrl: baseContact.illustrationUrl || resolvedIll,
         formImageUrl: baseContact.formImageUrl || resolvedIll,
       },
-      careers: content.careers || {
-        noPositionsMessage: "We're always looking for exceptional talent, but we don't have any open positions right now. Check back soon!",
-        openPositions: [],
-      },
       customImages: content.customImages || {},
     };
   };
@@ -123,7 +120,6 @@ export const SiteContentManager: React.FC = () => {
   const [openFaqIndex, setOpenFaqIndex] = useState<number | null>(0);
   const [confirmDeleteFaqId, setConfirmDeleteFaqId] = useState<string | null>(null);
   const [contactDraft, setContactDraft] = useState(() => initialSourcesRef.current!.contact);
-  const [careersDraft, setCareersDraft] = useState(() => initialSourcesRef.current!.careers);
   const [customImagesDraft, setCustomImagesDraft] = useState(() => initialSourcesRef.current!.customImages);
 
   // Newsletter & Illustration state
@@ -223,7 +219,6 @@ export const SiteContentManager: React.FC = () => {
     setAboutDraft((prev) => syncDraft(prev, prevSources.about, nextSources.about));
     setHomeFaqsDraft((prev) => syncDraft(prev, prevSources.homeFaqs, nextSources.homeFaqs));
     setContactDraft((prev) => syncDraft(prev, prevSources.contact, nextSources.contact));
-    setCareersDraft((prev) => syncDraft(prev, prevSources.careers, nextSources.careers));
     setCustomImagesDraft((prev) =>
       syncDraft(prev, prevSources.customImages, nextSources.customImages)
     );
@@ -420,27 +415,6 @@ export const SiteContentManager: React.FC = () => {
     } finally {
       setIsUploadingIllustration(false);
       e.target.value = '';
-    }
-  };
-
-  const handleSaveCareers = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const openPositions = (careersDraft.openPositions || []).map((pos) => ({
-      ...pos,
-      applyUrl: pos.applyUrl?.trim() || undefined,
-    }));
-    if (openPositions.some((pos) => pos.applyUrl && !pos.applyUrl.startsWith('https://'))) {
-      showToast('Every application form link must start with https://', 'error');
-      return;
-    }
-    const cleaned = { ...careersDraft, openPositions };
-    const ok = await runSaveAction(
-      'careers',
-      () => updateSiteContent('careers', cleaned),
-      'Careers page updated!'
-    );
-    if (ok) {
-      setCareersDraft(cleaned);
     }
   };
 
@@ -1574,123 +1548,11 @@ export const SiteContentManager: React.FC = () => {
       
       {/* ── TAB: CAREERS ── */}
       {activeTab === 'careers' && (
-        <form onSubmit={handleSaveCareers} className="p-6 sm:p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-6 shadow-xl">
-          <div className="flex items-center justify-between pb-4 border-b border-[var(--border-subtle)]">
-            <h3 className="font-display font-extrabold text-lg text-[var(--text-heading)]">Careers Page Content</h3>
-            <button type="submit" disabled={savingAction !== null} className="px-5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50">
-              {savingAction === 'careers' ? 'Saving...' : 'Save Careers Changes'}
-            </button>
-          </div>
-
-          <div>
-            <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">No Open Positions Message</label>
-            <textarea
-              value={careersDraft.noPositionsMessage}
-              onChange={(e) => setCareersDraft({ ...careersDraft, noPositionsMessage: e.target.value })}
-              rows={3}
-              className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs"
-            />
-          </div>
-
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <label className="block text-xs font-bold uppercase text-[var(--text-muted)]">Open Positions ({(careersDraft.openPositions || []).length})</label>
-              <button
-                type="button"
-                onClick={() => setCareersDraft({ ...careersDraft, openPositions: [...(careersDraft.openPositions || []), { title: '', department: '', location: '' }] })}
-                className="text-xs font-bold text-[var(--brand-teal)] hover:underline"
-              >
-                + Add Position
-              </button>
-            </div>
-            
-            {(careersDraft.openPositions || []).map((pos, idx) => (
-              <div key={idx} className="p-4 rounded-xl border border-[var(--border-subtle)] bg-[var(--bg-page)] relative group">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const newArr = [...careersDraft.openPositions];
-                    newArr.splice(idx, 1);
-                    setCareersDraft({ ...careersDraft, openPositions: newArr });
-                  }}
-                  aria-label={`Remove position ${pos.title || idx + 1}`}
-                  className="absolute top-4 right-4 text-[var(--text-muted)] hover:text-[var(--p-status-danger)]"
-                >
-                  <X className="w-4 h-4" aria-hidden="true" />
-                </button>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pr-8">
-                  <input
-                    type="text"
-                    placeholder="Job Title"
-                    value={pos.title}
-                    onChange={(e) => {
-                      const newArr = [...careersDraft.openPositions];
-                      newArr[idx].title = e.target.value;
-                      setCareersDraft({ ...careersDraft, openPositions: newArr });
-                    }}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Department (e.g. Engineering)"
-                    value={pos.department}
-                    onChange={(e) => {
-                      const newArr = [...careersDraft.openPositions];
-                      newArr[idx].department = e.target.value;
-                      setCareersDraft({ ...careersDraft, openPositions: newArr });
-                    }}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                  />
-                  <input
-                    type="text"
-                    placeholder="Location (e.g. Remote, Lahore)"
-                    value={pos.location}
-                    onChange={(e) => {
-                      const newArr = [...careersDraft.openPositions];
-                      newArr[idx].location = e.target.value;
-                      setCareersDraft({ ...careersDraft, openPositions: newArr });
-                    }}
-                    className="w-full bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-lg px-3 py-2 text-xs"
-                  />
-                </div>
-                {(() => {
-                  const url = (pos.applyUrl || '').trim();
-                  const invalid = url !== '' && !url.startsWith('https://');
-                  const inputId = `career-apply-url-${idx}`;
-                  const hintId = `${inputId}-hint`;
-                  return (
-                    <div className="mt-3">
-                      <label htmlFor={inputId} className="block text-[10px] font-bold uppercase text-[var(--text-muted)] mb-1">
-                        Application form link
-                      </label>
-                      <input
-                        id={inputId}
-                        type="url"
-                        inputMode="url"
-                        placeholder="Google Form link (https://forms.gle/...)"
-                        value={pos.applyUrl || ''}
-                        aria-invalid={invalid}
-                        aria-describedby={hintId}
-                        onChange={(e) => {
-                          const newArr = careersDraft.openPositions.map((p, i) => (i === idx ? { ...p, applyUrl: e.target.value } : p));
-                          setCareersDraft({ ...careersDraft, openPositions: newArr });
-                        }}
-                        className={`w-full bg-[var(--bg-surface)] border rounded-lg px-3 py-2 text-xs ${invalid ? 'border-[var(--p-status-danger)]' : 'border-[var(--border-subtle)]'}`}
-                      />
-                      <p id={hintId} className={`mt-1 text-[11px] ${invalid ? 'text-[var(--p-status-danger)]' : 'text-[var(--text-muted)]'}`}>
-                        {invalid
-                          ? 'Link must start with https://'
-                          : url
-                            ? 'Apply Now opens this form in a new tab.'
-                            : 'Without a link, Apply Now opens an email to digihust@gmail.com.'}
-                      </p>
-                    </div>
-                  );
-                })()}
-              </div>
-            ))}
-          </div>
-        </form>
+        <CareersContentTab
+          siteContent={safeContent}
+          updateSiteContent={updateSiteContent}
+          showToast={showToast}
+        />
       )}
 
 
