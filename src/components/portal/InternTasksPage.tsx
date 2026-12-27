@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { Download, Minus, Pencil, Plus, Trash2, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useApp } from '../../context/AppContext';
@@ -14,6 +14,7 @@ import {
   getTodayLocalIsoDate,
   isInternUser,
   isTaskComplete,
+  sanitizeStepScoreInput,
 } from '../../lib/internTasks';
 import { InternTaskFormModal } from './InternTaskFormModal';
 import { EmptyState, PageHeader, PortalModal, PortalProgressBar } from './ui';
@@ -87,6 +88,28 @@ export const InternTasksPage: React.FC = () => {
   const [savingSteps, setSavingSteps] = useState<Set<string>>(() => new Set());
   const [savedSteps, setSavedSteps] = useState<Set<string>>(() => new Set());
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
+  const [stepHints, setStepHints] = useState<Record<string, string>>({});
+  const hintTimersRef = useRef<Record<string, number>>({});
+
+  useEffect(() => {
+    return () => {
+      Object.values(hintTimersRef.current).forEach((t) => window.clearTimeout(t));
+    };
+  }, []);
+
+  const showStepHint = (stepId: string, message: string) => {
+    setStepHints((prev) => ({ ...prev, [stepId]: message }));
+    if (hintTimersRef.current[stepId]) {
+      window.clearTimeout(hintTimersRef.current[stepId]);
+    }
+    hintTimersRef.current[stepId] = window.setTimeout(() => {
+      setStepHints((prev) => {
+        const next = { ...prev };
+        delete next[stepId];
+        return next;
+      });
+    }, 3000);
+  };
 
   // Local remarks state synced to selected task
   const [remarksDraft, setRemarksDraft] = useState('');
@@ -359,6 +382,7 @@ export const InternTasksPage: React.FC = () => {
             variant="compact"
             value={pct ?? 0}
             max={100}
+            showCompactPercent={false}
             label={`${task.title} score percentage`}
           />
         </div>
@@ -414,9 +438,10 @@ export const InternTasksPage: React.FC = () => {
                       <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          disabled={isSavingStep || (numericVal !== null && numericVal <= INTERN_STEP_SCORE_MIN)}
+                          disabled={isSavingStep || numericVal === null || numericVal <= INTERN_STEP_SCORE_MIN}
                           onClick={() => {
-                            const next = numericVal === null ? 0 : Math.max(INTERN_STEP_SCORE_MIN, numericVal - 1);
+                            if (numericVal === null) return;
+                            const next = Math.max(INTERN_STEP_SCORE_MIN, numericVal - 1);
                             void handleScoreSave(task.id, step.id, step.score, next);
                           }}
                           aria-label={`Decrease score for ${step.title}`}
@@ -434,25 +459,26 @@ export const InternTasksPage: React.FC = () => {
                           min={INTERN_STEP_SCORE_MIN}
                           max={INTERN_STEP_SCORE_MAX}
                           step={1}
+                          inputMode="numeric"
                           value={draftStr}
                           placeholder="Not scored"
                           aria-label={`Score for ${step.title}`}
                           onChange={(e) => {
-                            const val = e.target.value;
-                            setDraftScores((prev) => ({ ...prev, [step.id]: val }));
-                            if (val === '') return;
-                            const parsed = Number(val);
-                            if (
-                              Number.isInteger(parsed) &&
-                              parsed >= INTERN_STEP_SCORE_MIN &&
-                              parsed <= INTERN_STEP_SCORE_MAX
-                            ) {
-                              void handleScoreSave(task.id, step.id, step.score, parsed);
+                            const sanitized = sanitizeStepScoreInput(e.target.value);
+                            if (sanitized.kind === 'empty') {
+                              setDraftScores((prev) => ({ ...prev, [step.id]: '' }));
+                              if (step.score !== null) {
+                                void handleScoreSave(task.id, step.id, step.score, null);
+                              }
+                              return;
                             }
-                          }}
-                          onBlur={() => {
-                            if (draftStr === '' && step.score !== null) {
-                              setDraftScores((prev) => ({ ...prev, [step.id]: String(step.score) }));
+                            if (sanitized.kind === 'invalid') {
+                              showStepHint(step.id, sanitized.message);
+                              return;
+                            }
+                            setDraftScores((prev) => ({ ...prev, [step.id]: sanitized.text }));
+                            if (sanitized.value !== step.score) {
+                              void handleScoreSave(task.id, step.id, step.score, sanitized.value);
                             }
                           }}
                           className="w-24 h-8 px-2 text-xs text-center tabular-nums border rounded-[6px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
@@ -517,6 +543,12 @@ export const InternTasksPage: React.FC = () => {
                       <span style={{ color: 'var(--p-status-active)' }}>Saved</span>
                     )}
                   </div>
+
+                  {stepHints[step.id] && (
+                    <p className="text-xs" style={{ color: 'var(--p-warning)' }}>
+                      {stepHints[step.id]}
+                    </p>
+                  )}
 
                   {stepError && (
                     <p className="text-xs" role="alert" style={{ color: 'var(--portal-status-danger)' }}>
@@ -880,16 +912,16 @@ export const InternTasksPage: React.FC = () => {
                       variant="compact"
                       value={pct ?? 0}
                       max={100}
+                      showCompactPercent={pct !== null}
                       label={`${task.title} score progress`}
                     />
                     <div
-                      className="flex items-center justify-between text-xs tabular-nums"
+                      className="text-xs tabular-nums"
                       style={{ color: 'var(--portal-text-muted)' }}
                     >
-                      <span>{scoredCount} of {totalCount}</span>
-                      <span style={{ color: pct !== null ? 'var(--portal-text)' : 'var(--portal-text-muted)' }}>
-                        {pct !== null ? `${pct}%` : 'Not scored'}
-                      </span>
+                      {pct !== null
+                        ? `${scoredCount} of ${totalCount} ${totalCount === 1 ? 'step' : 'steps'} scored`
+                        : `${scoredCount} of ${totalCount} steps · Not scored`}
                     </div>
                   </div>
                 </button>

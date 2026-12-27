@@ -35,9 +35,50 @@ export function getTaskScoredCounts(
   return { scoredCount, totalCount: list.length };
 }
 
+export function clampStepScore(score: number): number {
+  if (!Number.isFinite(score)) return INTERN_STEP_SCORE_MIN;
+  return Math.min(INTERN_STEP_SCORE_MAX, Math.max(INTERN_STEP_SCORE_MIN, Math.round(score)));
+}
+
+export type SanitizedScoreInput =
+  | { kind: 'empty' }
+  | { kind: 'valid'; value: number; text: string }
+  | { kind: 'invalid'; message: string };
+
+/**
+ * Sanitizes live input for 0-10 whole-number step scoring.
+ * Empty clears to null; decimals, negatives, non-digits, and values > 10 are rejected.
+ */
+export function sanitizeStepScoreInput(raw: unknown): SanitizedScoreInput {
+  if (raw === null || raw === undefined) return { kind: 'empty' };
+  if (typeof raw === 'number') {
+    if (!Number.isInteger(raw) || raw < INTERN_STEP_SCORE_MIN || raw > INTERN_STEP_SCORE_MAX) {
+      return { kind: 'invalid', message: 'Score must be 0 to 10' };
+    }
+    return { kind: 'valid', value: raw, text: String(raw) };
+  }
+  if (typeof raw !== 'string') {
+    return { kind: 'invalid', message: 'Score must be 0 to 10' };
+  }
+  const trimmed = raw.trim();
+  if (trimmed === '') return { kind: 'empty' };
+  if (!/^\d+$/.test(trimmed)) {
+    return { kind: 'invalid', message: 'Score must be 0 to 10' };
+  }
+  const parsed = Number(trimmed);
+  if (
+    !Number.isInteger(parsed) ||
+    parsed < INTERN_STEP_SCORE_MIN ||
+    parsed > INTERN_STEP_SCORE_MAX
+  ) {
+    return { kind: 'invalid', message: 'Score must be 0 to 10' };
+  }
+  return { kind: 'valid', value: parsed, text: String(parsed) };
+}
+
 /**
  * Computes percentage out of scored steps only: round((sum / (10 * scoredCount)) * 100),
- * or null when no step has been scored yet.
+ * or null when no step has been scored yet. Defensively clamps each score to 0-10.
  */
 export function computeTaskPercent(
   steps: readonly Pick<InternTaskStep, 'score'>[] | null | undefined
@@ -47,7 +88,7 @@ export function computeTaskPercent(
   let scoredCount = 0;
   for (const step of list) {
     if (typeof step?.score === 'number' && Number.isFinite(step.score)) {
-      sum += step.score;
+      sum += clampStepScore(step.score);
       scoredCount += 1;
     }
   }
@@ -80,7 +121,7 @@ export function computeOverallPercent(
     const list = Array.isArray(task?.steps) ? task.steps : [];
     for (const step of list) {
       if (typeof step?.score === 'number' && Number.isFinite(step.score)) {
-        sum += step.score;
+        sum += clampStepScore(step.score);
         scoredCount += 1;
       }
     }
@@ -295,7 +336,10 @@ export function buildInternTasksCsv(
     const sortedSteps = [...(task.steps || [])].sort((a, b) => a.position - b.position);
 
     for (const step of sortedSteps) {
-      const scoreCell = step.score !== null ? String(step.score) : 'Not scored';
+      const scoreCell =
+        typeof step.score === 'number' && Number.isFinite(step.score)
+          ? String(clampStepScore(step.score))
+          : 'Not scored';
       const scoredOn = step.scoredAt ? step.scoredAt.slice(0, 10) : '';
       const row = [
         internName,
