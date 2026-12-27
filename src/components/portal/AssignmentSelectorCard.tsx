@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import type { Assignment, Group, User } from '../../types';
+import type { Assignment, User } from '../../types';
 import { getChecklistProgress } from '../../lib/checklistProgress';
 import {
   formatAssignmentDueDate,
@@ -9,10 +9,8 @@ import { PortalProgressBar } from './ui';
 
 export interface AssignmentSelectorCardProps {
   assignment: Assignment;
-  squad?: Group;
   usersById: ReadonlyMap<string, User>;
   selected: boolean;
-  showSquadChip: boolean;
   onSelect: () => void;
 }
 
@@ -44,10 +42,8 @@ const CardAvatar: React.FC<{ user: Pick<User, 'name' | 'avatarUrl'> }> = ({ user
 
 export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
   assignment,
-  squad,
   usersById,
   selected,
-  showSquadChip,
   onSelect,
 }) => {
   const statusLabel = formatAssignmentStatusLabel(assignment.status);
@@ -60,7 +56,6 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
   const visibleMembers = memberUsers.slice(0, 3);
   const extraCount = Math.max(0, memberUsers.length - visibleMembers.length);
 
-  const squadLabel = squad?.name ? squad.name.split('&')[0].trim() : assignment.squad;
   const title = assignment.sanitizedBrief?.title || 'Untitled assignment';
   const scope = assignment.sanitizedBrief?.scope || '';
 
@@ -82,7 +77,7 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
           : 'var(--portal-surface)',
       } as React.CSSProperties}
     >
-      {/* Row 1: Status chip + optional management-only squad chip */}
+      {/* Row 1: Status chip */}
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span
           className="inline-flex items-center h-6 px-2.5 text-xs font-medium border rounded-full"
@@ -94,19 +89,6 @@ export const AssignmentSelectorCard: React.FC<AssignmentSelectorCardProps> = ({
         >
           {statusLabel}
         </span>
-
-        {showSquadChip && squadLabel && (
-          <span
-            className="inline-flex items-center h-6 px-2.5 text-xs font-medium border rounded-full truncate max-w-[160px]"
-            style={{
-              backgroundColor: 'var(--p-surface-subtle)',
-              borderColor: 'var(--portal-border)',
-              color: 'var(--portal-text-muted)',
-            }}
-          >
-            {squadLabel}
-          </span>
-        )}
       </div>
 
       {/* Row 2: Title (up to 2 lines) */}

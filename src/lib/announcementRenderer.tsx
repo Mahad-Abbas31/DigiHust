@@ -103,6 +103,8 @@ export function parseInlineTokens(input: string): InlineToken[] {
 }
 
 export type AnnouncementBlock =
+  | { type: 'heading'; tokens: InlineToken[] }
+  | { type: 'note'; lines: InlineToken[][] }
   | { type: 'paragraph'; lines: InlineToken[][] }
   | { type: 'list'; items: InlineToken[][] };
 
@@ -112,6 +114,7 @@ export function parseAnnouncementBlocks(rawText?: string | null): AnnouncementBl
   const blocks: AnnouncementBlock[] = [];
   let paragraphLines: InlineToken[][] = [];
   let listItems: InlineToken[][] = [];
+  let noteLines: InlineToken[][] = [];
 
   const flushParagraph = () => {
     if (paragraphLines.length > 0) {
@@ -127,25 +130,52 @@ export function parseAnnouncementBlocks(rawText?: string | null): AnnouncementBl
     }
   };
 
+  const flushNote = () => {
+    if (noteLines.length > 0) {
+      blocks.push({ type: 'note', lines: noteLines });
+      noteLines = [];
+    }
+  };
+
   for (const line of rawLines) {
     if (!line.trim()) {
       flushParagraph();
       flushList();
+      flushNote();
+      continue;
+    }
+
+    if (line.startsWith('> ') || (noteLines.length > 0 && line === '>')) {
+      flushParagraph();
+      flushList();
+      noteLines.push(parseInlineTokens(line.startsWith('> ') ? line.slice(2) : ''));
+      continue;
+    }
+
+    const headingMatch = /^(#{1,3})[ \t]+(.+)$/.exec(line);
+    if (headingMatch && headingMatch[2].trim()) {
+      flushParagraph();
+      flushList();
+      flushNote();
+      blocks.push({ type: 'heading', tokens: parseInlineTokens(headingMatch[2].trim()) });
       continue;
     }
 
     if (line.startsWith('- ')) {
       flushParagraph();
+      flushNote();
       listItems.push(parseInlineTokens(line.slice(2)));
       continue;
     }
 
     flushList();
+    flushNote();
     paragraphLines.push(parseInlineTokens(line));
   }
 
   flushParagraph();
   flushList();
+  flushNote();
   return blocks;
 }
 
@@ -202,6 +232,38 @@ export const AnnouncementBody: React.FC<AnnouncementBodyProps> = ({ text, classN
       style={{ color: 'var(--portal-text-secondary)' }}
     >
       {blocks.map((block, blockIdx) => {
+        if (block.type === 'heading') {
+          return (
+            <h4
+              key={`b-${blockIdx}`}
+              className="text-[17px] font-semibold leading-snug pt-1 first:pt-0"
+              style={{ color: 'var(--portal-text)' }}
+            >
+              {renderInlineTokens(block.tokens, `b-${blockIdx}-h`)}
+            </h4>
+          );
+        }
+
+        if (block.type === 'note') {
+          return (
+            <blockquote
+              key={`b-${blockIdx}`}
+              className="rounded-lg border-l-[3px] px-3.5 py-2.5 space-y-1"
+              style={{
+                backgroundColor: 'var(--p-surface-subtle)',
+                borderLeftColor: 'var(--portal-accent)',
+                color: 'var(--portal-text-secondary)',
+              }}
+            >
+              {block.lines.map((lineTokens, lineIdx) => (
+                <p key={`b-${blockIdx}-nl-${lineIdx}`}>
+                  {renderInlineTokens(lineTokens, `b-${blockIdx}-nl-${lineIdx}`)}
+                </p>
+              ))}
+            </blockquote>
+          );
+        }
+
         if (block.type === 'list') {
           return (
             <ul key={`b-${blockIdx}`} className="list-disc pl-5 space-y-1">

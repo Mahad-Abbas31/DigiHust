@@ -12,6 +12,7 @@ import {
   ASSIGNMENT_CURRENCY_OPTIONS,
   DEFAULT_ASSIGNMENT_CURRENCY,
   formatAssignmentBudget,
+  formatAssignmentLeaderName,
   getPickerRoleLabel,
   getTodayIsoDate,
   hasAssignmentEditErrors,
@@ -251,7 +252,7 @@ export const AssignmentWorkspace: React.FC = () => {
         totalBudget: budgetCheck.value,
         totalBudgetCurrency: budgetCheck.value !== undefined ? newTotalBudgetCurrency : undefined,
         assignedLeaderId: newLeaderId || '',
-        assignedLeaderName: leader ? leader.name : 'Direct Management',
+        assignedLeaderName: leader ? leader.name : 'None',
         assignedMemberIds: selectedMembers,
         squad: newSquad,
         status: 'assigned',
@@ -495,10 +496,8 @@ export const AssignmentWorkspace: React.FC = () => {
                   <AssignmentSelectorCard
                     key={asgn.id}
                     assignment={asgn}
-                    squad={squadObj}
                     usersById={usersById}
                     selected={isSelected}
-                    showSquadChip={isManagementView}
                     onSelect={() => setSelectedAssignmentId(asgn.id)}
                   />
                 );
@@ -930,20 +929,14 @@ export const AssignmentWorkspace: React.FC = () => {
 
                     <div className="space-y-3 min-w-0">
                       {(() => {
-                        const hasExplicitDirectMgmt =
-                          !activeAssignment.assignedLeaderId ||
-                          activeAssignment.assignedLeaderName === 'Direct Management';
-                        const leadUser = !hasExplicitDirectMgmt
+                        const leadDisplayName = formatAssignmentLeaderName(activeAssignment.assignedLeaderName);
+                        const hasLeader = Boolean(activeAssignment.assignedLeaderId) && leadDisplayName !== 'None';
+                        const leadUser = hasLeader
                           ? users.find((u) => u.id === activeAssignment.assignedLeaderId)
                           : undefined;
 
                         if (!leadUser) {
-                          const label =
-                            activeAssignment.assignedLeaderName &&
-                            activeAssignment.assignedLeaderName !== 'Direct Management' &&
-                            !hasExplicitDirectMgmt
-                              ? activeAssignment.assignedLeaderName
-                              : 'Direct Management';
+                          const label = leadDisplayName;
                           return (
                             <div className="flex items-center gap-3">
                               <span

@@ -4,6 +4,7 @@ import { useApp } from '../../context/AppContext';
 import { ForcePasswordReset } from './ForcePasswordReset';
 import { resolvePortalTab, type PortalDashboardTabId } from '../../lib/portalNavigation';
 import { getChecklistProgress } from '../../lib/checklistProgress';
+import { formatAssignmentLeaderName } from '../../lib/assignmentEditHelpers';
 import {
   getUnseenReleasedCertificates,
   markCertificatesSeen,
@@ -290,7 +291,6 @@ export const PortalDashboard: React.FC = () => {
                       />
                     ) : (
                       visibleAssignments.map((asgn) => {
-                        const squadObj = groups.find(g => g.id === asgn.squad);
                         const progress = getChecklistProgress(asgn);
                         return (
                           <Link
@@ -303,10 +303,7 @@ export const PortalDashboard: React.FC = () => {
                               borderRadius: 'var(--portal-radius-md)',
                             }}
                           >
-                            <div className="flex items-center justify-between mb-1.5">
-                              <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                                {squadObj?.name.split('&')[0] || asgn.squad}
-                              </span>
+                            <div className="flex items-center justify-end mb-1.5">
                               <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
                                 Due: {asgn.sanitizedBrief.deadline}
                               </span>
@@ -335,7 +332,7 @@ export const PortalDashboard: React.FC = () => {
                               className="flex items-center justify-between text-xs pt-2 border-t"
                               style={{ borderColor: 'var(--portal-border)', color: 'var(--portal-text-muted)' }}
                             >
-                              <span>Lead: {asgn.assignedLeaderName || 'Direct Management'}</span>
+                              <span>Lead: {formatAssignmentLeaderName(asgn.assignedLeaderName)}</span>
                               <span style={{ color: 'var(--portal-accent)' }}>Open Workspace</span>
                             </div>
                           </Link>
@@ -674,7 +671,6 @@ export const PortalDashboard: React.FC = () => {
                 ) : (
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {visibleAssignments.map((asgn) => {
-                      const squadObj = groups.find(g => g.id === asgn.squad);
                       const progress = getChecklistProgress(asgn);
                       return (
                         <div
@@ -688,9 +684,6 @@ export const PortalDashboard: React.FC = () => {
                         >
                           <div className="space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="text-xs" style={{ color: 'var(--portal-text-secondary)' }}>
-                                {squadObj?.name || asgn.squad}
-                              </span>
                               <span className="text-xs font-mono" style={{ color: 'var(--portal-text-muted)' }}>
                                 Deadline: {asgn.sanitizedBrief.deadline}
                               </span>
@@ -723,7 +716,7 @@ export const PortalDashboard: React.FC = () => {
                             style={{ borderColor: 'var(--portal-border)' }}
                           >
                             <div className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
-                              Lead: {asgn.assignedLeaderName || 'Direct Management'}
+                              Lead: {formatAssignmentLeaderName(asgn.assignedLeaderName)}
                             </div>
                             <Link
                               to={`/portal/assignments?id=${encodeURIComponent(asgn.id)}`}
@@ -734,7 +727,7 @@ export const PortalDashboard: React.FC = () => {
                                 color: 'var(--portal-accent-contrast)',
                               }}
                             >
-                              Open Brief & Files
+                              Open
                             </Link>
                           </div>
                         </div>

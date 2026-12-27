@@ -231,7 +231,7 @@ export const EditAssignmentModal: React.FC<EditAssignmentModalProps> = ({
       deliverables,
       squad,
       assignedLeaderId,
-      assignedLeaderName: leaderObj ? leaderObj.name : 'Direct Management',
+      assignedLeaderName: leaderObj ? leaderObj.name : 'None',
       assignedMemberIds: assignedMemberIds.filter(
         (id) => !assignedLeaderId || id !== assignedLeaderId
       ),

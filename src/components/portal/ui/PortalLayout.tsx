@@ -8,7 +8,7 @@ import {
   ChevronUp,
   ClipboardList,
   Globe,
-  Layers,
+  Inbox,
   LayoutDashboard,
   ListChecks,
   Megaphone,
@@ -244,7 +244,7 @@ export const PortalLayout: React.FC<{ children: React.ReactNode }> = ({ children
             label: 'Inquiries & Sprints',
             href: '/portal/dashboard?tab=inquiries',
             show: isPortalManagementRole(currentTier, currentUser),
-            icon: Layers,
+            icon: Inbox,
           },
           {
             label: 'Announcements',

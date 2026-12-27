@@ -11,6 +11,7 @@ import {
   getAssignedPeopleOptions,
 } from '../../lib/assignmentFilters';
 import { formatAssignmentDueDate, AssignmentDueDateMeta, getDueRelativeTextColor } from '../../lib/assignmentCardMeta';
+import { formatAssignmentLeaderName } from '../../lib/assignmentEditHelpers';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { InboundLeadsManager } from './InboundLeadsManager';
 import { PageHeader, PortalProgressBar, StatusTone } from './ui';
@@ -167,10 +168,9 @@ export const InquiriesAndSprintsView: React.FC = () => {
 
         const squadName =
           groupsById.get(asgn.squad) || asgn.squad || 'Unassigned Squad';
-        const leadName =
-          asgn.assignedLeaderName ||
-          usersById.get(asgn.assignedLeaderId)?.name ||
-          'Direct Management';
+        const leadName = formatAssignmentLeaderName(
+          asgn.assignedLeaderName || usersById.get(asgn.assignedLeaderId)?.name
+        );
 
         const assignees = (asgn.assignedMemberIds || [])
           .map((id) => usersById.get(id))
