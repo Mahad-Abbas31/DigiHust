@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import React, { useState, useRef } from 'react';
+import { Bold, Italic, X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Announcement, AnnouncementScope, GroupId } from '../../types';
 import { PERMISSIONS } from '../../lib/permissions';
+import { AnnouncementBody } from '../../lib/announcementRenderer';
 import { PageHeader, Tag, EmptyState, PortalModal } from './ui';
 
 export const AnnouncementsFeed: React.FC = () => {
@@ -13,6 +14,7 @@ export const AnnouncementsFeed: React.FC = () => {
   const [body, setBody] = useState('');
   const [scope, setScope] = useState<AnnouncementScope>('global');
   const [targetGroupId, setTargetGroupId] = useState<GroupId>('tech');
+  const bodyTextareaRef = useRef<HTMLTextAreaElement>(null);
 
   if (!currentUser) {
     return (
@@ -37,8 +39,22 @@ export const AnnouncementsFeed: React.FC = () => {
     return true;
   });
 
-  const insertFormatting = (prefix: string, suffix: string = '') => {
-    setBody((prev) => prev + `${prefix}${suffix}`);
+  const wrapSelectionWithMarkers = (marker: '**' | '*') => {
+    const textarea = bodyTextareaRef.current;
+    if (!textarea) {
+      setBody((prev) => `${prev}${marker}${marker}`);
+      return;
+    }
+    const start = textarea.selectionStart ?? body.length;
+    const end = textarea.selectionEnd ?? body.length;
+    const selected = body.slice(start, end);
+    const next = `${body.slice(0, start)}${marker}${selected}${marker}${body.slice(end)}`;
+    setBody(next);
+    const cursorPos = selected ? start + marker.length * 2 + selected.length : start + marker.length;
+    requestAnimationFrame(() => {
+      textarea.focus();
+      textarea.setSelectionRange(cursorPos, cursorPos);
+    });
   };
 
   const handlePostSubmit = (e: React.FormEvent) => {
@@ -51,57 +67,14 @@ export const AnnouncementsFeed: React.FC = () => {
     postAnnouncement({
       scope,
       groupId: scope === 'group' ? targetGroupId : undefined,
-      title,
-      body,
+      title: title.trim(),
+      body: body.trim(),
     });
 
     setTitle('');
     setBody('');
     setPostModalOpen(false);
-    showToast('Announcement broadcasted successfully!', 'success');
-  };
-
-  const renderRichBody = (text: string) => {
-    const lines = text.split('\n');
-    return (
-      <div className="space-y-2 text-xs sm:text-sm text-[var(--text-body)] leading-relaxed">
-        {lines.map((line, idx) => {
-          if (line.startsWith('### ')) {
-            return (
-              <h4 key={idx} className="font-bold text-sm text-[var(--text-heading)] pt-2 pb-1 border-b border-[var(--border-subtle)]">
-                {line.replace('### ', '')}
-              </h4>
-            );
-          }
-          if (line.startsWith('## ')) {
-            return (
-              <h3 key={idx} className="font-display font-extrabold text-base text-[var(--text-heading)] pt-3 pb-1 border-b border-[var(--border-subtle)]">
-                {line.replace('## ', '')}
-              </h3>
-            );
-          }
-          if (line.startsWith('- ') || line.startsWith('* ')) {
-            return (
-              <div key={idx} className="flex items-start space-x-2 pl-2">
-                <span style={{ color: 'var(--portal-text-muted)' }}>•</span>
-                <span>{line.replace(/^[-\*]\s+/, '')}</span>
-              </div>
-            );
-          }
-          if (line.startsWith('> ')) {
-            return (
-              <blockquote key={idx} className="pl-3 border-l-2 border-[var(--brand-teal)] italic text-[var(--text-heading)] bg-[var(--bg-page)] py-1.5 rounded-r-xl">
-                {line.replace('> ', '')}
-              </blockquote>
-            );
-          }
-          if (!line.trim()) {
-            return <div key={idx} className="h-1.5" />;
-          }
-          return <p key={idx}>{line}</p>;
-        })}
-      </div>
-    );
+    showToast('Announcement posted.', 'success');
   };
 
   return (
@@ -129,7 +102,7 @@ export const AnnouncementsFeed: React.FC = () => {
 
       <div className="flex items-center space-x-2 border-b pb-3" style={{ borderColor: 'var(--portal-border)' }}>
         {[
-          { id: 'all' as const, label: `All Broadcasts (${visibleAnnouncements.length})` },
+          { id: 'all' as const, label: 'All Broadcasts' },
           { id: 'global' as const, label: 'Company-Wide' },
           { id: 'group' as const, label: 'Squad Specific' },
         ].map((tab) => (
@@ -209,7 +182,7 @@ export const AnnouncementsFeed: React.FC = () => {
                     borderRadius: 'var(--portal-radius-sm)',
                   }}
                 >
-                  {renderRichBody(ann.body || ann.content || '')}
+                  <AnnouncementBody text={ann.body || ann.content || ''} />
                 </div>
 
                 <div
@@ -322,51 +295,30 @@ export const AnnouncementsFeed: React.FC = () => {
                   <div className="flex items-center space-x-1 bg-[var(--bg-page)] px-2 py-1 rounded-lg border border-[var(--border-subtle)]">
                     <button
                       type="button"
-                      onClick={() => insertFormatting('**Bold Text**')}
+                      onClick={() => wrapSelectionWithMarkers('**')}
                       title="Bold"
-                      className="px-1.5 py-0.5 hover:bg-[var(--bg-surface)] rounded text-xs font-bold text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                      aria-label="Bold"
+                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
                     >
-                      B
+                      <Bold className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => insertFormatting('*Italic Text*')}
+                      onClick={() => wrapSelectionWithMarkers('*')}
                       title="Italic"
-                      className="px-1.5 py-0.5 hover:bg-[var(--bg-surface)] rounded text-xs italic font-serif text-[var(--text-muted)] hover:text-[var(--text-heading)]"
+                      aria-label="Italic"
+                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
                     >
-                      I
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertFormatting('\n### Section Heading\n')}
-                      title="Heading"
-                      className="px-1.5 py-0.5 hover:bg-[var(--bg-surface)] rounded text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                    >
-                      H
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertFormatting('\n- Key item or deliverable\n')}
-                      title="Bullet List"
-                      className="px-1.5 py-0.5 hover:bg-[var(--bg-surface)] rounded text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                    >
-                      &bull;
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => insertFormatting('\n> Important notice\n')}
-                      title="Quote Block"
-                      className="px-1.5 py-0.5 hover:bg-[var(--bg-surface)] rounded text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text-heading)]"
-                    >
-                      &ldquo;&rdquo;
+                      <Italic className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </div>
                 </div>
 
                 <textarea
+                  ref={bodyTextareaRef}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
-                  placeholder="Type your broadcast message... (Use formatting buttons or markdown syntax)"
+                  placeholder="Write your announcement... Use **bold**, *italic*, - bullets, or [text](https://...)."
                   rows={5}
                   required
                   className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)] focus:border-[var(--brand-teal)] focus:outline-none font-mono leading-relaxed"

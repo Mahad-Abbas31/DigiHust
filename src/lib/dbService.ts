@@ -1543,6 +1543,7 @@ function mapUserFromDb(row: any): User {
     shortInfo: row.short_info || '',
     portfolioUrl: row.portfolio_url || '',
     phone: row.phone || '',
+    joinedAt: row.created_at || undefined,
     memberId: row.member_id || 'DGH2600001',
     forcePasswordChange: row.is_first_login || false,
     isCeoMaster,

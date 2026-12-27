@@ -283,9 +283,15 @@ export const UserProfileDrawer: React.FC<UserProfileDrawerProps> = ({ user, onCl
                 </div>
                 <h2 className="font-semibold text-xl" style={{ color: 'var(--portal-text)' }}>{user.name}</h2>
                 <p className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>{user.title}</p>
-                <div className="flex items-center space-x-4 text-xs mt-1.5" style={{ color: 'var(--portal-text-muted)' }}>
-                  <span>Joined: {formatJoinedDate(user.joinedAt) || '10 Jun 2024'}</span>
-                </div>
+                {(() => {
+                  const joinedLabel = formatJoinedDate(user.joinedAt);
+                  if (!joinedLabel) return null;
+                  return (
+                    <div className="flex items-center space-x-4 text-xs mt-1.5" style={{ color: 'var(--portal-text-muted)' }}>
+                      <span>Joined: {joinedLabel}</span>
+                    </div>
+                  );
+                })()}
               </div>
             </div>
 
