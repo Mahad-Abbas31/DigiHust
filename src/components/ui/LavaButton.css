@@ -1,0 +1,180 @@
+.dh-lava-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 14px 30px;
+  border-radius: 9999px;
+  overflow: hidden;
+  isolation: isolate;
+  background-color: #042634;
+  border: 1px solid rgba(46, 196, 214, 0.34);
+  color: #FFFFFF;
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.25;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    0 10px 26px -10px rgba(2, 43, 58, 0.55);
+  transition: transform 180ms ease-out, box-shadow 180ms ease-out, border-color 180ms ease-out;
+}
+
+.dh-lava-btn:hover {
+  transform: translateY(-2px);
+  border-color: rgba(46, 196, 214, 0.56);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.30),
+    0 14px 30px -10px rgba(2, 43, 58, 0.65);
+}
+
+.dh-lava-btn:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.dh-lava-btn:focus-visible {
+  outline: 2px solid var(--dh-focus-ring, #2EC4D6);
+  outline-offset: 2px;
+}
+
+.dh-lava-btn__blobs {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.dh-lava-btn__blob {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  will-change: transform;
+  animation-play-state: running;
+}
+
+.dh-lava-btn[data-paused="true"] .dh-lava-btn__blob {
+  animation-play-state: paused;
+}
+
+/* Teal-range & subtle gold radial-gradient blobs (no blur/filter; >= 4.5:1 white text contrast) */
+.dh-lava-btn__blob--1 {
+  width: 150px;
+  height: 150px;
+  left: -32px;
+  top: -54px;
+  background: radial-gradient(circle, rgba(31, 122, 140, 0.55) 0%, rgba(31, 122, 140, 0) 70%);
+  animation: dh-lava-drift-1 11s ease-in-out infinite alternate;
+}
+
+.dh-lava-btn__blob--2 {
+  width: 140px;
+  height: 140px;
+  right: -24px;
+  bottom: -56px;
+  background: radial-gradient(circle, rgba(46, 196, 214, 0.30) 0%, rgba(46, 196, 214, 0) 70%);
+  animation: dh-lava-drift-2 14s ease-in-out infinite alternate;
+}
+
+.dh-lava-btn__blob--3 {
+  width: 120px;
+  height: 120px;
+  left: 34%;
+  top: -42px;
+  background: radial-gradient(circle, rgba(217, 168, 78, 0.22) 0%, rgba(217, 168, 78, 0) 70%);
+  animation: dh-lava-drift-3 16s ease-in-out infinite alternate;
+}
+
+.dh-lava-btn__blob--4 {
+  width: 136px;
+  height: 136px;
+  left: 18%;
+  bottom: -58px;
+  background: radial-gradient(circle, rgba(21, 94, 110, 0.52) 0%, rgba(21, 94, 110, 0) 70%);
+  animation: dh-lava-drift-4 18s ease-in-out infinite alternate;
+}
+
+.dh-lava-btn__content {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #FFFFFF;
+}
+
+.dh-lava-btn__icon {
+  transition: transform 180ms ease-out;
+}
+
+.dh-lava-btn:hover .dh-lava-btn__icon {
+  transform: translate3d(2px, 0, 0);
+}
+
+@keyframes dh-lava-drift-1 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(52px, 24px, 0) scale(1.08);
+  }
+  100% {
+    transform: translate3d(110px, 8px, 0) scale(0.96);
+  }
+}
+
+@keyframes dh-lava-drift-2 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-46px, -22px, 0) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-96px, -8px, 0) scale(0.94);
+  }
+}
+
+@keyframes dh-lava-drift-3 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(-34px, 22px, 0) scale(0.95);
+  }
+  100% {
+    transform: translate3d(38px, 14px, 0) scale(1.06);
+  }
+}
+
+@keyframes dh-lava-drift-4 {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(44px, -20px, 0) scale(1.05);
+  }
+  100% {
+    transform: translate3d(-24px, -10px, 0) scale(0.96);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-lava-btn,
+  .dh-lava-btn__icon {
+    transition: none;
+  }
+
+  .dh-lava-btn:hover {
+    transform: none;
+  }
+
+  .dh-lava-btn__blob {
+    animation: none !important;
+  }
+}

@@ -1,9 +1,10 @@
 import React from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock } from 'lucide-react';
+import { ArrowLeft, CheckCircle2, Clock } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { BLOG_POSTS } from './Blog';
 import { BlogCard } from './BlogCard';
+import { LavaButton } from '../ui/LavaButton';
 import { useApp } from '../../context/AppContext';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { RichTextBody } from '../../lib/richTextRenderer';
@@ -295,13 +296,7 @@ export const BlogPost: React.FC = () => {
           <p className="text-base text-[var(--text-muted)] mb-8 max-w-lg mx-auto leading-relaxed">
             Our specialized squads build bespoke web architectures, AI automations, and growth systems.
           </p>
-          <Link
-            to="/contact"
-            className="inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-semibold text-sm sm:text-base transition-colors"
-          >
-            <span>Get a Scoped Proposal</span>
-            <ArrowRight className="w-4 h-4" aria-hidden="true" />
-          </Link>
+          <LavaButton to="/contact" label="Get a Scoped Proposal" />
         </div>
       </section>
 
