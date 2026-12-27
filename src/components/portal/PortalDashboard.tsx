@@ -11,6 +11,7 @@ import {
   subscribeSeenCertificates,
 } from '../../lib/seenCertificates';
 import { getUserNoteKindLabel } from '../../lib/userNotes';
+import { getCertificateDownloadUrl } from '../../lib/safeUrl';
 import { AnnouncementBody } from '../../lib/announcementRenderer';
 import { User } from '../../types';
 import { PageHeader, Tag, StatusText, IdCell, EmptyState, PortalProgressBar, ChatThread, type ChatThreadMessage } from './ui';
@@ -798,34 +799,39 @@ export const PortalDashboard: React.FC = () => {
                           </div>
 
                           <div className="pt-3 border-t" style={{ borderColor: 'var(--portal-border)' }}>
-                            {cert.driveUrl ? (
-                              <a
-                                href={cert.driveUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                download={cert.documentTitle ? `${cert.documentTitle.replace(/\s+/g, '_')}.pdf` : 'DigiHust_Credential.pdf'}
-                                className="w-full inline-flex items-center justify-center px-4 py-2 text-xs font-medium cursor-pointer"
-                                style={{
-                                  borderRadius: 'var(--portal-radius-sm)',
-                                  backgroundColor: 'var(--portal-accent)',
-                                  color: 'var(--portal-accent-contrast)',
-                                }}
-                              >
-                                Download PDF
-                              </a>
-                            ) : (
-                              <Link
-                                to="/portal/certificates"
-                                className="w-full inline-flex items-center justify-center px-4 py-2 text-xs font-medium"
-                                style={{
-                                  borderRadius: 'var(--portal-radius-sm)',
-                                  backgroundColor: 'var(--portal-accent)',
-                                  color: 'var(--portal-accent-contrast)',
-                                }}
-                              >
-                                View in Vault
-                              </Link>
-                            )}
+                            {(() => {
+                              const downloadUrl = getCertificateDownloadUrl(cert.driveUrl);
+                              if (downloadUrl) {
+                                return (
+                                  <a
+                                    href={downloadUrl}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    download={
+                                      cert.documentTitle
+                                        ? `${cert.documentTitle.replace(/\s+/g, '_')}.pdf`
+                                        : 'DigiHust_Credential.pdf'
+                                    }
+                                    className="w-full inline-flex items-center justify-center px-4 py-2 text-xs font-medium cursor-pointer"
+                                    style={{
+                                      borderRadius: 'var(--portal-radius-sm)',
+                                      backgroundColor: 'var(--portal-accent)',
+                                      color: 'var(--portal-accent-contrast)',
+                                    }}
+                                  >
+                                    Download
+                                  </a>
+                                );
+                              }
+                              return (
+                                <span
+                                  className="block w-full text-center py-2 text-xs font-medium"
+                                  style={{ color: 'var(--portal-text-muted)' }}
+                                >
+                                  No file yet
+                                </span>
+                              );
+                            })()}
                           </div>
                         </div>
                       ))}
