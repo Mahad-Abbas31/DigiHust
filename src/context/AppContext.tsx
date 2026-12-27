@@ -146,9 +146,12 @@ interface AppContextType {
 
   // People & Community Management Actions
   userNotesByTarget: Record<string, UserNote[]>;
+  allManagerNotes: UserNote[];
   notesLoadingTargets: Record<string, boolean>;
   notesAvailable: boolean;
   loadUserNotes: (targetUserId?: string, options?: { force?: boolean; minIntervalMs?: number }) => Promise<{ success: boolean; data?: UserNote[]; error?: string }>;
+  loadAllUserNotesForManager: (options?: { force?: boolean; minIntervalMs?: number }) => Promise<{ success: boolean; data?: UserNote[]; error?: string }>;
+  refreshPortalNotifications: (options?: { force?: boolean; minIntervalMs?: number }) => Promise<void>;
   markUserNoteRead: (noteId: string) => Promise<{ success: boolean; error?: string }>;
   updateUserProfile: (userId: string, updates: Partial<User>) => Promise<{ success: boolean; error?: string }>;
   changeUserStatus: (userId: string, newStatus: UserStatus, reason: string, changedBy: string) => void;
@@ -326,9 +329,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   );
 
   const [userNotesByTarget, setUserNotesByTarget] = useState<Record<string, UserNote[]>>({});
+  const [allManagerNotes, setAllManagerNotes] = useState<UserNote[]>([]);
   const [notesLoadingTargets, setNotesLoadingTargets] = useState<Record<string, boolean>>({});
   const [notesAvailable, setNotesAvailable] = useState<boolean>(true);
   const lastNotesFetchAtRef = useRef<Record<string, number>>({});
+  const lastAllNotesFetchAtRef = useRef<number>(0);
+  const lastPortalRefreshAtRef = useRef<number>(0);
   const notesInFlightRef = useRef<Record<string, Promise<{ success: boolean; data?: UserNote[]; error?: string }>>>({});
 
   // LOGIC-009: result of the last cloud fetch, so the portal can show "can't sync" + retry.
@@ -383,9 +389,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setApplicants([]);
     setAuditLogs([]);
     setUserNotesByTarget({});
+    setAllManagerNotes([]);
     setNotesLoadingTargets({});
     setNotesAvailable(true);
     lastNotesFetchAtRef.current = {};
+    lastAllNotesFetchAtRef.current = 0;
+    lastPortalRefreshAtRef.current = 0;
     notesInFlightRef.current = {};
     setSettings(INITIAL_SETTINGS);
   }, [cacheWriter]);
@@ -2398,6 +2407,55 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     [currentUser, currentTier, userNotesByTarget]
   );
 
+  const loadAllUserNotesForManager = useCallback(
+    async (
+      options?: { force?: boolean; minIntervalMs?: number }
+    ): Promise<{ success: boolean; data?: UserNote[]; error?: string }> => {
+      const isManagerTier = currentTier === 'ceo' || currentTier === 'manager';
+      if (!currentUser || !isManagerTier) {
+        return { success: true, data: [] };
+      }
+
+      const minIntervalMs = options?.minIntervalMs ?? 0;
+      if (!options?.force && minIntervalMs > 0 && Date.now() - lastAllNotesFetchAtRef.current < minIntervalMs) {
+        return { success: true, data: allManagerNotes };
+      }
+
+      const res = await dbService.fetchUserNotes();
+      lastAllNotesFetchAtRef.current = Date.now();
+      if (typeof res.notesAvailable === 'boolean') {
+        setNotesAvailable(res.notesAvailable);
+      }
+      if (res.success && res.data) {
+        setAllManagerNotes(res.data);
+        return { success: true, data: res.data };
+      }
+      return { success: false, error: res.error || 'Could not load notes.' };
+    },
+    [currentUser, currentTier, allManagerNotes]
+  );
+
+  const refreshPortalNotifications = useCallback(
+    async (options?: { force?: boolean; minIntervalMs?: number }): Promise<void> => {
+      if (!currentUser) return;
+      const minIntervalMs = options?.minIntervalMs ?? 60_000;
+      const now = Date.now();
+      if (!options?.force && minIntervalMs > 0 && now - lastPortalRefreshAtRef.current < minIntervalMs) {
+        return;
+      }
+      lastPortalRefreshAtRef.current = now;
+
+      const isManagerTier = currentTier === 'ceo' || currentTier === 'manager';
+      await Promise.all([
+        syncCloudDataRef.current ? syncCloudDataRef.current(true) : Promise.resolve(),
+        isManagerTier
+          ? loadAllUserNotesForManager({ force: options?.force, minIntervalMs })
+          : loadUserNotes(currentUser.id, { force: options?.force, minIntervalMs }),
+      ]);
+    },
+    [currentUser, currentTier, loadAllUserNotesForManager, loadUserNotes]
+  );
+
   const addUserNote = async (
     userId: string,
     text: string,
@@ -3041,9 +3099,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
         // People & Roster
         userNotesByTarget,
+        allManagerNotes,
         notesLoadingTargets,
         notesAvailable,
         loadUserNotes,
+        loadAllUserNotesForManager,
+        refreshPortalNotifications,
         markUserNoteRead,
         updateUserProfile,
         changeUserStatus,
