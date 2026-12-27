@@ -771,3 +771,22 @@
 .dh-cms-services-subbar .dh-cms-hero-note {
   margin: 0;
 }
+
+/* Wide side panel on desktop, full-screen sheet on mobile for Blog editor */
+@media (max-width: 639px) {
+  .dh-portal-modal-panel--drawer.dh-blog-drawer-panel {
+    width: 100%;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+    overflow-y: auto;
+  }
+}
+
+@media (min-width: 640px) {
+  .dh-portal-modal-panel--drawer.dh-blog-drawer-panel {
+    max-width: min(1040px, 96vw);
+  }
+}

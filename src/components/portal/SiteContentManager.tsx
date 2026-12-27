@@ -9,17 +9,16 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import {
-  SiteContent, SiteBlogPost,
+  SiteContent,
   type HeroV6CardId, type SiteHeroContent, type SiteHomeFaqItem
 } from '../../types';
 import { DEFAULT_SITE_CONTENT } from '../../services/mockData';
 import { PERMISSIONS } from '../../lib/permissions';
 import { dbService, type SaveSiteContentResult } from '../../lib/dbService';
 import { compressAvatarFile } from '../../lib/utils';
-import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { WorkContentTab } from './WorkContentTab';
 import { TestimonialsContentTab } from './TestimonialsContentTab';
-import { PortalModal } from './ui';
+import { BlogContentTab } from './BlogContentTab';
 import { ServicesCardsEditor } from './ServicesCardsEditor';
 import { ServicesSlidesEditor } from './ServicesSlidesEditor';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
@@ -43,18 +42,9 @@ import {
 } from '../../lib/heroContent';
 import './SiteContentManager.css';
 
-const CURATED_BLOG_IMAGE_PRESETS = [
-  { label: 'Engineering / Code', url: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'AI / Automation', url: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Cybersecurity', url: 'https://images.unsplash.com/photo-1563986768609-322da13575f3?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Cloud Architecture', url: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1200&q=80' },
-  { label: 'Product & Design', url: 'https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=1200&q=80' },
-];
-
 export const SiteContentManager: React.FC = () => {
   const { 
-    siteContent, updateSiteContent, addItemToSiteContent, 
-    removeItemFromSiteContent, updateItemInSiteContent, 
+    siteContent, updateSiteContent, 
     resetSiteContent, currentTier, currentUser, showToast 
   } = useApp();
 
@@ -141,7 +131,6 @@ export const SiteContentManager: React.FC = () => {
   const [isNewsletterLoading, setIsNewsletterLoading] = useState(false);
   const [newsletterSearch, setNewsletterSearch] = useState('');
   const [isUploadingIllustration, setIsUploadingIllustration] = useState(false);
-  const [uploadingTargetId, setUploadingTargetId] = useState<string | null>(null);
   const [overflowOpen, setOverflowOpen] = useState(false);
   const overflowRef = useRef<HTMLDivElement | null>(null);
   const [servicesSubTab, setServicesSubTab] = useState<'slides' | 'cards'>('slides');
@@ -239,15 +228,6 @@ export const SiteContentManager: React.FC = () => {
       syncDraft(prev, prevSources.customImages, nextSources.customImages)
     );
   }, [siteContent]);
-
-  const [showAddBlog, setShowAddBlog] = useState(false);
-  const [newBlog, setNewBlog] = useState<Partial<SiteBlogPost>>({
-    title: '', slug: '', excerpt: '', content: '', category: 'Engineering',
-    author: currentUser?.name || 'Haris Asad', readTime: '6 min read',
-    publishedAt: new Date().toISOString().split('T')[0],
-    imageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
-    isPublished: true, tags: ['Engineering', 'Architecture']
-  });
 
   const canEdit = PERMISSIONS.canEditWebsiteContent(currentTier, currentUser);
 
@@ -499,40 +479,6 @@ export const SiteContentManager: React.FC = () => {
       setHomeFaqsDraft(normalizeHomeFaqsDraft(undefined));
       setOpenFaqIndex(0);
       setConfirmDeleteFaqId(null);
-    }
-  };
-
-  const handleCreateBlog = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newBlog.title || !newBlog.slug) return;
-    const item: SiteBlogPost = {
-      id: `blog-${Date.now()}`,
-      slug: newBlog.slug.toLowerCase().replace(/\s+/g, '-'),
-      title: newBlog.title,
-      excerpt: newBlog.excerpt || '',
-      content: newBlog.content || '',
-      category: newBlog.category || 'Engineering',
-      author: newBlog.author || currentUser?.name || 'Haris Asad',
-      readTime: newBlog.readTime || '6 min read',
-      publishedAt: newBlog.publishedAt || new Date().toISOString().split('T')[0],
-      imageUrl: newBlog.imageUrl || 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
-      isPublished: newBlog.isPublished !== false,
-      tags: newBlog.tags || ['Engineering']
-    };
-    const ok = await runSaveAction(
-      'addBlog',
-      () => addItemToSiteContent('blogPosts', item),
-      'New Blog post published!'
-    );
-    if (ok) {
-      setShowAddBlog(false);
-      setNewBlog({
-        title: '', slug: '', excerpt: '', content: '', category: 'Engineering',
-        author: currentUser?.name || 'Haris Asad', readTime: '6 min read',
-        publishedAt: new Date().toISOString().split('T')[0],
-        imageUrl: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
-        isPublished: true, tags: ['Engineering']
-      });
     }
   };
 
@@ -1130,479 +1076,13 @@ export const SiteContentManager: React.FC = () => {
 
       {/* ── TAB 7: BLOG & TECHNICAL INSIGHTS STUDIO ── */}
       {activeTab === 'blog' && (
-        <div className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] gap-4">
-            <div>
-              <h3 className="font-display font-extrabold text-base text-[var(--text-heading)]">
-                Knowledge Hub & Technical Articles ({(siteContent.blogPosts || []).length})
-              </h3>
-              <p className="text-xs text-[var(--text-muted)]">
-                Publish, edit, and manage articles dynamically visible at /blog and /blog/:slug.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 self-start sm:self-auto">
-              <button
-                type="button"
-                disabled={savingAction !== null}
-                onClick={() => runSaveAction('blog-all', () => updateSiteContent('blogPosts', safeContent.blogPosts || []), 'All blog posts saved!')}
-                className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-[var(--p-status-active)] hover:opacity-90 text-white text-xs font-bold shadow-md cursor-pointer transition-colors disabled:opacity-50"
-              >
-                <Check className="w-4 h-4" />
-                <span>{savingAction === 'blog-all' ? 'Saving...' : 'Save All Posts'}</span>
-              </button>
-              <button
-                onClick={() => setShowAddBlog(true)}
-                className="flex items-center space-x-1.5 px-4 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Create Blog Post</span>
-              </button>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            {(siteContent.blogPosts || []).length === 0 ? (
-              <div className="p-8 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-center space-y-3">
-                <FileText className="w-10 h-10 text-[var(--brand-teal)] mx-auto opacity-50" />
-                <h4 className="font-bold text-sm text-[var(--text-heading)]">No Custom Blog Posts Yet</h4>
-                <p className="text-xs text-[var(--text-muted)] max-w-md mx-auto">
-                  Click "Create Blog Post" above to write and publish your first technical article or architectural guide.
-                </p>
-              </div>
-            ) : (
-              (siteContent.blogPosts || []).map((post) => (
-                <div key={post.id} className="p-6 rounded-3xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] space-y-4">
-                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 pb-3 border-b border-[var(--border-subtle)]">
-                    <div className="flex items-center space-x-3">
-                      <span className="text-[10px] font-bold uppercase px-2.5 py-0.5 rounded-full bg-[var(--brand-teal-subtle)] text-[var(--brand-teal)] border border-[var(--border-subtle)]">
-                        {post.category}
-                      </span>
-                      <span className="text-xs text-[var(--text-muted)]">/{post.slug}</span>
-                      <span className="text-[10px] text-[var(--text-muted)]">· {post.readTime}</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <a
-                        href={`/blog/${post.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-[var(--bg-page)] hover:bg-[var(--bg-subtle)] border border-[var(--border-subtle)] text-xs font-semibold text-[var(--text-heading)] transition-colors"
-                      >
-                        <Eye className="w-3.5 h-3.5 text-[var(--brand-teal)]" />
-                        <span>View Article</span>
-                      </a>
-                      <button
-                        disabled={savingAction !== null}
-                        onClick={() => {
-                          if (confirm(`Permanently delete blog post '${post.title}'?`)) {
-                            void runSaveAction(`remove-blog-${post.id}`, () => removeItemFromSiteContent('blogPosts', post.id), 'Blog post removed.');
-                          }
-                        }}
-                        className="flex items-center space-x-1 px-3 py-1 rounded-xl bg-[var(--p-danger-soft)] hover:opacity-85 text-[var(--p-status-danger)] text-xs font-bold transition-colors cursor-pointer disabled:opacity-50"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                        <span>Delete</span>
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-                    <div className="lg:col-span-12 space-y-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <div className="lg:col-span-2">
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">Article Title</label>
-                          <input
-                            type="text"
-                            value={post.title}
-                            onChange={(e) => updateItemInSiteContent('blogPosts', post.id, { title: e.target.value })}
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-heading)]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">Author Name</label>
-                          <input
-                            type="text"
-                            value={post.author}
-                            onChange={(e) => updateItemInSiteContent('blogPosts', post.id, { author: e.target.value })}
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          />
-                        </div>
-                        <div>
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">Category</label>
-                          <input
-                            type="text"
-                            value={post.category}
-                            onChange={(e) => updateItemInSiteContent('blogPosts', post.id, { category: e.target.value })}
-                            className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                          />
-                        </div>
-                      </div>
-
-                      {/* Blog Cover Image & Media Bar */}
-                      <div className="p-3.5 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-subtle)] space-y-3">
-                        <div className="flex items-center justify-between">
-                          <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)]">
-                            Article Cover Image
-                          </label>
-                          {post.imageUrl && (
-                            <button
-                              type="button"
-                              onClick={() => updateItemInSiteContent('blogPosts', post.id, { imageUrl: '' })}
-                              className="text-[10px] text-[var(--p-status-danger)] hover:underline cursor-pointer"
-                            >
-                              Reset / Clear
-                            </button>
-                          )}
-                        </div>
-
-                        <div className="flex flex-col sm:flex-row gap-4 items-start">
-                          {/* Live preview */}
-                          <div className="w-32 h-20 sm:w-40 sm:h-24 rounded-xl overflow-hidden bg-black/20 border border-[var(--border-subtle)] shrink-0 flex items-center justify-center">
-                            {post.imageUrl ? (
-                              <img
-                                src={formatImageUrl(post.imageUrl, post.category)}
-                                alt={post.title}
-                                referrerPolicy="no-referrer"
-                                className="w-full h-full object-cover"
-                                onError={(e) => handleImageError(e, undefined, post.category)}
-                              />
-                            ) : (
-                              <span className="text-[10px] text-[var(--text-muted)] text-center p-1">No Cover Image</span>
-                            )}
-                          </div>
-
-                          <div className="flex-1 space-y-2.5 w-full">
-                            <div className="flex gap-2">
-                              <input
-                                type="url"
-                                placeholder="Paste image link from Postimg, Imgur, Drive, Unsplash, etc."
-                                value={post.imageUrl || ''}
-                                onChange={(e) => updateItemInSiteContent('blogPosts', post.id, { imageUrl: e.target.value })}
-                                className="flex-1 bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)] font-mono"
-                              />
-                              <label className="px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold cursor-pointer whitespace-nowrap flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
-                                {uploadingTargetId === post.id ? (
-                                  <>
-                                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                                    <span>Uploading...</span>
-                                  </>
-                                ) : (
-                                  <>
-                                    <Upload className="w-3.5 h-3.5" />
-                                    <span>Upload Image</span>
-                                  </>
-                                )}
-                                <input
-                                  type="file"
-                                  accept="image/*"
-                                  className="hidden"
-                                  disabled={uploadingTargetId === post.id}
-                                  onChange={async (e) => {
-                                    const file = e.target.files?.[0];
-                                    if (file) {
-                                      setUploadingTargetId(post.id);
-                                      const url = await uploadAssetSafely(file, 'blog');
-                                      if (url) {
-                                        const res = await updateItemInSiteContent('blogPosts', post.id, { imageUrl: url });
-                                        if (res.ok) {
-                                          showToast('Blog cover image uploaded!', 'success');
-                                        } else {
-                                          triggerSaveError();
-                                        }
-                                      } else {
-                                        showToast('Failed to process image file.', 'error');
-                                      }
-                                      setUploadingTargetId(null);
-                                    }
-                                  }}
-                                />
-                              </label>
-                            </div>
-
-                            {/* Presets */}
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-[10px] text-[var(--text-muted)] mr-1">Presets:</span>
-                              {CURATED_BLOG_IMAGE_PRESETS.map((preset) => (
-                                <button
-                                  key={preset.label}
-                                  type="button"
-                                  onClick={() => updateItemInSiteContent('blogPosts', post.id, { imageUrl: preset.url })}
-                                  className="px-2.5 py-1 rounded-lg text-[10px] font-semibold bg-[var(--bg-page)] hover:text-[var(--brand-teal)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
-                                >
-                                  {preset.label}
-                                </button>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">Excerpt / Summary</label>
-                        <textarea
-                          value={post.excerpt}
-                          onChange={(e) => updateItemInSiteContent('blogPosts', post.id, { excerpt: e.target.value })}
-                          rows={2}
-                          className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-2.5 text-xs text-[var(--text-body)]"
-                        />
-                      </div>
-
-                      <div>
-                        <label className="block text-[11px] font-bold uppercase text-[var(--text-muted)] mb-1">Full Article Body (Markdown supported)</label>
-                        <textarea
-                          value={post.content || ''}
-                          onChange={(e) => updateItemInSiteContent('blogPosts', post.id, { content: e.target.value })}
-                          rows={5}
-                          placeholder="Write article content using markdown (e.g. ## Heading 2, ### Heading 3, | Bullet item)..."
-                          className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-body)] leading-relaxed"
-                        />
-                      </div>
-
-                      {/* Card Save Action Bar */}
-                      <div className="flex items-center justify-between pt-3 border-t border-[var(--border-subtle)]">
-                        <span className="text-[11px] text-[var(--text-muted)] font-medium">
-                          Shown on site (/blog)
-                        </span>
-                        <button
-                          type="button"
-                          disabled={savingAction !== null}
-                          onClick={() => runSaveAction(`blog-${post.id}`, () => updateSiteContent('blogPosts', safeContent.blogPosts || []), `Blog post '${post.title}' saved!`)}
-                          className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-all shadow-xs cursor-pointer disabled:opacity-50"
-                        >
-                          <Check className="w-3.5 h-3.5" />
-                          <span>{savingAction === `blog-${post.id}` ? 'Saving...' : 'Save Post'}</span>
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-
-          {/* Add Blog Post Modal */}
-          <PortalModal
-            open={showAddBlog}
-            onClose={() => setShowAddBlog(false)}
-            labelledBy="cms-add-blog-modal-title"
-            maxWidthClassName="max-w-3xl"
-            panelClassName="p-6 sm:p-8 max-h-[90vh] overflow-y-auto"
-          >
-            <form onSubmit={handleCreateBlog} className="space-y-4">
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--border-subtle)]">
-                <div>
-                  <h3 id="cms-add-blog-modal-title" className="font-display font-extrabold text-lg text-[var(--text-heading)]">Write & Publish New Blog Article</h3>
-                  <p className="text-xs text-[var(--text-muted)]">This will be published live to the DigiHust Insights Hub</p>
-                </div>
-                <button type="button" aria-label="Close" onClick={() => setShowAddBlog(false)} className="text-[var(--text-muted)] hover:text-[var(--text-heading)] p-1">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Post Title *</label>
-                    <input
-                      type="text"
-                      required
-                      value={newBlog.title}
-                      onChange={(e) => {
-                        const title = e.target.value;
-                        const slug = title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
-                        setNewBlog({ ...newBlog, title, slug });
-                      }}
-                      placeholder="e.g. Building Resilient Microservices with Golang"
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)] font-semibold"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">URL Slug (Auto-Generated) *</label>
-                    <input
-                      type="text"
-                      required
-                      value={newBlog.slug}
-                      onChange={(e) => setNewBlog({ ...newBlog, slug: e.target.value })}
-                      placeholder="e.g. building-resilient-microservices"
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3.5 py-2.5 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Category</label>
-                    <select
-                      value={newBlog.category}
-                      onChange={(e) => setNewBlog({ ...newBlog, category: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    >
-                      <option value="Engineering">Engineering</option>
-                      <option value="AI & Automations">AI & Automations</option>
-                      <option value="Cybersecurity">Cybersecurity</option>
-                      <option value="Digital Strategy">Digital Strategy</option>
-                      <option value="Product & Design">Product & Design</option>
-                    </select>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Estimated Read Time</label>
-                    <input
-                      type="text"
-                      value={newBlog.readTime}
-                      onChange={(e) => setNewBlog({ ...newBlog, readTime: e.target.value })}
-                      placeholder="e.g. 6 min read"
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Author Name</label>
-                    <input
-                      type="text"
-                      value={newBlog.author}
-                      onChange={(e) => setNewBlog({ ...newBlog, author: e.target.value })}
-                      className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs text-[var(--text-heading)]"
-                    />
-                  </div>
-                </div>
-
-                {/* Cover Image Uploader & Presets */}
-                <div className="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-subtle)] space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="block text-xs font-bold uppercase text-[var(--text-muted)]">Article Cover Image</label>
-                    {newBlog.imageUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setNewBlog({ ...newBlog, imageUrl: '' })}
-                        className="text-[10px] text-[var(--p-status-danger)] hover:underline cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col sm:flex-row gap-3 items-start">
-                    <div className="w-28 h-16 rounded-xl overflow-hidden bg-black/20 border border-[var(--border-subtle)] shrink-0 flex items-center justify-center">
-                      {newBlog.imageUrl ? (
-                        <img
-                          src={formatImageUrl(newBlog.imageUrl, newBlog.category)}
-                          alt="Cover preview"
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover"
-                          onError={(e) => handleImageError(e, undefined, newBlog.category)}
-                        />
-                      ) : (
-                        <span className="text-[10px] text-[var(--text-muted)]">No Image</span>
-                      )}
-                    </div>
-
-                    <div className="flex-1 space-y-2 w-full">
-                      <div className="flex gap-2">
-                        <input
-                          type="url"
-                          value={newBlog.imageUrl || ''}
-                          onChange={(e) => setNewBlog({ ...newBlog, imageUrl: e.target.value })}
-                          placeholder="Paste image link or upload..."
-                          className="flex-1 bg-[var(--bg-surface)] border border-[var(--border-subtle)] rounded-xl px-3 py-2 text-xs font-mono text-[var(--text-heading)]"
-                        />
-                        <label className="px-3.5 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold cursor-pointer whitespace-nowrap flex items-center gap-1.5 shadow-sm transition-all active:scale-95">
-                          {uploadingTargetId === 'new-blog' ? (
-                            <>
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              <span>Uploading...</span>
-                            </>
-                          ) : (
-                            <>
-                              <Upload className="w-3.5 h-3.5" />
-                              <span>Upload</span>
-                            </>
-                          )}
-                          <input
-                            type="file"
-                            accept="image/*"
-                            className="hidden"
-                            disabled={uploadingTargetId === 'new-blog'}
-                            onChange={async (e) => {
-                              const file = e.target.files?.[0];
-                              if (file) {
-                                setUploadingTargetId('new-blog');
-                                const url = await uploadAssetSafely(file, 'blog');
-                                if (url) {
-                                  setNewBlog({ ...newBlog, imageUrl: url });
-                                  showToast('Cover image uploaded successfully!', 'success');
-                                } else {
-                                  showToast('Failed to process image file.', 'error');
-                                }
-                                setUploadingTargetId(null);
-                              }
-                            }}
-                          />
-                        </label>
-                      </div>
-
-                      {/* Presets */}
-                      <div className="flex flex-wrap items-center gap-1">
-                        <span className="text-[10px] text-[var(--text-muted)] mr-1">Presets:</span>
-                        {CURATED_BLOG_IMAGE_PRESETS.map((preset) => (
-                          <button
-                            key={preset.label}
-                            type="button"
-                            onClick={() => setNewBlog({ ...newBlog, imageUrl: preset.url })}
-                            className="px-2 py-0.5 rounded-lg text-[10px] font-semibold bg-[var(--bg-surface)] hover:text-[var(--brand-teal)] border border-[var(--border-subtle)] transition-colors cursor-pointer"
-                          >
-                            {preset.label}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">Excerpt / Summary *</label>
-                  <textarea
-                    required
-                    rows={2}
-                    value={newBlog.excerpt}
-                    onChange={(e) => setNewBlog({ ...newBlog, excerpt: e.target.value })}
-                    placeholder="Brief 1-2 sentence overview shown in cards and SEO meta tags..."
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)] leading-relaxed"
-                  />
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold uppercase text-[var(--text-muted)] mb-1">
-                    Article Full Content (Markdown supported) *
-                  </label>
-                  <textarea
-                    required
-                    rows={8}
-                    value={newBlog.content}
-                    onChange={(e) => setNewBlog({ ...newBlog, content: e.target.value })}
-                    placeholder={`### Introduction\nExplain the context here...\n\n### Architectural Approach\nDetail the solution...\n\n- Key Point 1\n- Key Point 2\n\n### Conclusion\nFinal wrap up...`}
-                    className="w-full bg-[var(--bg-page)] border border-[var(--border-subtle)] rounded-xl p-3 text-xs text-[var(--text-heading)] leading-relaxed"
-                  />
-                </div>
-
-                <div className="flex justify-end space-x-3 pt-4 border-t border-[var(--border-subtle)]">
-                  <button
-                    type="button"
-                    onClick={() => setShowAddBlog(false)}
-                    className="px-4 py-2.5 rounded-xl text-xs font-semibold text-[var(--text-muted)] hover:bg-[var(--bg-subtle)] cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={savingAction !== null}
-                    className="px-6 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md cursor-pointer disabled:opacity-50"
-                  >
-                    {savingAction === 'addBlog' ? 'Saving...' : 'Publish Article Live'}
-                  </button>
-                </div>
-              </form>
-          </PortalModal>
-        </div>
+        <BlogContentTab
+          siteContent={safeContent}
+          currentUser={currentUser}
+          updateSiteContent={updateSiteContent}
+          showToast={showToast}
+          uploadAssetSafely={uploadAssetSafely}
+        />
       )}
 
       {/* ── TAB 8: FAQS ── */}
