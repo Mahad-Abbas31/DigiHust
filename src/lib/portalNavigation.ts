@@ -115,6 +115,7 @@ export function resolvePortalPageTitle(
   const tabParam = new URLSearchParams(search).get('tab');
 
   if (pathname === '/portal/assignments') return 'Assignments';
+  if (pathname === '/portal/intern-tasks') return 'Intern tasks';
   if (pathname === '/portal/announcements') return 'Announcements';
   if (['/portal/roster', '/portal/people', '/portal/directory'].includes(pathname)) {
     return 'Directory';

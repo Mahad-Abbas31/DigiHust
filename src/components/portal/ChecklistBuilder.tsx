@@ -23,6 +23,8 @@ export interface ChecklistBuilderProps {
   showHeader?: boolean;
   /** Shows a quiet ghost "+ Add a step" row that opens the input on click/focus. */
   compactAddMode?: boolean;
+  /** Optional maximum number of steps allowed (defaults to MAX_CHECKLIST_STEPS). */
+  maxSteps?: number;
   /** Incrementing signal to open and focus the add-step input externally. */
   focusAddSignal?: number;
   idPrefix?: string;
@@ -39,6 +41,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
   renderMeta,
   showHeader = true,
   compactAddMode = false,
+  maxSteps = MAX_CHECKLIST_STEPS,
   focusAddSignal = 0,
   idPrefix = 'checklist',
 }) => {
@@ -58,7 +61,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
     return () => window.clearTimeout(timer);
   }, [focusAddSignal, idPrefix]);
 
-  const atLimit = steps.length >= MAX_CHECKLIST_STEPS;
+  const atLimit = steps.length >= maxSteps;
 
   const handleAdd = async () => {
     if (disabled || atLimit) return;
@@ -138,7 +141,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
             className="text-xs font-mono shrink-0"
             style={{ color: 'var(--portal-text-muted)' }}
           >
-            {steps.length}/{MAX_CHECKLIST_STEPS}
+            {steps.length}/{maxSteps}
           </span>
         </div>
       )}
@@ -309,7 +312,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
         >
           <Plus className="w-[18px] h-[18px]" />
           <span>
-            {atLimit ? `Maximum ${MAX_CHECKLIST_STEPS} steps reached` : 'Add a step'}
+            {atLimit ? `Maximum ${maxSteps} steps reached` : 'Add a step'}
           </span>
         </button>
       ) : (
@@ -340,7 +343,7 @@ export const ChecklistBuilder: React.FC<ChecklistBuilderProps> = ({
             }}
             placeholder={
               atLimit
-                ? `Maximum ${MAX_CHECKLIST_STEPS} steps reached`
+                ? `Maximum ${maxSteps} steps reached`
                 : 'Add a step and press Enter'
             }
             className="flex-1 min-w-0 px-3 py-2 text-xs border focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] disabled:opacity-60"

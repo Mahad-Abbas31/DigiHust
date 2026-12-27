@@ -1,4 +1,5 @@
 import { User, UserRoleTier, Assignment, SanitizedBrief } from '../types';
+import { getMemberFilterCategory } from './assignmentFilters';
 
 export function getUserRoleTier(user?: User | null): UserRoleTier {
   if (!user) return 'member';
@@ -75,6 +76,12 @@ export const PERMISSIONS = {
   canViewAllPayouts: (tier: UserRoleTier) => tier === 'ceo' || tier === 'manager',
   canReleasePayouts: (tier: UserRoleTier) => tier === 'ceo',
   
+  // Intern Tasks
+  canViewInternTasks: (tier: UserRoleTier, user?: Pick<User, 'role' | 'roleTier'> | null) =>
+    tier === 'ceo' || tier === 'manager' || tier === 'group_leader' || getMemberFilterCategory(user) === 'intern',
+  canManageInternTasks: (tier: UserRoleTier) =>
+    tier === 'ceo' || tier === 'manager' || tier === 'group_leader',
+
   // Digital Certificates & Credentials
   canIssueCertificate: (tier: UserRoleTier) => tier === 'ceo' || tier === 'manager',
   canRevokeCertificate: (tier: UserRoleTier) => tier === 'ceo',
@@ -94,6 +101,9 @@ export function canAccessPortalRoute(tier: UserRoleTier, route: string, user?: U
   }
   if (route.startsWith('/portal/certificates')) {
     return true;
+  }
+  if (route.startsWith('/portal/intern-tasks')) {
+    return PERMISSIONS.canViewInternTasks(tier, user);
   }
   if (route.startsWith('/portal/roster')) {
     return tier !== 'member';
