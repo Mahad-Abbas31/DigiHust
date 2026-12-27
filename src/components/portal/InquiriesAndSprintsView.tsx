@@ -28,6 +28,13 @@ const VIEW_OPTIONS = [
   { value: 'sprints', label: 'Sprints' },
 ] as const;
 
+const SPRINT_STATUS_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'active', label: 'Active' },
+  { value: 'completed', label: 'Completed' },
+  { value: 'overdue', label: 'Overdue' },
+] as const;
+
 interface EnrichedSprint {
   assignment: Assignment;
   squadName: string;
@@ -293,12 +300,14 @@ export const InquiriesAndSprintsView: React.FC = () => {
       />
 
       <div className="flex justify-center">
-        <SegmentedPillFilter
-          options={VIEW_OPTIONS}
-          value={activeView}
-          onChange={handleViewChange}
-          ariaLabel="Switch between Inquiries and Sprints"
-        />
+        <div className="w-full max-w-xs dh-segmented-equal">
+          <SegmentedPillFilter
+            options={VIEW_OPTIONS}
+            value={activeView}
+            onChange={handleViewChange}
+            ariaLabel="Switch between Inquiries and Sprints"
+          />
+        </div>
       </div>
 
       {activeView === 'inquiries' ? (
@@ -344,13 +353,22 @@ export const InquiriesAndSprintsView: React.FC = () => {
 
           {/* Search & Filter Toolbar */}
           <div
-            className="p-4 border rounded-[12px]"
+            className="p-4 border rounded-[12px] space-y-3"
             style={{
               backgroundColor: 'var(--portal-surface)',
               borderColor: 'var(--portal-border)',
               boxShadow: 'var(--portal-shadow-sm)',
             }}
           >
+            <div className="dh-segmented-equal">
+              <SegmentedPillFilter
+                options={SPRINT_STATUS_OPTIONS}
+                value={statusFilter}
+                onChange={(next) => setStatusFilter(next as SprintStatusFilter)}
+                ariaLabel="Filter sprints by status"
+              />
+            </div>
+
             <div className="flex flex-wrap items-center gap-3">
               <div className="relative flex-1 min-w-[220px]">
                 <Search
@@ -384,23 +402,6 @@ export const InquiriesAndSprintsView: React.FC = () => {
               </div>
 
               <select
-                value={statusFilter}
-                onChange={(e) => setStatusFilter(e.target.value as SprintStatusFilter)}
-                aria-label="Filter by status"
-                className="h-10 px-3 rounded-[8px] border text-sm font-medium cursor-pointer focus:outline-none focus:ring-2 focus:ring-[var(--portal-accent)] transition-colors duration-150"
-                style={{
-                  backgroundColor: 'var(--portal-bg)',
-                  borderColor: 'var(--portal-border)',
-                  color: 'var(--portal-text)',
-                }}
-              >
-                <option value="all">All statuses</option>
-                <option value="active">Active</option>
-                <option value="completed">Completed</option>
-                <option value="overdue">Overdue</option>
-              </select>
-
-              <select
                 value={squadFilter}
                 onChange={(e) => setSquadFilter(e.target.value)}
                 aria-label="Filter by squad"
@@ -419,12 +420,14 @@ export const InquiriesAndSprintsView: React.FC = () => {
                 ))}
               </select>
 
-              <SegmentedPillFilter
-                options={ASSIGNEE_FILTER_OPTIONS}
-                value={roleFilter}
-                onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
-                ariaLabel="Filter sprints by team role"
-              />
+              <div className="dh-segmented-equal min-w-[260px]">
+                <SegmentedPillFilter
+                  options={ASSIGNEE_FILTER_OPTIONS}
+                  value={roleFilter}
+                  onChange={(next) => setRoleFilter(next as AssigneeRoleFilter)}
+                  ariaLabel="Filter sprints by team role"
+                />
+              </div>
 
               <select
                 id="sprints-person-filter"
@@ -548,7 +551,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
               >
                 <div
                   role="row"
-                  className="sticky top-[60px] z-10 grid grid-cols-[minmax(200px,2fr)_minmax(110px,1fr)_116px_140px_124px_minmax(200px,260px)] items-center gap-4 px-4 py-2.5 border rounded-[12px] text-[11px] font-semibold uppercase tracking-[0.06em]"
+                  className="sticky top-[60px] z-10 grid grid-cols-[minmax(190px,1.8fr)_minmax(100px,0.9fr)_104px_124px_112px_minmax(150px,1fr)_88px] items-center gap-3.5 px-4 py-2.5 border rounded-[12px] text-[11px] font-semibold uppercase tracking-[0.06em]"
                   style={{
                     backgroundColor: 'var(--p-surface-subtle)',
                     borderColor: 'var(--portal-border)',
@@ -561,6 +564,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                   <div role="columnheader">Due</div>
                   <div role="columnheader">Status</div>
                   <div role="columnheader">Progress</div>
+                  <div role="columnheader" className="text-right">Actions</div>
                 </div>
 
                 {filteredSprints.map((item) => {
@@ -570,22 +574,26 @@ export const InquiriesAndSprintsView: React.FC = () => {
                   const visibleAssignees = assignees.slice(0, 3);
                   const extraAssignees = Math.max(0, assignees.length - visibleAssignees.length);
                   const chipColors = SPRINT_STATUS_CHIP_STYLES[statusMeta.tone];
+                  const detailHref = `/portal/assignments?id=${encodeURIComponent(assignment.id)}`;
 
                   return (
-                    <Link
+                    <div
                       key={assignment.id}
                       role="row"
-                      to={`/portal/assignments?id=${encodeURIComponent(assignment.id)}`}
-                      className="grid grid-cols-[minmax(200px,2fr)_minmax(110px,1fr)_116px_140px_124px_minmax(200px,260px)] items-center gap-4 px-4 py-3.5 border rounded-[12px] transition-colors duration-150 hover:bg-[var(--p-surface-subtle)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--portal-accent)]"
+                      className="grid grid-cols-[minmax(190px,1.8fr)_minmax(100px,0.9fr)_104px_124px_112px_minmax(150px,1fr)_88px] items-center gap-3.5 px-4 py-3.5 border rounded-[12px] transition-colors duration-150 hover:bg-[var(--p-sidebar-pill-hover)]"
                       style={{
                         backgroundColor: 'var(--portal-surface)',
                         borderColor: 'var(--portal-border)',
                       }}
                     >
                       <div role="cell" className="min-w-0">
-                        <div className="text-sm font-semibold dh-wrap-anywhere line-clamp-2" style={{ color: 'var(--portal-text)' }}>
+                        <Link
+                          to={detailHref}
+                          className="text-sm font-semibold dh-wrap-anywhere line-clamp-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] rounded-[6px]"
+                          style={{ color: 'var(--portal-text)' }}
+                        >
                           {title}
-                        </div>
+                        </Link>
                         <div className="text-xs truncate mt-0.5" style={{ color: 'var(--portal-text-muted)' }}>
                           {squadName.split('&')[0].trim()}
                           {clientLabel ? ` · ${clientLabel}` : ''}
@@ -650,7 +658,7 @@ export const InquiriesAndSprintsView: React.FC = () => {
                         </span>
                       </div>
 
-                      <div role="cell" className="flex items-center justify-between gap-3">
+                      <div role="cell" className="flex items-center justify-between gap-3 min-w-0">
                         {progress.total === 0 ? (
                           <span className="text-xs" style={{ color: 'var(--portal-text-muted)' }}>
                             No checklist yet
@@ -668,7 +676,21 @@ export const InquiriesAndSprintsView: React.FC = () => {
                           </div>
                         )}
                       </div>
-                    </Link>
+
+                      <div role="cell" className="flex justify-end">
+                        <Link
+                          to={detailHref}
+                          className="inline-flex items-center justify-center px-3 h-8 rounded-[8px] border text-xs font-medium transition-colors hover:bg-[var(--portal-accent-soft)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)] whitespace-nowrap"
+                          style={{
+                            borderColor: 'var(--portal-accent)',
+                            color: 'var(--portal-accent-text)',
+                            backgroundColor: 'transparent',
+                          }}
+                        >
+                          Open
+                        </Link>
+                      </div>
+                    </div>
                   );
                 })}
               </div>
