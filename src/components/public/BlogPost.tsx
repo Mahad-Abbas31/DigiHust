@@ -2,10 +2,12 @@ import React from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { ArrowLeft, CheckCircle2, Clock } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { NotFoundPage } from '../utility/NotFoundPage';
 import { BLOG_POSTS } from './Blog';
 import { BlogCard } from './BlogCard';
 import { LavaButton } from '../ui/LavaButton';
 import { useApp } from '../../context/AppContext';
+import { findBlogPostBySlug, getPublishedBlogPosts, hasSavedBlogPosts } from '../../lib/blogContent';
 import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
 import { RichTextBody } from '../../lib/richTextRenderer';
 
@@ -18,75 +20,34 @@ function getInitials(name: string): string {
 
 export const BlogPost: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { siteContent } = useApp();
+  const { siteContent, cmsReady, users } = useApp();
 
-  const dynamicPost = (siteContent?.blogPosts || []).find((p) => p.slug === slug);
-  const staticPost = BLOG_POSTS.find((p) => p.slug === slug);
+  const hasSavedPosts = hasSavedBlogPosts(siteContent);
+  const allPosts = React.useMemo(
+    () => getPublishedBlogPosts(siteContent, BLOG_POSTS, users),
+    [siteContent, users]
+  );
 
-  const post = dynamicPost
-    ? {
-        slug: dynamicPost.slug,
-        title: dynamicPost.title,
-        excerpt: dynamicPost.excerpt,
-        content: dynamicPost.content,
-        category: dynamicPost.category,
-        readTime: dynamicPost.readTime,
-        date: dynamicPost.publishedAt
-          ? new Date(dynamicPost.publishedAt).toLocaleDateString('en-US', {
-              month: 'long',
-              day: 'numeric',
-              year: 'numeric',
-            })
-          : 'August 2026',
-        publishedIso: dynamicPost.publishedAt || '2026-08-24',
-        author: dynamicPost.author || 'DigiHust',
-        authorAvatar: dynamicPost.authorAvatar || '',
-        authorRole: 'Domain Specialist & Lead',
-        image: formatImageUrl(dynamicPost.imageUrl, dynamicPost.category),
-        tags: dynamicPost.tags || ['Engineering', 'Digital Strategy', 'DigiHust'],
-      }
-    : staticPost
-    ? {
-        ...staticPost,
-        publishedIso: '2026-08-24',
-        authorAvatar: '',
-        authorRole: 'Managing Lead & Architect',
-        tags: ['Web Engineering', 'SEO', 'AI Crawlers', 'Next.js', 'Vite'],
-        content: '',
-      }
-    : {
-        slug: 'post-not-found',
-        title: 'Architecting Modern Web Apps for AI Search Engines & LLM Crawlers',
-        excerpt: 'Why traditional client-side SPAs fail against non-JS AI search engines (GPTBot, ClaudeBot, Perplexity), and how static pre-rendering bridges the semantic discovery gap.',
-        content: '',
-        category: 'Engineering',
-        readTime: '6 min read',
-        date: 'August 24, 2026',
-        publishedIso: '2026-08-24',
-        author: 'Haris Asad',
-        authorAvatar: '',
-        authorRole: 'Managing Lead & Architect',
-        image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=1200&q=80',
-        tags: ['Web Engineering', 'SEO', 'AI Crawlers', 'Next.js', 'Vite'],
-      };
-
-  const allPosts = React.useMemo(() => {
-    const dynamic = (siteContent?.blogPosts || []).map((bp) => ({
-      slug: bp.slug,
-      title: bp.title,
-      category: bp.category,
-      author: bp.author,
-      image: formatImageUrl(bp.imageUrl, bp.category),
-    }));
-    return dynamic.length > 0 ? dynamic : BLOG_POSTS;
-  }, [siteContent?.blogPosts]);
+  const post = React.useMemo(
+    () => findBlogPostBySlug(siteContent, slug, BLOG_POSTS, users),
+    [siteContent, slug, users]
+  );
 
   const moreArticles = React.useMemo(() => {
+    if (!post) return [];
     const others = allPosts.filter((p) => p.slug !== post.slug);
     const sameCategory = others.filter((p) => p.category === post.category);
     const rest = others.filter((p) => p.category !== post.category);
     return [...sameCategory, ...rest].slice(0, 3);
-  }, [allPosts, post.slug, post.category]);
+  }, [allPosts, post]);
+
+  if (!post && !cmsReady && !hasSavedPosts) {
+    return <div className="pt-16 min-h-screen bg-[var(--bg-page)]" aria-busy="true" />;
+  }
+
+  if (!post) {
+    return <NotFoundPage />;
+  }
 
   const canonical =
     typeof window !== 'undefined'

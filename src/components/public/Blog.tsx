@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
-import { formatImageUrl } from '../../lib/imageUrlHelper';
+import { getPublishedBlogPosts, hasSavedBlogPosts } from '../../lib/blogContent';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { BlogCard } from './BlogCard';
 import '../common/SectionHeading.css';
@@ -129,32 +129,17 @@ function useBlogCardReveal(ref: React.RefObject<HTMLElement | null>): boolean {
 }
 
 export const Blog: React.FC = () => {
-  const { siteContent } = useApp();
+  const { siteContent, cmsReady, users } = useApp();
   const shouldReduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
   const comingSoonRef = useRef<HTMLDivElement>(null);
   const comingSoonVisible = useBlogCardReveal(comingSoonRef);
 
-  // Merge CMS dynamic blog posts with defaults
-  const allPosts = useMemo(() => {
-    const dynamicPosts: BlogPostItem[] = (siteContent?.blogPosts || []).map((bp) => ({
-      slug: bp.slug,
-      title: bp.title,
-      excerpt: bp.excerpt,
-      category: bp.category,
-      readTime: bp.readTime,
-      date: bp.publishedAt
-        ? new Date(bp.publishedAt).toLocaleDateString('en-US', {
-            month: 'long',
-            day: 'numeric',
-            year: 'numeric',
-          })
-        : 'August 2026',
-      author: bp.author,
-      image: formatImageUrl(bp.imageUrl, bp.category),
-    }));
-    return dynamicPosts.length > 0 ? dynamicPosts : BLOG_POSTS;
-  }, [siteContent?.blogPosts]);
+  const hasSavedPosts = hasSavedBlogPosts(siteContent);
+  const allPosts = useMemo(
+    () => getPublishedBlogPosts(siteContent, BLOG_POSTS, users),
+    [siteContent, users]
+  );
 
   const categories = useMemo(
     () => ['All', ...Array.from(new Set(allPosts.map((p) => p.category).filter(Boolean)))],
@@ -231,9 +216,11 @@ export const Blog: React.FC = () => {
       {/* ── 2. COMPACT IMAGE-OVERLAY BLOG POST CARDS ── */}
       <section className="bg-[var(--bg-page)] pt-4 md:pt-7 pb-16 px-6 lg:px-8 relative z-20">
         <div className="max-w-7xl mx-auto">
-          {filteredPosts.length === 0 ? (
+          {!cmsReady && !hasSavedPosts ? (
+            <div className="min-h-[320px]" aria-busy="true" />
+          ) : filteredPosts.length === 0 ? (
             <div className="text-center py-20 text-[var(--text-muted)] text-base">
-              No articles found in this category.
+              {allPosts.length === 0 ? 'No articles published yet.' : 'No articles found in this category.'}
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
