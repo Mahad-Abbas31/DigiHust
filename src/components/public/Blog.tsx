@@ -6,7 +6,7 @@ import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getPublishedBlogPosts, hasSavedBlogPosts } from '../../lib/blogContent';
-import { formatImageUrl } from '../../lib/imageUrlHelper';
+import { formatImageUrl, getFallbackImage } from '../../lib/imageUrlHelper';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { BlogCard } from './BlogCard';
 import '../common/SectionHeading.css';
@@ -137,6 +137,7 @@ export const Blog: React.FC = () => {
   const shouldReduceMotion = useReducedMotion();
   const [searchParams, setSearchParams] = useSearchParams();
   const [featuredImgFailed, setFeaturedImgFailed] = useState(false);
+  const [featuredFallbackUsed, setFeaturedFallbackUsed] = useState(false);
   const comingSoonRef = useRef<HTMLDivElement>(null);
   const comingSoonVisible = useBlogCardReveal(comingSoonRef);
 
@@ -183,6 +184,7 @@ export const Blog: React.FC = () => {
 
   useEffect(() => {
     setFeaturedImgFailed(false);
+    setFeaturedFallbackUsed(false);
   }, [featuredPost?.slug, featuredPost?.image]);
 
   return (
@@ -244,7 +246,11 @@ export const Blog: React.FC = () => {
                     featuredPost.image?.trim() &&
                     !featuredImgFailed ? (
                       <img
-                        src={formatImageUrl(featuredPost.image, featuredPost.category)}
+                        src={
+                          featuredFallbackUsed
+                            ? getFallbackImage(featuredPost.category)
+                            : formatImageUrl(featuredPost.image, featuredPost.category)
+                        }
                         alt={featuredPost.title}
                         width={1200}
                         height={750}
@@ -252,7 +258,13 @@ export const Blog: React.FC = () => {
                         fetchPriority="high"
                         decoding="async"
                         referrerPolicy="no-referrer"
-                        onError={() => setFeaturedImgFailed(true)}
+                        onError={() => {
+                          if (!featuredFallbackUsed) {
+                            setFeaturedFallbackUsed(true);
+                          } else {
+                            setFeaturedImgFailed(true);
+                          }
+                        }}
                         className="dh-blog-card__img"
                       />
                     ) : (
@@ -283,7 +295,7 @@ export const Blog: React.FC = () => {
               )}
 
               {gridPosts.length > 0 && (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+                <div className="dh-blog-grid">
                   {gridPosts.map((post, index) => (
                     <BlogCard key={post.slug} post={post} index={index} />
                   ))}

@@ -212,6 +212,22 @@
   }
 }
 
+.dh-blog-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: stretch;
+}
+
+@media (min-width: 720px) {
+  .dh-blog-grid {
+    grid-template-columns: repeat(
+      auto-fit,
+      minmax(max(320px, calc((100% - 48px) / 3)), 1fr)
+    );
+  }
+}
+
 /* ── Coming Soon Editorial Pipeline Section ── */
 
 .dh-pipeline-section {

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight } from 'lucide-react';
-import { formatImageUrl } from '../../lib/imageUrlHelper';
+import { formatImageUrl, getFallbackImage } from '../../lib/imageUrlHelper';
 
 export interface BlogCardPost {
   slug: string;
@@ -28,9 +28,11 @@ export const BlogCard: React.FC<BlogCardProps> = ({
 }) => {
   const shouldReduceMotion = useReducedMotion();
   const [imgFailed, setImgFailed] = useState(false);
+  const [fallbackUsed, setFallbackUsed] = useState(false);
 
   useEffect(() => {
     setImgFailed(false);
+    setFallbackUsed(false);
   }, [post.image]);
 
   const writerName = (post.author || 'DigiHust editorial').replace(/^by\s+/i, '').trim() || 'DigiHust';
@@ -53,14 +55,24 @@ export const BlogCard: React.FC<BlogCardProps> = ({
         <div className="dh-blog-card__media">
           {showImage ? (
             <img
-              src={formatImageUrl(post.image, post.category)}
+              src={
+                fallbackUsed
+                  ? getFallbackImage(post.category)
+                  : formatImageUrl(post.image, post.category)
+              }
               alt={post.title}
               width={800}
               height={500}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
-              onError={() => setImgFailed(true)}
+              onError={() => {
+                if (!fallbackUsed) {
+                  setFallbackUsed(true);
+                } else {
+                  setImgFailed(true);
+                }
+              }}
               className="dh-blog-card__img"
             />
           ) : (
