@@ -11,7 +11,7 @@ import {
   getPublishedBlogPosts,
   hasSavedBlogPosts,
 } from '../../lib/blogContent';
-import { formatImageUrl } from '../../lib/imageUrlHelper';
+import { formatImageUrl, getFallbackImage } from '../../lib/imageUrlHelper';
 import { RichTextBody } from '../../lib/richTextRenderer';
 import './BlogPost.css';
 
@@ -48,9 +48,11 @@ const ArticleThumb: React.FC<ArticleThumbProps> = ({
   fallbackClassName,
 }) => {
   const [failed, setFailed] = useState(false);
+  const [fallbackUsed, setFallbackUsed] = useState(false);
 
   useEffect(() => {
     setFailed(false);
+    setFallbackUsed(false);
   }, [image]);
 
   const showImg = Boolean(hasCoverImage !== false && image?.trim() && !failed);
@@ -60,14 +62,20 @@ const ArticleThumb: React.FC<ArticleThumbProps> = ({
 
   return (
     <img
-      src={formatImageUrl(image || '', category)}
+      src={fallbackUsed ? getFallbackImage(category) : formatImageUrl(image || '', category)}
       alt={title}
       width={width}
       height={height}
       loading="lazy"
       decoding="async"
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => {
+        if (!fallbackUsed) {
+          setFallbackUsed(true);
+        } else {
+          setFailed(true);
+        }
+      }}
       className={imgClassName}
     />
   );
@@ -79,6 +87,7 @@ export const BlogPost: React.FC = () => {
   const { t } = useLanguage();
 
   const [coverFailed, setCoverFailed] = useState(false);
+  const [coverFallbackUsed, setCoverFallbackUsed] = useState(false);
 
   const hasSavedPosts = hasSavedBlogPosts(siteContent);
   const allPosts = useMemo(
@@ -93,6 +102,7 @@ export const BlogPost: React.FC = () => {
 
   useEffect(() => {
     setCoverFailed(false);
+    setCoverFallbackUsed(false);
   }, [post?.slug, post?.image]);
 
   const recentSidebarPosts = useMemo(() => {
@@ -216,7 +226,11 @@ export const BlogPost: React.FC = () => {
         {showCoverImage && (
           <div className="dh-article-cover-wrap">
             <img
-              src={post.image}
+              src={
+                coverFallbackUsed
+                  ? getFallbackImage(post.category)
+                  : post.image
+              }
               alt={post.title}
               width={1200}
               height={514}
@@ -224,7 +238,13 @@ export const BlogPost: React.FC = () => {
               fetchPriority="high"
               decoding="async"
               referrerPolicy="no-referrer"
-              onError={() => setCoverFailed(true)}
+              onError={() => {
+                if (!coverFallbackUsed) {
+                  setCoverFallbackUsed(true);
+                } else {
+                  setCoverFailed(true);
+                }
+              }}
               className="dh-article-cover__img"
             />
           </div>
