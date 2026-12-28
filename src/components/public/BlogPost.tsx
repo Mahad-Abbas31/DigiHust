@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { SEOHead } from '../seo/SEOHead';
 import { NotFoundPage } from '../utility/NotFoundPage';
 import { BLOG_POSTS } from './Blog';
-import { LavaButton } from '../ui/LavaButton';
+import { LavaProposalButton } from '../ui/LavaProposalButton';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -295,7 +295,7 @@ export const BlogPost: React.FC = () => {
               <h2 className="dh-article-cta-card__title">{t('blog_cta_heading')}</h2>
               <p className="dh-article-cta-card__sub">{t('blog_cta_sub')}</p>
               <div className="dh-article-cta-card__btn-wrap">
-                <LavaButton to="/contact" label={t('blog_cta_btn')} />
+                <LavaProposalButton to="/contact" label={t('blog_cta_btn')} />
               </div>
             </section>
           </aside>

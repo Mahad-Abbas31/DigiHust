@@ -379,6 +379,12 @@
   max-width: 100%;
 }
 
+.dh-article-cta-card__btn-wrap > a {
+  max-width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+}
+
 /* ── 5. Bottom Vertical List: More articles you might enjoy ── */
 .dh-article-more-section {
   margin-top: 64px;
