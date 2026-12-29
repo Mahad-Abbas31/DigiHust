@@ -16,17 +16,21 @@ export const PWAInstallPrompt: React.FC = () => {
     const isDismissed = sessionStorage.getItem('digihust_pwa_dismissed');
     if (isDismissed) return;
 
+    let showTimer: ReturnType<typeof setTimeout> | null = null;
+
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       // Show prompt after a pleasant 3-second delay
-      setTimeout(() => setShowPrompt(true), 3000);
+      if (showTimer !== null) clearTimeout(showTimer);
+      showTimer = setTimeout(() => setShowPrompt(true), 3000);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
 
     return () => {
       window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      if (showTimer !== null) clearTimeout(showTimer);
     };
   }, []);
 

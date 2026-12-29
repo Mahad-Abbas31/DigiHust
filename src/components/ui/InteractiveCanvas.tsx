@@ -26,7 +26,9 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
       return;
     }
 
-    let animationFrameId: number;
+    let animationFrameId: number | null = null;
+    let isInView = true;
+    let isDocHidden = document.hidden;
     let width = (canvas.width = canvas.parentElement?.clientWidth || window.innerWidth);
     let height = (canvas.height = canvas.parentElement?.clientHeight || window.innerHeight);
 
@@ -202,10 +204,45 @@ export const InteractiveCanvas: React.FC<InteractiveCanvasProps> = ({
       animationFrameId = requestAnimationFrame(render);
     };
 
-    render();
+    const startLoop = () => {
+      if (animationFrameId === null && isInView && !isDocHidden) {
+        animationFrameId = requestAnimationFrame(render);
+      }
+    };
+
+    const stopLoop = () => {
+      if (animationFrameId !== null) {
+        cancelAnimationFrame(animationFrameId);
+        animationFrameId = null;
+      }
+    };
+
+    const handleVisibility = () => {
+      isDocHidden = document.hidden;
+      if (isDocHidden) stopLoop();
+      else startLoop();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
+
+    let io: IntersectionObserver | null = null;
+    if (typeof IntersectionObserver !== 'undefined') {
+      io = new IntersectionObserver(
+        ([entry]) => {
+          isInView = entry.isIntersecting;
+          if (isInView) startLoop();
+          else stopLoop();
+        },
+        { threshold: 0.05 }
+      );
+      io.observe(canvas);
+    }
+
+    startLoop();
 
     return () => {
-      cancelAnimationFrame(animationFrameId);
+      stopLoop();
+      io?.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', handleResize);
       window.removeEventListener('orientationchange', handleResize);
       if (interactive) {

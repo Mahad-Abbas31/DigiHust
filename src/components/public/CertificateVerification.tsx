@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { 
@@ -27,6 +27,13 @@ export const CertificateVerification: React.FC = () => {
   const [loading, setLoading] = useState<boolean>(() => Boolean(certId?.trim()));
   const [viewMode, setViewMode] = useState<'letterhead' | 'registry'>('letterhead');
   const [copiedLink, setCopiedLink] = useState(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
 
   useEffect(() => {
     const cleanId = typeof certId === 'string' ? certId.trim() : '';
@@ -89,7 +96,8 @@ export const CertificateVerification: React.FC = () => {
     if (navigator.clipboard) {
       navigator.clipboard.writeText(currentUrl);
       setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedLink(false), 2000);
     }
   };
 

@@ -53,7 +53,9 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
   activeIndexRef.current = activeIndex;
 
   const currentRafId = useRef<number | null>(null);
-  const subTimerId = useRef<NodeJS.Timeout | null>(null);
+  const subTimerId = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fadeTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
+  const measuredWidthsRef = useRef<Map<number, number[]>>(new Map());
   const isInitialScrambled = useRef(false);
 
   const latestSlides = getResolvedHeroSlides({
@@ -149,20 +151,24 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
       if (oldSlideEl && oldSlideEl !== newSlideEl) {
         oldSlideEl.style.transition = 'opacity 120ms ease-out';
         oldSlideEl.style.opacity = '0';
-        setTimeout(() => {
+        const fadeOutTimer = setTimeout(() => {
+          fadeTimersRef.current.delete(fadeOutTimer);
           if (activeIndexRef.current !== oldIndex) {
             oldSlideEl.style.visibility = 'hidden';
           }
         }, 120);
+        fadeTimersRef.current.add(fadeOutTimer);
       }
       if (oldSubEl && oldSubEl !== newSubEl) {
         oldSubEl.style.transition = 'opacity 120ms ease-out';
         oldSubEl.style.opacity = '0';
-        setTimeout(() => {
+        const fadeSubTimer = setTimeout(() => {
+          fadeTimersRef.current.delete(fadeSubTimer);
           if (activeIndexRef.current !== oldIndex) {
             oldSubEl.style.visibility = 'hidden';
           }
         }, 120);
+        fadeTimersRef.current.add(fadeSubTimer);
       }
 
       if (!newSlideEl) return;
@@ -198,14 +204,18 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
         }, 100);
       }
 
-      // Measure every char span's width and lock it
+      // Measure every char span's width once per slide snapshot and lock it for the scramble duration
       const chEls = Array.from(
         newSlideEl.querySelectorAll<HTMLSpanElement>('.dh-ch:not(.dh-ch--space)')
       );
 
-      const widths = chEls.map((el) => el.getBoundingClientRect().width);
+      let widths = measuredWidthsRef.current.get(newIndex);
+      if (!widths || widths.length !== chEls.length) {
+        widths = chEls.map((el) => el.getBoundingClientRect().width);
+        measuredWidthsRef.current.set(newIndex, widths);
+      }
       chEls.forEach((el, idx) => {
-        const w = widths[idx];
+        const w = widths![idx];
         if (w > 0) {
           el.style.display = 'inline-block';
           el.style.width = `${w}px`;
@@ -246,8 +256,6 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
             state.isResolved = true;
             state.el.textContent = state.target;
             state.el.classList.remove('dh-ch--scr');
-            state.el.style.width = '';
-            state.el.style.textAlign = '';
 
             // Check if any mark phrases are fully resolved
             markEls.forEach((markEl) => {
@@ -287,6 +295,11 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
           currentRafId.current = requestAnimationFrame(rafLoop);
         } else {
           currentRafId.current = null;
+          // Clear locked char widths in one batch after scramble completes
+          for (let i = 0; i < charStates.length; i++) {
+            charStates[i].el.style.width = '';
+            charStates[i].el.style.textAlign = '';
+          }
           // Ensure all mark phrases in this slide have drawn
           markEls.forEach((markEl) => {
             markEl.classList.add('dh-mark--drawn');
@@ -326,6 +339,7 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
     if (isInitialScrambled.current) return;
 
     let hasRun = false;
+    let fontsTimer: ReturnType<typeof setTimeout> | null = null;
     const fontsReady = (document as unknown as { fonts?: { ready: Promise<void> } }).fonts
       ? (document as unknown as { fonts: { ready: Promise<void> } }).fonts.ready
       : Promise.resolve();
@@ -340,7 +354,7 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
 
     fontsReady.then(() => {
       if (!hasRun) {
-        setTimeout(() => {
+        fontsTimer = setTimeout(() => {
           if (!hasRun) {
             hasRun = true;
             clearTimeout(safetyTimer);
@@ -352,58 +366,79 @@ export const HeroRotator: React.FC<HeroRotatorProps> = ({
     });
 
     return () => {
+      hasRun = true;
       clearTimeout(safetyTimer);
+      if (fontsTimer !== null) clearTimeout(fontsTimer);
     };
   }, [prefersReducedMotion, runScramble]);
 
-  // Rotate to the next message every 3190ms (preserving 2620ms readable dwell) looping forever
-  const dwellAccRef = useRef(0);
-  const lastTickRef = useRef<number | null>(null);
+  // Invalidate cached char widths when slide copy updates
+  useEffect(() => {
+    measuredWidthsRef.current.clear();
+  }, [displayedSlides]);
+
+  // Clean up any active animation frame or fade timers on unmount
+  useEffect(() => {
+    const fadeTimers = fadeTimersRef.current;
+    return () => {
+      if (currentRafId.current !== null) {
+        cancelAnimationFrame(currentRafId.current);
+        currentRafId.current = null;
+      }
+      if (subTimerId.current !== null) {
+        clearTimeout(subTimerId.current);
+        subTimerId.current = null;
+      }
+      fadeTimers.forEach((id) => clearTimeout(id));
+      fadeTimers.clear();
+    };
+  }, []);
+
+  // Rotate to the next message every 3190ms using a single timeout instead of a 60fps idle rAF loop
+  const dwellRemainingRef = useRef(DWELL_MS);
+  const dwellStartedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
-    if (prefersReducedMotion) return;
-
-    let rafId: number;
-    const tick = (now: number) => {
-      if (lastTickRef.current === null) {
-        lastTickRef.current = now;
+    if (prefersReducedMotion || isPaused) {
+      if (dwellStartedAtRef.current !== null) {
+        const elapsed = performance.now() - dwellStartedAtRef.current;
+        dwellRemainingRef.current = Math.max(50, dwellRemainingRef.current - elapsed);
+        dwellStartedAtRef.current = null;
       }
-      const dt = now - lastTickRef.current;
-      lastTickRef.current = now;
+      return;
+    }
 
-      if (!isPaused) {
-        dwellAccRef.current += dt;
-        if (dwellAccRef.current >= DWELL_MS) {
-          dwellAccRef.current = 0;
-          const prev = activeIndexRef.current;
-          const next = (prev + 1) % HERO_MESSAGES.length;
-          const incoming = latestSlidesRef.current;
-          const current = displayedSlidesRef.current;
-          const hasSlideChanges = incoming.some(
-            (s, idx) =>
-              idx !== prev &&
-              (s.headText !== current[idx]?.headText || s.subText !== current[idx]?.subText)
-          );
+    dwellStartedAtRef.current = performance.now();
+    const timer = setTimeout(() => {
+      dwellStartedAtRef.current = null;
+      dwellRemainingRef.current = DWELL_MS;
 
-          activeIndexRef.current = next;
-          if (hasSlideChanges) {
-            const nextSnapshot = incoming.map((s, idx) => (idx === prev ? current[idx] : s));
-            pendingScrambleRef.current = { next, prev };
-            setDisplayedSlides(nextSnapshot);
-            setActiveIndex(next);
-          } else {
-            setActiveIndex(next);
-            runScramble(next, prev);
-          }
-        }
+      const prev = activeIndexRef.current;
+      const next = (prev + 1) % HERO_MESSAGES.length;
+      const incoming = latestSlidesRef.current;
+      const current = displayedSlidesRef.current;
+      const hasSlideChanges = incoming.some(
+        (s, idx) =>
+          idx !== prev &&
+          (s.headText !== current[idx]?.headText || s.subText !== current[idx]?.subText)
+      );
+
+      activeIndexRef.current = next;
+      if (hasSlideChanges) {
+        const nextSnapshot = incoming.map((s, idx) => (idx === prev ? current[idx] : s));
+        pendingScrambleRef.current = { next, prev };
+        setDisplayedSlides(nextSnapshot);
+        setActiveIndex(next);
+      } else {
+        setActiveIndex(next);
+        runScramble(next, prev);
       }
+    }, dwellRemainingRef.current);
 
-      rafId = requestAnimationFrame(tick);
+    return () => {
+      clearTimeout(timer);
     };
-
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [isPaused, prefersReducedMotion, runScramble]);
+  }, [activeIndex, isPaused, prefersReducedMotion, runScramble]);
 
   useLayoutEffect(() => {
     const pending = pendingScrambleRef.current;

@@ -468,6 +468,13 @@ export const Contact: React.FC = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState<boolean>(false);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+    };
+  }, []);
   // Auto-generated brief header from URL params; excluded from the description length check.
   const descriptionPrefillRef = useRef<string>('');
   const prefersReducedMotion = useReducedMotion();
@@ -2107,7 +2114,8 @@ export const Contact: React.FC = () => {
                     if (navigator.clipboard) {
                       navigator.clipboard.writeText(contactInfo.email);
                       setCopiedEmail(true);
-                      setTimeout(() => setCopiedEmail(false), 2000);
+                      if (copyTimerRef.current !== null) clearTimeout(copyTimerRef.current);
+                      copyTimerRef.current = setTimeout(() => setCopiedEmail(false), 2000);
                     }
                   }}
                   title="Copy email address"

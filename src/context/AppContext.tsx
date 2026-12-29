@@ -403,9 +403,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // ── GLOBAL CUSTOM TOAST NOTIFICATION SYSTEM ─────────────────────────────────
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
+  const toastTimersRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
 
   const dismissToast = useCallback((id: string) => {
+    const existing = toastTimersRef.current.get(id);
+    if (existing !== undefined) {
+      clearTimeout(existing);
+      toastTimersRef.current.delete(id);
+    }
     setToasts(prev => prev.filter(t => t.id !== id));
+  }, []);
+
+  useEffect(() => {
+    const timers = toastTimersRef.current;
+    return () => {
+      timers.forEach((timerId) => clearTimeout(timerId));
+      timers.clear();
+    };
   }, []);
 
   const showToast = useCallback((
@@ -419,9 +433,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setToasts(prev => [...prev, newToast]);
 
     if (duration > 0) {
-      setTimeout(() => {
+      const timerId = setTimeout(() => {
+        toastTimersRef.current.delete(id);
         dismissToast(id);
       }, duration);
+      toastTimersRef.current.set(id, timerId);
     }
   }, [dismissToast]);
 
