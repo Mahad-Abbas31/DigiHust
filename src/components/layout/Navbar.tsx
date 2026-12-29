@@ -293,8 +293,6 @@ export const Navbar: React.FC = () => {
               width={28}
               height={28}
               decoding="async"
-              loading="eager"
-              fetchPriority="high"
               className="w-full h-full object-contain"
             />
           </div>

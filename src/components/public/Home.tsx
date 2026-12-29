@@ -435,6 +435,8 @@ const HomeTestimonialsSection: React.FC<HomeTestimonialsSectionProps> = ({ testi
                         <img
                           src={tItem.avatarUrl || tItem.avatar}
                           alt={tItem.name}
+                          width={40}
+                          height={40}
                           loading="lazy"
                           decoding="async"
                           className="w-10 h-10 rounded-full object-cover ring-2 ring-[var(--brand-teal)]/40 flex-shrink-0 shadow-sm"

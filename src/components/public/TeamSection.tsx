@@ -269,6 +269,8 @@ const HangingCard: React.FC<HangingCardProps> = ({ member, variant, onOpen }) =>
               crossOrigin={avatar.crossOrigin}
               src={member.img}
               alt={member.name}
+              width={240}
+              height={210}
               loading="lazy"
               decoding="async"
               onLoad={avatar.onLoad}
@@ -322,6 +324,8 @@ const ModalAvatar: React.FC<{ src: string; name: string }> = ({ src, name }) => 
         crossOrigin={avatar.crossOrigin}
         src={src}
         alt={name}
+        width={104}
+        height={104}
         decoding="async"
         onLoad={avatar.onLoad}
         onError={avatar.onError}

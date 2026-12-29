@@ -194,6 +194,8 @@ export const CaseStudyPage: React.FC = () => {
               <img
                 src={caseStudy.logo.src}
                 alt={caseStudy.logo.alt || `${project.client || project.title} logo`}
+                width={64}
+                height={64}
                 className="dh-cs-hero__logo"
                 loading="eager"
                 decoding="async"
@@ -226,6 +228,8 @@ export const CaseStudyPage: React.FC = () => {
             <img
               src={formatImageUrl(coverSrc, project.category)}
               alt={project.cardImage?.alt || project.title}
+              width={1200}
+              height={675}
               decoding="async"
               onError={(e) => handleImageError(e, undefined, project.category)}
             />
@@ -285,7 +289,7 @@ export const CaseStudyPage: React.FC = () => {
                     <li key={`${tool.name}-${i}`} className="dh-cs-tool">
                       <span className="dh-cs-tool__icon" aria-hidden="true">
                         {tool.iconUrl ? (
-                          <img src={tool.iconUrl} alt="" loading="lazy" decoding="async" />
+                          <img src={tool.iconUrl} alt="" width={24} height={24} loading="lazy" decoding="async" />
                         ) : (
                           <span className="dh-cs-tool__initial">{tool.name.charAt(0).toUpperCase()}</span>
                         )}
@@ -357,6 +361,8 @@ export const CaseStudyPage: React.FC = () => {
                   <img
                     src={item.src}
                     alt={item.alt}
+                    width={800}
+                    height={450}
                     loading="lazy"
                     decoding="async"
                     className="dh-cs-gallery-img"
@@ -430,6 +436,9 @@ export const CaseStudyPage: React.FC = () => {
               <img
                 src={gallery[activeImageIndex].src}
                 alt={gallery[activeImageIndex].alt}
+                width={1200}
+                height={675}
+                decoding="async"
                 className="dh-cs-dialog-img"
               />
 

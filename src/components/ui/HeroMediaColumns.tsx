@@ -19,6 +19,7 @@ import {
 import { HERO_FRAMES, HeroFrame } from '../../data/heroFrames';
 import { useLanguage } from '../../context/LanguageContext';
 import { useApp } from '../../context/AppContext';
+import { useTheme, type ThemeMode } from '../../context/ThemeContext';
 import { getResolvedHeroCardRailLabel } from '../../lib/heroContent';
 
 const ICON_MAP: Record<string, React.ElementType> = {
@@ -43,13 +44,15 @@ interface HeroMediaColumnsProps {
 interface FrameCardProps {
   frame: HeroFrame;
   isClone?: boolean;
-  isEager?: boolean;
+  eagerTheme?: ThemeMode;
+  isPriority?: boolean;
 }
 
 const FrameCard: React.FC<FrameCardProps> = ({
   frame,
   isClone = false,
-  isEager = false,
+  eagerTheme,
+  isPriority = false,
 }) => {
   const { language, t } = useLanguage();
   const { siteContent } = useApp();
@@ -137,7 +140,8 @@ const FrameCard: React.FC<FrameCardProps> = ({
               width={1086}
               height={1448}
               decoding="async"
-              loading={isEager ? 'eager' : 'lazy'}
+              loading={eagerTheme === 'light' ? 'eager' : 'lazy'}
+              fetchPriority={eagerTheme === 'light' && isPriority ? 'high' : undefined}
               className="dh-hero-media__img dh-hero-media__img--light w-full h-full object-cover pointer-events-none"
             />
             <img
@@ -146,7 +150,8 @@ const FrameCard: React.FC<FrameCardProps> = ({
               width={1086}
               height={1448}
               decoding="async"
-              loading={isEager ? 'eager' : 'lazy'}
+              loading={eagerTheme === 'dark' ? 'eager' : 'lazy'}
+              fetchPriority={eagerTheme === 'dark' && isPriority ? 'high' : undefined}
               className="dh-hero-media__img dh-hero-media__img--dark w-full h-full object-cover pointer-events-none"
             />
           </>
@@ -176,7 +181,20 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
   heroRef,
 }) => {
   const shouldReduceMotion = Boolean(useReducedMotion());
+  const { theme } = useTheme();
+  const [isDesktop, setIsDesktop] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
+  );
   const [isInView, setIsInView] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(min-width: 1024px)');
+    const onChange = (e: MediaQueryListEvent) => setIsDesktop(e.matches);
+    setIsDesktop(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   // Column frames
   const upFrames = useMemo(
@@ -695,7 +713,8 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                 <FrameCard
                   key={frame.id}
                   frame={frame}
-                  isEager={idx < 2}
+                  eagerTheme={isDesktop && idx < 2 ? theme : undefined}
+                  isPriority={isDesktop && idx === 0}
                 />
               ))}
             </div>
@@ -740,7 +759,8 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                 <FrameCard
                   key={frame.id}
                   frame={frame}
-                  isEager={idx < 2}
+                  eagerTheme={isDesktop && idx < 2 ? theme : undefined}
+                  isPriority={isDesktop && idx === 0}
                 />
               ))}
             </div>
@@ -787,7 +807,8 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                 <FrameCard
                   key={frame.id}
                   frame={frame}
-                  isEager={idx < 2}
+                  eagerTheme={!isDesktop && idx < 2 ? theme : undefined}
+                  isPriority={!isDesktop && idx === 0}
                 />
               ))}
             </div>
@@ -816,7 +837,8 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
                 <FrameCard
                   key={frame.id}
                   frame={frame}
-                  isEager={idx < 2}
+                  eagerTheme={!isDesktop && idx < 2 ? theme : undefined}
+                  isPriority={!isDesktop && idx === 0}
                 />
               ))}
             </div>

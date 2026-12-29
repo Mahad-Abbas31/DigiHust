@@ -94,6 +94,8 @@ export const ProjectCardV2: React.FC<ProjectCardV2Props> = ({
         <img
           src={imgSrc}
           alt={imgAlt}
+          width={800}
+          height={600}
           loading="lazy"
           decoding="async"
           onError={(e) => handleImageError(e, undefined, project.category)}

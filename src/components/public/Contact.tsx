@@ -1247,6 +1247,9 @@ export const Contact: React.FC = () => {
                     <img
                       src={resolvedContactIllustration}
                       alt="Let's build something great"
+                      width={275}
+                      height={630}
+                      decoding="async"
                       className="dh-contact-panel__img"
                       onError={(e) => {
                         (e.target as HTMLImageElement).src = '/contact-illustration.png';

@@ -55,7 +55,15 @@ export const Groups: React.FC = () => {
               {/* Leader Spotlight */}
               {leader && (
                 <div className="p-4 rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] flex items-center space-x-4">
-                  <img src={leader.avatarUrl} alt={leader.name} className="w-12 h-12 rounded-xl object-cover ring-2 ring-cyan-500/30" />
+                  <img
+                    src={leader.avatarUrl}
+                    alt={leader.name}
+                    width={48}
+                    height={48}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-12 h-12 rounded-xl object-cover ring-2 ring-cyan-500/30"
+                  />
                   <div className="flex-1">
                     <span className="text-[9px] uppercase font-bold text-cyan-700 dark:text-cyan-400">Department Leader</span>
                     <h4 className="font-bold text-sm text-[var(--text-heading)]">{leader.name}</h4>

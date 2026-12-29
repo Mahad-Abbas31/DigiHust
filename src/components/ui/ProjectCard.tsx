@@ -48,6 +48,8 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
           <img
             src={resolvedImg}
             alt={project.title}
+            width={800}
+            height={450}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
