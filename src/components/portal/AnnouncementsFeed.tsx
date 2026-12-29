@@ -1,10 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { Bold, Heading, Italic, List, Quote, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { useApp } from '../../context/AppContext';
 import { Announcement, AnnouncementScope, GroupId } from '../../types';
 import { PERMISSIONS } from '../../lib/permissions';
 import { AnnouncementBody } from '../../lib/announcementRenderer';
-import { PageHeader, Tag, EmptyState, PortalModal } from './ui';
+import { PageHeader, Tag, EmptyState, PortalModal, RichTextToolbar, handleRichTextKeyDown } from './ui';
 
 export const AnnouncementsFeed: React.FC = () => {
   const { announcements, currentTier, currentUser, groups, postAnnouncement, deleteAnnouncement, showToast } = useApp();
@@ -38,68 +38,6 @@ export const AnnouncementsFeed: React.FC = () => {
     if (selectedFilter === 'group') return ann.scope === 'group';
     return true;
   });
-
-  const wrapSelectionWithMarkers = (marker: '**' | '*') => {
-    const textarea = bodyTextareaRef.current;
-    if (!textarea) {
-      setBody((prev) => `${prev}${marker}${marker}`);
-      return;
-    }
-    const start = textarea.selectionStart ?? body.length;
-    const end = textarea.selectionEnd ?? body.length;
-    const selected = body.slice(start, end);
-    const next = `${body.slice(0, start)}${marker}${selected}${marker}${body.slice(end)}`;
-    setBody(next);
-    const cursorPos = selected ? start + marker.length * 2 + selected.length : start + marker.length;
-    requestAnimationFrame(() => {
-      textarea.focus();
-      textarea.setSelectionRange(cursorPos, cursorPos);
-    });
-  };
-
-  const toggleLinePrefix = (prefix: '### ' | '- ' | '> ') => {
-    const textarea = bodyTextareaRef.current;
-    if (!textarea) {
-      setBody((prev) => (prev ? `${prev}\n${prefix}` : prefix));
-      return;
-    }
-    const start = textarea.selectionStart ?? body.length;
-    const end = textarea.selectionEnd ?? body.length;
-    const blockStart = body.lastIndexOf('\n', Math.max(0, start - 1)) + 1;
-    const nextNewline = body.indexOf('\n', end);
-    const blockEnd = nextNewline === -1 ? body.length : nextNewline;
-    const slice = body.slice(blockStart, blockEnd);
-    const lines = slice.split('\n');
-
-    const isHeadingToggle = prefix === '### ';
-    const matchesPrefix = (line: string) =>
-      isHeadingToggle ? /^#{1,3}[ \t]+/.test(line) : line.startsWith(prefix);
-    const targetLines = lines.some((l) => l.length > 0) ? lines.filter((l) => l.length > 0) : lines;
-    const shouldRemove = targetLines.every(matchesPrefix);
-
-    const updatedLines = lines.map((line) => {
-      if (shouldRemove) {
-        return isHeadingToggle
-          ? line.replace(/^#{1,3}[ \t]+/, '')
-          : line.startsWith(prefix)
-            ? line.slice(prefix.length)
-            : line;
-      }
-      const stripped = line.replace(/^(#{1,3}[ \t]+|>[ \t]?|- )/, '');
-      return `${prefix}${stripped}`;
-    });
-
-    const nextBlock = updatedLines.join('\n');
-    const nextBody = `${body.slice(0, blockStart)}${nextBlock}${body.slice(blockEnd)}`;
-    setBody(nextBody);
-
-    const selStart = lines.length === 1 ? blockStart + nextBlock.length : blockStart;
-    const selEnd = blockStart + nextBlock.length;
-    requestAnimationFrame(() => {
-      textarea.focus();
-      textarea.setSelectionRange(selStart, selEnd);
-    });
-  };
 
   const handlePostSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -335,60 +273,19 @@ export const AnnouncementsFeed: React.FC = () => {
                   <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                     Message Content & Formatting
                   </label>
-                  {/* Formatting Toolbar */}
-                  <div className="flex items-center space-x-1 bg-[var(--bg-page)] px-2 py-1 rounded-lg border border-[var(--border-subtle)]">
-                    <button
-                      type="button"
-                      onClick={() => toggleLinePrefix('### ')}
-                      title="Heading"
-                      aria-label="Heading"
-                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
-                    >
-                      <Heading className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => wrapSelectionWithMarkers('**')}
-                      title="Bold"
-                      aria-label="Bold"
-                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
-                    >
-                      <Bold className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => wrapSelectionWithMarkers('*')}
-                      title="Italic"
-                      aria-label="Italic"
-                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
-                    >
-                      <Italic className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleLinePrefix('- ')}
-                      title="Bullet list"
-                      aria-label="Bullet list"
-                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
-                    >
-                      <List className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => toggleLinePrefix('> ')}
-                      title="Note"
-                      aria-label="Note"
-                      className="p-1 hover:bg-[var(--bg-surface)] rounded text-[var(--text-muted)] hover:text-[var(--text-heading)] cursor-pointer"
-                    >
-                      <Quote className="w-3.5 h-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
+                  <RichTextToolbar
+                    textareaRef={bodyTextareaRef}
+                    value={body}
+                    onChange={setBody}
+                    tools={['heading', 'bold', 'italic', 'bullet', 'quote']}
+                  />
                 </div>
 
                 <textarea
                   ref={bodyTextareaRef}
                   value={body}
                   onChange={(e) => setBody(e.target.value)}
+                  onKeyDown={(e) => handleRichTextKeyDown(e, bodyTextareaRef.current, body, setBody)}
                   placeholder="Write your announcement... Use ### Heading, > note, **bold**, *italic*, - bullets, or [text](https://...)."
                   rows={5}
                   required

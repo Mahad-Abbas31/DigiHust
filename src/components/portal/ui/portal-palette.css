@@ -167,4 +167,121 @@ html.dark body.dh-portal-body {
   /* Thin inner ring on the radial gauge (accent at 55%) */
   --p-progress-ring-inner:
     color-mix(in srgb, var(--p-accent) 55%, transparent);
+
+  /* Portal Login Illustration Panel (dark/light background hexes sampled from illustration corner/edge pixels) */
+  /* Sampled from public/images/portal/login-dark.webp (1254x1254) */
+  --p-login-art-bg-dark: #050F17;
+  /* Sampled from public/images/portal/login-light.webp (1254x1254) */
+  --p-login-art-bg-light: #DCE2F5;
+  --p-login-art-bg: var(--p-login-art-bg-dark);
+  --p-login-art-scrim: linear-gradient(
+    to top,
+    rgba(5, 15, 23, 0.94) 0%,
+    rgba(5, 15, 23, 0.72) 22%,
+    rgba(5, 15, 23, 0) 42%
+  );
+  --p-login-art-text: var(--p-grey-100);
+  --p-login-art-muted:
+    color-mix(in srgb, var(--p-white) 72%, transparent);
+  --p-login-art-border:
+    color-mix(in srgb, var(--p-white) 14%, transparent);
+  --p-login-right-bg: var(--p-grey-900);
+  --p-login-input-bg: var(--p-grey-850);
+  --p-login-accent-ring:
+    color-mix(in srgb, var(--p-accent) 25%, transparent);
+}
+
+/* ==========================================================================
+   Sign-in page: fixed colors, independent of the portal theme
+   ========================================================================== */
+.dh-login[data-login-theme="dark"] {
+  /* Sampled from edge navy of public/images/portal/login-dark.webp */
+  --login-art-bg: #050F17;
+  /* Derived bottom scrim from #050F17 for >=4.5:1 text contrast over artwork */
+  --login-art-scrim: linear-gradient(
+    to top,
+    rgba(5, 15, 23, 0.94) 0%,
+    rgba(5, 15, 23, 0.72) 22%,
+    rgba(5, 15, 23, 0) 42%
+  );
+  /* Sampled from white D highlight in public/images/portal/login-dark.webp */
+  --login-art-text: #F1F5F9;
+  /* Desaturated blue-grey tuned from #050F17 + white (>=8.9:1 on #050F17) */
+  --login-art-muted: #9EB3C4;
+  /* Edge navy lightened ~3% so both halves read as one scene */
+  --login-bg: #0A1A25;
+  /* Form background lightened ~6% for crisp input separation */
+  --login-input-bg: #112636;
+  /* Teal from dark H (#33A5B1) at 22% opacity for input borders */
+  --login-input-border: rgba(51, 165, 177, 0.22);
+  /* Sampled near-white matching white D in login-dark.webp (16.1:1 on #0A1A25) */
+  --login-text: #F1F5F9;
+  /* Desaturated blue-grey matching dark artwork (>=6.2:1 on #0A1A25 & #112636) */
+  --login-muted: #90A8BC;
+  /* Sampled directly from teal H letter in public/images/portal/login-dark.webp */
+  --login-accent: #33A5B1;
+  /* Slightly brighter hover step from #33A5B1 */
+  --login-accent-hover: #3EB8C4;
+  /* Deep navy from edge of login-dark.webp for >=6.5:1 contrast on #33A5B1 button */
+  --login-on-accent: #050F17;
+  /* Teal #33A5B1 at 28% for focus ring box-shadow */
+  --login-focus-ring: rgba(51, 165, 177, 0.28);
+  /* Soft coral-red error tuned to navy surface (9.3:1 on #0A1A25) */
+  --login-error: #FCA5A5;
+  /* Error focus ring tint (16% soft red) */
+  --login-error-ring: rgba(252, 165, 165, 0.16);
+  /* Subtle hover tint over dark form/art surfaces */
+  --login-hover-bg: rgba(51, 165, 177, 0.12);
+  /* Two-tone DigiHust mark: white D + teal H sampled from login-dark.webp */
+  --login-logo-d: #F1F5F9;
+  --login-logo-h: #33A5B1;
+  /* Modal overlay panel background & border on dark sign-in */
+  --login-modal-bg: #0E2230;
+  --login-modal-border: rgba(51, 165, 177, 0.26);
+}
+
+.dh-login[data-login-theme="light"] {
+  /* Sampled from lavender-blue edge of public/images/portal/login-light.webp */
+  --login-art-bg: #DCE2F5;
+  /* Derived bottom scrim from #DCE2F5 for >=6:1 text contrast over light artwork */
+  --login-art-scrim: linear-gradient(
+    to top,
+    rgba(220, 226, 245, 0.94) 0%,
+    rgba(220, 226, 245, 0.72) 22%,
+    rgba(220, 226, 245, 0) 42%
+  );
+  /* Sampled from deep navy D in public/images/portal/login-light.webp */
+  --login-art-text: #0A3149;
+  /* Slate blue-grey tuned against #DCE2F5 (>=6.1:1 contrast) */
+  --login-art-muted: #3F5368;
+  /* Near-white with faint blue tint matching #DCE2F5 lavender art */
+  --login-bg: #F8FAFE;
+  /* Crisp white input surface on #F8FAFE */
+  --login-input-bg: #FFFFFF;
+  /* Light blue-grey input border derived from #DCE2F5 tone */
+  --login-input-border: #D2DBE9;
+  /* Sampled directly from deep navy D in public/images/portal/login-light.webp */
+  --login-text: #0A3149;
+  /* Slate muted text (>=6.6:1 contrast on #F8FAFE & #FFFFFF) */
+  --login-muted: #475C70;
+  /* Sampled directly from deep teal H in public/images/portal/login-light.webp */
+  --login-accent: #147283;
+  /* Darker teal hover step from #147283 */
+  --login-accent-hover: #0F5D6B;
+  /* Crisp white text on #147283 button (5.58:1 contrast) */
+  --login-on-accent: #FFFFFF;
+  /* Deep teal #147283 at 28% for focus ring box-shadow */
+  --login-focus-ring: rgba(20, 114, 131, 0.28);
+  /* Deep red error tuned to light blue-white surface (6.19:1 on #F8FAFE) */
+  --login-error: #B91C1C;
+  /* Error focus ring tint (14% red) */
+  --login-error-ring: rgba(185, 28, 28, 0.14);
+  /* Subtle hover tint over light form/art surfaces */
+  --login-hover-bg: rgba(20, 114, 131, 0.10);
+  /* Two-tone DigiHust mark: navy D + deep teal H sampled from login-light.webp */
+  --login-logo-d: #0A3149;
+  --login-logo-h: #147283;
+  /* Modal overlay panel background & border on light sign-in */
+  --login-modal-bg: #FFFFFF;
+  --login-modal-border: #D2DBE9;
 }

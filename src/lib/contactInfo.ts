@@ -6,8 +6,13 @@ export const DEFAULT_CONTACT_FALLBACKS = {
   phoneTel: '+923226806396',
   whatsappDisplay: '923001234567',
   whatsappDigits: '923001234567',
+  address: 'Islamabad, Pakistan',
   linkedin: 'https://www.linkedin.com/company/digihust/',
   github: 'https://github.com/DigiHust-Official',
+  facebook: 'https://www.facebook.com/digihust.tech',
+  instagram: 'https://www.instagram.com/digi_hust/',
+  twitter: 'https://x.com/DigiHust',
+  threads: 'https://www.threads.com/@digi_hust',
 } as const;
 
 export interface ResolvedContactInfo {
@@ -16,8 +21,13 @@ export interface ResolvedContactInfo {
   phoneTel: string;
   whatsapp: string;
   whatsappDigits: string;
+  address: string;
   linkedin: string;
   github: string;
+  facebook: string;
+  instagram: string;
+  twitter: string;
+  threads: string;
 }
 
 const SIMPLE_EMAIL_RE = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
@@ -51,13 +61,13 @@ function validatePhoneLike(
   return { display: trimmed, tel, digits };
 }
 
-function validateHttpsUrl(raw: unknown, fallback: string): string {
+function validateHttpUrl(raw: unknown, fallback: string): string {
   if (typeof raw !== 'string') return fallback;
   const trimmed = raw.trim();
-  if (!trimmed || !/^https:\/\//i.test(trimmed)) return fallback;
+  if (!trimmed || !/^https?:\/\//i.test(trimmed)) return fallback;
   try {
     const parsed = new URL(trimmed);
-    if (parsed.protocol === 'https:' && parsed.hostname.length > 0) {
+    if ((parsed.protocol === 'http:' || parsed.protocol === 'https:') && parsed.hostname.length > 0) {
       return trimmed;
     }
   } catch {
@@ -86,8 +96,15 @@ export function getContactInfo(
     DEFAULT_CONTACT_FALLBACKS.whatsappDisplay,
     DEFAULT_CONTACT_FALLBACKS.whatsappDigits
   );
-  const linkedin = validateHttpsUrl(raw?.linkedin, DEFAULT_CONTACT_FALLBACKS.linkedin);
-  const github = validateHttpsUrl(raw?.github, DEFAULT_CONTACT_FALLBACKS.github);
+  const address = (typeof raw?.address === 'string' && raw.address.trim())
+    ? raw.address.trim()
+    : DEFAULT_CONTACT_FALLBACKS.address;
+  const linkedin = validateHttpUrl(raw?.linkedin, DEFAULT_CONTACT_FALLBACKS.linkedin);
+  const github = validateHttpUrl(raw?.github, DEFAULT_CONTACT_FALLBACKS.github);
+  const facebook = validateHttpUrl(raw?.facebook, DEFAULT_CONTACT_FALLBACKS.facebook);
+  const instagram = validateHttpUrl(raw?.instagram, DEFAULT_CONTACT_FALLBACKS.instagram);
+  const twitter = validateHttpUrl(raw?.twitter, DEFAULT_CONTACT_FALLBACKS.twitter);
+  const threads = validateHttpUrl(raw?.threads, DEFAULT_CONTACT_FALLBACKS.threads);
 
   return {
     email,
@@ -95,7 +112,12 @@ export function getContactInfo(
     phoneTel: phoneParsed.tel,
     whatsapp: whatsappParsed.display,
     whatsappDigits: whatsappParsed.digits,
+    address,
     linkedin,
     github,
+    facebook,
+    instagram,
+    twitter,
+    threads,
   };
 }

@@ -599,6 +599,7 @@ export interface SiteContactContent {
   twitter?: string;
   facebook?: string;
   instagram?: string;
+  threads?: string;
   illustrationUrl?: string;
   formImageUrl?: string;
 }

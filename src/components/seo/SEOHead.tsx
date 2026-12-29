@@ -95,6 +95,7 @@ export const SEOHead: React.FC<SEOProps> = ({
       description: description,
       address: {
         '@type': 'PostalAddress',
+        streetAddress: contactInfo.address,
         addressCountry: 'PK',
       },
       priceRange: '$$',
@@ -107,6 +108,10 @@ export const SEOHead: React.FC<SEOProps> = ({
       sameAs: [
         contactInfo.linkedin,
         contactInfo.github,
+        contactInfo.facebook,
+        contactInfo.instagram,
+        contactInfo.twitter,
+        contactInfo.threads,
       ],
       founder: [
         {
@@ -133,7 +138,7 @@ export const SEOHead: React.FC<SEOProps> = ({
       const s = document.getElementById('seo-jsonld');
       if (s) s.remove();
     };
-  }, [title, description, keywords, effectiveCanonical, ogType, ogImage, schema, currentOrigin, contactInfo.linkedin, contactInfo.github]);
+  }, [title, description, keywords, effectiveCanonical, ogType, ogImage, schema, currentOrigin, contactInfo.address, contactInfo.linkedin, contactInfo.github, contactInfo.facebook, contactInfo.instagram, contactInfo.twitter, contactInfo.threads]);
 
   return null;
 };

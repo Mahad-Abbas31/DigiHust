@@ -39,6 +39,7 @@ import { HomeTestimonialsSection } from './HomeTestimonialsSection';
 import { useLanguage } from '../../context/LanguageContext';
 import { useApp } from '../../context/AppContext';
 import { Project, getProjectLiveUrl, PROJECTS, getValidProjects, normalizeProject } from '../../data/workProjects';
+import { getContactInfo } from '../../lib/contactInfo';
 import { handleCardSpotlightMove, handleCardSpotlightLeave } from '../../lib/cardSpotlight';
 import {
   getResolvedHeroCtas,
@@ -190,6 +191,7 @@ export const Home: React.FC = () => {
     ? siteContent.testimonials
     : TESTIMONIALS;
   const valueProps = siteContent?.valueProps || [];
+  const contactInfo = getContactInfo(siteContent);
 
   return (
     <div className="overflow-x-clip">
@@ -208,6 +210,7 @@ export const Home: React.FC = () => {
               'One company, coordinated specialist talent. DigiHust delivers web engineering, design systems, AI automation and cybersecurity under one roof.',
             address: {
               '@type': 'PostalAddress',
+              streetAddress: contactInfo.address,
               addressCountry: 'PK',
             },
             founder: [

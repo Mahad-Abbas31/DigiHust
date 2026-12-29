@@ -2129,7 +2129,7 @@ export const Contact: React.FC = () => {
 
               <div className="dh-contact-pill">
                 <MapPin className="dh-contact-pill__icon" strokeWidth={1.75} aria-hidden="true" />
-                <span>Islamabad, Pakistan</span>
+                <span>{contactInfo.address}</span>
               </div>
             </div>
           </div>

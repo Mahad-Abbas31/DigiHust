@@ -1,0 +1,544 @@
+/* Portal Sign-In Page Styles — Independent Fixed --login-* Palette */
+
+.dh-login-shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--login-bg);
+  color: var(--login-text);
+  overflow-x: clip;
+}
+
+.dh-login ::selection {
+  background-color: var(--login-accent);
+  color: var(--login-on-accent);
+}
+
+.dh-login-grid {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+}
+
+/* ── Left Full-Bleed Illustration Panel (~56% desktop, ~38vh banner <900px) ── */
+.dh-login-art {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 38dvh;
+  min-height: 240px;
+  max-height: 340px;
+  padding: 20px 24px 36px;
+  background-color: var(--login-art-bg);
+  color: var(--login-art-text);
+  overflow: hidden;
+  transition: background-color 200ms ease;
+}
+
+.dh-login-art__img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 32%;
+  display: block;
+  z-index: 0;
+}
+
+.dh-login-art__scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: var(--login-art-scrim);
+}
+
+.dh-login-art__footer {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  text-align: center;
+}
+
+.dh-login-art__title {
+  margin: 0;
+  font-family: var(--font-heading, 'Outfit', system-ui, sans-serif);
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  color: var(--login-art-text);
+}
+
+.dh-login-art__sub {
+  display: none;
+}
+
+.dh-login-ann-list {
+  display: none;
+}
+
+/* Mobile top-right bar ("Switch theme" + "Back to website") & curved bottom wave */
+.dh-login-mobile-topbar {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.dh-login-mobile-theme-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: none;
+  background-color: transparent;
+  color: var(--login-art-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.dh-login-mobile-theme-btn:hover {
+  color: var(--login-art-text);
+  background-color: var(--login-hover-bg);
+}
+
+.dh-login-mobile-theme-btn:focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 2px;
+}
+
+.dh-login-mobile-back {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--login-art-muted);
+  text-decoration: none;
+  transition: color 150ms ease;
+}
+
+.dh-login-mobile-back:hover {
+  color: var(--login-art-text);
+}
+
+.dh-login-mobile-back:focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.dh-login-art__wave {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  width: 100%;
+  height: 28px;
+  z-index: 2;
+  pointer-events: none;
+  display: block;
+  color: var(--login-bg);
+}
+
+/* ── Right Form Column (no card; fixed --login-bg surface) ── */
+.dh-login-main {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 24px 32px;
+  background-color: var(--login-bg);
+  transition: background-color 200ms ease;
+}
+
+.dh-login-topbar {
+  display: none;
+}
+
+.dh-login-theme-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 9999px;
+  border: none;
+  background-color: transparent;
+  color: var(--login-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: color 150ms ease, background-color 150ms ease;
+}
+
+.dh-login-theme-btn:hover {
+  color: var(--login-text);
+  background-color: var(--login-hover-bg);
+}
+
+.dh-login-theme-btn:focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 2px;
+}
+
+.dh-login-col-shell {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 400px;
+  margin-inline: auto;
+}
+
+.dh-login-col-center {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.dh-login-logo {
+  width: 48px;
+  height: 48px;
+  display: block;
+  margin: 0 0 28px;
+  background: none;
+}
+
+.dh-login-title {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 600;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  color: var(--login-text);
+}
+
+.dh-login-sub {
+  margin: 8px 0 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--login-muted);
+}
+
+.dh-login-form {
+  margin-top: 32px;
+}
+
+.dh-login-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dh-login-label {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--login-text);
+}
+
+.dh-login-link {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--login-accent);
+  background-color: transparent;
+  cursor: pointer;
+  transition: opacity 150ms ease;
+}
+
+.dh-login-link:hover {
+  text-decoration: underline;
+}
+
+.dh-login-link:focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+.dh-login-input {
+  width: 100%;
+  height: 48px;
+  padding-inline: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--login-input-border);
+  background-color: var(--login-input-bg);
+  color: var(--login-text);
+  font-size: 15px;
+  transition: border-color 150ms ease, box-shadow 150ms ease, background-color 150ms ease;
+}
+
+.dh-login-input--password {
+  padding-right: 46px;
+}
+
+.dh-login-input::placeholder {
+  color: var(--login-muted);
+  opacity: 1;
+}
+
+/* Single clean focus style (1px teal border + 3px teal ring at 28%) */
+.dh-login-input:focus,
+.dh-login-input:focus-visible {
+  outline: none;
+  border-color: var(--login-accent);
+  box-shadow: 0 0 0 3px var(--login-focus-ring);
+}
+
+.dh-login-input--error,
+.dh-login-input--error:focus,
+.dh-login-input--error:focus-visible {
+  outline: none;
+  border-color: var(--login-error);
+  box-shadow: 0 0 0 3px var(--login-error-ring);
+}
+
+/* Keep fixed login palette on browser autofill in both dark & light themes */
+.dh-login-input:-webkit-autofill,
+.dh-login-input:-webkit-autofill:hover,
+.dh-login-input:-webkit-autofill:focus,
+.dh-login-input:-webkit-autofill:active,
+.dh-login-input:autofill {
+  -webkit-text-fill-color: var(--login-text);
+  caret-color: var(--login-text);
+  -webkit-box-shadow: 0 0 0 1000px var(--login-input-bg) inset;
+  box-shadow: 0 0 0 1000px var(--login-input-bg) inset;
+  border-color: var(--login-input-border);
+  transition: background-color 99999s ease-in-out 0s, color 99999s ease-in-out 0s;
+}
+
+.dh-login-input:-webkit-autofill:focus,
+.dh-login-input:-webkit-autofill:focus-visible {
+  border-color: var(--login-accent);
+  -webkit-box-shadow:
+    0 0 0 1000px var(--login-input-bg) inset,
+    0 0 0 3px var(--login-focus-ring);
+  box-shadow:
+    0 0 0 1000px var(--login-input-bg) inset,
+    0 0 0 3px var(--login-focus-ring);
+}
+
+.dh-login-pw-wrap {
+  position: relative;
+}
+
+.dh-login-pw-toggle {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 36px;
+  height: 36px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  color: var(--login-muted);
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.dh-login-pw-toggle:hover {
+  background-color: var(--login-hover-bg);
+  color: var(--login-text);
+}
+
+.dh-login-pw-toggle:focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 1px;
+}
+
+.dh-login-submit {
+  margin-top: 24px;
+  width: 100%;
+  height: 48px;
+  border-radius: 12px;
+  background-color: var(--login-accent);
+  color: var(--login-on-accent);
+  font-size: 15px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: background-color 150ms ease, opacity 150ms ease;
+}
+
+.dh-login-submit:hover:not(:disabled) {
+  background-color: var(--login-accent-hover);
+}
+
+.dh-login-submit:focus-visible {
+  outline: 2px solid var(--login-accent);
+  outline-offset: 2px;
+}
+
+.dh-login-submit:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.dh-login-submit__arrow {
+  transition: transform 160ms ease-out;
+}
+
+.dh-login-submit:hover:not(:disabled) .dh-login-submit__arrow {
+  transform: translate3d(3px, 0, 0);
+}
+
+.dh-login-error-line {
+  margin-top: 14px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--login-error);
+}
+
+.dh-login-access-note {
+  margin: 0;
+  padding-top: 32px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--login-muted);
+}
+
+/* Quiet bottom announcements (desktop) */
+.dh-login-ann-item {
+  max-width: 440px;
+  margin-inline: auto;
+  text-align: center;
+}
+
+.dh-login-ann-item__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--login-art-text);
+}
+
+.dh-login-ann-item__date {
+  font-size: 11.5px;
+  color: var(--login-art-muted);
+  margin-left: 8px;
+}
+
+.dh-login-ann-item__body {
+  margin-top: 2px;
+  font-size: 12px !important;
+  line-height: 1.35 !important;
+  color: var(--login-art-muted) !important;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  overflow: hidden;
+}
+
+.dh-login-ann-item__body > * {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: inherit !important;
+  font-weight: 400 !important;
+  line-height: inherit !important;
+  color: inherit !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+@media (min-width: 900px) {
+  .dh-login-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 56fr) minmax(0, 44fr);
+  }
+
+  .dh-login-art {
+    height: auto;
+    min-height: 100dvh;
+    max-height: none;
+    padding: 40px 44px 36px;
+  }
+
+  .dh-login-art__img {
+    object-position: center 40%;
+  }
+
+  .dh-login-art__title {
+    font-size: 36px;
+  }
+
+  .dh-login-art__sub {
+    display: block;
+    margin: 8px 0 0;
+    font-size: 14.5px;
+    line-height: 1.45;
+    color: var(--login-art-muted);
+  }
+
+  .dh-login-ann-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .dh-login-mobile-topbar,
+  .dh-login-art__wave {
+    display: none;
+  }
+
+  .dh-login-main {
+    position: relative;
+    min-height: 100dvh;
+    padding: 32px 44px;
+  }
+
+  .dh-login-topbar {
+    position: absolute;
+    top: 28px;
+    right: 36px;
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .dh-login-desktop-back {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--login-muted);
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+
+  .dh-login-desktop-back:hover {
+    color: var(--login-text);
+  }
+
+  .dh-login-desktop-back:focus-visible {
+    outline: 2px solid var(--login-accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-login-art,
+  .dh-login-main,
+  .dh-login-input,
+  .dh-login-pw-toggle,
+  .dh-login-submit,
+  .dh-login-submit__arrow,
+  .dh-login-link,
+  .dh-login-theme-btn,
+  .dh-login-mobile-theme-btn,
+  .dh-login-mobile-back,
+  .dh-login-desktop-back {
+    transition: none;
+  }
+
+  .dh-login-submit:hover:not(:disabled) .dh-login-submit__arrow {
+    transform: none;
+  }
+}
