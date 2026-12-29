@@ -5,6 +5,7 @@
   max-width: 1200px;
   margin-inline: auto;
   padding-inline: 24px;
+  padding-bottom: 72px;
 }
 
 @media (min-width: 1024px) {
@@ -166,6 +167,10 @@
 
   .dh-article-grid--no-cover {
     margin-top: 40px;
+  }
+
+  .dh-article-grid--no-sidebar {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .dh-article-sidebar {
@@ -345,50 +350,9 @@
   overflow: hidden;
 }
 
-/* ── Sidebar Closing CTA Card (matches closing CTA sections: --bg-subtle + --border-subtle) ── */
-.dh-article-cta-card {
-  border-radius: 16px;
-  border: 1px solid var(--border-subtle);
-  background-color: var(--bg-subtle);
-  padding: 24px 20px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 12px;
-}
-
-.dh-article-cta-card__title {
-  margin: 0;
-  font-family: var(--font-heading, 'Outfit', system-ui, sans-serif);
-  font-size: 20px;
-  font-weight: 700;
-  line-height: 1.25;
-  text-wrap: balance;
-  color: var(--text-heading);
-}
-
-.dh-article-cta-card__sub {
-  margin: 0;
-  font-size: 14.5px;
-  line-height: 1.55;
-  color: var(--text-muted);
-}
-
-.dh-article-cta-card__btn-wrap {
-  margin-top: 8px;
-  max-width: 100%;
-}
-
-.dh-article-cta-card__btn-wrap > a {
-  max-width: 100%;
-  box-sizing: border-box;
-  text-align: center;
-}
-
 /* ── 5. Bottom Vertical List: More articles you might enjoy ── */
 .dh-article-more-section {
   margin-top: 64px;
-  padding-bottom: 80px;
 }
 
 .dh-more-list {

@@ -3,7 +3,7 @@ import { Link, useParams } from 'react-router-dom';
 import { SEOHead } from '../seo/SEOHead';
 import { NotFoundPage } from '../utility/NotFoundPage';
 import { BLOG_POSTS } from './Blog';
-import { LavaProposalButton } from '../ui/LavaProposalButton';
+import { ClosingCtaSection } from '../common/ClosingCtaSection';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import {
@@ -254,7 +254,7 @@ export const BlogPost: React.FC = () => {
         <div
           className={`dh-article-grid ${
             !showCoverImage ? 'dh-article-grid--no-cover' : ''
-          }`}
+          } ${recentSidebarPosts.length === 0 ? 'dh-article-grid--no-sidebar' : ''}`}
         >
           <article className="dh-article-main">
             {post.content && <RichTextBody text={post.content} className="dh-article-prose" />}
@@ -276,8 +276,8 @@ export const BlogPost: React.FC = () => {
             )}
           </article>
 
-          <aside className="dh-article-sidebar" aria-label="Related content">
-            {recentSidebarPosts.length > 0 && (
+          {recentSidebarPosts.length > 0 && (
+            <aside className="dh-article-sidebar" aria-label={t('blog_recent_articles')}>
               <section className="dh-article-recent">
                 <h2 className="dh-article-eyebrow">{t('blog_recent_articles')}</h2>
                 <div className="dh-article-recent__list">
@@ -309,16 +309,8 @@ export const BlogPost: React.FC = () => {
                   ))}
                 </div>
               </section>
-            )}
-
-            <section className="dh-article-cta-card">
-              <h2 className="dh-article-cta-card__title">{t('blog_cta_heading')}</h2>
-              <p className="dh-article-cta-card__sub">{t('blog_cta_sub')}</p>
-              <div className="dh-article-cta-card__btn-wrap">
-                <LavaProposalButton to="/contact" label={t('blog_cta_btn')} />
-              </div>
-            </section>
-          </aside>
+            </aside>
+          )}
         </div>
 
         {/* ── 5. Bottom Vertical List: More articles you might enjoy ── */}
@@ -366,6 +358,9 @@ export const BlogPost: React.FC = () => {
           </section>
         )}
       </div>
+
+      {/* ── Shared Closing CTA Section ── */}
+      <ClosingCtaSection />
     </div>
   );
 };

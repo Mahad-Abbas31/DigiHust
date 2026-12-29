@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, CheckCircle2 } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
-import { LavaProposalButton } from '../ui/LavaProposalButton';
+import { ClosingCtaSection } from '../common/ClosingCtaSection';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { WorkGrid } from './WorkGrid';
@@ -225,17 +225,7 @@ export const Work: React.FC = () => {
       />
 
       {/* Bottom CTA */}
-      <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 border-t border-[var(--border-subtle)] text-center">
-        <h2 className="font-display font-extrabold text-3xl text-[var(--text-heading)] mb-4">
-          Ready to Build Your Digital Solution?
-        </h2>
-        <p className="text-[var(--text-muted)] mb-8 max-w-md mx-auto">
-          Contact our team with your specifications to receive a scoped estimate and timeline.
-        </p>
-        <div className="inline-block">
-          <LavaProposalButton to="/contact" label="Start a Project" />
-        </div>
-      </section>
+      <ClosingCtaSection />
     </div>
   );
 };

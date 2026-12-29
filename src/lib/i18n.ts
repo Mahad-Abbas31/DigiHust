@@ -294,9 +294,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'More articles you might enjoy',
     blog_recent_articles: 'Recent articles',
     blog_read_article: 'Read article',
-    blog_cta_heading: 'Get more done together with us',
-    blog_cta_sub: 'Our squads build web apps, AI automations and growth systems.',
-    blog_cta_btn: 'Get a Scoped Proposal',
   },
 
   de: {
@@ -577,9 +574,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'Weitere Artikel für Sie',
     blog_recent_articles: 'Aktuelle Artikel',
     blog_read_article: 'Artikel lesen',
-    blog_cta_heading: 'Mehr gemeinsam erreichen',
-    blog_cta_sub: 'Unsere Teams entwickeln Web-Apps, KI-Automatisierungen und Wachstumssysteme.',
-    blog_cta_btn: 'Angebot anfragen',
   },
 
   ar: {
@@ -860,9 +854,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'مقالات أخرى قد تعجبك',
     blog_recent_articles: 'أحدث المقالات',
     blog_read_article: 'اقرأ المقال',
-    blog_cta_heading: 'أنجز المزيد معًا معنا',
-    blog_cta_sub: 'تبني فرقنا تطبيقات الويب وأتمتة الذكاء الاصطناعي وأنظمة النمو.',
-    blog_cta_btn: 'عرض نطاق محدد',
   },
 
   es: {
@@ -1143,9 +1134,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'Más artículos que te pueden gustar',
     blog_recent_articles: 'Artículos recientes',
     blog_read_article: 'Leer artículo',
-    blog_cta_heading: 'Logra más trabajando con nosotros',
-    blog_cta_sub: 'Nuestros equipos crean aplicaciones web, automatizaciones con IA y sistemas de crecimiento.',
-    blog_cta_btn: 'Pedir propuesta',
   },
 
   fr: {
@@ -1426,8 +1414,5 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'Autres articles qui pourraient vous plaire',
     blog_recent_articles: 'Articles récents',
     blog_read_article: 'Lire l’article',
-    blog_cta_heading: 'Accomplissez plus avec nous',
-    blog_cta_sub: 'Nos équipes conçoivent des applications web, des automatisations IA et des systèmes de croissance.',
-    blog_cta_btn: 'Obtenir un devis',
   },
 };

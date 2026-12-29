@@ -27,7 +27,7 @@ import {
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { TechLogo } from './TechLogo';
-import { LavaProposalButton } from '../ui/LavaProposalButton';
+import { ClosingCtaSection } from '../common/ClosingCtaSection';
 
 const TOOL_CATEGORIES = [
   {
@@ -1322,15 +1322,12 @@ export const HowItWorks: React.FC = () => {
       </section>
 
       {/* CTA */}
-      <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 text-center border-t border-[var(--border-subtle)]">
-        <h2 className="font-display font-extrabold text-3xl text-[var(--text-heading)] mb-4">
-          Ready to Start Your Project?
-        </h2>
-        <p className="text-[var(--text-body)] mb-8 max-w-md mx-auto">
-          Submit your scope to receive a formal proposal and timeline within 24 hours.
-        </p>
-        <LavaProposalButton to="/contact" label="Get a Quote" />
-      </section>
+      <ClosingCtaSection
+        heading="Ready to Start Your Project?"
+        description="Submit your scope to receive a formal proposal and timeline within 24 hours."
+        descriptionClassName="text-[var(--text-body)] mb-8 max-w-md mx-auto"
+        buttonLabel="Get a Quote"
+      />
     </div>
   );
 };
