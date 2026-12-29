@@ -48,6 +48,40 @@ const ServicesSection = React.lazy(() =>
 const ModelAdvantageSection = React.lazy(() =>
   import('./ModelAdvantageSection').then((m) => ({ default: m.ModelAdvantageSection }))
 );
+
+const LazyOnVisible: React.FC<{
+  rootMargin?: string;
+  minHeight?: string;
+  children: React.ReactNode;
+}> = ({ rootMargin = '400px 0px', minHeight = '240px', children }) => {
+  const [visible, setVisible] = useState(false);
+  const hostRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (visible) return;
+    const el = hostRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setVisible(true);
+          io.disconnect();
+        }
+      },
+      { rootMargin }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [visible, rootMargin]);
+
+  if (!visible) {
+    return <div ref={hostRef} style={{ minHeight }} aria-hidden="true" />;
+  }
+  return <Suspense fallback={<div style={{ minHeight }} aria-hidden="true" />}>{children}</Suspense>;
+};
 import {
   getResolvedHeroCtas,
   getResolvedHeroTrustItems,
@@ -767,24 +801,24 @@ export const Home: React.FC = () => {
         </section>
 
       {/* ── SECTION 1.5: ABOUT US (BENTO GRID) ── */}
-      <Suspense fallback={null}>
+      <LazyOnVisible rootMargin="0px" minHeight="520px">
         <AboutSection />
-      </Suspense>
+      </LazyOnVisible>
 
       {/* ── SECTION 2: SERVICES OVERVIEW (2x2 CHECKERBOARD BENTO) ── */}
-      <Suspense fallback={null}>
+      <LazyOnVisible rootMargin="400px 0px" minHeight="520px">
         <ServicesSection />
-      </Suspense>
+      </LazyOnVisible>
 
       {/* ── SECTION 3: THE MODEL ADVANTAGE / WHY DIGIHUST ── */}
-      <Suspense fallback={null}>
+      <LazyOnVisible rootMargin="400px 0px" minHeight="520px">
         <ModelAdvantageSection />
-      </Suspense>
+      </LazyOnVisible>
 
       {/* ── SECTION 4: SELECTED WORK (Extracted Showcase) ── */}
-      <Suspense fallback={null}>
+      <LazyOnVisible rootMargin="400px 0px" minHeight="520px">
         <WorkShowcaseSection />
-      </Suspense>
+      </LazyOnVisible>
 
       {/* ── SECTION 5: CLIENT FEEDBACK ── */}
       <HomeTestimonialsSection testimonials={testimonials} t={t} />

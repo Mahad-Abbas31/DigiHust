@@ -1,11 +1,5 @@
 import React, { useRef, useState, useEffect, useMemo } from 'react';
-import {
-  motion,
-  useMotionValue,
-  useAnimationFrame,
-  useReducedMotion,
-  MotionValue,
-} from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import {
   PenTool,
   Code2,
@@ -43,15 +37,17 @@ interface HeroMediaColumnsProps {
 
 interface FrameCardProps {
   frame: HeroFrame;
+  activeTheme: ThemeMode;
   isClone?: boolean;
-  eagerTheme?: ThemeMode;
+  isEager?: boolean;
   isPriority?: boolean;
 }
 
 const FrameCard: React.FC<FrameCardProps> = ({
   frame,
+  activeTheme,
   isClone = false,
-  eagerTheme,
+  isEager = false,
   isPriority = false,
 }) => {
   const { language, t } = useLanguage();
@@ -131,30 +127,18 @@ const FrameCard: React.FC<FrameCardProps> = ({
 
       {/* b) Window (area win): aspect-ratio 4/5, recessed */}
       <div className="dh-card-window">
-        {/* Theme-paired still images */}
+        {/* Active-theme portrait media (single <img> avoids fetching the inactive theme) */}
         {hasSource ? (
-          <>
-            <img
-              src={frame.light}
-              alt={isClone ? '' : frame.alt}
-              width={1086}
-              height={1448}
-              decoding="async"
-              loading={eagerTheme === 'light' ? 'eager' : 'lazy'}
-              fetchPriority={eagerTheme === 'light' && isPriority ? 'high' : undefined}
-              className="dh-hero-media__img dh-hero-media__img--light w-full h-full object-cover pointer-events-none"
-            />
-            <img
-              src={frame.dark}
-              alt={isClone ? '' : frame.alt}
-              width={1086}
-              height={1448}
-              decoding="async"
-              loading={eagerTheme === 'dark' ? 'eager' : 'lazy'}
-              fetchPriority={eagerTheme === 'dark' && isPriority ? 'high' : undefined}
-              className="dh-hero-media__img dh-hero-media__img--dark w-full h-full object-cover pointer-events-none"
-            />
-          </>
+          <img
+            src={activeTheme === 'dark' ? frame.dark : frame.light}
+            alt={isClone ? '' : frame.alt}
+            width={1086}
+            height={1448}
+            decoding="async"
+            loading={isEager ? 'eager' : 'lazy'}
+            fetchPriority={isPriority ? 'high' : undefined}
+            className="dh-hero-media__img w-full h-full object-cover pointer-events-none"
+          />
         ) : (
           /* Architectural Placeholder */
           <div className="dh-card-placeholder">
@@ -186,6 +170,9 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true
   );
   const [isInView, setIsInView] = useState(true);
+  const [isDocHidden, setIsDocHidden] = useState(() =>
+    typeof document !== 'undefined' ? document.hidden : false
+  );
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -194,6 +181,13 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
     setIsDesktop(mq.matches);
     mq.addEventListener('change', onChange);
     return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const onVis = () => setIsDocHidden(document.hidden);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   // Column frames
@@ -206,20 +200,12 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
     []
   );
 
-  // Heights of one 4-frame set per column (measured via ResizeObserver)
+  // Heights of one 4-frame set per column (measured via ResizeObserver; drives compositor CSS animation)
   const upSetRef = useRef<HTMLDivElement>(null);
   const downSetRef = useRef<HTMLDivElement>(null);
   const [upSetHeight, setUpSetHeight] = useState(0);
   const [downSetHeight, setDownSetHeight] = useState(0);
-
-  // MotionValues for column Y transforms
-  const yUp = useMotionValue(0);
-  const yDown = useMotionValue(0);
-
-  // Unbounded position tracking
-  const upPos = useRef(0);
-  const downPos = useRef(0);
-  const hasInitializedDownOffset = useRef(false);
+  const [downStartOffset, setDownStartOffset] = useState(0);
 
   // Measure single-set height H with ResizeObserver
   useEffect(() => {
@@ -249,11 +235,7 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
           const h = (last.bottom - first.top) + gap;
           if (h > 0) {
             setDownSetHeight(h);
-            if (!hasInitializedDownOffset.current) {
-              const frameHeight = first.height;
-              downPos.current = frameHeight / 2;
-              hasInitializedDownOffset.current = true;
-            }
+            setDownStartOffset(first.height / 2);
           }
         }
       }
@@ -272,9 +254,9 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
       window.removeEventListener('resize', measureHeights);
       window.removeEventListener('load', measureHeights);
     };
-  }, []);
+  }, [isDesktop]);
 
-  // IntersectionObserver to pause loop when hero is off-screen
+  // IntersectionObserver to pause animation when hero is off-screen
   useEffect(() => {
     const target = heroRef?.current;
     if (!target || typeof IntersectionObserver === 'undefined') return;
@@ -289,48 +271,34 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
     return () => observer.disconnect();
   }, [heroRef]);
 
-  // Modulo wrap helper functions
-  const wrapUp = (pos: number, H: number): number => {
-    if (H <= 0) return 0;
-    const rem = pos % H;
-    return rem > 0 ? rem - H : rem;
-  };
+  const isPaused = shouldReduceMotion || !isInView || isDocHidden;
+  const upTrackStyle = useMemo<React.CSSProperties>(() => {
+    if (shouldReduceMotion || upSetHeight <= 0) return {};
+    return {
+      '--dh-col-dist': `${upSetHeight}px`,
+      animationName: 'dhHeroColUp',
+      animationDuration: `${(upSetHeight / BASE_HERO_SPEED).toFixed(3)}s`,
+      animationTimingFunction: 'linear',
+      animationIterationCount: 'infinite',
+      animationPlayState: isPaused ? 'paused' : 'running',
+    } as React.CSSProperties;
+  }, [shouldReduceMotion, upSetHeight, isPaused]);
 
-  const wrapDown = (pos: number, H: number): number => {
-    if (H <= 0) return 0;
-    const rem = ((pos % H) + H) % H;
-    return rem - H;
-  };
-
-  // Continuous animation frame loop
-  useAnimationFrame((_time, delta) => {
+  const downTrackStyle = useMemo<React.CSSProperties>(() => {
+    if (downSetHeight <= 0) return {};
     if (shouldReduceMotion) {
-      yUp.set(0);
-      yDown.set(downSetHeight > 0 ? -downSetHeight / 8 : 0);
-      return;
+      return { transform: `translate3d(0, ${(-downSetHeight / 8).toFixed(1)}px, 0)` };
     }
-
-    if (!isInView || (typeof document !== 'undefined' && document.hidden)) {
-      return;
-    }
-
-    // Clamp dt to 50ms (0.05s) for frame-rate independence
-    const dt = Math.min(delta / 1000, 0.05);
-
-    const currentSpeed = BASE_HERO_SPEED;
-
-    // Up column moves up (content decreases)
-    if (upSetHeight > 0) {
-      upPos.current -= currentSpeed * dt;
-      yUp.set(wrapUp(upPos.current, upSetHeight));
-    }
-
-    // Down column moves down (content increases)
-    if (downSetHeight > 0) {
-      downPos.current += currentSpeed * dt;
-      yDown.set(wrapDown(downPos.current, downSetHeight));
-    }
-  });
+    return {
+      '--dh-col-dist': `${downSetHeight}px`,
+      animationName: 'dhHeroColDown',
+      animationDuration: `${(downSetHeight / BASE_HERO_SPEED).toFixed(3)}s`,
+      animationDelay: `${(-(downStartOffset / BASE_HERO_SPEED)).toFixed(3)}s`,
+      animationTimingFunction: 'linear',
+      animationIterationCount: 'infinite',
+      animationPlayState: isPaused ? 'paused' : 'running',
+    } as React.CSSProperties;
+  }, [shouldReduceMotion, downSetHeight, downStartOffset, isPaused]);
 
   return (
     <div
@@ -697,165 +665,175 @@ export const HeroMediaColumns: React.FC<HeroMediaColumnsProps> = ({
             margin-top: 2rem;
           }
         }
+        @keyframes dhHeroColUp {
+          from { transform: translate3d(0, 0, 0); }
+          to   { transform: translate3d(0, calc(-1 * var(--dh-col-dist, 0px)), 0); }
+        }
+        @keyframes dhHeroColDown {
+          from { transform: translate3d(0, calc(-1 * var(--dh-col-dist, 0px)), 0); }
+          to   { transform: translate3d(0, 0, 0); }
+        }
+        .dh-col-track {
+          will-change: transform;
+          contain: layout style;
+        }
       `}</style>
 
-      {/* ── DESKTOP TWO-COLUMN VIEW (lg and up) ── */}
-      <div className="hidden lg:grid hero-media-columns-desktop">
-        {/* Column 1: "up" */}
-        <div className="relative w-full h-full overflow-hidden">
-          <motion.div
-            style={{ y: yUp }}
-            className="w-full flex flex-col will-change-transform"
-          >
-            {/* Set 1 (Original 4 frames) */}
-            <div ref={upSetRef} className="w-full flex flex-col">
-              {upFrames.map((frame, idx) => (
-                <FrameCard
-                  key={frame.id}
-                  frame={frame}
-                  eagerTheme={isDesktop && idx < 2 ? theme : undefined}
-                  isPriority={isDesktop && idx === 0}
-                />
-              ))}
+      {isDesktop ? (
+        <div className="hero-media-columns-desktop">
+          {/* Column 1: "up" */}
+          <div className="relative w-full h-full overflow-hidden">
+            <div style={upTrackStyle} className="w-full flex flex-col dh-col-track">
+              {/* Set 1 (Original 4 frames) */}
+              <div ref={upSetRef} className="w-full flex flex-col">
+                {upFrames.map((frame, idx) => (
+                  <FrameCard
+                    key={frame.id}
+                    frame={frame}
+                    activeTheme={theme}
+                    isEager={idx < 2}
+                    isPriority={idx === 0}
+                  />
+                ))}
+              </div>
+
+              {/* Set 2 (Clone 4 frames for seamless loop) */}
+              {!shouldReduceMotion && (
+                <div className="w-full flex flex-col" aria-hidden="true">
+                  {upFrames.map((frame) => (
+                    <FrameCard
+                      key={`${frame.id}-clone`}
+                      frame={frame}
+                      activeTheme={theme}
+                      isClone={true}
+                    />
+                  ))}
+                </div>
+              )}
+
+              {/* Set 3 (Clone 4 frames to fill rotated 140% height at 1920x1080 and 1440x800) */}
+              {!shouldReduceMotion && (
+                <div className="w-full flex flex-col" aria-hidden="true">
+                  {upFrames.map((frame) => (
+                    <FrameCard
+                      key={`${frame.id}-clone-3`}
+                      frame={frame}
+                      activeTheme={theme}
+                      isClone={true}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
+          </div>
 
-            {/* Set 2 (Clone 4 frames for seamless loop) */}
-            {!shouldReduceMotion && (
-              <div className="w-full flex flex-col" aria-hidden="true">
-                {upFrames.map((frame) => (
+          {/* Column 2: "down" */}
+          <div className="relative w-full h-full overflow-hidden">
+            <div style={downTrackStyle} className="w-full flex flex-col dh-col-track">
+              {/* Set 1 (Original 4 frames) */}
+              <div ref={downSetRef} className="w-full flex flex-col">
+                {downFrames.map((frame, idx) => (
                   <FrameCard
-                    key={`${frame.id}-clone`}
+                    key={frame.id}
                     frame={frame}
-                    isClone={true}
+                    activeTheme={theme}
+                    isEager={idx < 2}
+                    isPriority={idx === 0}
                   />
                 ))}
               </div>
-            )}
 
-            {/* Set 3 (Clone 4 frames to fill rotated 140% height at 1920x1080 and 1440x800) */}
-            {!shouldReduceMotion && (
-              <div className="w-full flex flex-col" aria-hidden="true">
-                {upFrames.map((frame) => (
-                  <FrameCard
-                    key={`${frame.id}-clone-3`}
-                    frame={frame}
-                    isClone={true}
-                  />
-                ))}
-              </div>
-            )}
-          </motion.div>
-        </div>
+              {/* Set 2 (Clone 4 frames for seamless loop) */}
+              {!shouldReduceMotion && (
+                <div className="w-full flex flex-col" aria-hidden="true">
+                  {downFrames.map((frame) => (
+                    <FrameCard
+                      key={`${frame.id}-clone`}
+                      frame={frame}
+                      activeTheme={theme}
+                      isClone={true}
+                    />
+                  ))}
+                </div>
+              )}
 
-        {/* Column 2: "down" */}
-        <div className="relative w-full h-full overflow-hidden">
-          <motion.div
-            style={{ y: yDown }}
-            className="w-full flex flex-col will-change-transform"
-          >
-            {/* Set 1 (Original 4 frames) */}
-            <div ref={downSetRef} className="w-full flex flex-col">
-              {downFrames.map((frame, idx) => (
-                <FrameCard
-                  key={frame.id}
-                  frame={frame}
-                  eagerTheme={isDesktop && idx < 2 ? theme : undefined}
-                  isPriority={isDesktop && idx === 0}
-                />
-              ))}
+              {/* Set 3 (Clone 4 frames to fill rotated 140% height at 1920x1080 and 1440x800) */}
+              {!shouldReduceMotion && (
+                <div className="w-full flex flex-col" aria-hidden="true">
+                  {downFrames.map((frame) => (
+                    <FrameCard
+                      key={`${frame.id}-clone-3`}
+                      frame={frame}
+                      activeTheme={theme}
+                      isClone={true}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-
-            {/* Set 2 (Clone 4 frames for seamless loop) */}
-            {!shouldReduceMotion && (
-              <div className="w-full flex flex-col" aria-hidden="true">
-                {downFrames.map((frame) => (
-                  <FrameCard
-                    key={`${frame.id}-clone`}
-                    frame={frame}
-                    isClone={true}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Set 3 (Clone 4 frames to fill rotated 140% height at 1920x1080 and 1440x800) */}
-            {!shouldReduceMotion && (
-              <div className="w-full flex flex-col" aria-hidden="true">
-                {downFrames.map((frame) => (
-                  <FrameCard
-                    key={`${frame.id}-clone-3`}
-                    frame={frame}
-                    isClone={true}
-                  />
-                ))}
-              </div>
-            )}
-          </motion.div>
+          </div>
         </div>
-      </div>
-
-      {/* ── MOBILE TWO-COLUMN VIEW (< 1024px) ── */}
-      <div className="grid lg:hidden hero-media-columns-mobile">
-        {/* Column 1: "up" */}
-        <div className="relative w-full h-full overflow-hidden">
-          <motion.div
-            style={{ y: yUp }}
-            className="w-full flex flex-col will-change-transform"
-          >
-            <div className="w-full flex flex-col">
-              {upFrames.map((frame, idx) => (
-                <FrameCard
-                  key={frame.id}
-                  frame={frame}
-                  eagerTheme={!isDesktop && idx < 2 ? theme : undefined}
-                  isPriority={!isDesktop && idx === 0}
-                />
-              ))}
+      ) : (
+        <div className="hero-media-columns-mobile">
+          {/* Column 1: "up" */}
+          <div className="relative w-full h-full overflow-hidden">
+            <div style={upTrackStyle} className="w-full flex flex-col dh-col-track">
+              <div ref={upSetRef} className="w-full flex flex-col">
+                {upFrames.map((frame, idx) => (
+                  <FrameCard
+                    key={frame.id}
+                    frame={frame}
+                    activeTheme={theme}
+                    isEager={idx < 2}
+                    isPriority={idx === 0}
+                  />
+                ))}
+              </div>
+              {!shouldReduceMotion && (
+                <div className="w-full flex flex-col" aria-hidden="true">
+                  {upFrames.map((frame) => (
+                    <FrameCard
+                      key={`${frame.id}-clone-mobile`}
+                      frame={frame}
+                      activeTheme={theme}
+                      isClone={true}
+                    />
+                  ))}
+                </div>
+              )}
             </div>
-            {!shouldReduceMotion && (
-              <div className="w-full flex flex-col" aria-hidden="true">
-                {upFrames.map((frame) => (
-                  <FrameCard
-                    key={`${frame.id}-clone-mobile`}
-                    frame={frame}
-                    isClone={true}
-                  />
-                ))}
-              </div>
-            )}
-          </motion.div>
-        </div>
+          </div>
 
-        {/* Column 2: "down" */}
-        <div className="relative w-full h-full overflow-hidden">
-          <motion.div
-            style={{ y: yDown }}
-            className="w-full flex flex-col will-change-transform"
-          >
-            <div className="w-full flex flex-col">
-              {downFrames.map((frame, idx) => (
-                <FrameCard
-                  key={frame.id}
-                  frame={frame}
-                  eagerTheme={!isDesktop && idx < 2 ? theme : undefined}
-                  isPriority={!isDesktop && idx === 0}
-                />
-              ))}
-            </div>
-            {!shouldReduceMotion && (
-              <div className="w-full flex flex-col" aria-hidden="true">
-                {downFrames.map((frame) => (
+          {/* Column 2: "down" */}
+          <div className="relative w-full h-full overflow-hidden">
+            <div style={downTrackStyle} className="w-full flex flex-col dh-col-track">
+              <div ref={downSetRef} className="w-full flex flex-col">
+                {downFrames.map((frame, idx) => (
                   <FrameCard
-                    key={`${frame.id}-clone-mobile`}
+                    key={frame.id}
                     frame={frame}
-                    isClone={true}
+                    activeTheme={theme}
+                    isEager={idx < 2}
+                    isPriority={idx === 0}
                   />
                 ))}
               </div>
-            )}
-          </motion.div>
+              {!shouldReduceMotion && (
+                <div className="w-full flex flex-col" aria-hidden="true">
+                  {downFrames.map((frame) => (
+                    <FrameCard
+                      key={`${frame.id}-clone-mobile`}
+                      frame={frame}
+                      activeTheme={theme}
+                      isClone={true}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };
