@@ -126,45 +126,30 @@ export const dbService = {
       }
 
       if (!authenticated) {
-        // SEC-001: unauthenticated visitors only load public CMS/certificate/settings data.
-        const [certsRes, cmsRes, settingsRes] = await Promise.all([
-          supabase.from('certificates').select('*').order('created_at', { ascending: false }),
-          supabase.from('site_content').select('*').eq('id', 'primary_cms').single(),
-          supabase.from('settings').select('*').eq('id', 'global').single(),
-        ]);
+        // SEC-001 / PERF: unauthenticated visitors only load public CMS data
+        // (avoids anonymous 401 requests on restricted tables).
+        const cmsRes = await supabase
+          .from('site_content')
+          .select('data')
+          .eq('id', 'primary_cms')
+          .single();
         const failed: string[] = [];
-        const list = <T,>(table: string, res: { data: any[] | null; error: any }, map: (row: any) => T): T[] | null => {
-          if (res.error) {
-            console.warn(`Supabase fetch failed for ${table}:`, res.error.message);
-            failed.push(table);
-            return null;
-          }
-          return (res.data || []).map((row) => map(row));
-        };
-        const single = (table: string, res: { data: any; error: any }): any | null => {
-          if (res.error) {
-            if (res.error.code !== 'PGRST116') {
-              console.warn(`Supabase fetch failed for ${table}:`, res.error.message);
-              failed.push(table);
-            }
-            return null;
-          }
-          return res.data;
-        };
-        const cmsRow = single('site_content', cmsRes);
-        const settingsRow = single('settings', settingsRes);
+        if (cmsRes.error && cmsRes.error.code !== 'PGRST116') {
+          console.warn('Supabase fetch failed for site_content:', cmsRes.error.message);
+          failed.push('site_content');
+        }
         return {
           users: null,
           leads: null,
           projects: null,
           assignments: null,
-          certificates: list('certificates', certsRes, mapCertFromDb),
+          certificates: null,
           announcements: null,
-          siteContent: (cmsRow?.data ?? null) as SiteContent | null,
+          siteContent: (cmsRes.error ? null : (cmsRes.data?.data ?? null)) as SiteContent | null,
           auditLogs: null,
           payouts: null,
           applicants: null,
-          settings: settingsRow ? mapSettingsFromDb(settingsRow) : null,
+          settings: null,
           failed,
         };
       }

@@ -2,7 +2,7 @@
 // Values are kept as-is and serialized once per burst of changes (not on every state change);
 // call flush() when the page is hidden or closed so the last change is not lost.
 
-type StorageLike = Pick<Storage, 'setItem'>;
+type StorageLike = Pick<Storage, 'setItem'> & Partial<Pick<Storage, 'getItem'>>;
 
 export interface DebouncedStorageWriter {
   schedule: (key: string, value: unknown) => void;
@@ -16,6 +16,7 @@ export function createDebouncedStorageWriter(
     (typeof localStorage !== 'undefined' ? localStorage : undefined)
 ): DebouncedStorageWriter {
   const pending = new Map<string, unknown>();
+  const lastWritten = new Map<string, string>();
   let timer: ReturnType<typeof setTimeout> | null = null;
 
   const flush = () => {
@@ -30,7 +31,14 @@ export function createDebouncedStorageWriter(
     if (!storage) return;
     for (const [key, value] of entries) {
       try {
-        storage.setItem(key, JSON.stringify(value));
+        const serialized = JSON.stringify(value);
+        const cached = lastWritten.get(key) ?? storage.getItem?.(key) ?? null;
+        if (serialized === cached) {
+          lastWritten.set(key, serialized);
+          continue;
+        }
+        storage.setItem(key, serialized);
+        lastWritten.set(key, serialized);
       } catch (err) {
         // Quota exceeded or storage disabled: the cache is optional, keep going.
         console.warn(`LocalStorage write error for ${key}:`, err);

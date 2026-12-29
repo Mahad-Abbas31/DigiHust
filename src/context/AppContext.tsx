@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useRef } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback, useMemo, useRef } from 'react';
 import {
   User, UserNote, UserNoteKind, InternTask, InternTaskStep, Group, Lead, Project, Payout, Applicant, GlobalAdminSettings, PipelineStage,
   Deliverable, Comment, ProjectAssignment, GroupId, UserRole, UserRoleTier, UserStatus,
@@ -601,7 +601,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         // An unauthenticated visitor, cold-start query timeout, or empty local cache
         // must NEVER be allowed to overwrite production cloud CMS data with dummy templates.
         if (cloudData.siteContent) {
-          setSiteContent(sanitizeSiteContent({ ...DEFAULT_SITE_CONTENT, ...cloudData.siteContent }));
+          const nextCms = sanitizeSiteContent({ ...DEFAULT_SITE_CONTENT, ...cloudData.siteContent });
+          setSiteContent((prev) =>
+            JSON.stringify(prev) === JSON.stringify(nextCms) ? prev : nextCms
+          );
         }
 
         // 8. AUDIT LOGS — Cloud authoritative
@@ -2058,9 +2061,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // ── CERTIFICATE & TEMPLATE ACTIONS ────────────────────────────────────────
 
-  const certificateTemplates = (siteContent?.certificateTemplates && siteContent.certificateTemplates.length > 0)
-    ? siteContent.certificateTemplates
-    : (DEFAULT_SITE_CONTENT.certificateTemplates || []);
+  const certificateTemplates = useMemo(
+    () =>
+      siteContent?.certificateTemplates && siteContent.certificateTemplates.length > 0
+        ? siteContent.certificateTemplates
+        : DEFAULT_SITE_CONTENT.certificateTemplates || [],
+    [siteContent?.certificateTemplates]
+  );
 
   const defaultFallbackTemplate: CertificateTemplate = certificateTemplates[0] || {
     id: 'tpl-offer',
@@ -3411,148 +3418,198 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     setAuditLogs(INITIAL_AUDIT_LOGS);
   };
 
+  const actions = {
+    retryCloudSync,
+
+    // Auth
+    loginWithEmail,
+    enterPreviewRole,
+    exitPreviewMode,
+    logout,
+    changePassword,
+    requestPasswordReset,
+
+    // CEO Master User Governance
+    createUserAccount,
+    deleteUserAccount,
+    resetUserPasswordByCeo,
+    toggleUserAccountStatus,
+    updateUserRoleWithAuth,
+    updateUserSquadWithAuth,
+    setDelegatedPermissions,
+
+    // Pipeline & Project
+    submitLead,
+    updateLeadStatus,
+    deleteLead,
+    reviewLeadToProject,
+    convertLeadToSprint,
+    assignProjectTeam,
+    updateProjectStatus,
+    deleteProject,
+    addDeliverable,
+    addComment,
+    releaseProjectPayout,
+
+    // Assignment Workspace
+    createAssignment,
+    updateAssignmentStatus,
+    editAssignment,
+    deleteAssignment,
+    addSubTask,
+    toggleSubTask,
+    updateAssignmentSubTasks,
+    addMilestone,
+    toggleMilestone,
+    addAssignmentDeliverable,
+    addAssignmentComment,
+
+    // Certificates & Templates
+    issueCertificate,
+    generateMemberCertificate,
+    attachMemberDriveDocument,
+    toggleCertificateLock,
+    toggleCertificateHidden,
+    updateCertificateDriveUrl,
+    createCertificateTemplate,
+    updateCertificateTemplate,
+    deleteCertificateTemplate,
+    revokeCertificate,
+    restoreCertificate,
+    deleteCertificate,
+
+    // Announcements
+    postAnnouncement,
+    deleteAnnouncement,
+
+    // Intern Tasks
+    loadInternTasks,
+    createInternTaskAction,
+    updateInternTaskAction,
+    submitInternTaskLinkAction,
+    setInternTaskStepScoreAction,
+    setInternTaskRemarksAction,
+    deleteInternTaskAction,
+
+    // People & Roster
+    loadUserNotes,
+    loadAllUserNotesForManager,
+    refreshPortalNotifications,
+    markUserNoteRead,
+    updateUserProfile,
+    changeUserStatus,
+    addUserNote,
+    deleteUserNote,
+    setUserSplitOverride,
+    reassignUserSquad,
+    changeUserRole,
+    quickInviteUser,
+    bulkImportMembers,
+    sendBatchCredentials,
+
+    // CMS Studio with Add & Remove
+    updateSiteContent,
+    addItemToSiteContent,
+    removeItemFromSiteContent,
+    updateItemInSiteContent,
+    resetSiteContent,
+
+    // Applicants
+    submitApplication,
+    approveApplicant,
+    rejectApplicant,
+    requestMoreInfoApplicant,
+
+    // Settings
+    updateGlobalSettings,
+    resetToDefaultData,
+    updatePinnedMembers,
+
+    // Global Custom Toast Box Notification
+    showToast,
+  };
+
+  const actionsRef = useRef(actions);
+  actionsRef.current = actions;
+
+  const stableActions = useMemo(() => {
+    const bound = {} as typeof actions;
+    (Object.keys(actionsRef.current) as Array<keyof typeof actions>).forEach((key) => {
+      bound[key] = ((...args: unknown[]) =>
+        (actionsRef.current[key] as (...a: unknown[]) => unknown)(...args)) as never;
+    });
+    return bound;
+  }, []);
+
+  const contextValue = useMemo<AppContextType>(
+    () => ({
+      isAuthenticated,
+      authLoading,
+      authError,
+      isPreviewMode,
+      currentUser,
+      currentTier,
+      users,
+      groups,
+      leads,
+      projects,
+      assignments,
+      certificates,
+      announcements,
+      payouts,
+      applicants,
+      settings,
+      siteContent,
+      auditLogs,
+      cloudSyncStatus,
+      cmsReady,
+      certificateTemplates,
+      internTasks,
+      internTasksAvailable,
+      internTaskLinksAvailable,
+      internTasksLoading,
+      userNotesByTarget,
+      allManagerNotes,
+      notesLoadingTargets,
+      notesAvailable,
+      ...stableActions,
+    }),
+    [
+      isAuthenticated,
+      authLoading,
+      authError,
+      isPreviewMode,
+      currentUser,
+      currentTier,
+      users,
+      groups,
+      leads,
+      projects,
+      assignments,
+      certificates,
+      announcements,
+      payouts,
+      applicants,
+      settings,
+      siteContent,
+      auditLogs,
+      cloudSyncStatus,
+      cmsReady,
+      certificateTemplates,
+      internTasks,
+      internTasksAvailable,
+      internTaskLinksAvailable,
+      internTasksLoading,
+      userNotesByTarget,
+      allManagerNotes,
+      notesLoadingTargets,
+      notesAvailable,
+      stableActions,
+    ]
+  );
+
   return (
-    <AppContext.Provider
-      value={{
-        isAuthenticated,
-        authLoading,
-        authError,
-        isPreviewMode,
-        currentUser,
-        currentTier,
-        users,
-        groups,
-        leads,
-        projects,
-        assignments,
-        certificates,
-        announcements,
-        payouts,
-        applicants,
-        settings,
-        siteContent,
-        auditLogs,
-        cloudSyncStatus,
-        cmsReady,
-        retryCloudSync,
-
-        // Auth
-        loginWithEmail,
-        enterPreviewRole,
-        exitPreviewMode,
-        logout,
-        changePassword,
-        requestPasswordReset,
-
-        // CEO Master User Governance
-        createUserAccount,
-        deleteUserAccount,
-        resetUserPasswordByCeo,
-        toggleUserAccountStatus,
-        updateUserRoleWithAuth,
-        updateUserSquadWithAuth,
-        setDelegatedPermissions,
-
-        // Pipeline & Project
-        submitLead,
-        updateLeadStatus,
-        deleteLead,
-        reviewLeadToProject,
-        convertLeadToSprint,
-        assignProjectTeam,
-        updateProjectStatus,
-        deleteProject,
-        addDeliverable,
-        addComment,
-        releaseProjectPayout,
-
-        // Assignment Workspace
-        createAssignment,
-        updateAssignmentStatus,
-        editAssignment,
-        deleteAssignment,
-        addSubTask,
-        toggleSubTask,
-        updateAssignmentSubTasks,
-        addMilestone,
-        toggleMilestone,
-        addAssignmentDeliverable,
-        addAssignmentComment,
-
-        // Certificates & Templates
-        certificateTemplates,
-        issueCertificate,
-        generateMemberCertificate,
-        attachMemberDriveDocument,
-        toggleCertificateLock,
-        toggleCertificateHidden,
-        updateCertificateDriveUrl,
-        createCertificateTemplate,
-        updateCertificateTemplate,
-        deleteCertificateTemplate,
-        revokeCertificate,
-        restoreCertificate,
-        deleteCertificate,
-
-        // Announcements
-        postAnnouncement,
-        deleteAnnouncement,
-
-        // Intern Tasks
-        internTasks,
-        internTasksAvailable,
-        internTaskLinksAvailable,
-        internTasksLoading,
-        loadInternTasks,
-        createInternTaskAction,
-        updateInternTaskAction,
-        submitInternTaskLinkAction,
-        setInternTaskStepScoreAction,
-        setInternTaskRemarksAction,
-        deleteInternTaskAction,
-
-        // People & Roster
-        userNotesByTarget,
-        allManagerNotes,
-        notesLoadingTargets,
-        notesAvailable,
-        loadUserNotes,
-        loadAllUserNotesForManager,
-        refreshPortalNotifications,
-        markUserNoteRead,
-        updateUserProfile,
-        changeUserStatus,
-        addUserNote,
-        deleteUserNote,
-        setUserSplitOverride,
-        reassignUserSquad,
-        changeUserRole,
-        quickInviteUser,
-        bulkImportMembers,
-        sendBatchCredentials,
-
-        // CMS Studio with Add & Remove
-        updateSiteContent,
-        addItemToSiteContent,
-        removeItemFromSiteContent,
-        updateItemInSiteContent,
-        resetSiteContent,
-
-        // Applicants
-        submitApplication,
-        approveApplicant,
-        rejectApplicant,
-        requestMoreInfoApplicant,
-
-        // Settings
-        updateGlobalSettings,
-        resetToDefaultData,
-        updatePinnedMembers,
-
-        // Global Custom Toast Box Notification
-        showToast
-      }}
-    >
+    <AppContext.Provider value={contextValue}>
       {children}
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
     </AppContext.Provider>
