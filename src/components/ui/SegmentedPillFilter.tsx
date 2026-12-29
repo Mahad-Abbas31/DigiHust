@@ -43,18 +43,27 @@ export const SegmentedPillFilter: React.FC<SegmentedPillFilterProps> = ({
       const activeIdx = options.findIndex((opt) => opt.value === value);
       const activeBtn = tabRefs.current[activeIdx >= 0 ? activeIdx : 0];
       if (!activeBtn) return;
-      setIndicator({
-        left: activeBtn.offsetLeft,
-        width: activeBtn.offsetWidth,
-        animated: animate && !shouldReduceMotion,
-      });
+      const nextLeft = activeBtn.offsetLeft;
+      const nextWidth = activeBtn.offsetWidth;
+      if (nextWidth <= 0) return;
+      setIndicator((prev) =>
+        prev.left === nextLeft && prev.width === nextWidth && prev.animated === (animate && !shouldReduceMotion)
+          ? prev
+          : {
+              left: nextLeft,
+              width: nextWidth,
+              animated: animate && !shouldReduceMotion,
+            }
+      );
     },
     [options, value, shouldReduceMotion]
   );
 
   useEffect(() => {
+    tabRefs.current.length = options.length;
     const animate = hasMeasuredRef.current;
     measureIndicator(animate);
+    const rafId = requestAnimationFrame(() => measureIndicator(false));
     hasMeasuredRef.current = true;
 
     if (didInteractRef.current) {
@@ -69,6 +78,7 @@ export const SegmentedPillFilter: React.FC<SegmentedPillFilterProps> = ({
         });
       }
     }
+    return () => cancelAnimationFrame(rafId);
   }, [value, options, measureIndicator, shouldReduceMotion]);
 
   useEffect(() => {
@@ -76,8 +86,20 @@ export const SegmentedPillFilter: React.FC<SegmentedPillFilterProps> = ({
     if (!track || typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(() => measureIndicator(false));
     ro.observe(track);
-    return () => ro.disconnect();
-  }, [measureIndicator]);
+    tabRefs.current.forEach((btn) => {
+      if (btn) ro.observe(btn);
+    });
+    let cancelled = false;
+    if (typeof document !== 'undefined' && 'fonts' in document) {
+      (document as Document & { fonts?: { ready?: Promise<unknown> } }).fonts?.ready?.then(() => {
+        if (!cancelled) measureIndicator(false);
+      });
+    }
+    return () => {
+      cancelled = true;
+      ro.disconnect();
+    };
+  }, [measureIndicator, options.length]);
 
   const handleSelect = (nextValue: string) => {
     didInteractRef.current = true;

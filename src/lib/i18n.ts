@@ -285,6 +285,15 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'Describe your custom scope',
     contact_custom_scope_placeholder: 'e.g. A mobile app for ...',
     contact_custom_scope_error: 'Please describe your custom scope (at least 10 characters).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'Back to Insights',
+    blog_copy_link: 'Copy link',
+    blog_copied: 'Copied',
+    blog_on_this_page: 'On this page',
+    blog_more_articles: 'More articles you might enjoy',
+    blog_recent_articles: 'Recent articles',
+    blog_read_article: 'Read article',
   },
 
   de: {
@@ -556,6 +565,15 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'Beschreiben Sie Ihren individuellen Projektumfang',
     contact_custom_scope_placeholder: 'z. B. Eine Mobile-App für ...',
     contact_custom_scope_error: 'Bitte beschreiben Sie Ihren Projektumfang (mindestens 10 Zeichen).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'Zurück',
+    blog_copy_link: 'Kopieren',
+    blog_copied: 'Kopiert',
+    blog_on_this_page: 'Inhalt',
+    blog_more_articles: 'Weitere Artikel für Sie',
+    blog_recent_articles: 'Aktuelle Artikel',
+    blog_read_article: 'Artikel lesen',
   },
 
   ar: {
@@ -827,6 +845,15 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'صف نطاق عملك المخصص',
     contact_custom_scope_placeholder: 'مثال: تطبيق جوال لـ ...',
     contact_custom_scope_error: 'يرجى وصف نطاق عملك المخصص (10 أحرف على الأقل).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'العودة',
+    blog_copy_link: 'نسخ الرابط',
+    blog_copied: 'تم النسخ',
+    blog_on_this_page: 'في هذه الصفحة',
+    blog_more_articles: 'مقالات أخرى قد تعجبك',
+    blog_recent_articles: 'أحدث المقالات',
+    blog_read_article: 'اقرأ المقال',
   },
 
   es: {
@@ -1098,6 +1125,15 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'Describe tu alcance personalizado',
     contact_custom_scope_placeholder: 'ej. Una aplicación móvil para ...',
     contact_custom_scope_error: 'Por favor describe tu alcance personalizado (al menos 10 caracteres).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'Volver',
+    blog_copy_link: 'Copiar enlace',
+    blog_copied: 'Copiado',
+    blog_on_this_page: 'En esta página',
+    blog_more_articles: 'Más artículos que te pueden gustar',
+    blog_recent_articles: 'Artículos recientes',
+    blog_read_article: 'Leer artículo',
   },
 
   fr: {
@@ -1369,5 +1405,14 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     contact_custom_scope_label: 'Décrivez votre périmètre sur mesure',
     contact_custom_scope_placeholder: 'ex. Une application mobile pour ...',
     contact_custom_scope_error: 'Veuillez décrire votre périmètre sur mesure (au moins 10 caractères).',
+
+    // Blog article & hub
+    blog_back_to_insights: 'Retour',
+    blog_copy_link: 'Copier le lien',
+    blog_copied: 'Copié',
+    blog_on_this_page: 'Sur cette page',
+    blog_more_articles: 'Autres articles qui pourraient vous plaire',
+    blog_recent_articles: 'Articles récents',
+    blog_read_article: 'Lire l’article',
   },
 };

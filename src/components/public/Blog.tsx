@@ -1,11 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
+import { Link, useSearchParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
-import { formatImageUrl, handleImageError } from '../../lib/imageUrlHelper';
+import { useLanguage } from '../../context/LanguageContext';
+import { getPublishedBlogPosts, hasSavedBlogPosts } from '../../lib/blogContent';
+import { formatImageUrl, getFallbackImage } from '../../lib/imageUrlHelper';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
+import { BlogCard } from './BlogCard';
+import '../common/SectionHeading.css';
 import './Blog.css';
 
 export interface BlogPostItem {
@@ -128,173 +132,176 @@ function useBlogCardReveal(ref: React.RefObject<HTMLElement | null>): boolean {
 }
 
 export const Blog: React.FC = () => {
-  const { siteContent } = useApp();
+  const { siteContent, cmsReady, users } = useApp();
+  const { t } = useLanguage();
   const shouldReduceMotion = useReducedMotion();
-  const [activeCategory, setActiveCategory] = useState('All');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [featuredImgFailed, setFeaturedImgFailed] = useState(false);
+  const [featuredFallbackUsed, setFeaturedFallbackUsed] = useState(false);
   const comingSoonRef = useRef<HTMLDivElement>(null);
   const comingSoonVisible = useBlogCardReveal(comingSoonRef);
 
-  // Merge CMS dynamic blog posts with defaults
-  const allPosts = useMemo(() => {
-    const dynamicPosts: BlogPostItem[] = (siteContent?.blogPosts || []).map((bp) => ({
-      slug: bp.slug,
-      title: bp.title,
-      excerpt: bp.excerpt,
-      category: bp.category,
-      readTime: bp.readTime,
-      date: bp.publishedAt
-        ? new Date(bp.publishedAt).toLocaleDateString('en-US', {
-            month: 'long',
-            day: 'numeric',
-            year: 'numeric',
-          })
-        : 'August 2026',
-      author: bp.author,
-      image: formatImageUrl(bp.imageUrl, bp.category),
-    }));
-    return dynamicPosts.length > 0 ? dynamicPosts : BLOG_POSTS;
-  }, [siteContent?.blogPosts]);
+  const hasSavedPosts = hasSavedBlogPosts(siteContent);
+  const allPosts = useMemo(
+    () => getPublishedBlogPosts(siteContent, BLOG_POSTS, users),
+    [siteContent, users]
+  );
 
-  const filterOptions = useMemo(() => {
-    const categories = ['All', ...Array.from(new Set(allPosts.map((p) => p.category)))];
-    return categories.map((cat) => ({ value: cat, label: cat }));
-  }, [allPosts]);
+  const categories = useMemo(
+    () => ['All', ...Array.from(new Set(allPosts.map((p) => p.category).filter(Boolean)))],
+    [allPosts]
+  );
+
+  const filterOptions = useMemo(
+    () => categories.map((cat) => ({ value: cat, label: cat })),
+    [categories]
+  );
+
+  const rawCategoryParam = searchParams.get('category');
+  const activeCategory =
+    rawCategoryParam && categories.includes(rawCategoryParam) ? rawCategoryParam : 'All';
+
+  const handleSelectCategory = (nextCat: string) => {
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev);
+        if (nextCat === 'All') next.delete('category');
+        else next.set('category', nextCat);
+        return next;
+      },
+      { replace: true }
+    );
+  };
 
   const filteredPosts =
     activeCategory === 'All'
       ? allPosts
       : allPosts.filter((p) => p.category === activeCategory);
 
+  const showFeatured = activeCategory === 'All' && filteredPosts.length > 0;
+  const featuredPost = showFeatured ? filteredPosts[0] : null;
+  const gridPosts = showFeatured ? filteredPosts.slice(1) : filteredPosts;
+
+  useEffect(() => {
+    setFeaturedImgFailed(false);
+    setFeaturedFallbackUsed(false);
+  }, [featuredPost?.slug, featuredPost?.image]);
+
   return (
-    <div className="dh-blog-page min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
+    <div className="dh-blog-page pt-16 overflow-x-clip min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
       <SEOHead
         title="Knowledge Hub & Technical Insights | DigiHust"
         description="Explore technical architecture guides, AI automation workflows, and cybersecurity benchmarks written by DigiHust domain specialists."
       />
 
-      {/* ── 1. CENTER-ALIGNED HEADER BANNER ── */}
-      <section
-        data-hero="true"
-        className="dh-blog-hero px-6 lg:px-8 text-center"
-      >
-        <div className="max-w-7xl mx-auto flex flex-col items-center">
+      {/* ── 1. HEADER BANNER (matches Work / redesigned pages) ── */}
+      <section className="bg-[var(--bg-page)] pt-20 pb-0 px-6 lg:px-8">
+        <div className="max-w-7xl mx-auto flex flex-col items-center text-center">
           <motion.div
             initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="max-w-[40rem] mx-auto text-center"
+            className="w-full flex justify-center"
           >
-            <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] mb-5 text-center tracking-tight">
-              Insights & Knowledge Hub.
-            </h1>
-            <p className="text-lg text-[var(--text-body)] max-w-[40rem] mx-auto leading-relaxed text-center">
-              Technical guides, architectural blueprints, and digital growth strategies authored directly by our domain leads.
-            </p>
+            <div className="dh-section-heading dh-section-heading--center">
+              <h1 className="dh-section-heading__title">
+                <span className="dh-section-heading__lead">Insights &amp;</span>{' '}
+                <span className="dh-section-heading__accent">Knowledge Hub.</span>
+              </h1>
+              <p className="dh-section-heading__subtitle">
+                Technical guides, architectural blueprints, and digital growth strategies authored directly by our domain leads.
+              </p>
+            </div>
           </motion.div>
         </div>
       </section>
 
-      {/* ── CENTER-ALIGNED CATEGORY FILTER ── */}
-      <section className="bg-[var(--bg-page)] py-8 px-6 lg:px-8 relative z-10">
+      {/* ── SEGMENTED PILL CATEGORY FILTER ── */}
+      <section className="bg-[var(--bg-page)] py-9 px-6 lg:px-8 relative z-10">
         <div className="max-w-7xl mx-auto">
           <SegmentedPillFilter
             options={filterOptions}
             value={activeCategory}
-            onChange={setActiveCategory}
+            onChange={handleSelectCategory}
             ariaLabel="Filter articles by category"
           />
         </div>
       </section>
 
-      {/* ── 2. COMPACT IMAGE-OVERLAY BLOG POST CARDS ── */}
-      <section className="bg-[var(--bg-page)] py-12 sm:py-16 px-6 lg:px-8">
+      {/* ── 2. FEATURED ARTICLE & BLOG CARDS GRID ── */}
+      <section className="bg-[var(--bg-page)] pt-4 md:pt-7 pb-16 px-6 lg:px-8 relative z-20">
         <div className="max-w-7xl mx-auto">
-          {filteredPosts.length === 0 ? (
+          {!cmsReady && !hasSavedPosts ? (
+            <div className="min-h-[320px]" aria-busy="true" />
+          ) : filteredPosts.length === 0 ? (
             <div className="text-center py-20 text-[var(--text-muted)] text-base">
-              No articles found in this category.
+              {allPosts.length === 0 ? 'No articles published yet.' : 'No articles found in this category.'}
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
-              {filteredPosts.map((post, index) => {
-                const writerName = (post.author || 'DigiHust').replace(/^by\s+/i, '');
-
-                return (
-                  <motion.div
-                    key={post.slug}
-                    initial={{ opacity: 0, y: shouldReduceMotion ? 0 : 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, margin: '-20px' }}
-                    transition={{
-                      duration: 0.45,
-                      ease: [0.16, 1, 0.3, 1],
-                      delay: shouldReduceMotion ? 0 : index * 0.07,
-                    }}
-                    className="h-full flex flex-col"
-                  >
-                    <Link
-                      to={`/blog/${post.slug}`}
-                      className="group block relative w-full aspect-[4/5] min-h-[clamp(300px,38vh,380px)] rounded-[24px] overflow-hidden shadow-[0_20px_40px_-20px_rgba(0,0,0,0.35)] dark:ring-1 dark:ring-white/[0.08] dark:shadow-[0_25px_50px_-20px_rgba(0,0,0,0.65)] hover:-translate-y-1.5 hover:shadow-[0_25px_50px_-20px_rgba(0,0,0,0.45)] dark:hover:shadow-[0_30px_60px_-20px_rgba(0,0,0,0.85)] transition-all duration-300 ease-out focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--bg-page)] flex flex-col justify-end"
-                    >
-                      {/* Full-bleed Absolutely Positioned Cover Image */}
-                      {post.image ? (
-                        <img
-                          src={formatImageUrl(post.image, post.category)}
-                          alt={post.title}
-                          width={800}
-                          height={1000}
-                          loading={index < 3 ? 'eager' : 'lazy'}
-                          decoding="async"
-                          referrerPolicy="no-referrer"
-                          onError={(e) => handleImageError(e, undefined, post.category)}
-                          className="absolute inset-0 w-full h-full object-cover transition-transform duration-600 ease-out group-hover:scale-[1.06]"
-                        />
-                      ) : (
-                        <div className="absolute inset-0 w-full h-full bg-gradient-to-br from-[var(--bg-surface)] to-[#080e14] flex items-center justify-center">
-                          <span className="text-4xl font-display font-bold text-[var(--brand-teal)]/40">
-                            {post.category ? post.category.charAt(0).toUpperCase() : 'D'}
-                          </span>
-                        </div>
-                      )}
-
-                      {/* Smooth Bottom-Weighted Dark Gradient Overlay */}
-                      <div
-                        className="absolute inset-0 pointer-events-none"
-                        style={{
-                          background:
-                            'linear-gradient(to bottom, transparent 0%, transparent 35%, rgba(8,14,20,0.55) 60%, rgba(8,14,20,0.92) 100%)',
+            <>
+              {featuredPost && (
+                <Link to={`/blog/${featuredPost.slug}`} className="dh-blog-featured group">
+                  <div className="dh-blog-featured__media">
+                    {featuredPost.hasCoverImage !== false &&
+                    featuredPost.image?.trim() &&
+                    !featuredImgFailed ? (
+                      <img
+                        src={
+                          featuredFallbackUsed
+                            ? getFallbackImage(featuredPost.category)
+                            : formatImageUrl(featuredPost.image, featuredPost.category)
+                        }
+                        alt={featuredPost.title}
+                        width={1200}
+                        height={750}
+                        loading="eager"
+                        fetchPriority="high"
+                        decoding="async"
+                        referrerPolicy="no-referrer"
+                        onError={() => {
+                          if (!featuredFallbackUsed) {
+                            setFeaturedFallbackUsed(true);
+                          } else {
+                            setFeaturedImgFailed(true);
+                          }
                         }}
+                        className="dh-blog-card__img"
                       />
+                    ) : (
+                      <div className="dh-blog-card__fallback" aria-hidden="true" />
+                    )}
+                  </div>
 
-                      {/* Card Content (Bottom of card: Category -> Title -> Writer -> Read More) */}
-                      <div className="relative z-10 p-4 sm:p-[1.125rem] flex flex-col gap-2.5 w-full">
-                        {/* 1. Category: Small uppercase plain text, 0.6875rem-0.75rem, white at ~70% opacity, 0.08em tracking */}
-                        {post.category && (
-                          <p className="text-[11px] uppercase tracking-[0.08em] font-medium text-white/70 leading-none">
-                            {post.category}
-                          </p>
-                        )}
+                  <div className="dh-blog-featured__body">
+                    {featuredPost.category && (
+                      <p className="dh-blog-card__category">{featuredPost.category}</p>
+                    )}
+                    <h2 className="dh-blog-featured__title">{featuredPost.title}</h2>
+                    {featuredPost.excerpt && (
+                      <p className="dh-blog-featured__excerpt">{featuredPost.excerpt}</p>
+                    )}
+                    <p className="dh-blog-card__meta">
+                      {[featuredPost.author, featuredPost.readTime].filter(Boolean).join(' · ')}
+                    </p>
+                    <span className="dh-blog-featured__cta">
+                      <span>{t('blog_read_article')}</span>
+                      <ArrowRight
+                        className="dh-blog-card__arrow w-4 h-4 shrink-0"
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </div>
+                </Link>
+              )}
 
-                        {/* 2. Title: White, semibold, clamp(1rem, 1.3vw, 1.25rem), max 2 lines */}
-                        <h3 className="text-white font-semibold text-[clamp(1rem,1.3vw,1.25rem)] leading-snug line-clamp-2 drop-shadow-sm">
-                          {post.title}
-                        </h3>
-
-                        {/* 3. Writer: One plain line, "By {writer name}", 0.8125rem (13px), white at ~75% opacity, truncated */}
-                        <p className="text-[13px] text-white/75 truncate leading-none">
-                          By {writerName}
-                        </p>
-
-                        {/* 4. "Read more" Button: Compact (height 40px, text 0.875rem), white rounded-full pill, dark token text */}
-                        <div className="w-full h-[40px] rounded-full bg-white text-[#01161E] font-semibold text-sm flex items-center justify-center space-x-2 transition-transform duration-300 ease-out group-hover:scale-[1.02] shadow-sm select-none mt-1">
-                          <span>Read more</span>
-                          <ArrowRight className="w-4 h-4 text-[#01161E] transition-transform duration-200 ease-out group-hover:translate-x-1" />
-                        </div>
-                      </div>
-                    </Link>
-                  </motion.div>
-                );
-              })}
-            </div>
+              {gridPosts.length > 0 && (
+                <div className="dh-blog-grid">
+                  {gridPosts.map((post, index) => (
+                    <BlogCard key={post.slug} post={post} index={index} />
+                  ))}
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>

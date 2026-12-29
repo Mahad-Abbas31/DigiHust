@@ -762,6 +762,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     siteContentRef.current = siteContent;
   }, [siteContent]);
 
+  // Serialize site_content persistence calls so rapid field edits never write out of order.
+  const cmsPersistQueueRef = useRef<Promise<SaveSiteContentResult>>(Promise.resolve({ ok: true }));
+
   // Applies a pure CMS change to the latest content. Returns the new content, or null if unchanged.
   // The caller persists / broadcasts the result (never inside the updater).
   const commitSiteContent = (change: (prev: SiteContent) => SiteContent): SiteContent | null => {
@@ -786,12 +789,16 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const canWriteSiteContent = (): boolean =>
     isAuthenticated && PERMISSIONS.canEditWebsiteContent(currentTier, currentUser);
 
-  const persistSiteContent = async (content: SiteContent): Promise<SaveSiteContentResult> => {
+  const persistSiteContent = (content: SiteContent): Promise<SaveSiteContentResult> => {
     if (!canWriteSiteContent()) {
       console.warn('[CMS] Blocked site_content write: current user is not an admin.');
-      return { ok: false, error: 'Permission denied' };
+      return Promise.resolve({ ok: false, error: 'Permission denied' });
     }
-    return dbService.saveSiteContent(content);
+    const nextRun = cmsPersistQueueRef.current
+      .catch(() => ({ ok: false, error: 'Previous save failed' }))
+      .then(() => dbService.saveSiteContent(content));
+    cmsPersistQueueRef.current = nextRun;
+    return nextRun;
   };
 
   const loginWithEmail = async (email: string, password: string): Promise<{ success: boolean; error?: string }> => {
