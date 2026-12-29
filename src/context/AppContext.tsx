@@ -19,7 +19,7 @@ import { realtimeSync } from '../lib/realtimeSync';
 import { isPreviewReadOnlySession } from '../lib/previewAccounts';
 import { validatePassword, GENERIC_RESET_MESSAGE, requestSupabasePasswordReset } from '../lib/passwordPolicy';
 import { validateMemberEmail } from '../lib/memberEmail';
-import { createInvitedMember, bulkCreateInvitedMembers, BulkCreateMemberRowResult } from '../lib/adminMemberService';
+import type { BulkCreateMemberRowResult } from '../lib/adminMemberService';
 import { createDebouncedStorageWriter } from '../lib/debouncedStorage';
 import { isInternUser } from '../lib/internTasks';
 import { PUBLIC_LEAD_ASSIGNED_TO, SESSION_INACTIVITY_TIMEOUT_MS } from '../config/siteConfig';
@@ -953,6 +953,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       return { success: false, error: emailCheck.error };
     }
 
+    const { createInvitedMember } = await import('../lib/adminMemberService');
     const res = await createInvitedMember({
       name: userData.name,
       email: emailCheck.email,
@@ -3051,6 +3052,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       status: row.status || 'active',
     }));
 
+    const { bulkCreateInvitedMembers } = await import('../lib/adminMemberService');
     const res = await bulkCreateInvitedMembers(payload);
     if (!res.success) {
       return {

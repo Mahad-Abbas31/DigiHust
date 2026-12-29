@@ -8,9 +8,12 @@ import { useLanguage } from '../../context/LanguageContext';
 import { useApp } from '../../context/AppContext';
 import logo96 from '../../assets/logo-96.webp';
 import logo192 from '../../assets/logo-192.webp';
-import { PortalNavbar } from '../portal/PortalNavbar';
 import { prefetchRoute } from '../../lib/routePrefetch';
 import './Navbar.css';
+
+const PortalNavbar = React.lazy(() =>
+  import('../portal/PortalNavbar').then((m) => ({ default: m.PortalNavbar }))
+);
 
 export const NAV_AVAILABLE = true;
 
@@ -255,7 +258,11 @@ export const Navbar: React.FC = () => {
     if (!isAuthenticated || !currentUser) {
       return null;
     }
-    return <PortalNavbar />;
+    return (
+      <React.Suspense fallback={null}>
+        <PortalNavbar />
+      </React.Suspense>
+    );
   }
 
   if (isVerify) {

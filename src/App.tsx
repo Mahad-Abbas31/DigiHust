@@ -10,11 +10,11 @@ import { CookieConsent } from './components/ui/CookieConsent';
 import { PWAInstallPrompt } from './components/ui/PWAInstallPrompt';
 import { FloatingCTA } from './components/ui/FloatingCTA';
 import { GlobalLoaderOverlay } from './components/ui/GlobalLoaderOverlay';
-import { ProtectedRoute } from './components/portal/ProtectedRoute';
-import { PERMISSIONS } from './lib/permissions';
+// Lazy-loaded Public pages & auth wrapper (named-export safe)
+const ProtectedRoute = React.lazy(() => import('./components/portal/ProtectedRoute').then(m => ({ default: m.ProtectedRoute })));
+const Home = React.lazy(() => import('./components/public/Home').then(m => ({ default: m.Home })));
 
-// Home kept static for instant landing load
-import { Home } from './components/public/Home';
+import { PERMISSIONS } from './lib/permissions';
 
 // Lazy-loaded Public pages (named-export safe)
 const Services = React.lazy(() => import('./components/public/Services').then(m => ({ default: m.Services })));
@@ -117,7 +117,7 @@ export const App: React.FC = () => {
             <PWAInstallPrompt />
             <FloatingCTA />
             <PageContainer>
-              <Suspense fallback={null}>
+              <Suspense fallback={<div className="min-h-screen bg-[var(--bg-page)]" aria-busy="true" />}>
                 <Routes>
                   {/* ── Public Core Routes ── */}
                   <Route path="/" element={<Home />} />

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, Suspense } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useInView, useReducedMotion, type Variants } from 'framer-motion';
 import {
@@ -26,20 +26,28 @@ import {
 import { SEOHead } from '../seo/SEOHead';
 import { HeroBackdrop } from '../ui/HeroBackdrop';
 import { ServiceCard } from '../ui/ServiceCard';
-import { WorkShowcaseSection } from './WorkShowcaseSection';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
 import { GlowCtaButton } from '../ui/GlowCtaButton';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { HeroRotator } from '../ui/HeroRotator';
 import { OrbitRing } from '../ui/OrbitRing';
 import { HeroMediaColumns } from '../ui/HeroMediaColumns';
-import { AboutSection } from './AboutSection';
-import { ServicesSection } from './ServicesSection';
-import { ModelAdvantageSection } from './ModelAdvantageSection';
 import { useLanguage } from '../../context/LanguageContext';
 import { useApp } from '../../context/AppContext';
-import { Project, getProjectLiveUrl, PROJECTS, getValidProjects, normalizeProject } from '../../data/workProjects';
 import { handleCardSpotlightMove, handleCardSpotlightLeave } from '../../lib/cardSpotlight';
+
+const WorkShowcaseSection = React.lazy(() =>
+  import('./WorkShowcaseSection').then((m) => ({ default: m.WorkShowcaseSection }))
+);
+const AboutSection = React.lazy(() =>
+  import('./AboutSection').then((m) => ({ default: m.AboutSection }))
+);
+const ServicesSection = React.lazy(() =>
+  import('./ServicesSection').then((m) => ({ default: m.ServicesSection }))
+);
+const ModelAdvantageSection = React.lazy(() =>
+  import('./ModelAdvantageSection').then((m) => ({ default: m.ModelAdvantageSection }))
+);
 import {
   getResolvedHeroCtas,
   getResolvedHeroTrustItems,
@@ -757,16 +765,24 @@ export const Home: React.FC = () => {
         </section>
 
       {/* ── SECTION 1.5: ABOUT US (BENTO GRID) ── */}
-      <AboutSection />
+      <Suspense fallback={null}>
+        <AboutSection />
+      </Suspense>
 
       {/* ── SECTION 2: SERVICES OVERVIEW (2x2 CHECKERBOARD BENTO) ── */}
-      <ServicesSection />
+      <Suspense fallback={null}>
+        <ServicesSection />
+      </Suspense>
 
       {/* ── SECTION 3: THE MODEL ADVANTAGE / WHY DIGIHUST ── */}
-      <ModelAdvantageSection />
+      <Suspense fallback={null}>
+        <ModelAdvantageSection />
+      </Suspense>
 
       {/* ── SECTION 4: SELECTED WORK (Extracted Showcase) ── */}
-      <WorkShowcaseSection />
+      <Suspense fallback={null}>
+        <WorkShowcaseSection />
+      </Suspense>
 
       {/* ── SECTION 5: CLIENT FEEDBACK ── */}
       <HomeTestimonialsSection testimonials={testimonials} t={t} />

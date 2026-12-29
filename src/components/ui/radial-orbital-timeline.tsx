@@ -4,7 +4,8 @@ import { ArrowRight, Link as LinkIcon, Zap, Code, Palette, Cpu, TrendingUp, Shie
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import logoImg from "../../assets/logo.png";
+import logo96 from "../../assets/logo-96.webp";
+import logo192 from "../../assets/logo-192.webp";
 
 export interface TimelineItem {
   id: number;
@@ -281,8 +282,12 @@ export default function RadialOrbitalTimeline({
             title={autoRotate ? "Click to pause rotation" : "Click to resume rotation"}
           >
             <img
-              src={logoImg}
+              src={logo96}
+              srcSet={`${logo96} 1x, ${logo192} 2x`}
               alt="DigiHust Logo"
+              width={64}
+              height={64}
+              decoding="async"
               className="w-full h-full object-contain"
             />
           </div>
