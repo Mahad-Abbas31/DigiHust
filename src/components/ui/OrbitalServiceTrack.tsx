@@ -191,7 +191,7 @@ const OrbitalServiceItem: React.FC<OrbitalServiceItemProps> = ({
         </div>
 
         {/* Crisp Label Badge: visible on tablet/desktop, compact tooltip on mobile */}
-        <div className="hidden sm:flex flex-col items-start px-2.5 py-1 rounded-xl bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-subtle)] group-hover:border-[var(--brand-teal)] shadow-md transition-all duration-300 whitespace-nowrap">
+        <div className="hidden sm:flex flex-col items-start px-2.5 py-1 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] group-hover:border-[var(--brand-teal)] shadow-md transition-colors duration-300 whitespace-nowrap">
           <span className="text-[11px] font-bold text-[var(--text-heading)] group-hover:text-[var(--brand-teal)] transition-colors leading-tight">
             {service.name}
           </span>

@@ -85,7 +85,7 @@ export const ServiceCard: React.FC<ServiceCardProps> = ({
 
           {/* ── ICON BADGE (Top-left, inset 14px on image) ── */}
           {iconElement && (
-            <div className="absolute top-3.5 left-3.5 w-9 h-9 rounded-xl flex items-center justify-center bg-white/95 dark:bg-slate-900/90 backdrop-blur-md border border-white/40 dark:border-white/10 shadow-md pointer-events-none">
+            <div className="absolute top-3.5 left-3.5 w-9 h-9 rounded-xl flex items-center justify-center bg-white/95 dark:bg-slate-900/95 border border-white/40 dark:border-white/10 shadow-md pointer-events-none">
               {iconElement}
             </div>
           )}

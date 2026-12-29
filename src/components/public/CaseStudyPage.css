@@ -565,9 +565,7 @@
 }
 
 .dh-cs-dialog::backdrop {
-  background: rgba(4, 12, 18, 0.85);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
+  background: rgba(4, 12, 18, 0.90);
 }
 
 .dh-cs-dialog-header {

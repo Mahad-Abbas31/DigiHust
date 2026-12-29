@@ -615,9 +615,7 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .glass-pill {
-  background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: color-mix(in srgb, var(--bg-surface) 92%, transparent);
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: 0 2px 8px -1px rgba(0, 0, 0, 0.15);
 }
@@ -750,16 +748,13 @@ h1, h2, h3, h4, h5, h6 {
   width: 220px;
   height: 220px;
   border-radius: 50%;
-  background: #5C8DF6;
-  opacity: 0.16;
-  filter: blur(36px);
+  background: radial-gradient(circle, rgba(92, 141, 246, 0.22) 0%, transparent 70%);
   pointer-events: none;
   transform: translateY(-20px);
 }
 
 .dark .boxes-ambient-stage {
-  background: #22D3EE;
-  opacity: 0.18;
+  background: radial-gradient(circle, rgba(34, 211, 238, 0.22) 0%, transparent 70%);
 }
 
 .loader-progress-track {

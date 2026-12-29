@@ -93,18 +93,17 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
       onClick={onClick}
       className={`group relative inline-flex items-center justify-center px-10 py-5 rounded-2xl bg-[#022B3A] dark:bg-[#01222E] text-white font-extrabold text-base sm:text-lg border border-[#1F7A8C]/50 dark:border-cyan-400 shadow-xl shadow-[#022B3A]/25 hover:shadow-2xl hover:shadow-[#022B3A]/35 dark:shadow-[0_0_35px_rgba(34,211,238,0.4)] dark:hover:shadow-[0_0_50px_rgba(34,211,238,0.65)] overflow-hidden select-none cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 active:scale-[0.98] transition-[transform,opacity,border-color,background-color] duration-200 ease-out ${className}`}
     >
-      {/* ── LAVA CONTAINER (ORGANIC FLUID MORPHING WITH STATIC CSS BLUR) ── */}
+      {/* ── LAVA CONTAINER (ORGANIC FLUID MORPHING WITH RADIAL GRADIENTS) ── */}
       <div
-        className="absolute inset-0 pointer-events-none overflow-hidden"
+        className="dh-lava-layer absolute inset-0 pointer-events-none overflow-hidden"
         style={{
-          filter: prefersReducedMotion ? 'none' : 'blur(14px)',
           transform: 'translateZ(0)', // Force GPU layer
         }}
         aria-hidden="true"
       >
         {/* Blob 1: Electric Cyan (Left-to-Center Surge) */}
         <div
-          className="absolute -top-8 -left-8 w-36 h-36 bg-[#1F7A8C] dark:bg-[#00E5FF] opacity-85 dark:opacity-90"
+          className="dh-lava-blob-1 absolute -top-10 -left-10 w-44 h-44 opacity-85 dark:opacity-90"
           style={{
             animation: prefersReducedMotion
               ? 'none'
@@ -115,7 +114,7 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
 
         {/* Blob 2: Deep Ocean Teal / Seafoam (Right Reservoir) */}
         <div
-          className="absolute -bottom-10 -right-8 w-40 h-40 bg-[#14535F] dark:bg-[#0D9488] opacity-80 dark:opacity-85"
+          className="dh-lava-blob-2 absolute -bottom-12 -right-10 w-48 h-48 opacity-80 dark:opacity-85"
           style={{
             animation: prefersReducedMotion
               ? 'none'
@@ -126,7 +125,7 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
 
         {/* Blob 3: Petrol Slate-Teal / Sky Cyan (Center Rising Fluid) */}
         <div
-          className="absolute -top-6 left-[30%] w-32 h-32 bg-[#0E7490] dark:bg-[#38BDF8] opacity-80 dark:opacity-85"
+          className="dh-lava-blob-3 absolute -top-8 left-[28%] w-40 h-40 opacity-80 dark:opacity-85"
           style={{
             animation: prefersReducedMotion
               ? 'none'
@@ -137,7 +136,7 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
 
         {/* Blob 4: Marine Deep Teal / Radiant Aqua (Bottom-Center Surge) */}
         <div
-          className="absolute -bottom-8 left-[42%] w-32 h-32 bg-[#155E75] dark:bg-[#14B8A6] opacity-85 dark:opacity-90"
+          className="dh-lava-blob-4 absolute -bottom-10 left-[40%] w-40 h-40 opacity-85 dark:opacity-90"
           style={{
             animation: prefersReducedMotion
               ? 'none'
@@ -148,7 +147,7 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
 
         {/* Blob 5: Brand Highlight Cyan (Floating Morphing Droplet) */}
         <div
-          className="absolute top-1 left-[18%] w-28 h-28 bg-[#22A0B4] dark:bg-[#22D3EE] opacity-70 dark:opacity-90"
+          className="dh-lava-blob-5 absolute -top-2 left-[16%] w-36 h-36 opacity-70 dark:opacity-90"
           style={{
             animation: prefersReducedMotion
               ? 'none'
@@ -159,7 +158,7 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
 
         {/* Blob 6: Cyber Blue / Vivid Ocean Swirl */}
         <div
-          className="absolute -bottom-4 right-[22%] w-30 h-30 bg-[#164E63] dark:bg-[#0284C7] opacity-75 dark:opacity-85"
+          className="dh-lava-blob-6 absolute -bottom-6 right-[20%] w-36 h-36 opacity-75 dark:opacity-85"
           style={{
             animation: prefersReducedMotion
               ? 'none'
@@ -267,6 +266,18 @@ export const LavaProposalButton: React.FC<LavaProposalButtonProps> = ({
             border-radius: 50% 50% 60% 40% / 55% 45% 45% 55%;
           }
         }
+        .dh-lava-blob-1 { background: radial-gradient(circle, #1F7A8C 0%, transparent 70%); }
+        .dh-lava-blob-2 { background: radial-gradient(circle, #14535F 0%, transparent 70%); }
+        .dh-lava-blob-3 { background: radial-gradient(circle, #0E7490 0%, transparent 70%); }
+        .dh-lava-blob-4 { background: radial-gradient(circle, #155E75 0%, transparent 70%); }
+        .dh-lava-blob-5 { background: radial-gradient(circle, #22A0B4 0%, transparent 70%); }
+        .dh-lava-blob-6 { background: radial-gradient(circle, #164E63 0%, transparent 70%); }
+        .dark .dh-lava-blob-1, [data-theme="dark"] .dh-lava-blob-1 { background: radial-gradient(circle, #00E5FF 0%, transparent 70%); }
+        .dark .dh-lava-blob-2, [data-theme="dark"] .dh-lava-blob-2 { background: radial-gradient(circle, #0D9488 0%, transparent 70%); }
+        .dark .dh-lava-blob-3, [data-theme="dark"] .dh-lava-blob-3 { background: radial-gradient(circle, #38BDF8 0%, transparent 70%); }
+        .dark .dh-lava-blob-4, [data-theme="dark"] .dh-lava-blob-4 { background: radial-gradient(circle, #14B8A6 0%, transparent 70%); }
+        .dark .dh-lava-blob-5, [data-theme="dark"] .dh-lava-blob-5 { background: radial-gradient(circle, #22D3EE 0%, transparent 70%); }
+        .dark .dh-lava-blob-6, [data-theme="dark"] .dh-lava-blob-6 { background: radial-gradient(circle, #0284C7 0%, transparent 70%); }
         .group:hover [style*="lavaMorph"] {
           animation-duration: 3.2s !important;
         }

@@ -74,20 +74,19 @@ export const GlowCtaButton: React.FC<GlowCtaButtonProps> = ({
 
   const innerContent = (
     <>
-      {/* ── LAVA CONTAINER (ORGANIC FLUID MORPHING WITH STATIC CSS BLUR) ── */}
+      {/* ── LAVA CONTAINER (ORGANIC FLUID MORPHING WITH RADIAL GRADIENTS) ── */}
       <div
         className="absolute inset-0 pointer-events-none overflow-hidden"
         style={{
-          filter: prefersReducedMotion ? 'none' : 'blur(14px)',
           transform: 'translateZ(0)',
         }}
         aria-hidden="true"
       >
         {/* Blob 1 */}
         <div
-          className="absolute -top-8 -left-8 w-36 h-36 opacity-85 dark:opacity-90"
+          className="absolute -top-10 -left-10 w-44 h-44 opacity-85 dark:opacity-90"
           style={{
-            backgroundColor: 'var(--dh-glow-blob-1)',
+            background: 'radial-gradient(circle, var(--dh-glow-blob-1) 0%, transparent 70%)',
             animation: prefersReducedMotion
               ? 'none'
               : `dh-glow-lavaMorphOne 6.5s ease-in-out infinite alternate`,
@@ -97,9 +96,9 @@ export const GlowCtaButton: React.FC<GlowCtaButtonProps> = ({
 
         {/* Blob 2 */}
         <div
-          className="absolute -bottom-10 -right-8 w-40 h-40 opacity-80 dark:opacity-85"
+          className="absolute -bottom-12 -right-10 w-48 h-48 opacity-80 dark:opacity-85"
           style={{
-            backgroundColor: 'var(--dh-glow-blob-2)',
+            background: 'radial-gradient(circle, var(--dh-glow-blob-2) 0%, transparent 70%)',
             animation: prefersReducedMotion
               ? 'none'
               : `dh-glow-lavaMorphTwo 7s ease-in-out 0.5s infinite alternate`,
@@ -109,9 +108,9 @@ export const GlowCtaButton: React.FC<GlowCtaButtonProps> = ({
 
         {/* Blob 3 */}
         <div
-          className="absolute -top-6 left-[30%] w-32 h-32 opacity-80 dark:opacity-85"
+          className="absolute -top-8 left-[28%] w-40 h-40 opacity-80 dark:opacity-85"
           style={{
-            backgroundColor: 'var(--dh-glow-blob-3)',
+            background: 'radial-gradient(circle, var(--dh-glow-blob-3) 0%, transparent 70%)',
             animation: prefersReducedMotion
               ? 'none'
               : `dh-glow-lavaMorphThree 5.8s ease-in-out 1s infinite alternate`,
@@ -121,9 +120,9 @@ export const GlowCtaButton: React.FC<GlowCtaButtonProps> = ({
 
         {/* Blob 4 */}
         <div
-          className="absolute -bottom-8 left-[42%] w-32 h-32 opacity-85 dark:opacity-90"
+          className="absolute -bottom-10 left-[40%] w-40 h-40 opacity-85 dark:opacity-90"
           style={{
-            backgroundColor: 'var(--dh-glow-blob-4)',
+            background: 'radial-gradient(circle, var(--dh-glow-blob-4) 0%, transparent 70%)',
             animation: prefersReducedMotion
               ? 'none'
               : `dh-glow-lavaMorphFour 6.2s ease-in-out 1.5s infinite alternate`,
@@ -133,9 +132,9 @@ export const GlowCtaButton: React.FC<GlowCtaButtonProps> = ({
 
         {/* Blob 5 */}
         <div
-          className="absolute top-1 left-[18%] w-28 h-28 opacity-70 dark:opacity-90"
+          className="absolute -top-2 left-[16%] w-36 h-36 opacity-70 dark:opacity-90"
           style={{
-            backgroundColor: 'var(--dh-glow-blob-5)',
+            background: 'radial-gradient(circle, var(--dh-glow-blob-5) 0%, transparent 70%)',
             animation: prefersReducedMotion
               ? 'none'
               : `dh-glow-lavaMorphFive 5.2s ease-in-out 0.3s infinite alternate`,
@@ -145,9 +144,9 @@ export const GlowCtaButton: React.FC<GlowCtaButtonProps> = ({
 
         {/* Blob 6 */}
         <div
-          className="absolute -bottom-4 right-[22%] w-30 h-30 opacity-75 dark:opacity-85"
+          className="absolute -bottom-6 right-[20%] w-36 h-36 opacity-75 dark:opacity-85"
           style={{
-            backgroundColor: 'var(--dh-glow-blob-6)',
+            background: 'radial-gradient(circle, var(--dh-glow-blob-6) 0%, transparent 70%)',
             animation: prefersReducedMotion
               ? 'none'
               : `dh-glow-lavaMorphSix 7.2s ease-in-out 2s infinite alternate`,

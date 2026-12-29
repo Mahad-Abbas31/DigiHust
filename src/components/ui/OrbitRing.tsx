@@ -189,7 +189,6 @@ const OrbitArm: React.FC<OrbitArmProps> = ({
           width: 'calc(var(--badge) * 2.4)',
           height: 'calc(var(--badge) * 0.8)',
           borderRadius: '999px',
-          filter: 'blur(10px)',
           transformOrigin: '100% 50%',
           rotate: 188,
           scaleX: tailScaleSigned,
@@ -243,7 +242,7 @@ const OrbitArm: React.FC<OrbitArmProps> = ({
             </div>
 
             {/* Hover Tooltip */}
-            <div className="hidden lg:group-hover:flex absolute left-full ml-3 px-3 py-1.5 rounded-xl bg-[var(--bg-surface)]/95 backdrop-blur-md border border-[var(--border-subtle)] shadow-xl text-xs font-bold text-[var(--text-heading)] whitespace-nowrap z-50 pointer-events-none transition-all duration-200">
+            <div className="hidden lg:group-hover:flex absolute left-full ml-3 px-3 py-1.5 rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] shadow-xl text-xs font-bold text-[var(--text-heading)] whitespace-nowrap z-50 pointer-events-none transition-opacity duration-200">
               {service.defaultName}
             </div>
           </div>
@@ -549,10 +548,10 @@ export const OrbitRing: React.FC<OrbitRingProps> = ({
 
           /* ── Velocity Motion Tails ───────────────────────────────────── */
           .orbit-trail {
-            background: linear-gradient(to left, rgba(23, 31, 37, 0.32), rgba(23, 31, 37, 0));
+            background: radial-gradient(ellipse at right center, rgba(23, 31, 37, 0.30) 0%, rgba(23, 31, 37, 0.12) 45%, rgba(23, 31, 37, 0) 75%);
           }
           .dark .orbit-trail {
-            background: linear-gradient(to left, rgba(217, 224, 228, 0.30), rgba(217, 224, 228, 0)) !important;
+            background: radial-gradient(ellipse at right center, rgba(217, 224, 228, 0.28) 0%, rgba(217, 224, 228, 0.10) 45%, rgba(217, 224, 228, 0) 75%) !important;
           }
 
           /* ── Editorial Service Caption Styling ───────────────────────── */

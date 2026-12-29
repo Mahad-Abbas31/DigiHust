@@ -45,11 +45,11 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
           );
 
           const publicBorderColor = isSuccess
-            ? 'border-emerald-500/30 bg-emerald-950/90 text-emerald-100'
+            ? 'border-emerald-500/30 bg-emerald-950/95 text-emerald-100'
             : isError
-            ? 'border-rose-500/30 bg-rose-950/90 text-rose-100'
+            ? 'border-rose-500/30 bg-rose-950/95 text-rose-100'
             : isWarning
-            ? 'border-amber-500/30 bg-amber-950/90 text-amber-100'
+            ? 'border-amber-500/30 bg-amber-950/95 text-amber-100'
             : 'border-[var(--brand-teal)]/30 bg-[#022B3A]/95 text-white';
           /* @public-toast-end */
 
@@ -83,7 +83,7 @@ export const ToastContainer: React.FC<ToastContainerProps> = ({ toasts, onDismis
               className={`pointer-events-auto p-4 rounded-2xl border shadow-2xl flex items-start space-x-3.5 ${
                 isPortal
                   ? `dh-portal-toast bg-[var(--p-surface)] text-[var(--p-text)] border-[var(--p-border)] ${portalToneClass}`
-                  : `backdrop-blur-md ${publicBorderColor}`
+                  : publicBorderColor
               }`}
             >
               <div className="mt-0.5">{icon}</div>

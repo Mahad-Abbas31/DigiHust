@@ -352,17 +352,15 @@ html.dark .dh-about-stat-skeleton {
   box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
 }
 
-/* Card 1 Translucent Bottom Glass Panel */
+/* Card 1 Translucent Bottom Panel */
 .dh-about-card1-panel {
   position: relative;
   z-index: 2;
   margin: clamp(10px, 3cqw, 16px);
   padding: clamp(14px, 4.4cqw, 20px);
   border-radius: 18px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  background: rgba(255, 255, 255, 0.88);
-  border: 1px solid rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.75);
   box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
@@ -371,7 +369,7 @@ html.dark .dh-about-stat-skeleton {
 
 html[data-theme="dark"] .dh-about-card1-panel,
 html.dark .dh-about-card1-panel {
-  background: rgba(10, 26, 36, 0.72);
+  background: rgba(10, 26, 36, 0.92);
   border: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 24px -4px rgba(0, 0, 0, 0.45);
 }

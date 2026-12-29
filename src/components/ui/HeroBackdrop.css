@@ -28,19 +28,16 @@
   transform-origin: 50% 50%;
   transform: scale(1, 1);
   opacity: 1;
-  will-change: transform, opacity, filter;
+  will-change: transform, opacity;
   transition: transform 1.2s cubic-bezier(0.4, 0, 0.2, 1),
-              opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1),
-              filter 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+              opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .dh-wave-aura-layer--hovered {
   transform: scale(1.15, 1.06);
   opacity: 0.35;
-  filter: blur(8px);
   transition: transform 0.9s cubic-bezier(0, 0, 0.2, 1),
-              opacity 0.9s cubic-bezier(0, 0, 0.2, 1),
-              filter 0.9s cubic-bezier(0, 0, 0.2, 1);
+              opacity 0.9s cubic-bezier(0, 0, 0.2, 1);
 }
 
 .dh-wave-svg {
