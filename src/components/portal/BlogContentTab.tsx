@@ -200,13 +200,13 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
     setDraftList((prev) => syncDraft(prev, prevSource, nextSource));
   }, [siteContent.blogPosts]);
 
-  // Auto-grow body textarea (min 18 rows) while in write mode
+  // Auto-grow body textarea (min 320px) while in write mode
   useEffect(() => {
     if (editorMode !== 'write' || !drawerPost) return;
     const el = bodyTextareaRef.current;
     if (!el) return;
     el.style.height = 'auto';
-    el.style.height = `${Math.max(el.scrollHeight, 396)}px`;
+    el.style.height = `${Math.max(el.scrollHeight, 320)}px`;
   }, [drawerPost?.content, editorMode, drawerMode]);
 
   useEffect(() => {
@@ -657,10 +657,7 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
       >
         {drawerPost && drawerMode && (
           <form onSubmit={handleDrawerDone} className="flex flex-col flex-1 gap-4 min-h-0">
-            <div
-              className="flex items-center justify-between gap-3 pb-3 border-b shrink-0"
-              style={{ borderColor: 'var(--portal-border)' }}
-            >
+            <div className="flex items-center justify-between gap-3 shrink-0">
               <h3
                 id="blog-drawer-title"
                 className="text-base font-semibold"
@@ -679,9 +676,10 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
               </button>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 flex-1 min-h-0">
-              {/* Main Column: Title & Rich Markdown Body */}
-              <div className="lg:col-span-7 flex flex-col gap-4 min-w-0">
+            <div className="dh-blog-drawer-scroll">
+              <div className="dh-blog-drawer-grid">
+                {/* Main Column: Title & Rich Markdown Body */}
+                <div className="flex flex-col gap-4 min-w-0">
                 <div>
                   <label
                     htmlFor="blog-post-title"
@@ -735,11 +733,12 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
                       </span>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex items-center gap-2 flex-nowrap overflow-x-auto max-w-full">
                       {editorMode === 'write' && (
                         <RichTextToolbar
                           textareaRef={bodyTextareaRef}
                           value={drawerPost.content || ''}
+                          className="shrink-0"
                           onChange={(nextBody) =>
                             setDrawerPost((prev) =>
                               prev
@@ -755,7 +754,9 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
                           }
                         />
                       )}
-                      <WritePreviewSwitch mode={editorMode} onChange={setEditorMode} />
+                      <div className="shrink-0">
+                        <WritePreviewSwitch mode={editorMode} onChange={setEditorMode} />
+                      </div>
                     </div>
                   </div>
 
@@ -763,7 +764,7 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
                     <textarea
                       ref={bodyTextareaRef}
                       id="blog-post-body"
-                      rows={18}
+                      rows={14}
                       value={drawerPost.content || ''}
                       onChange={(e) => {
                         const nextBody = e.target.value;
@@ -799,9 +800,9 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
                         )
                       }
                       placeholder="Write using ### Heading, **bold**, *italic*, - bullets, 1. numbered items, > quote, or [text](https://...)."
-                      className="w-full p-3.5 rounded-[8px] border text-sm leading-relaxed font-mono resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
+                      className="w-full flex-1 p-3.5 rounded-[8px] border text-sm leading-relaxed font-mono resize-y focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--portal-accent)]"
                       style={{
-                        minHeight: '396px',
+                        minHeight: '320px',
                         backgroundColor: 'var(--portal-input-bg)',
                         borderColor: 'var(--portal-border)',
                         color: 'var(--portal-text)',
@@ -809,9 +810,9 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
                     />
                   ) : (
                     <div
-                      className="w-full p-4 rounded-[8px] border overflow-y-auto"
+                      className="w-full flex-1 p-4 rounded-[8px] border overflow-y-auto"
                       style={{
-                        minHeight: '396px',
+                        minHeight: '320px',
                         backgroundColor: 'var(--portal-input-bg)',
                         borderColor: 'var(--portal-border)',
                       }}
@@ -823,7 +824,7 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
               </div>
 
               {/* Side Column: Metadata */}
-              <div className="lg:col-span-5 space-y-4 min-w-0">
+              <div className="space-y-4 min-w-0">
                 <div>
                   <label
                     htmlFor="blog-post-slug"
@@ -1060,7 +1061,7 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
                     )}
                   </div>
 
-                  <div className="flex gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
                     <input
                       type="url"
                       aria-label="Cover image URL"
@@ -1080,7 +1081,7 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
                       }}
                     />
                     <label
-                      className="inline-flex items-center gap-1.5 px-3 h-9 rounded-[8px] border text-xs font-medium cursor-pointer shrink-0 hover:bg-[var(--p-row-hover)]"
+                      className="inline-flex items-center gap-1.5 px-3 h-9 rounded-[8px] border text-xs font-medium cursor-pointer shrink-0 whitespace-nowrap hover:bg-[var(--p-row-hover)]"
                       style={{
                         borderColor: 'var(--portal-border)',
                         color: 'var(--portal-text)',
@@ -1236,6 +1237,7 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
                   />
                 </div>
               </div>
+              </div>
             </div>
 
             {drawerError && (
@@ -1244,10 +1246,7 @@ export const BlogContentTab: React.FC<BlogContentTabProps> = ({
               </p>
             )}
 
-            <div
-              className="flex items-center justify-end gap-2 pt-3 border-t shrink-0"
-              style={{ borderColor: 'var(--portal-border)' }}
-            >
+            <div className="flex items-center justify-end gap-2 pt-2 shrink-0">
               <button
                 type="button"
                 disabled={isUploadingCover}

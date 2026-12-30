@@ -523,7 +523,7 @@ export const ServicesSlidesEditor: React.FC<ServicesSlidesEditorProps> = ({
                       </div>
 
                       <p className="dh-cms-hero-helper">
-                        Recommended 4:5 portrait (min 800 px wide; built-in slides are ~1600 x 1066 px), WebP/PNG/JPEG under 300 KB. Cropped to fit 4:5.
+                        Recommended: 4:5 portrait, WebP/PNG/JPEG under 300 KB. Cropped to fit 4:5.
                       </p>
                     </div>
                   </div>
