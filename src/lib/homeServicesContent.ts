@@ -1,5 +1,6 @@
 import { resolveCmsText } from './cmsText';
 import { TRANSLATIONS, type LanguageCode } from './i18n';
+import { safeUrl } from './safeUrl';
 import type {
   HomeServiceCardKey,
   HomeServiceCardOverride,
@@ -10,7 +11,6 @@ export const HOME_SERVICES_LIMITS = {
   title: 25,       // longest built-in shortTitle (17) + 8
   description: 115, // ceil(longest built-in desc (92) * 1.25)
   maxBytes: 300 * 1024,
-  minWidth: 800,
 } as const;
 
 export const ALLOWED_SERVICE_IMAGE_TYPES = [
@@ -176,16 +176,7 @@ export function isValidHomeServiceImageUrl(raw: unknown): boolean {
     return !trimmed.startsWith('//') && !trimmed.startsWith('/\\');
   }
 
-  if (/^https:\/\//i.test(trimmed)) {
-    try {
-      const parsed = new URL(trimmed);
-      return parsed.protocol === 'https:' && parsed.hostname.length > 0;
-    } catch {
-      return false;
-    }
-  }
-
-  return false;
+  return safeUrl(trimmed) !== null;
 }
 
 export function sanitizeHomeServiceImageUrl(raw: unknown, fallback: string): string {
@@ -194,30 +185,12 @@ export function sanitizeHomeServiceImageUrl(raw: unknown, fallback: string): str
   return isValidHomeServiceImageUrl(trimmed) ? trimmed : fallback;
 }
 
-export function validateServiceCardDimensions(width: number, height: number): string | null {
-  if (!Number.isFinite(width) || !Number.isFinite(height) || width <= 0 || height <= 0) {
-    return 'Could not read image dimensions.';
-  }
-  if (width < HOME_SERVICES_LIMITS.minWidth) {
-    return `Image width (${width} px) must be at least ${HOME_SERVICES_LIMITS.minWidth} px.`;
-  }
-  return null;
-}
-
 export function validateServiceCardPastedUrlSyntax(raw: unknown): string | null {
-  if (typeof raw !== 'string') return 'Enter an https:// image link.';
+  if (typeof raw !== 'string') return 'Enter an http:// or https:// image link.';
   const trimmed = raw.trim();
-  if (!trimmed) return 'Enter an https:// image link.';
-  if (/[\r\n\t]/.test(trimmed) || !/^https:\/\//i.test(trimmed)) {
-    return 'Link must start with https:// (http://, data:, javascript:, and relative links are not allowed).';
-  }
-  try {
-    const parsed = new URL(trimmed);
-    if (parsed.protocol !== 'https:' || parsed.hostname.length === 0) {
-      return 'Link must be a valid https:// URL.';
-    }
-  } catch {
-    return 'Link must be a valid https:// URL.';
+  if (!trimmed) return 'Enter an http:// or https:// image link.';
+  if (/[\r\n\t]/.test(trimmed) || safeUrl(trimmed) === null) {
+    return 'Link must be a valid http:// or https:// URL.';
   }
   return null;
 }
@@ -230,19 +203,15 @@ export async function validateServiceCardPastedImageUrl(
 
   const trimmed = raw.trim();
   try {
-    const dims = await new Promise<{ width: number; height: number }>((resolve, reject) => {
+    await new Promise<void>((resolve, reject) => {
       const img = new Image();
-      img.onload = () => {
-        resolve({ width: img.naturalWidth, height: img.naturalHeight });
-      };
+      img.onload = () => resolve();
       img.onerror = () => {
         reject(new Error('Could not load an image from this link'));
       };
       img.src = trimmed;
     });
 
-    const dimError = validateServiceCardDimensions(dims.width, dims.height);
-    if (dimError) return { error: dimError };
     return { validUrl: trimmed };
   } catch {
     return { error: 'Could not load an image from this link' };
@@ -304,21 +273,6 @@ export function getResolvedHomeServices(
   });
 }
 
-export function validateServiceCardImageMeta(meta: {
-  type: string;
-  size: number;
-  width: number;
-  height: number;
-}): string | null {
-  if (!(ALLOWED_SERVICE_IMAGE_TYPES as readonly string[]).includes(meta.type)) {
-    return 'Invalid file type. Allowed formats: WebP, PNG, or JPEG.';
-  }
-  if (meta.size > HOME_SERVICES_LIMITS.maxBytes) {
-    return 'File is too large. Maximum size is 300 KB.';
-  }
-  return validateServiceCardDimensions(meta.width, meta.height);
-}
-
 export async function validateServiceCardImageFile(file: File): Promise<string | null> {
   if (!(ALLOWED_SERVICE_IMAGE_TYPES as readonly string[]).includes(file.type)) {
     return 'Invalid file type. Allowed formats: WebP, PNG, or JPEG.';
@@ -326,43 +280,7 @@ export async function validateServiceCardImageFile(file: File): Promise<string |
   if (file.size > HOME_SERVICES_LIMITS.maxBytes) {
     return 'File is too large. Maximum size is 300 KB.';
   }
-
-  let width = 0;
-  let height = 0;
-
-  try {
-    if (typeof createImageBitmap === 'function') {
-      const bitmap = await createImageBitmap(file);
-      width = bitmap.width;
-      height = bitmap.height;
-      bitmap.close();
-    } else {
-      const dims = await new Promise<{ width: number; height: number }>((resolve, reject) => {
-        const objectUrl = URL.createObjectURL(file);
-        const img = new Image();
-        img.onload = () => {
-          URL.revokeObjectURL(objectUrl);
-          resolve({ width: img.naturalWidth, height: img.naturalHeight });
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(objectUrl);
-          reject(new Error('Image decode failed'));
-        };
-        img.src = objectUrl;
-      });
-      width = dims.width;
-      height = dims.height;
-    }
-  } catch {
-    return 'Could not read image dimensions.';
-  }
-
-  return validateServiceCardImageMeta({
-    type: file.type,
-    size: file.size,
-    width,
-    height,
-  });
+  return null;
 }
 
 export function normalizeHomeServicesDraft(

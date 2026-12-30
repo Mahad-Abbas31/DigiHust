@@ -5,6 +5,7 @@ import slide4 from '../assets/slideshow 4.jpg';
 import slide5 from '../assets/slideshow 5.jpg';
 import slide6 from '../assets/slideshow 6.jpg';
 import { HOME_SERVICE_IMAGES } from './homeServicesContent';
+import { safeUrl } from './safeUrl';
 import type {
   ServicesHeroSlideId,
   ServicesHeroSlideOverride,
@@ -147,13 +148,8 @@ export function isValidServicesHeroImageUrl(raw: unknown): boolean {
     return !trimmed.startsWith('//') && !trimmed.startsWith('/\\');
   }
 
-  if (/^https:\/\//i.test(trimmed)) {
-    try {
-      const parsed = new URL(trimmed);
-      return parsed.protocol === 'https:' && parsed.hostname.length > 0;
-    } catch {
-      return false;
-    }
+  if (/^https?:\/\//i.test(trimmed)) {
+    return safeUrl(trimmed) !== null;
   }
 
   return false;
@@ -225,7 +221,7 @@ export function validateServicesHeroDraft(
       entryErr.tagline = `Tagline must be ${SERVICES_HERO_LIMITS.tagline} characters or fewer (${tagline.length} entered).`;
     }
     if (imageUrl && !isValidServicesHeroImageUrl(imageUrl)) {
-      entryErr.imageUrl = 'Image must be an https:// URL or a single-leading-/ site path.';
+      entryErr.imageUrl = 'Image must be an http:// or https:// URL or a single-leading-/ site path.';
     }
 
     if (Object.keys(entryErr).length > 0) {
