@@ -5,8 +5,8 @@ import { SEOHead } from '../seo/SEOHead';
 import { ClosingCtaSection } from '../common/ClosingCtaSection';
 import { TeamSection } from './TeamSection';
 import { useApp } from '../../context/AppContext';
-import { useTheme } from '../../context/ThemeContext';
-import { ABOUT_MISSION_IMAGES } from '../../data/aboutMissionImages';
+import { useLanguage } from '../../context/LanguageContext';
+import { ABOUT_MISSION_FOUNDERS_PHOTO } from '../../data/aboutMissionImages';
 import './About.css';
 
 function renderTwoToneHeading(text: string, mode: 'lastWord' | 'sentenceOrHalf'): React.ReactNode {
@@ -222,7 +222,7 @@ function revealProps(isRevealed: boolean, index: number, extraClass = '') {
 
 export const About: React.FC = () => {
   const { siteContent } = useApp();
-  const { theme } = useTheme();
+  const { t } = useLanguage();
   const aboutData = siteContent?.about;
   const prefersReduced = usePrefersReducedMotion();
 
@@ -261,46 +261,66 @@ export const About: React.FC = () => {
         data-hero="true"
         className="dh-about-page__section dh-about-page__section--band-page dh-about-mission px-6 lg:px-8"
       >
-        <div
-          className="dh-about-mission__collage"
-          aria-hidden="true"
-        >
-          {ABOUT_MISSION_IMAGES.map((photo, idx) => (
-            <div
-              key={photo.id}
-              className={`dh-about-mission__photo-slot dh-about-mission__photo-slot--${photo.placement} dh-about-reveal ${
-                missionVisible ? 'dh-about-reveal--visible' : 'dh-about-reveal--hidden'
-              } ${photo.mobileVisible ? 'dh-about-mission__photo-slot--mobile' : ''}`}
-              style={{ '--reveal-index': Math.min(idx + 1, 4) } as React.CSSProperties}
-            >
-              <div className="dh-about-mission__photo-card">
-                <img
-                  src={theme === 'dark' ? photo.darkSrc : photo.lightSrc}
-                  alt={photo.alt}
-                  width={photo.width}
-                  height={photo.height}
-                  loading={idx === 0 ? 'eager' : 'lazy'}
-                  decoding="async"
-                  className="dh-about-mission__photo-img"
-                />
-              </div>
+        <div className="dh-about-mission__container">
+          <div className="dh-about-mission__copy-col">
+            <div {...revealProps(missionVisible, 0)}>
+              <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] mb-6 dh-about-page__heading dh-about-mission__heading">
+                {renderTwoToneHeading('The DigiHust Mission.', 'lastWord')}
+              </h1>
             </div>
-          ))}
-        </div>
+            <div {...revealProps(missionVisible, 1)}>
+              <p className="text-lg text-[var(--text-body)] dh-about-page__copy dh-about-mission__desc">
+                {aboutData?.mission || "Founded inside Pakistan's Digiskill community to replace isolated freelance hustling with managed, world-class project delivery."}
+              </p>
+            </div>
+            <div {...revealProps(missionVisible, 2)}>
+              <div className="dh-about-mission__accent" aria-hidden="true" />
+            </div>
+          </div>
 
-        <div className="max-w-7xl mx-auto dh-about-mission__inner text-center">
-          <div {...revealProps(missionVisible, 0)}>
-            <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] mb-6 dh-about-page__heading">
-              {renderTwoToneHeading('The DigiHust Mission.', 'lastWord')}
-            </h1>
-          </div>
-          <div {...revealProps(missionVisible, 1)}>
-            <p className="text-lg text-[var(--text-body)] dh-about-page__copy">
-              {aboutData?.mission || "Founded inside Pakistan's Digiskill community to replace isolated freelance hustling with managed, world-class project delivery."}
-            </p>
-          </div>
-          <div {...revealProps(missionVisible, 2)}>
-            <div className="dh-about-mission__accent" aria-hidden="true" />
+          <div className="dh-about-mission__bento">
+            <div
+              className={`dh-about-mission__bento-tile dh-about-mission__bento-tile--photo dh-about-mission__tile-reveal ${
+                missionVisible ? 'dh-about-mission__tile-reveal--visible' : 'dh-about-mission__tile-reveal--hidden'
+              }`}
+              style={{ '--tile-delay': '0ms' } as React.CSSProperties}
+            >
+              <img
+                src={ABOUT_MISSION_FOUNDERS_PHOTO.src}
+                alt={ABOUT_MISSION_FOUNDERS_PHOTO.alt}
+                width={ABOUT_MISSION_FOUNDERS_PHOTO.width}
+                height={ABOUT_MISSION_FOUNDERS_PHOTO.height}
+                loading="eager"
+                decoding="async"
+                className="dh-about-mission__photo-img"
+              />
+            </div>
+
+            <div
+              className={`dh-about-mission__bento-tile dh-about-mission__bento-tile--text dh-about-mission__tile-reveal ${
+                missionVisible ? 'dh-about-mission__tile-reveal--visible' : 'dh-about-mission__tile-reveal--hidden'
+              }`}
+              style={{ '--tile-delay': '60ms' } as React.CSSProperties}
+            >
+              <p className="dh-about-mission__flow">
+                <span>{t('about_mission_flow_talent')}</span>
+                <span className="dh-about-mission__flow-arrow" aria-hidden="true">&rarr;</span>
+                <span>{t('about_mission_flow_squad')}</span>
+                <span className="dh-about-mission__flow-arrow" aria-hidden="true">&rarr;</span>
+                <span>{t('about_mission_flow_delivery')}</span>
+              </p>
+            </div>
+
+            <div
+              className={`dh-about-mission__bento-tile dh-about-mission__bento-tile--text dh-about-mission__tile-reveal ${
+                missionVisible ? 'dh-about-mission__tile-reveal--visible' : 'dh-about-mission__tile-reveal--hidden'
+              }`}
+              style={{ '--tile-delay': '120ms' } as React.CSSProperties}
+            >
+              <p className="dh-about-mission__statement">
+                {t('model_v2_heading_b')}
+              </p>
+            </div>
           </div>
         </div>
       </section>
