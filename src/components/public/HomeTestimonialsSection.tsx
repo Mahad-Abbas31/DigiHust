@@ -86,11 +86,10 @@ export const HomeTestimonialsSection: React.FC<HomeTestimonialsSectionProps> = (
     <section
       id="feedback"
       style={{
-        scrollMarginTop: 'var(--dh-nav-bottom, 64px)',
-        scrollPaddingTop: 'var(--dh-nav-bottom, 64px)',
+        scrollMarginTop: 'max(96px, calc(var(--dh-nav-bottom, 76px) + 20px))',
+        scrollPaddingTop: 'max(96px, calc(var(--dh-nav-bottom, 76px) + 20px))',
         ...(isHome
           ? {
-              height: 'calc(100svh - var(--dh-nav-bottom, 64px))',
               minHeight: 'calc(100svh - var(--dh-nav-bottom, 64px))',
             }
           : {}),
@@ -98,8 +97,8 @@ export const HomeTestimonialsSection: React.FC<HomeTestimonialsSectionProps> = (
       }}
       className={
         isHome
-          ? 'flex flex-col justify-between px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 lg:pt-8 pb-8 sm:pb-10 lg:pb-12 border-t border-[var(--border-subtle)] overflow-hidden relative select-none'
-          : 'flex flex-col justify-between px-6 lg:px-8 py-16 sm:py-20 border-t border-[var(--border-subtle)] overflow-hidden relative select-none'
+          ? 'flex flex-col justify-between px-4 sm:px-6 lg:px-8 pt-14 md:pt-20 lg:pt-24 pb-8 sm:pb-10 lg:pb-12 border-t border-[var(--border-subtle)] overflow-hidden relative select-none'
+          : 'flex flex-col justify-between px-6 lg:px-8 pt-14 md:pt-20 lg:pt-24 pb-16 sm:pb-20 border-t border-[var(--border-subtle)] overflow-hidden relative select-none'
       }
     >
       <style>{`
