@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, Compass, Layers, ShieldCheck } from 'lucide-react';
+import { Compass, Layers, ShieldCheck } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { ClosingCtaSection } from '../common/ClosingCtaSection';
 import { TeamSection } from './TeamSection';
 import { useApp } from '../../context/AppContext';
 import { useTheme } from '../../context/ThemeContext';
@@ -475,21 +475,13 @@ export const About: React.FC = () => {
       </section>
 
       {/* CTA */}
-      <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 text-center border-t border-[var(--border-subtle)]">
-        <h2 className="font-display font-extrabold text-3xl text-[var(--text-heading)] mb-4">
-          Partner with DigiHust
-        </h2>
-        <p className="text-[var(--text-body)] mb-8 max-w-md mx-auto">
-          Whether you need a dedicated development squad or a complete brand overhaul, we are ready.
-        </p>
-        <Link
-          to="/contact"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold shadow-lg transition-all"
-        >
-          <span>Get a Scoped Quote</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-      </section>
+      <ClosingCtaSection
+        heading="Partner with DigiHust"
+        description="Whether you need a dedicated development squad or a complete brand overhaul, we are ready."
+        buttonLabel="Get a Scoped Quote"
+        to="/contact"
+        descriptionClassName="text-[var(--text-body)] mb-8 max-w-md mx-auto"
+      />
     </div>
   );
 };
