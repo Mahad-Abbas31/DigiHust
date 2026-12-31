@@ -294,9 +294,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'More articles you might enjoy',
     blog_recent_articles: 'Recent articles',
     blog_read_article: 'Read article',
-    about_mission_flow_talent: 'Talent',
-    about_mission_flow_squad: 'Squad',
-    about_mission_flow_delivery: 'Delivery',
   },
 
   de: {
@@ -577,9 +574,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'Weitere Artikel für Sie',
     blog_recent_articles: 'Aktuelle Artikel',
     blog_read_article: 'Artikel lesen',
-    about_mission_flow_talent: 'Talente',
-    about_mission_flow_squad: 'Team',
-    about_mission_flow_delivery: 'Lieferung',
   },
 
   ar: {
@@ -860,9 +854,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'مقالات أخرى قد تعجبك',
     blog_recent_articles: 'أحدث المقالات',
     blog_read_article: 'اقرأ المقال',
-    about_mission_flow_talent: 'المواهب',
-    about_mission_flow_squad: 'الفريق',
-    about_mission_flow_delivery: 'التسليم',
   },
 
   es: {
@@ -1143,9 +1134,6 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'Más artículos que te pueden gustar',
     blog_recent_articles: 'Artículos recientes',
     blog_read_article: 'Leer artículo',
-    about_mission_flow_talent: 'Talento',
-    about_mission_flow_squad: 'Equipo',
-    about_mission_flow_delivery: 'Entrega',
   },
 
   fr: {
@@ -1426,8 +1414,5 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     blog_more_articles: 'Autres articles qui pourraient vous plaire',
     blog_recent_articles: 'Articles récents',
     blog_read_article: 'Lire l’article',
-    about_mission_flow_talent: 'Talents',
-    about_mission_flow_squad: 'Équipe',
-    about_mission_flow_delivery: 'Livraison',
   },
 };
