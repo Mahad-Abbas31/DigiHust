@@ -23,7 +23,7 @@ html.light .dh-about-page__section--band-tinted {
   background-color: rgba(10, 40, 55, 0.035);
 }
 
-/* ── Mission Section (Centered + Goal Graphic) ── */
+/* ── Mission Section (Target Image Stage + Floor Ripples) ── */
 .dh-about-mission {
   position: relative;
   overflow: hidden;
@@ -32,32 +32,102 @@ html.light .dh-about-page__section--band-tinted {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding-top: calc(var(--dh-nav-bottom, 76px) + 32px);
+  padding-top: calc(var(--dh-nav-bottom, 76px) + 28px);
   padding-bottom: 56px;
   background-color: var(--bg-page);
+  background-image: radial-gradient(
+    ellipse at 50% 28%,
+    color-mix(in srgb, var(--brand-teal-text) 18%, transparent) 0%,
+    transparent 60%
+  );
 }
 
-.dh-about-mission__bg-rings {
-  position: absolute;
-  left: 50%;
-  top: 52%;
-  transform: translate(-50%, -50%);
-  width: min(860px, 145vw);
-  height: min(860px, 145vw);
-  pointer-events: none;
-  z-index: 0;
-  color: var(--text-heading);
-  opacity: 0.065;
-}
-
-.dh-about-mission__bg-rings circle {
-  stroke: currentColor;
+html[data-theme="light"] .dh-about-mission,
+html.light .dh-about-mission {
+  background-image: radial-gradient(
+    ellipse at 50% 28%,
+    color-mix(in srgb, var(--brand-teal) 8%, transparent) 0%,
+    transparent 60%
+  );
 }
 
 .dh-about-mission__inner {
   position: relative;
   z-index: 1;
   width: 100%;
+}
+
+.dh-mission-target-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto 24px;
+  position: relative;
+}
+
+.dh-mission-target__img {
+  position: relative;
+  z-index: 2;
+  width: clamp(260px, 34vw, 440px);
+  height: auto;
+  display: block;
+  opacity: 0;
+  transform: translateY(24px);
+  animation: dh-target-enter 600ms ease-out forwards;
+}
+
+.dh-mission-ripples {
+  position: relative;
+  z-index: 1;
+  width: min(900px, 94vw);
+  height: auto;
+  margin-top: -42px;
+  pointer-events: none;
+  display: block;
+}
+
+@media (min-width: 768px) {
+  .dh-mission-ripples {
+    margin-top: -64px;
+  }
+}
+
+.dh-mission-ripples__ellipse {
+  stroke: var(--brand-teal-text);
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: dh-ripple-enter 440ms ease-out var(--ripple-delay, 0ms) forwards;
+}
+
+.dh-mission-ripples__ellipse--1 { --ripple-opacity: 0.55; }
+.dh-mission-ripples__ellipse--2 { --ripple-opacity: 0.36; }
+.dh-mission-ripples__ellipse--3 { --ripple-opacity: 0.22; }
+.dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.12; }
+
+html[data-theme="light"] .dh-mission-ripples__ellipse,
+html.light .dh-mission-ripples__ellipse {
+  stroke: var(--brand-teal);
+}
+
+html[data-theme="light"] .dh-mission-ripples__ellipse--1,
+html.light .dh-mission-ripples__ellipse--1 { --ripple-opacity: 0.35; }
+html[data-theme="light"] .dh-mission-ripples__ellipse--2,
+html.light .dh-mission-ripples__ellipse--2 { --ripple-opacity: 0.24; }
+html[data-theme="light"] .dh-mission-ripples__ellipse--3,
+html.light .dh-mission-ripples__ellipse--3 { --ripple-opacity: 0.15; }
+html[data-theme="light"] .dh-mission-ripples__ellipse--4,
+html.light .dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.08; }
+
+.dh-about-mission__copy-in {
+  opacity: 0;
+  transform: translateY(14px);
+  animation: dh-mission-copy-in 450ms ease-out 260ms forwards;
+}
+
+.dh-about-mission__heading {
+  font-size: clamp(2.6rem, 6vw, 4.5rem);
+  line-height: 1.08;
 }
 
 .dh-about-mission__accent {
@@ -68,105 +138,50 @@ html.light .dh-about-page__section--band-tinted {
   margin: 28px auto 0;
 }
 
-/* ── Mission Bespoke Goal Graphic ── */
-.dh-mission-goal {
-  width: 152px;
-  height: 152px;
-  margin: 0 auto 32px;
-}
-
-@media (min-width: 640px) {
-  .dh-mission-goal {
-    width: 216px;
-    height: 216px;
-    margin-bottom: 36px;
-  }
-}
-
-.dh-mission-goal__svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-
-.dh-mission-goal__ring--navy {
-  stroke: var(--text-heading);
-}
-
-.dh-mission-goal__ring--teal {
-  stroke: var(--brand-teal-text);
-}
-
-.dh-mission-goal__bullseye {
-  fill: var(--brand-teal-text);
-}
-
-.dh-mission-goal__arrow-stroke {
-  stroke: var(--text-heading);
-}
-
-html[data-theme="light"] .dh-mission-goal__ring--navy,
-html.light .dh-mission-goal__ring--navy,
-html[data-theme="light"] .dh-mission-goal__arrow-stroke,
-html.light .dh-mission-goal__arrow-stroke {
-  stroke: var(--dh-brand-navy);
-}
-
-html[data-theme="light"] .dh-mission-goal__ring--teal,
-html.light .dh-mission-goal__ring--teal {
-  stroke: var(--brand-teal);
-}
-
-html[data-theme="light"] .dh-mission-goal__bullseye,
-html.light .dh-mission-goal__bullseye {
-  fill: var(--brand-teal);
-}
-
-@keyframes dh-goal-ring-in {
+@keyframes dh-target-enter {
   from {
     opacity: 0;
-    transform: scale(0.92);
+    transform: translateY(24px);
   }
   to {
-    opacity: var(--ring-opacity, 1);
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dh-ripple-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: var(--ripple-opacity, 0.35);
     transform: scale(1);
   }
 }
 
-@keyframes dh-goal-arrow-in {
+@keyframes dh-mission-copy-in {
   from {
     opacity: 0;
-    transform: translate3d(16px, -16px, 0);
+    transform: translateY(14px);
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: translateY(0);
   }
-}
-
-.dh-mission-goal__ring {
-  transform-box: fill-box;
-  transform-origin: center;
-  opacity: 0;
-  animation: dh-goal-ring-in 380ms ease-out var(--ring-delay, 0ms) forwards;
-}
-
-.dh-mission-goal__arrow {
-  opacity: 0;
-  animation: dh-goal-arrow-in 380ms ease-out 260ms forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dh-mission-goal__ring {
+  .dh-mission-target__img,
+  .dh-about-mission__copy-in {
     animation: none;
-    opacity: var(--ring-opacity, 1);
+    opacity: 1;
     transform: none;
   }
 
-  .dh-mission-goal__arrow {
+  .dh-mission-ripples__ellipse {
     animation: none;
-    opacity: 1;
+    opacity: var(--ripple-opacity, 0.35);
     transform: none;
   }
 }

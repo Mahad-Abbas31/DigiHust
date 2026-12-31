@@ -4,6 +4,7 @@ import { SEOHead } from '../seo/SEOHead';
 import { ClosingCtaSection } from '../common/ClosingCtaSection';
 import { TeamSection } from './TeamSection';
 import { useApp } from '../../context/AppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import './About.css';
 
 function renderTwoToneHeading(text: string, mode: 'lastWord' | 'sentenceOrHalf'): React.ReactNode {
@@ -219,6 +220,7 @@ function revealProps(isRevealed: boolean, index: number, extraClass = '') {
 
 export const About: React.FC = () => {
   const { siteContent } = useApp();
+  const { t } = useLanguage();
   const aboutData = siteContent?.about;
   const prefersReduced = usePrefersReducedMotion();
 
@@ -257,118 +259,75 @@ export const About: React.FC = () => {
         data-hero="true"
         className="dh-about-page__section dh-about-page__section--band-page dh-about-mission px-6 lg:px-8"
       >
-        {/* Static faint background rings clipped inside section */}
-        <svg
-          className="dh-about-mission__bg-rings"
-          viewBox="0 0 900 900"
-          fill="none"
-          aria-hidden="true"
-        >
-          <circle cx="450" cy="450" r="220" strokeWidth="1.5" />
-          <circle cx="450" cy="450" r="325" strokeWidth="1.5" />
-          <circle cx="450" cy="450" r="430" strokeWidth="1.5" />
-        </svg>
-
         <div className="max-w-7xl mx-auto dh-about-mission__inner text-center">
-          {/* Bespoke flat-vector target & arrow goal graphic */}
-          <div className="dh-mission-goal" aria-hidden="true">
-            <svg viewBox="0 0 220 220" className="dh-mission-goal__svg" fill="none">
-              <circle
-                cx="110"
-                cy="110"
-                r="84"
-                strokeWidth="2"
-                className="dh-mission-goal__ring dh-mission-goal__ring--navy"
-                style={{ '--ring-opacity': 0.24, '--ring-delay': '0ms' } as React.CSSProperties}
+          <div className="dh-mission-target-stage">
+            <img
+              src="/images/about/mission-target.webp"
+              alt={t('about_mission_target_alt')}
+              width={900}
+              height={777}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="dh-mission-target__img"
+            />
+            <svg
+              viewBox="0 0 900 216"
+              className="dh-mission-ripples"
+              fill="none"
+              aria-hidden="true"
+            >
+              <ellipse
+                cx="450"
+                cy="108"
+                rx="448"
+                ry="107"
+                strokeWidth="1"
+                strokeDasharray="2 6"
+                vectorEffect="non-scaling-stroke"
+                className="dh-mission-ripples__ellipse dh-mission-ripples__ellipse--4"
+                style={{ '--ripple-delay': '240ms' } as React.CSSProperties}
               />
-              <circle
-                cx="110"
-                cy="110"
-                r="63"
-                strokeWidth="2"
-                className="dh-mission-goal__ring dh-mission-goal__ring--teal"
-                style={{ '--ring-opacity': 0.45, '--ring-delay': '60ms' } as React.CSSProperties}
+              <ellipse
+                cx="450"
+                cy="108"
+                rx="342"
+                ry="82"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+                className="dh-mission-ripples__ellipse dh-mission-ripples__ellipse--3"
+                style={{ '--ripple-delay': '160ms' } as React.CSSProperties}
               />
-              <circle
-                cx="110"
-                cy="110"
-                r="43"
-                strokeWidth="2"
-                className="dh-mission-goal__ring dh-mission-goal__ring--navy"
-                style={{ '--ring-opacity': 0.68, '--ring-delay': '120ms' } as React.CSSProperties}
+              <ellipse
+                cx="450"
+                cy="108"
+                rx="243"
+                ry="58"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+                className="dh-mission-ripples__ellipse dh-mission-ripples__ellipse--2"
+                style={{ '--ripple-delay': '80ms' } as React.CSSProperties}
               />
-              <circle
-                cx="110"
-                cy="110"
-                r="24"
-                strokeWidth="2"
-                className="dh-mission-goal__ring dh-mission-goal__ring--teal"
-                style={{ '--ring-opacity': 0.92, '--ring-delay': '180ms' } as React.CSSProperties}
+              <ellipse
+                cx="450"
+                cy="108"
+                rx="153"
+                ry="37"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+                className="dh-mission-ripples__ellipse dh-mission-ripples__ellipse--1"
+                style={{ '--ripple-delay': '0ms' } as React.CSSProperties}
               />
-              <circle
-                cx="110"
-                cy="110"
-                r="10"
-                className="dh-mission-goal__ring dh-mission-goal__bullseye"
-                style={{ '--ring-opacity': 1, '--ring-delay': '240ms' } as React.CSSProperties}
-              />
-              <g className="dh-mission-goal__arrow">
-                <line
-                  x1="184"
-                  y1="36"
-                  x2="115"
-                  y2="105"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  className="dh-mission-goal__arrow-stroke"
-                />
-                <polyline
-                  points="126,105 113,107 115,94"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="dh-mission-goal__arrow-stroke"
-                />
-                <polyline
-                  points="170,34 178,42 186,50"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="dh-mission-goal__arrow-stroke"
-                />
-                <line
-                  x1="176"
-                  y1="28"
-                  x2="178"
-                  y2="42"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  className="dh-mission-goal__arrow-stroke"
-                />
-                <line
-                  x1="192"
-                  y1="44"
-                  x2="178"
-                  y2="42"
-                  strokeWidth="2"
-                  strokeLinecap="round"
-                  className="dh-mission-goal__arrow-stroke"
-                />
-              </g>
             </svg>
           </div>
 
-          <div {...revealProps(missionVisible, 0)}>
-            <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] mb-6 dh-about-page__heading">
+          <div className="dh-about-mission__copy-in">
+            <h1 className="font-display font-extrabold text-[var(--text-heading)] mb-6 dh-about-page__heading dh-about-mission__heading">
               {renderTwoToneHeading('The DigiHust Mission.', 'lastWord')}
             </h1>
-          </div>
-          <div {...revealProps(missionVisible, 1)}>
             <p className="text-lg text-[var(--text-body)] dh-about-page__copy">
               {aboutData?.mission || "Founded inside Pakistan's Digiskill community to replace isolated freelance hustling with managed, world-class project delivery."}
             </p>
-          </div>
-          <div {...revealProps(missionVisible, 2)}>
             <div className="dh-about-mission__accent" aria-hidden="true" />
           </div>
         </div>
