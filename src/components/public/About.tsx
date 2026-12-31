@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { SEOHead } from '../seo/SEOHead';
 import { ClosingCtaSection } from '../common/ClosingCtaSection';
+import { PageHeading } from '../ui/PageHeading';
 import { TeamSection } from './TeamSection';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -40,8 +41,8 @@ function renderTwoToneHeading(text: string, mode: 'lastWord' | 'sentenceOrHalf')
   if (!tail) return text;
   return (
     <>
-      {head}
-      <span className="text-[var(--brand-teal)]">{tail}</span>
+      <span className="dh-page-heading__lead">{head.trimEnd()}</span>{' '}
+      <span className="dh-page-heading__accent">{tail}</span>
     </>
   );
 }
@@ -322,7 +323,7 @@ export const About: React.FC = () => {
           </div>
 
           <div className="dh-about-mission__copy-in">
-            <h1 className="font-display font-extrabold text-[var(--text-heading)] dh-about-page__heading dh-about-mission__heading">
+            <h1 className="dh-page-heading__title dh-about-page__heading dh-about-mission__heading">
               {renderTwoToneHeading('The DigiHust Mission.', 'lastWord')}
             </h1>
             <p className="text-[var(--text-body)] dh-about-page__copy">
@@ -337,9 +338,12 @@ export const About: React.FC = () => {
       <section ref={problemRef} className="dh-about-page__section dh-about-page__section--band-page px-6 lg:px-8">
         <div className="max-w-7xl mx-auto text-center">
           <div {...revealProps(problemVisible, 0)}>
-            <h2 className="font-display font-extrabold text-[var(--text-heading)] dh-about-page__heading dh-about-page__heading--section">
-              {renderTwoToneHeading('Exceptional Talent. Broken Freelance Marketplaces.', 'sentenceOrHalf')}
-            </h2>
+            <PageHeading
+              as="h2"
+              title="Exceptional Talent."
+              accent="Broken Freelance Marketplaces."
+              className="mb-6"
+            />
           </div>
           <div className="dh-about-page__copy dh-about-page__copy--stack">
             <div {...revealProps(problemVisible, 1)}>
@@ -402,9 +406,12 @@ export const About: React.FC = () => {
       >
         <div className="max-w-7xl mx-auto text-center">
           <div {...revealProps(solutionVisible, 0)}>
-            <h2 className="font-display font-extrabold text-[var(--text-heading)] dh-about-page__heading dh-about-page__heading--section">
-              {renderTwoToneHeading('A Sustainable Bridge Between Talent & Enterprise Demand.', 'sentenceOrHalf')}
-            </h2>
+            <PageHeading
+              as="h2"
+              title="A Sustainable Bridge"
+              accent="Between Talent & Enterprise Demand."
+              className="mb-6"
+            />
           </div>
           <div className="dh-about-page__copy dh-about-page__copy--stack">
             <div {...revealProps(solutionVisible, 1)}>
@@ -453,9 +460,11 @@ export const About: React.FC = () => {
       {/* Core Values (Hustle. Create. Deliver.) */}
       <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8">
         <div className="max-w-5xl mx-auto text-center">
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)] mb-12">
-            How We Operate Every Day
-          </h2>
+          <PageHeading
+            as="h2"
+            title="How We Operate Every Day"
+            className="mb-12"
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
             {[

@@ -9,7 +9,7 @@ import { getPublishedBlogPosts, hasSavedBlogPosts } from '../../lib/blogContent'
 import { formatImageUrl, getFallbackImage } from '../../lib/imageUrlHelper';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { BlogCard } from './BlogCard';
-import '../common/SectionHeading.css';
+import { PageHeading } from '../ui/PageHeading';
 import './Blog.css';
 
 export interface BlogPostItem {
@@ -203,15 +203,12 @@ export const Blog: React.FC = () => {
             transition={{ duration: 0.4 }}
             className="w-full flex justify-center"
           >
-            <div className="dh-section-heading dh-section-heading--center">
-              <h1 className="dh-section-heading__title">
-                <span className="dh-section-heading__lead">Insights &amp;</span>{' '}
-                <span className="dh-section-heading__accent">Knowledge Hub.</span>
-              </h1>
-              <p className="dh-section-heading__subtitle">
-                Technical guides, architectural blueprints, and digital growth strategies authored directly by our domain leads.
-              </p>
-            </div>
+            <PageHeading
+              as="h1"
+              title="Insights &"
+              accent="Knowledge Hub."
+              subtitle="Technical guides, architectural blueprints, and digital growth strategies authored directly by our domain leads."
+            />
           </motion.div>
         </div>
       </section>

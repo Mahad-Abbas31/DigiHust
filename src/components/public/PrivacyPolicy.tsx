@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
 import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
+import { PageHeading } from '../ui/PageHeading';
 
 export const PrivacyPolicy: React.FC = () => {
   const { siteContent } = useApp();
@@ -30,7 +31,7 @@ export const PrivacyPolicy: React.FC = () => {
               <Shield className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-4xl sm:text-5xl font-display font-black text-[var(--text-heading)] tracking-tight">Privacy Policy</h1>
+              <PageHeading as="h1" title="Privacy Policy" align="start" />
               <p className="text-[var(--brand-teal)] font-bold mt-2 uppercase tracking-widest text-xs">Data Protection & Confidentiality</p>
             </div>
           </div>

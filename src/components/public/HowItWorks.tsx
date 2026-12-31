@@ -25,6 +25,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 import { useApp } from '../../context/AppContext';
 import { TechLogo } from './TechLogo';
 import { ClosingCtaSection } from '../common/ClosingCtaSection';
@@ -578,33 +579,21 @@ export const HowItWorks: React.FC = () => {
         className="bg-[var(--bg-page)] pt-20 sm:pt-24 pb-12 sm:pb-16 px-6 lg:px-8 text-center relative z-10"
       >
         <div className="max-w-4xl mx-auto">
-          <div>
-            <motion.h1
-              initial={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{
-                duration: ANIMATION_TIMINGS.headerTitleDuration,
-                ease: 'easeOut',
-              }}
-              className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] mb-4 tracking-tight"
-            >
-              How DigiHust Works.
-            </motion.h1>
-            <motion.p
-              initial={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{
-                duration: ANIMATION_TIMINGS.headerSubtitleDuration,
-                delay: ANIMATION_TIMINGS.headerSubtitleDelay,
-                ease: 'easeOut',
-              }}
-              className="text-base sm:text-lg text-[var(--text-body)] max-w-2xl mx-auto leading-relaxed"
-            >
-              A disciplined, 4-step process transforming ideas into production-ready digital products with zero guesswork.
-            </motion.p>
-          </div>
+          <motion.div
+            initial={prefersReduced ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{
+              duration: ANIMATION_TIMINGS.headerTitleDuration,
+              ease: 'easeOut',
+            }}
+          >
+            <PageHeading
+              as="h1"
+              title="How DigiHust Works."
+              subtitle="A disciplined, 4-step process transforming ideas into production-ready digital products with zero guesswork."
+            />
+          </motion.div>
         </div>
       </section>
 
@@ -1182,13 +1171,13 @@ export const HowItWorks: React.FC = () => {
       {/* Model Comparison Table */}
       <section className="bg-[var(--bg-surface)] py-20 px-6 lg:px-8 border-y border-[var(--border-subtle)]">
         <div className="max-w-5xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="font-display font-extrabold text-3xl text-[var(--text-heading)] mb-3">
-              Why DigiHust vs. Freelance Marketplaces
-            </h2>
-            <p className="text-[var(--text-muted)] text-sm max-w-lg mx-auto">
-              How managed team delivery compares to individual freelance contracting.
-            </p>
+          <div className="mb-12">
+            <PageHeading
+              as="h2"
+              title="Why DigiHust vs."
+              accent="Freelance Marketplaces"
+              subtitle="How managed team delivery compares to individual freelance contracting."
+            />
           </div>
 
           <div className="overflow-x-auto">
@@ -1226,13 +1215,12 @@ export const HowItWorks: React.FC = () => {
       {/* Technologies & Tools Section */}
       <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)] mb-4">
-              Technologies & Tools
-            </h2>
-            <p className="text-[var(--text-body)] text-base max-w-2xl mx-auto leading-relaxed">
-              We leverage modern, industry-standard engineering stacks, frameworks, and workflows to build performant, secure, and production-scalable software.
-            </p>
+          <div className="mb-16">
+            <PageHeading
+              as="h2"
+              title="Technologies & Tools"
+              subtitle="We leverage modern, industry-standard engineering stacks, frameworks, and workflows to build performant, secure, and production-scalable software."
+            />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -1274,10 +1262,8 @@ export const HowItWorks: React.FC = () => {
       {/* FAQ Section */}
       <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8">
         <div className="max-w-3xl mx-auto">
-          <div className="text-center mb-12">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">
-              Frequently Asked Questions
-            </h2>
+          <div className="mb-12">
+            <PageHeading as="h2" title="Frequently Asked Questions" />
           </div>
 
           <div className="space-y-4">

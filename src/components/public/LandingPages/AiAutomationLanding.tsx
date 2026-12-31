@@ -6,6 +6,7 @@ import {
   Workflow, FileText, Database, LineChart 
 } from 'lucide-react';
 import { SEOHead } from '../../seo/SEOHead';
+import { PageHeading } from '../../ui/PageHeading';
 
 export const AiAutomationLanding: React.FC = () => {
   return (
@@ -43,24 +44,18 @@ export const AiAutomationLanding: React.FC = () => {
             <span>Autonomous AI Systems & Workflow Orchestration</span>
           </motion.div>
 
-          <motion.h1
+          <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] leading-tight tracking-tight"
           >
-            Scale Your Business Operations <br className="hidden sm:block" />
-            <span className="text-[var(--brand-teal)]">With Custom AI & Autonomous Workflows.</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-base sm:text-lg text-[var(--text-body)] max-w-3xl mx-auto leading-relaxed"
-          >
-            Replace manual bottlenecks with intelligent automation. DigiHust designs, trains, and integrates custom LLM agents, multi-step n8n pipelines, and automated CRM triggers tailored to your enterprise workflows.
-          </motion.p>
+            <PageHeading
+              as="h1"
+              title="Scale Your Business Operations"
+              accent="With Custom AI & Autonomous Workflows."
+              subtitle="Replace manual bottlenecks with intelligent automation. DigiHust designs, trains, and integrates custom LLM agents, multi-step n8n pipelines, and automated CRM triggers tailored to your enterprise workflows."
+            />
+          </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -89,8 +84,11 @@ export const AiAutomationLanding: React.FC = () => {
       <section className="py-20 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <p className="text-xs font-extrabold text-[var(--brand-teal)] uppercase tracking-widest">Automation Modules</p>
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">How We Eliminate Repetitive Overhead</h2>
-          <p className="text-sm text-[var(--text-body)]">From customer support automation to automated lead qualification and document extraction.</p>
+          <PageHeading
+            as="h2"
+            title="How We Eliminate Repetitive Overhead"
+            subtitle="From customer support automation to automated lead qualification and document extraction."
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -135,12 +133,11 @@ export const AiAutomationLanding: React.FC = () => {
 
       {/* CTA */}
       <section className="py-20 px-6 lg:px-8 text-center max-w-4xl mx-auto space-y-6">
-        <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">
-          Ready to Automate Your Business Operations?
-        </h2>
-        <p className="text-sm text-[var(--text-body)] max-w-xl mx-auto leading-relaxed">
-          Tell us about your current manual workflows. We will provide an architecture diagram and automation scope within 24 hours.
-        </p>
+        <PageHeading
+          as="h2"
+          title="Ready to Automate Your Business Operations?"
+          subtitle="Tell us about your current manual workflows. We will provide an architecture diagram and automation scope within 24 hours."
+        />
         <Link
           to="/contact"
           className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-[transform,background-color]"

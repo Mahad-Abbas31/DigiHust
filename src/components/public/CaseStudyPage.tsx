@@ -18,6 +18,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 import { NotFoundPage } from '../utility/NotFoundPage';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
@@ -202,9 +203,7 @@ export const CaseStudyPage: React.FC = () => {
 
             {heroSubtitle && <p className="dh-cs-hero__subtitle">{heroSubtitle}</p>}
 
-            <h1 className={`dh-cs-hero__title dh-cs-hero__title--${titleSize}`}>{heroTitle}</h1>
-
-            {lead && <p className="dh-cs-hero__lead">{lead}</p>}
+            <PageHeading as="h1" title={heroTitle} subtitle={lead || undefined} />
           </div>
         </div>
       </header>

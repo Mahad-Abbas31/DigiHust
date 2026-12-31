@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useApp } from '../../context/AppContext';
 import { GroupId } from '../../types';
 import { Shield, CheckCircle2, Send, GraduationCap, Link2, FileText, User } from 'lucide-react';
+import { PageHeading } from '../ui/PageHeading';
 
 export const Apply: React.FC = () => {
   const { groups, submitApplication } = useApp();
@@ -42,11 +43,12 @@ export const Apply: React.FC = () => {
     <div className="pt-16 min-h-screen bg-[var(--bg-page)] text-[var(--text-body)]">
       <div className="max-w-3xl mx-auto px-4 lg:px-8 py-12 space-y-8">
       
-      <div className="text-center space-y-3">
-        <h1 className="font-display font-extrabold text-4xl text-[var(--text-heading)]">Apply to DigiHust Community</h1>
-        <p className="text-xs text-[var(--text-muted)] max-w-lg mx-auto">
-          Exclusive membership for verified Digiskill graduates. Get assigned to high-ticket client projects routed through department group leaders.
-        </p>
+      <div className="text-center">
+        <PageHeading
+          as="h1"
+          title="Apply to DigiHust Community"
+          subtitle="Exclusive membership for verified Digiskill graduates. Get assigned to high-ticket client projects routed through department group leaders."
+        />
       </div>
 
       {submitted ? (

@@ -5,6 +5,7 @@ import { ArrowRight, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
+import { PageHeading } from '../ui/PageHeading';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { getResolvedHomeServices } from '../../lib/homeServicesContent';
@@ -556,12 +557,11 @@ export const Services: React.FC = () => {
             transition={{ duration: 0.4 }}
             className="text-center"
           >
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[var(--text-heading)] mb-4 text-center">
-              Services Built for Execution.
-            </h1>
-            <p className="text-base sm:text-lg text-[var(--text-body)] max-w-2xl leading-relaxed mb-0 text-center mx-auto">
-              Specialized domain squads delivered as one cohesive digital engine. Select any capability domain or expand specs to inspect dedicated rosters.
-            </p>
+            <PageHeading
+              as="h1"
+              title="Services Built for Execution."
+              subtitle="Specialized domain squads delivered as one cohesive digital engine. Select any capability domain or expand specs to inspect dedicated rosters."
+            />
 
             {/* Capability Filter Tabs (Hidden per reference design; retained for CMS/future use) */}
             <div
@@ -670,16 +670,13 @@ export const Services: React.FC = () => {
         />
         <div className="max-w-7xl mx-auto relative z-10">
           {/* Header */}
-          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight text-[var(--text-heading)] mb-4">
-              How One Managed Contract Powers<br className="hidden sm:inline" />{' '}
-              <span className="text-[var(--brand-teal)]">
-                Multiple Specialized Squads
-              </span>
-            </h2>
-            <p className="font-sans text-sm sm:text-base text-[var(--text-body)] max-w-2xl mx-auto leading-relaxed">
-              No freelancer chaos. No disconnected contractors. DigiHust delivers cross-functional squads under one accountable technical director.
-            </p>
+          <div className="max-w-3xl mx-auto mb-12 sm:mb-16">
+            <PageHeading
+              as="h2"
+              title="How One Managed Contract Powers"
+              accent="Multiple Specialized Squads"
+              subtitle="No freelancer chaos. No disconnected contractors. DigiHust delivers cross-functional squads under one accountable technical director."
+            />
           </div>
 
           {/* 2x2 Grid of Illustrated Spec Cards */}
@@ -743,13 +740,13 @@ export const Services: React.FC = () => {
 
       {/* ── CHANGE 3: BOTTOM CTA BANNER WITH LAVA-STYLE "START A COMBINED SCOPE" BUTTON ── */}
       <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 border-t border-[var(--border-subtle)] text-center">
-        <div className="max-w-2xl mx-auto text-center">
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)] mb-4">
-            Need a Multi-Disciplinary Squad?
-          </h2>
-          <p className="text-[var(--text-body)] mb-8 leading-relaxed max-w-xl mx-auto">
-            Most projects require a combination of engineering, branding, and automation. We combine these disciplines seamlessly into one scope.
-          </p>
+        <div className="max-w-3xl mx-auto text-center">
+          <PageHeading
+            as="h2"
+            title="Need a Multi-Disciplinary Squad?"
+            subtitle="Most projects require a combination of engineering, branding, and automation. We combine these disciplines seamlessly into one scope."
+            className="mb-8"
+          />
           <div className="inline-block">
             <LavaProposalButton to="/contact" label="Start a Combined Scope" />
           </div>

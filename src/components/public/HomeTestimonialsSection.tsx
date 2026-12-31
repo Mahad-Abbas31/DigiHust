@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
+import { PageHeading } from '../ui/PageHeading';
 
 export interface HomeTestimonialData {
   id?: string | number;
@@ -112,14 +113,13 @@ export const HomeTestimonialsSection: React.FC<HomeTestimonialsSectionProps> = (
         }
       `}</style>
 
-      {/* Header Block: Centered title & subtitle, sized with clamp() */}
-      <div className="text-center mb-2 sm:mb-4 lg:mb-6 max-w-4xl mx-auto flex-none">
-        <h2 className="font-display font-extrabold text-[clamp(1.5rem,2.8vw,2.25rem)] text-[var(--text-heading)] mb-2 leading-tight tracking-tight">
-          {t('testimonials_heading')}
-        </h2>
-        <p className="text-[var(--text-body)] text-[clamp(0.8125rem,1.1vw,0.9375rem)] max-w-[56rem] mx-auto leading-relaxed text-center">
-          {t('testimonials_sub')}
-        </p>
+      {/* Header Block: Centered title & subtitle */}
+      <div className="mb-4 sm:mb-6 lg:mb-8 max-w-4xl mx-auto flex-none">
+        <PageHeading
+          as="h2"
+          title={t('testimonials_heading')}
+          subtitle={t('testimonials_sub')}
+        />
       </div>
 
       {/* Carousel Block: flex-1, vertically centered */}

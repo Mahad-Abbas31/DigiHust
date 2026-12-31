@@ -18,6 +18,7 @@ import { safeUrl } from '../../lib/safeUrl';
 import type { GroupId, User, UserRole, UserRoleTier } from '../../types';
 import { FounderBrainsShowcase } from './FounderBrainsShowcase';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
+import { PageHeading } from '../ui/PageHeading';
 import './TeamSection.css';
 
 export type TeamTier = 'executive' | 'specialist' | 'intern';
@@ -597,12 +598,11 @@ export const TeamSection: React.FC = () => {
             transition={{ duration: 0.4 }}
             className="text-center"
           >
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[var(--text-heading)] mb-4 max-w-[860px] mx-auto [text-wrap:balance]">
-              Meet the Minds Behind DigiHust.
-            </h2>
-            <p className="text-base sm:text-lg text-[var(--text-body)] max-w-[640px] mx-auto leading-relaxed">
-              Explore our core team: specialized engineers, designers, and emerging talent driving digital delivery.
-            </p>
+            <PageHeading
+              as="h2"
+              title="Meet the Minds Behind DigiHust."
+              subtitle="Explore our core team: specialized engineers, designers, and emerging talent driving digital delivery."
+            />
           </motion.div>
         </div>
       </div>

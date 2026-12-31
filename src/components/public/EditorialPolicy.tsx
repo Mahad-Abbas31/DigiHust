@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { ShieldCheck, FileCheck, Users, Mail, ArrowRight } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 
 export const EditorialPolicy: React.FC = () => {
   return (
@@ -11,17 +12,16 @@ export const EditorialPolicy: React.FC = () => {
         description="Our editorial principles, author attribution standards, fact-checking methodology, and correction process for DigiHust technical insights."
       />
 
-      <section data-hero="true" className="bg-[var(--bg-subtle)] py-16 sm:py-20 px-6 lg:px-8 border-b border-[var(--border-subtle)]">
+      <section data-hero="true" className="bg-[var(--bg-subtle)] py-16 sm:py-20 px-6 lg:px-8 border-b border-[var(--border-subtle)] text-center">
         <div className="max-w-4xl mx-auto">
           <p className="text-xs font-extrabold text-[var(--brand-teal)] uppercase tracking-widest mb-3">
             Publishing Standards & Ethics
           </p>
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[var(--text-heading)] mb-4">
-            Editorial Policy
-          </h1>
-          <p className="text-base sm:text-lg text-[var(--text-body)] max-w-2xl leading-relaxed">
-            DigiHust is committed to technical accuracy, original analysis, and transparent author attribution across all published insights.
-          </p>
+          <PageHeading
+            as="h1"
+            title="Editorial Policy"
+            subtitle="DigiHust is committed to technical accuracy, original analysis, and transparent author attribution across all published insights."
+          />
         </div>
       </section>
 

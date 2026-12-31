@@ -6,6 +6,7 @@ import {
   PieChart, Server, CheckCircle2, ArrowRight, BarChart2
 } from 'lucide-react';
 import { SEOHead } from '../../seo/SEOHead';
+import { PageHeading } from '../../ui/PageHeading';
 
 export const DataIntelligenceLanding: React.FC = () => {
   return (
@@ -43,24 +44,18 @@ export const DataIntelligenceLanding: React.FC = () => {
             <span>Data Engineering & Business Intelligence Squad</span>
           </motion.div>
 
-          <motion.h1
+          <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] leading-tight tracking-tight"
           >
-            Transform Disparate Data <br className="hidden sm:block" />
-            <span className="text-[var(--brand-teal)]">Into Actionable Executive Intelligence.</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-base sm:text-lg text-[var(--text-body)] max-w-3xl mx-auto leading-relaxed"
-          >
-            Stop making strategic decisions based on stale spreadsheets. DigiHust engineers automated Python ETL pipelines, centralized SQL data warehouses, and real-time PowerBI dashboards that give leadership crystal-clear operational visibility.
-          </motion.p>
+            <PageHeading
+              as="h1"
+              title="Transform Disparate Data"
+              accent="Into Actionable Executive Intelligence."
+              subtitle="Stop making strategic decisions based on stale spreadsheets. DigiHust engineers automated Python ETL pipelines, centralized SQL data warehouses, and real-time PowerBI dashboards that give leadership crystal-clear operational visibility."
+            />
+          </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -89,8 +84,11 @@ export const DataIntelligenceLanding: React.FC = () => {
       <section className="py-20 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <p className="text-xs font-extrabold text-[var(--brand-teal)] uppercase tracking-widest">Data Architecture</p>
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">End-to-End Analytics & Pipeline Engineering</h2>
-          <p className="text-sm text-[var(--text-body)]">Engineered for sub-second query performance and seamless cross-platform syncing.</p>
+          <PageHeading
+            as="h2"
+            title="End-to-End Analytics & Pipeline Engineering"
+            subtitle="Engineered for sub-second query performance and seamless cross-platform syncing."
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -152,12 +150,11 @@ export const DataIntelligenceLanding: React.FC = () => {
 
       {/* Call to Action */}
       <section className="py-20 px-6 lg:px-8 text-center max-w-4xl mx-auto space-y-6">
-        <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">
-          Unlock the Power of Your Data
-        </h2>
-        <p className="text-sm text-[var(--text-body)] max-w-xl mx-auto leading-relaxed">
-          Ready to eliminate manual reporting and gain real-time visibility across your company? Request a tailored BI architecture consultation.
-        </p>
+        <PageHeading
+          as="h2"
+          title="Unlock the Power of Your Data"
+          subtitle="Ready to eliminate manual reporting and gain real-time visibility across your company? Request a tailored BI architecture consultation."
+        />
         <Link
           to="/contact?service=BI%20%26%20Data%20Intelligence"
           className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-[transform,background-color] hover:scale-105 active:scale-95"

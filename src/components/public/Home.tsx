@@ -23,6 +23,7 @@ import {
   X,
 } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 import { HeroBackdrop } from '../ui/HeroBackdrop';
 import { ServiceCard } from '../ui/ServiceCard';
 import { WorkShowcaseSection } from './WorkShowcaseSection';
@@ -478,16 +479,15 @@ export const Home: React.FC = () => {
       {/* ── SECTION 5: CLIENT FEEDBACK ── */}
       <HomeTestimonialsSection testimonials={testimonials} t={t} />
 
-      {/* ── SECTION 6: FREQUENTLY ASKED QUESTIONS ── */}
+          {/* ── SECTION 6: FREQUENTLY ASKED QUESTIONS ── */}
       <section id="home-faq" className="py-24 px-6 lg:px-8 border-t border-[var(--border-subtle)] bg-[var(--bg-page)] relative">
         <div className="max-w-4xl mx-auto">
-          <div className="text-center mb-16">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)] mb-4">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-[var(--text-body)] text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-              Everything you need to know about our coordinated specialist squads, milestone guarantees, and project delivery.
-            </p>
+          <div className="mb-16">
+            <PageHeading
+              as="h2"
+              title="Frequently Asked Questions"
+              subtitle="Everything you need to know about our coordinated specialist squads, milestone guarantees, and project delivery."
+            />
           </div>
 
           <div className="space-y-4">
@@ -518,12 +518,12 @@ export const Home: React.FC = () => {
             viewport={{ once: true }}
             transition={{ duration: 0.5 }}
           >
-            <h2 className="font-display font-extrabold text-4xl sm:text-5xl text-[var(--text-heading)] mb-4">
-              {t('cta_heading')}
-            </h2>
-            <p className="text-lg text-[var(--text-body)] mb-10 max-w-xl mx-auto">
-              {t('cta_sub')}
-            </p>
+            <PageHeading
+              as="h2"
+              title={t('cta_heading')}
+              subtitle={t('cta_sub')}
+              className="mb-10"
+            />
             <div className="inline-block">
               <LavaProposalButton label={t('btn_start_proposal')} />
             </div>

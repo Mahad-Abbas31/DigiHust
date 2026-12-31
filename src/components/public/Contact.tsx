@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import './Contact.css';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { GroupId } from '../../types';
@@ -1119,12 +1120,11 @@ export const Contact: React.FC = () => {
           transition={{ duration: 0.4 }}
           className="mb-8 sm:mb-10 text-center"
         >
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#022B3A] dark:text-white tracking-tight mb-3 max-w-[860px] mx-auto [text-wrap:balance]">
-            Let&apos;s Build Something Great.
-          </h1>
-          <p className="text-sm sm:text-base text-[#64748B] dark:text-[var(--text-muted)] max-w-[680px] mx-auto leading-relaxed">
-            Share your goals, timeline, and requirements. Our engineering and creative leads review every intake and provide a transparent milestone proposal within 24 hours.
-          </p>
+          <PageHeading
+            as="h1"
+            title="Let's Build Something Great."
+            subtitle="Share your goals, timeline, and requirements. Our engineering and creative leads review every intake and provide a transparent milestone proposal within 24 hours."
+          />
         </motion.div>
 
         <AnimatePresence mode="wait">

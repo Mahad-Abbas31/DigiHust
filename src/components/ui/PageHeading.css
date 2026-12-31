@@ -1,0 +1,73 @@
+/* Unified public page & section headings (matches "Insights & Knowledge Hub.") */
+
+.dh-page-heading {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.dh-page-heading--center {
+  align-items: center;
+  text-align: center;
+}
+
+.dh-page-heading--start {
+  align-items: flex-start;
+  text-align: start;
+}
+
+.dh-page-heading__title {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-display, 'Montserrat', system-ui, sans-serif);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  color: var(--text-heading);
+}
+
+.dh-page-heading__title--h1 {
+  font-size: clamp(2.4rem, 5.2vw, 4.25rem);
+}
+
+.dh-page-heading__title--h2 {
+  font-size: clamp(2rem, 4.2vw, 3.2rem);
+  line-height: 1.08;
+}
+
+.dh-page-heading__lead {
+  font-family: var(--font-display, 'Montserrat', system-ui, sans-serif);
+  font-weight: 300;
+  color: var(--text-heading);
+}
+
+.dh-page-heading__accent {
+  font-family: var(--font-display, 'Montserrat', system-ui, sans-serif);
+  font-style: normal;
+  font-weight: 800;
+  color: var(--brand-teal-text);
+}
+
+.dh-page-heading__subtitle {
+  margin-top: 14px;
+  margin-bottom: 0;
+  padding: 0;
+  font-family: var(--font-text, 'Inter', system-ui, sans-serif);
+  font-size: clamp(15px, 1.15vw, 17px);
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--text-muted);
+  max-width: 50ch;
+}
+
+.dh-page-heading--center .dh-page-heading__subtitle {
+  margin-inline: auto;
+}
+
+.dh-page-heading--start .dh-page-heading__subtitle {
+  margin-inline-start: 0;
+  margin-inline-end: auto;
+}

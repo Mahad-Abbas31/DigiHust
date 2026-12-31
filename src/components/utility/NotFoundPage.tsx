@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Home, ArrowRight, Search, HelpCircle, Compass } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 
 export const NotFoundPage: React.FC = () => {
   return (
@@ -34,23 +35,18 @@ export const NotFoundPage: React.FC = () => {
           Error 404
         </motion.p>
 
-        <motion.h1
+        <motion.div
           initial={{ opacity: 0, y: 15 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.4 }}
-          className="font-display font-extrabold text-4xl sm:text-6xl text-white mb-6 leading-tight"
+          className="mb-10"
         >
-          Lost in Digital Space.
-        </motion.h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.3, duration: 0.4 }}
-          className="text-base sm:text-lg text-[var(--text-body)] max-w-lg mx-auto leading-relaxed mb-10"
-        >
-          The page or route you were looking for doesn't exist, may have been relocated, or is currently under architectural refactoring.
-        </motion.p>
+          <PageHeading
+            as="h1"
+            title="Lost in Digital Space."
+            subtitle="The page or route you were looking for doesn't exist, may have been relocated, or is currently under architectural refactoring."
+          />
+        </motion.div>
 
         {/* Action buttons */}
         <motion.div

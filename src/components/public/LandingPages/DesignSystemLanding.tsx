@@ -6,6 +6,7 @@ import {
   Layers, Eye, Smartphone, Box, ShieldCheck
 } from 'lucide-react';
 import { SEOHead } from '../../seo/SEOHead';
+import { PageHeading } from '../../ui/PageHeading';
 
 export const DesignSystemLanding: React.FC = () => {
   return (
@@ -43,15 +44,17 @@ export const DesignSystemLanding: React.FC = () => {
             <span>Creative Direction & Production Design Systems</span>
           </motion.div>
 
-          <motion.h1
+          <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] leading-tight tracking-tight"
           >
-            Establish Visual Authority <br className="hidden sm:block" />
-            <span className="text-[var(--brand-teal)]">With World-Class Brand & UI/UX Systems.</span>
-          </motion.h1>
+            <PageHeading
+              as="h1"
+              title="Establish Visual Authority"
+              accent="With World-Class Brand & UI/UX Systems."
+            />
+          </motion.div>
 
           <motion.p
             initial={{ opacity: 0, y: 15 }}
@@ -89,8 +92,11 @@ export const DesignSystemLanding: React.FC = () => {
       <section className="py-20 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <p className="text-xs font-extrabold text-[var(--brand-teal)] uppercase tracking-widest">Creative Capabilities</p>
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">Comprehensive Brand & Product Design</h2>
-          <p className="text-sm text-[var(--text-body)]">Engineered in Figma, Illustrator, and After Effects for immediate developer handoff.</p>
+          <PageHeading
+            as="h2"
+            title="Comprehensive Brand & Product Design"
+            subtitle="Engineered in Figma, Illustrator, and After Effects for immediate developer handoff."
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -135,12 +141,11 @@ export const DesignSystemLanding: React.FC = () => {
 
       {/* CTA */}
       <section className="py-20 px-6 lg:px-8 text-center max-w-4xl mx-auto space-y-6">
-        <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">
-          Elevate Your Brand with DigiHust
-        </h2>
-        <p className="text-sm text-[var(--text-body)] max-w-xl mx-auto leading-relaxed">
-          Ready to revamp your website interface or build an iconic brand identity? Request a custom proposal today.
-        </p>
+        <PageHeading
+          as="h2"
+          title="Elevate Your Brand with DigiHust"
+          subtitle="Ready to revamp your website interface or build an iconic brand identity? Request a custom proposal today."
+        />
         <Link
           to="/contact"
           className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-[transform,background-color]"
