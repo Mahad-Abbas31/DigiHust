@@ -322,10 +322,10 @@ export const About: React.FC = () => {
           </div>
 
           <div className="dh-about-mission__copy-in">
-            <h1 className="font-display font-extrabold text-[var(--text-heading)] mb-6 dh-about-page__heading dh-about-mission__heading">
+            <h1 className="font-display font-extrabold text-[var(--text-heading)] dh-about-page__heading dh-about-mission__heading">
               {renderTwoToneHeading('The DigiHust Mission.', 'lastWord')}
             </h1>
-            <p className="text-lg text-[var(--text-body)] dh-about-page__copy">
+            <p className="text-[var(--text-body)] dh-about-page__copy">
               {aboutData?.mission || "Founded inside Pakistan's Digiskill community to replace isolated freelance hustling with managed, world-class project delivery."}
             </p>
             <div className="dh-about-mission__accent" aria-hidden="true" />
