@@ -150,6 +150,7 @@ html.dark {
   --dh-bg: #050D14;
   --dh-surface: #0A1A24;
   --dh-surface-alt: #102A38;
+  --blog-card-surface: #112330;
   --dh-border: rgba(255, 255, 255, 0.08);
   --dh-text: #F3F6FA;
   --dh-text-muted: #A9B8C6;
@@ -199,6 +200,7 @@ html.light {
   --dh-bg: #F6F9FB;
   --dh-surface: #FFFFFF;
   --dh-surface-alt: #EAF0F4;
+  --blog-card-surface: var(--bg-surface);
   --dh-border: #D8E2E9;
   --dh-text: #0A1F2B;
   --dh-text-muted: #4A6070;

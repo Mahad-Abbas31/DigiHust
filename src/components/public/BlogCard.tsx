@@ -92,7 +92,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({
           <div className="dh-blog-card__footer">
             <span className="dh-blog-card__meta">{metaText}</span>
             <span className="dh-blog-card__action" aria-hidden="true">
-              <ArrowUpRight className="w-4 h-4 shrink-0" strokeWidth={2} />
+              <ArrowUpRight className="dh-blog-card__action-icon shrink-0" size={18} strokeWidth={2} />
             </span>
           </div>
         </div>
