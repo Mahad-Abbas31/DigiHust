@@ -52,37 +52,37 @@ html[data-theme="dark"] .dh-services,
 html.dark .dh-services,
 html[data-theme="dark"] .dh-services-grid-scope,
 html.dark .dh-services-grid-scope {
-  --dh-frame-bg: linear-gradient(180deg, #0A1A24 0%, #081620 100%);
-  --dh-frame-border: rgba(255, 255, 255, 0.10);
-  --dh-frame-shadow: 0 30px 80px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --dh-frame-bg: #000000;
+  --dh-frame-border: #1f1f1f;
+  --dh-frame-shadow: 0 30px 80px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.04);
 
-  --dh-heading-primary: #F3F6FA;
-  --dh-heading-accent: var(--dh-highlight, #2EC4D6);
+  --dh-heading-primary: #f5f5f5;
+  --dh-heading-accent: var(--dh-highlight, #2ec4d6);
 
-  --dh-card-bg: rgba(15, 36, 49, 0.86);
-  --dh-card-hover-bg: rgba(19, 44, 59, 0.88);
-  --dh-card-border: none;
-  --dh-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 12px 32px rgba(0, 0, 0, 0.30);
+  --dh-card-bg: #0a0a0a;
+  --dh-card-hover-bg: #111111;
+  --dh-card-border: 1px solid #1f1f1f;
+  --dh-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 32px rgba(0, 0, 0, 0.55);
 
-  --dh-card-num-bg: rgba(255, 255, 255, 0.07);
-  --dh-card-num-color: #F3F6FA;
+  --dh-card-num-bg: rgba(255, 255, 255, 0.06);
+  --dh-card-num-color: #f5f5f5;
 
-  --dh-card-pill-border: rgba(255, 255, 255, 0.22);
-  --dh-card-pill-color: #F3F6FA;
+  --dh-card-pill-border: rgba(255, 255, 255, 0.18);
+  --dh-card-pill-color: #f5f5f5;
   --dh-card-pill-hover-border: rgba(46, 196, 214, 0.6);
-  --dh-card-arrow-bg: rgba(255, 255, 255, 0.10);
-  --dh-card-arrow-color: #F3F6FA;
-  --dh-card-arrow-hover-bg: var(--dh-highlight, #2EC4D6);
-  --dh-card-arrow-hover-color: #050D14;
+  --dh-card-arrow-bg: rgba(255, 255, 255, 0.08);
+  --dh-card-arrow-color: #f5f5f5;
+  --dh-card-arrow-hover-bg: var(--dh-highlight, #2ec4d6);
+  --dh-card-arrow-hover-color: #000000;
 
   --dh-view-all-hover-border: rgba(46, 196, 214, 0.6);
-  --dh-view-all-arrow-hover-bg: var(--dh-highlight, #2EC4D6);
-  --dh-view-all-arrow-hover-color: #050D14;
+  --dh-view-all-arrow-hover-bg: var(--dh-highlight, #2ec4d6);
+  --dh-view-all-arrow-hover-color: #000000;
 
-  --dh-card-title-color: #F3F6FA;
-  --dh-card-desc-color: #A9B8C6;
+  --dh-card-title-color: #f5f5f5;
+  --dh-card-desc-color: #a8a8a8;
 
-  --dh-img-ring: rgba(255, 255, 255, 0.08);
+  --dh-img-ring: #1f1f1f;
   --dh-focus-ring: rgba(46, 196, 214, 0.9);
 
   /* Decorative Liquid Ring tokens (Item 2) */
@@ -612,7 +612,7 @@ html[dir="rtl"] .dh-services__view-all-pill:focus-visible .dh-services__view-all
   html.dark .dh-services,
   html[data-theme="dark"] .dh-services-grid-scope,
   html.dark .dh-services-grid-scope {
-    --dh-card-bg: #0F2431;
-    --dh-card-hover-bg: #132C3B;
+    --dh-card-bg: #0a0a0a;
+    --dh-card-hover-bg: #111111;
   }
 }

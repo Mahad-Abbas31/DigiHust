@@ -71,11 +71,11 @@
 
 html[data-theme="dark"] .dh-contact-card,
 html.dark .dh-contact-card {
-  --f-field-bg: #07131B;
-  --f-field-border: rgba(255, 255, 255, 0.10);
-  --f-field-border-hover: rgba(255, 255, 255, 0.22);
-  --f-placeholder: #7C90A0;
-  --f-dropzone-border: rgba(255, 255, 255, 0.18);
+  --f-field-bg: #161616;
+  --f-field-border: #1f1f1f;
+  --f-field-border-hover: #2a2a2a;
+  --f-placeholder: #7a7a7a;
+  --f-dropzone-border: #2a2a2a;
 }
 
 /* ── Step Header & 4-Segment Progress Bar ── */

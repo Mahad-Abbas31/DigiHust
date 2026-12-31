@@ -127,11 +127,11 @@ export const FounderBrainsShowcase: React.FC<FounderBrainsShowcaseProps> = ({
     <section
       ref={containerRef}
       data-hero={dataHero ? 'true' : undefined}
-      className="bg-[#F4F9F8] dark:bg-[#031E28] pt-8 sm:pt-10 md:pt-12 pb-0 px-4 sm:px-6 lg:px-8 border-b border-[#9BD8CB]/40 dark:border-cyan-900/40 relative overflow-hidden select-none transition-colors duration-300"
+      className="bg-[#F4F9F8] dark:bg-[var(--bg-page)] pt-8 sm:pt-10 md:pt-12 pb-0 px-4 sm:px-6 lg:px-8 border-b border-[#9BD8CB]/40 dark:border-[var(--border-subtle)] relative overflow-hidden select-none transition-colors duration-300"
     >
       {/* ── SECTION HEADING (Prominent Executive Header) ── */}
       <div className="max-w-4xl mx-auto text-center mb-3 sm:mb-4 md:mb-5 px-4">
-        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#D7F2EB] dark:bg-cyan-950/80 border border-[#9BD8CB] dark:border-cyan-500/40 text-[11px] font-extrabold text-[#158376] dark:text-cyan-300 uppercase tracking-widest mb-2.5">
+        <div className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-[#D7F2EB] dark:bg-[var(--bg-surface)] border border-[#9BD8CB] dark:border-[var(--border-subtle)] text-[11px] font-extrabold text-[#158376] dark:text-[var(--brand-teal-text)] uppercase tracking-widest mb-2.5">
           <span>Executive Leadership</span>
         </div>
         <h2 className="font-display font-bold text-3xl sm:text-4xl md:text-5xl text-[#111827] dark:text-white tracking-tight">
@@ -162,7 +162,7 @@ export const FounderBrainsShowcase: React.FC<FounderBrainsShowcaseProps> = ({
             initial={shouldReduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
             animate={isEntered || shouldReduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: -20 }}
             transition={{ duration: 0.6, delay: shouldReduceMotion ? 0 : 0.15, ease: 'easeOut' }}
-            className={`justify-self-end w-full max-w-[210px] lg:max-w-[240px] rounded-2xl bg-white/95 dark:bg-[#073547] border border-[#9BD8CB]/70 dark:border-cyan-400/30 shadow-[0_12px_28px_rgba(21,131,118,0.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.5)] p-4 lg:p-5 text-left transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${
+            className={`justify-self-end w-full max-w-[210px] lg:max-w-[240px] rounded-2xl bg-white/95 dark:bg-[var(--bg-surface)] border border-[#9BD8CB]/70 dark:border-[var(--border-subtle)] shadow-[0_12px_28px_rgba(21,131,118,0.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.6)] p-4 lg:p-5 text-left transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${
               onSelectMahad ? 'cursor-pointer group' : ''
             }`}
             title={onSelectMahad ? 'Click to view Mahad Abbas credentials' : undefined}
@@ -215,7 +215,7 @@ export const FounderBrainsShowcase: React.FC<FounderBrainsShowcaseProps> = ({
             initial={shouldReduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: 20 }}
             animate={isEntered || shouldReduceMotion ? { opacity: 1, x: 0 } : { opacity: 0, x: 20 }}
             transition={{ duration: 0.6, delay: shouldReduceMotion ? 0 : 0.25, ease: 'easeOut' }}
-            className={`justify-self-start w-full max-w-[210px] lg:max-w-[240px] rounded-2xl bg-white/95 dark:bg-[#073547] border border-[#9BD8CB]/70 dark:border-cyan-400/30 shadow-[0_12px_28px_rgba(21,131,118,0.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.5)] p-4 lg:p-5 text-left transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${
+            className={`justify-self-start w-full max-w-[210px] lg:max-w-[240px] rounded-2xl bg-white/95 dark:bg-[var(--bg-surface)] border border-[#9BD8CB]/70 dark:border-[var(--border-subtle)] shadow-[0_12px_28px_rgba(21,131,118,0.08)] dark:shadow-[0_12px_28px_rgba(0,0,0,0.6)] p-4 lg:p-5 text-left transition-all duration-300 hover:shadow-xl hover:-translate-y-1 ${
               onSelectHaseeb ? 'cursor-pointer group' : ''
             }`}
             title={onSelectHaseeb ? 'Click to view Muhammad Haseeb credentials' : undefined}
@@ -270,7 +270,7 @@ export const FounderBrainsShowcase: React.FC<FounderBrainsShowcaseProps> = ({
                 onSelectMahad();
               }
             }}
-            className={`rounded-2xl bg-white/95 dark:bg-[#073547] border border-[#9BD8CB]/70 dark:border-cyan-400/30 shadow-[0_8px_20px_rgba(21,131,118,0.06)] dark:shadow-[0_8px_20px_rgba(0,0,0,0.4)] p-4 text-left transition-all active:scale-[0.98] ${
+            className={`rounded-2xl bg-white/95 dark:bg-[var(--bg-surface)] border border-[#9BD8CB]/70 dark:border-[var(--border-subtle)] shadow-[0_8px_20px_rgba(21,131,118,0.06)] dark:shadow-[0_8px_20px_rgba(0,0,0,0.55)] p-4 text-left transition-all active:scale-[0.98] ${
               onSelectMahad ? 'cursor-pointer' : ''
             }`}
             title={onSelectMahad ? 'Click to view Mahad Abbas credentials' : undefined}
@@ -294,7 +294,7 @@ export const FounderBrainsShowcase: React.FC<FounderBrainsShowcaseProps> = ({
                 onSelectHaseeb();
               }
             }}
-            className={`rounded-2xl bg-white/95 dark:bg-[#073547] border border-[#9BD8CB]/70 dark:border-cyan-400/30 shadow-[0_8px_20px_rgba(21,131,118,0.06)] dark:shadow-[0_8px_20px_rgba(0,0,0,0.4)] p-4 text-left transition-all active:scale-[0.98] ${
+            className={`rounded-2xl bg-white/95 dark:bg-[var(--bg-surface)] border border-[#9BD8CB]/70 dark:border-[var(--border-subtle)] shadow-[0_8px_20px_rgba(21,131,118,0.06)] dark:shadow-[0_8px_20px_rgba(0,0,0,0.55)] p-4 text-left transition-all active:scale-[0.98] ${
               onSelectHaseeb ? 'cursor-pointer' : ''
             }`}
             title={onSelectHaseeb ? 'Click to view Muhammad Haseeb credentials' : undefined}

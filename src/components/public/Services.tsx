@@ -263,8 +263,8 @@ export const Services: React.FC = () => {
           className="absolute inset-0 pointer-events-none overflow-hidden z-0"
           aria-hidden="true"
         >
-          {/* Vertical Sky Gradient Base: Pale accent-tinted blue at top, lighter mid, fading to page bg at bottom */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[color-mix(in_srgb,var(--brand-teal)_14%,var(--bg-page))] via-[color-mix(in_srgb,var(--brand-teal)_5%,var(--bg-page))] to-[var(--bg-page)] dark:from-[var(--bg-surface)] dark:via-[#021c27] dark:to-[#01141c]" />
+          {/* Vertical Sky Gradient Base: Light mode sky gradient; Dark mode pure black surface transition */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[color-mix(in_srgb,var(--brand-teal)_14%,var(--bg-page))] via-[color-mix(in_srgb,var(--brand-teal)_5%,var(--bg-page))] to-[var(--bg-page)] dark:from-[#0a0a0a] dark:via-[#050505] dark:to-[#000000]" />
 
           {/* Cloud Ellipse 1 (White 75%, Upper-Left) */}
           <div
@@ -704,7 +704,7 @@ export const Services: React.FC = () => {
             ].map((step) => (
               <div
                 key={step.title}
-                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[rgba(15,36,49,0.86)] dark:hover:bg-[rgba(19,44,59,0.88)] border border-slate-150/80 dark:border-0 shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.30)] hover:shadow-xl hover:border-[var(--brand-teal)]/40 transition-[transform,box-shadow,border-color,background-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
+                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] dark:hover:bg-[var(--bg-subtle)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] hover:shadow-xl hover:border-[var(--brand-teal)]/40 transition-[transform,box-shadow,border-color,background-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
               >
                 {/* Left Column: Specs & Copy */}
                 <div className="w-full sm:w-[50%] flex flex-col justify-center shrink-0">

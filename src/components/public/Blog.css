@@ -65,8 +65,8 @@ html.light .dh-blog-card__media {
   height: 100%;
   background-color: var(--dh-brand-navy);
   background-image:
-    radial-gradient(360px circle at 22% 24%, rgba(38, 169, 190, 0.42) 0%, transparent 65%),
-    radial-gradient(280px circle at 82% 78%, rgba(230, 184, 92, 0.22) 0%, transparent 65%);
+    radial-gradient(360px circle at 22% 24%, rgba(46, 196, 214, 0.24) 0%, transparent 65%),
+    radial-gradient(280px circle at 82% 78%, rgba(255, 255, 255, 0.06) 0%, transparent 65%);
 }
 
 .dh-blog-card__body {

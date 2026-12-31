@@ -32,21 +32,21 @@ html.light {
 :root,
 html[data-theme="dark"],
 html.dark {
-  --dh-glow-1: #2EC4D6;
-  --dh-glow-2: #27B0C3;
-  --dh-glow-3: #1F9FB3;
-  --dh-glow-text: #031820;
+  --dh-glow-1: #2ec4d6;
+  --dh-glow-2: #27b0c3;
+  --dh-glow-3: #1f9fb3;
+  --dh-glow-text: #000000;
   --dh-glow-text-shadow: none;
-  --dh-glow-border: rgba(255, 255, 255, 0.35);
-  --dh-glow-shadow: 0 0 0 1px rgba(46, 196, 214, 0.40), 0 10px 32px -4px rgba(46, 196, 214, 0.45);
+  --dh-glow-border: #2a2a2a;
+  --dh-glow-shadow: 0 0 0 1px rgba(46, 196, 214, 0.35), 0 10px 32px -4px rgba(0, 0, 0, 0.70);
 
-  --dh-glow-base-bg: #031820;
-  --dh-glow-blob-1: #2EC4D6;
-  --dh-glow-blob-2: #1F9FB3;
-  --dh-glow-blob-3: #27B0C3;
-  --dh-glow-blob-4: #2EC4D6;
-  --dh-glow-blob-5: #27B0C3;
-  --dh-glow-blob-6: #1F9FB3;
+  --dh-glow-base-bg: #0a0a0a;
+  --dh-glow-blob-1: #2ec4d6;
+  --dh-glow-blob-2: #1f9fb3;
+  --dh-glow-blob-3: #27b0c3;
+  --dh-glow-blob-4: #2ec4d6;
+  --dh-glow-blob-5: #27b0c3;
+  --dh-glow-blob-6: #1f9fb3;
 }
 
 .dh-glow-btn {
@@ -277,7 +277,7 @@ html.light .dh-hero-explore-btn:hover .dh-hero-explore-content {
 :root .dh-hero-explore-btn:hover .dh-hero-explore-content,
 html[data-theme="dark"] .dh-hero-explore-btn:hover .dh-hero-explore-content,
 html.dark .dh-hero-explore-btn:hover .dh-hero-explore-content {
-  color: #050D14;
+  color: #000000;
 }
 
 /* Trailing icon: 18px, moves translate(3px, -3px) on hover */
@@ -310,8 +310,8 @@ html.dark .dh-hero-explore-btn:hover .dh-hero-explore-content {
   html[data-theme="dark"] .dh-hero-explore-btn:hover,
   html.dark .dh-hero-explore-btn:hover,
   :root .dh-hero-explore-btn:hover {
-    background: #F3F6FA !important;
-    color: #050D14 !important;
+    background: #f5f5f5 !important;
+    color: #000000 !important;
   }
   .dh-hero-explore-content {
     transition: none !important;

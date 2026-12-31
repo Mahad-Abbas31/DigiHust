@@ -25,51 +25,51 @@ html.dark {
   color-scheme: dark;
 
   /* 1. Backgrounds & Surfaces */
-  --dh-bg: #050D14;
-  --dh-surface: #0A1A24;
-  --dh-surface-alt: #102A38;
-  --blog-card-surface: #131B22;
+  --dh-bg: #000000;
+  --dh-surface: #0a0a0a;
+  --dh-surface-alt: #111111;
+  --blog-card-surface: #0a0a0a;
   --bg-page: var(--dh-bg);
   --bg-surface: var(--dh-surface);
   --bg-subtle: var(--dh-surface-alt);
   --bg-muted: var(--dh-bg);
 
   /* 2. Text Colors */
-  --dh-text: #F3F6FA;
-  --dh-text-muted: #A9B8C6;
+  --dh-text: #f5f5f5;
+  --dh-text-muted: #a8a8a8;
   --text-heading: var(--dh-text);
-  --text-body: #D5DFE8;
+  --text-body: #d4d4d4;
   --text-muted: var(--dh-text-muted);
   --text-dim: var(--dh-text-muted);
 
   /* 3. Borders & Focus Ring */
-  --dh-border: rgba(255, 255, 255, 0.08);
-  --dh-focus-ring: #2EC4D6;
+  --dh-border: #1f1f1f;
+  --dh-focus-ring: #2ec4d6;
   --border-subtle: var(--dh-border);
-  --border-hover: rgba(255, 255, 255, 0.18);
+  --border-hover: #2a2a2a;
   --border-strong: var(--dh-highlight);
 
   /* 4. Brand Teal & Buttons */
-  --dh-primary: #1F7A8C;
-  --dh-primary-hover: #2790A4;
-  --dh-primary-contrast: #FFFFFF;
-  --dh-highlight: #2EC4D6;
-  --dh-brand-navy: #022B3A;
-  --dh-on-navy-accent: #2EC4D6;
-  --dh-gradient-brand: linear-gradient(135deg, #1F7A8C, #2EC4D6);
-  --brand-teal: #1F7A8C;
+  --dh-primary: #2ec4d6;
+  --dh-primary-hover: #42dceb;
+  --dh-primary-contrast: #000000;
+  --dh-highlight: #2ec4d6;
+  --dh-brand-navy: #0a0a0a;
+  --dh-on-navy-accent: #2ec4d6;
+  --dh-gradient-brand: linear-gradient(135deg, #2ec4d6, #42dceb);
+  --brand-teal: #2ec4d6;
   --brand-teal-hover: var(--dh-primary-hover);
   --brand-teal-text: var(--dh-highlight);
   --brand-teal-subtle: rgba(46, 196, 214, 0.12);
 
   /* 5. Accents, Tags, Status & Canvas */
-  --dh-tag-bg: rgba(142, 155, 232, 0.15);
-  --dh-tag-text: #C9D0F5;
+  --dh-tag-bg: #161616;
+  --dh-tag-text: #f5f5f5;
   --color-status-error: #E06D53;
   --color-status-success: var(--dh-highlight);
   --color-status-warning: #D9A84E;
   --canvas-particle: var(--dh-highlight);
-  --canvas-line: rgba(225, 229, 242, 0.12);
+  --canvas-line: rgba(255, 255, 255, 0.10);
   --orbit-ring: rgba(46, 196, 214, 0.25);
   --orbit-ring-dashed: rgba(46, 196, 214, 0.18);
   --dh-card-face: #E6ECEF;
@@ -78,17 +78,17 @@ html.dark {
   --dh-backdrop-grid: rgba(255, 255, 255, 0.05);
 
   /* 6. Shadows & Hero Effects */
-  --dh-card-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.60);
-  --dh-work-card-shadow: 0 14px 26px rgba(0, 0, 0, 0.40);
-  --dh-work-card-shadow-hover: 0 24px 36px rgba(0, 0, 0, 0.55);
+  --dh-card-shadow: 0 14px 28px -10px rgba(0, 0, 0, 0.70);
+  --dh-work-card-shadow: 0 14px 26px rgba(0, 0, 0, 0.55);
+  --dh-work-card-shadow-hover: 0 24px 36px rgba(0, 0, 0, 0.75);
   --dh-needle: rgba(255, 255, 255, 0.13);
   --dh-needle-accent: 46, 196, 214;
   --dh-ink: #0A1F2B;
   --dh-silver-face: linear-gradient(135deg, #D7DCE0 0%, #A9B2B9 20%, #CBD1D6 40%, #8F99A1 64%, #BCC4CA 84%, #A2ACB4 100%);
   --dh-silver-shadow: 0 18px 30px -12px rgba(0, 0, 0, 0.65), 0 2px 4px rgba(0, 0, 0, 0.30);
   --dh-silver-edge: inset 1px 1px 0 rgba(255, 255, 255, 0.55), inset -1px -1px 0 rgba(30, 40, 50, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.18);
-  --dh-glass-bg: linear-gradient(180deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04));
-  --dh-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.20), inset 0 -1px 0 rgba(0, 0, 0, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06), 0 20px 40px -18px rgba(0, 0, 0, 0.65);
+  --dh-glass-bg: #0a0a0a;
+  --dh-glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), 0 0 0 1px #1f1f1f, 0 20px 40px -18px rgba(0, 0, 0, 0.75);
   --dh-wave-1: 255, 122, 89;
   --dh-wave-2: 255, 190, 120;
   --dh-wave-3: 142, 155, 232;

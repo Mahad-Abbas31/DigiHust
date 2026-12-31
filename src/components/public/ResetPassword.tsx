@@ -268,7 +268,7 @@ export const ResetPasswordPage: React.FC = () => {
                   <button
                     type="submit"
                     disabled={requestLoading}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold transition-colors disabled:opacity-50"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] text-xs font-bold transition-colors disabled:opacity-50"
                   >
                     {requestLoading ? 'Sending...' : 'Send New Reset Link'}
                   </button>
@@ -375,7 +375,7 @@ export const ResetPasswordPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full mt-2 py-2.5 px-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-sm transition-all disabled:opacity-50 flex items-center justify-center space-x-1.5 cursor-pointer"
+                className="w-full mt-2 py-2.5 px-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] text-xs font-bold shadow-sm transition-all disabled:opacity-50 flex items-center justify-center space-x-1.5 cursor-pointer"
               >
                 {loading ? (
                   <>

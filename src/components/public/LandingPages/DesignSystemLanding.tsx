@@ -70,7 +70,7 @@ export const DesignSystemLanding: React.FC = () => {
           >
             <Link
               to="/contact"
-              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-lg transition-all"
+              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-lg transition-[transform,background-color]"
             >
               <span>Scope Your Design Project</span>
               <ArrowRight className="w-4 h-4" />
@@ -143,7 +143,7 @@ export const DesignSystemLanding: React.FC = () => {
         </p>
         <Link
           to="/contact"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-xl transition-all"
+          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-[transform,background-color]"
         >
           <span>Start Your Creative Project</span>
           <ArrowRight className="w-4 h-4" />

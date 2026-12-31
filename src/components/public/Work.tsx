@@ -206,7 +206,7 @@ export const Work: React.FC = () => {
               <div className="pt-2">
                 <Link
                   to="/contact"
-                  className="inline-flex items-center space-x-2 px-8 py-3.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-xs shadow-lg transition-all"
+                  className="inline-flex items-center space-x-2 px-8 py-3.5 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-xs shadow-lg transition-[transform,background-color]"
                 >
                   <span>Request Custom Proposal</span>
                   <ArrowRight className="w-4 h-4" />

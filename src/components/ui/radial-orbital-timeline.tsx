@@ -318,7 +318,7 @@ export default function RadialOrbitalTimeline({
               ? iconColor
               : isRelated
               ? (isLight ? item.bgLight : item.bgDark)
-              : (isLight ? "rgba(255, 255, 255, 0.95)" : "rgba(7, 53, 71, 0.95)");
+              : (isLight ? "rgba(255, 255, 255, 0.95)" : "rgba(17, 17, 17, 0.95)");
             const nodeBorder = isExpanded
               ? (isLight ? item.colorLight : "#FFFFFF")
               : isRelated

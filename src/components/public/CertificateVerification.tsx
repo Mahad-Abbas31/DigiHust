@@ -131,7 +131,7 @@ export const CertificateVerification: React.FC = () => {
           <p className="text-xs text-[var(--text-muted)]">
             The verification token does not match any active credential in the DigiHust Registry.
           </p>
-          <Link to="/" className="inline-block px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] text-white text-xs font-bold">
+          <Link to="/" className="inline-block px-5 py-2.5 rounded-xl bg-[var(--dh-primary)] text-[var(--dh-primary-contrast)] text-xs font-bold">
             Return to Homepage
           </Link>
         </div>
@@ -166,7 +166,7 @@ export const CertificateVerification: React.FC = () => {
                 onClick={() => setViewMode('letterhead')}
                 className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                   viewMode === 'letterhead'
-                    ? 'bg-[var(--brand-teal)] text-white shadow-sm'
+                    ? 'bg-[var(--dh-primary)] text-[var(--dh-primary-contrast)] shadow-sm'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'
                 }`}
               >
@@ -176,7 +176,7 @@ export const CertificateVerification: React.FC = () => {
                 onClick={() => setViewMode('registry')}
                 className={`px-3 py-1.5 rounded-lg font-bold transition-all cursor-pointer ${
                   viewMode === 'registry'
-                    ? 'bg-[var(--brand-teal)] text-white shadow-sm'
+                    ? 'bg-[var(--dh-primary)] text-[var(--dh-primary-contrast)] shadow-sm'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-heading)]'
                 }`}
               >
@@ -227,7 +227,7 @@ export const CertificateVerification: React.FC = () => {
             <button
               onClick={handleDownloadPdf}
               disabled={isDownloadingPdf}
-              className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
+              className="flex items-center space-x-1.5 px-4 py-2 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] text-xs font-bold shadow-md transition-all cursor-pointer disabled:opacity-50"
             >
               <Download className="w-3.5 h-3.5" />
               <span>{isDownloadingPdf ? 'Compiling PDF...' : 'Download Stamped PDF'}</span>

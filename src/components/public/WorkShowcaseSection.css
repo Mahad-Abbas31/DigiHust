@@ -16,7 +16,7 @@
 html[data-theme="dark"] .dh-work-showcase,
 html.dark .dh-work-showcase,
 :root .dh-work-showcase {
-  background: linear-gradient(180deg, #0A1A24 0%, #081620 100%);
+  background: #000000;
 }
 
 html[data-theme="light"] .dh-work-showcase,
@@ -77,10 +77,10 @@ html.light .dh-work-showcase {
 html[data-theme="dark"] .dh-work-showcase__view-all-pill,
 html.dark .dh-work-showcase__view-all-pill,
 :root .dh-work-showcase__view-all-pill {
-  border-color: rgba(255, 255, 255, 0.12);
-  color: #F3F6FA;
-  background-color: #0F2431;
-  box-shadow: 0 4px 20px -6px rgba(0, 0, 0, 0.45);
+  border-color: #1f1f1f;
+  color: #f5f5f5;
+  background-color: #0a0a0a;
+  box-shadow: 0 4px 20px -6px rgba(0, 0, 0, 0.65);
 }
 
 html[data-theme="light"] .dh-work-showcase__view-all-pill,
@@ -131,8 +131,8 @@ html.dark .dh-work-showcase__view-all-arrow-wrap,
 html[data-theme="dark"] .dh-work-showcase__view-all-pill:hover .dh-work-showcase__view-all-arrow-wrap,
 html.dark .dh-work-showcase__view-all-pill:hover .dh-work-showcase__view-all-arrow-wrap,
 :root .dh-work-showcase__view-all-pill:hover .dh-work-showcase__view-all-arrow-wrap {
-  background-color: #2EC4D6;
-  color: #081620;
+  background-color: #2ec4d6;
+  color: #000000;
 }
 
 .dh-work-showcase__view-all-arrow {

@@ -70,7 +70,7 @@ export const DataIntelligenceLanding: React.FC = () => {
           >
             <Link
               to="/contact?service=BI%20%26%20Data%20Intelligence"
-              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-lg transition-all hover:scale-105 active:scale-95"
+              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-lg transition-[transform,background-color] hover:scale-105 active:scale-95"
             >
               <span>Scope Your BI Architecture</span>
               <ArrowRight className="w-4 h-4" />
@@ -160,7 +160,7 @@ export const DataIntelligenceLanding: React.FC = () => {
         </p>
         <Link
           to="/contact?service=BI%20%26%20Data%20Intelligence"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-xl transition-all hover:scale-105 active:scale-95"
+          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-[transform,background-color] hover:scale-105 active:scale-95"
         >
           <span>Request a Data Proposal</span>
           <ArrowRight className="w-4 h-4" />

@@ -166,7 +166,7 @@ export const Apply: React.FC = () => {
 
           <button 
             type="submit"
-            className="w-full py-3.5 rounded-2xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-extrabold text-sm shadow-md transition-all flex items-center justify-center space-x-2"
+            className="w-full py-3.5 rounded-2xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-extrabold text-sm shadow-md transition-all flex items-center justify-center space-x-2"
           >
             <Send className="w-4 h-4" />
             <span>Submit Membership Application</span>

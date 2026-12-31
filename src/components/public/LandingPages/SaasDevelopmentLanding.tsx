@@ -70,7 +70,7 @@ export const SaasDevelopmentLanding: React.FC = () => {
           >
             <Link
               to="/contact"
-              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-lg transition-all"
+              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-lg transition-[transform,background-color]"
             >
               <span>Scope Your SaaS Project</span>
               <ArrowRight className="w-4 h-4" />
@@ -188,7 +188,7 @@ export const SaasDevelopmentLanding: React.FC = () => {
                   } space-y-6 flex flex-col justify-between relative cursor-pointer block select-none`}
               >
                 {pkg.popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[var(--brand-teal)] text-white text-[10px] font-black uppercase tracking-widest shadow-md">
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[var(--dh-primary)] text-[var(--dh-primary-contrast)] text-[10px] font-black uppercase tracking-widest shadow-md">
                     Most Popular
                   </span>
                 )}
@@ -209,8 +209,8 @@ export const SaasDevelopmentLanding: React.FC = () => {
                 </div>
                 <div
                   className={`w-full py-3 rounded-xl text-center font-bold text-xs shadow transition-all duration-150 ${pkg.popular
-                      ? 'bg-[var(--brand-teal)] text-white group-hover:bg-[var(--brand-teal-hover)]'
-                      : 'bg-[var(--bg-subtle)] text-[var(--text-heading)] group-hover:bg-[var(--brand-teal)] group-hover:text-white border border-[var(--border-subtle)]'
+                      ? 'bg-[var(--dh-primary)] text-[var(--dh-primary-contrast)] group-hover:bg-[var(--dh-primary-hover)]'
+                      : 'bg-[var(--bg-subtle)] text-[var(--text-heading)] group-hover:bg-[var(--dh-primary)] group-hover:text-[var(--dh-primary-contrast)] border border-[var(--border-subtle)]'
                     }`}
                 >
                   Request Proposal for Scope
@@ -231,7 +231,7 @@ export const SaasDevelopmentLanding: React.FC = () => {
         </p>
         <Link
           to="/contact"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-xl transition-all"
+          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-all"
         >
           <span>Start Your Project Intake</span>
           <ArrowRight className="w-4 h-4" />
