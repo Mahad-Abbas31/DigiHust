@@ -633,18 +633,22 @@ export const Services: React.FC = () => {
                   </div>
 
                   <div className="dh-services-row__card">
-                    <span className="dh-services-row__num">{svc.number}</span>
-                    <h2 className="dh-services-row__title">{svc.altTitle}</h2>
-                    <p className="dh-services-row__desc">{svc.description}</p>
-                    <span className="dh-services-row__cta">
-                      <span>{moreInfoLabel}</span>
-                      <ArrowRight
-                        className="dh-services-row__cta-icon shrink-0"
-                        size={16}
-                        strokeWidth={2}
-                        aria-hidden="true"
-                      />
+                    <span className="dh-services-row__bg-num" aria-hidden="true">
+                      {svc.number}
                     </span>
+                    <div className="dh-services-row__content">
+                      <h2 className="dh-services-row__title">{svc.altTitle}</h2>
+                      <p className="dh-services-row__desc">{svc.description}</p>
+                      <span className="dh-services-row__cta">
+                        <span>{moreInfoLabel}</span>
+                        <ArrowRight
+                          className="dh-services-row__cta-icon shrink-0"
+                          size={16}
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </div>
                   </div>
                 </Link>
               </article>
