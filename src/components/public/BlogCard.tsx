@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { formatImageUrl, getFallbackImage } from '../../lib/imageUrlHelper';
 
 export interface BlogCardPost {
@@ -62,7 +62,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({
               }
               alt={post.title}
               width={800}
-              height={500}
+              height={600}
               loading="lazy"
               decoding="async"
               referrerPolicy="no-referrer"
@@ -91,7 +91,9 @@ export const BlogCard: React.FC<BlogCardProps> = ({
 
           <div className="dh-blog-card__footer">
             <span className="dh-blog-card__meta">{metaText}</span>
-            <ArrowRight className="dh-blog-card__arrow w-4 h-4 shrink-0" aria-hidden="true" />
+            <span className="dh-blog-card__action" aria-hidden="true">
+              <ArrowUpRight className="w-4 h-4 shrink-0" strokeWidth={2} />
+            </span>
           </div>
         </div>
       </Link>
