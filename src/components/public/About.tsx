@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Compass, Layers, ShieldCheck } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { ClosingCtaSection } from '../common/ClosingCtaSection';
 import { TeamSection } from './TeamSection';
@@ -414,24 +413,24 @@ export const About: React.FC = () => {
           <div className="dh-about-features-grid">
             {[
               {
-                icon: <Compass className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />,
+                num: '01',
                 title: 'Centralized Client Scoping',
                 desc: 'Single point of contact, professional scoping, and dedicated sprint management.',
               },
               {
-                icon: <Layers className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />,
+                num: '02',
                 title: 'Specialized Squads, Not Generalists',
                 desc: 'Every project receives domain specialists matched to their exact tech requirements.',
               },
               {
-                icon: <ShieldCheck className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />,
+                num: '03',
                 title: 'Verified Quality Standards',
                 desc: 'Structured code reviews, strict staging QA passes, and verifiable credentials.',
               },
             ].map((item, idx) => (
-              <div key={item.title} {...revealProps(solutionVisible, 3 + idx)}>
+              <div key={item.title} {...revealProps(solutionVisible, 3 + idx, 'h-full')}>
                 <div className="dh-about-feature-card">
-                  <div className="dh-about-feature-card__icon">{item.icon}</div>
+                  <span className="dh-about-feature-card__num">{item.num}</span>
                   <h3 className="font-bold text-[var(--text-heading)] text-base mb-2">{item.title}</h3>
                   <p className="text-sm text-[var(--text-muted)] leading-relaxed">{item.desc}</p>
                 </div>
