@@ -27,7 +27,7 @@ import {
 import { SEOHead } from '../seo/SEOHead';
 import { PageHeading } from '../ui/PageHeading';
 import { useApp } from '../../context/AppContext';
-import { TechLogo } from './TechLogo';
+import { ToolsShowcase } from './ToolsShowcase';
 import { ClosingCtaSection } from '../common/ClosingCtaSection';
 
 const TOOL_CATEGORIES = [
@@ -1215,7 +1215,7 @@ export const HowItWorks: React.FC = () => {
       {/* Technologies & Tools Section */}
       <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 border-b border-[var(--border-subtle)]">
         <div className="max-w-7xl mx-auto">
-          <div className="mb-16">
+          <div className="mb-14">
             <PageHeading
               as="h2"
               title="Technologies & Tools"
@@ -1223,39 +1223,7 @@ export const HowItWorks: React.FC = () => {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {TOOL_CATEGORIES.map((cat) => {
-              const Icon = cat.icon;
-              return (
-                <div
-                  key={cat.category}
-                  className="rounded-2xl border border-[var(--border-subtle)] bg-[var(--bg-surface)] p-6 transition-all duration-200 hover:border-[var(--brand-teal)]/40 hover:-translate-y-1 hover:shadow-lg flex flex-col justify-between"
-                >
-                  <div>
-                    <div className="flex items-center space-x-3 mb-4">
-                      <div className="w-10 h-10 rounded-xl bg-[var(--brand-teal)]/10 text-[var(--brand-teal)] flex items-center justify-center flex-shrink-0">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <h3 className="font-display font-bold text-base text-[var(--text-heading)]">
-                        {cat.category}
-                      </h3>
-                    </div>
-                    <div className="flex flex-wrap gap-2 pt-2">
-                      {cat.tools.map((t) => (
-                        <span
-                          key={t}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs rounded-lg bg-[var(--bg-page)] text-[var(--text-heading)] border border-[var(--border-subtle)] font-medium transition-all duration-150 hover:border-[var(--brand-teal)]/40 hover:bg-[var(--bg-surface)] hover:shadow-xs group"
-                        >
-                          <TechLogo name={t} className="w-3.5 h-3.5 flex-shrink-0 transition-transform duration-150 group-hover:scale-110" />
-                          <span>{t}</span>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <ToolsShowcase categories={TOOL_CATEGORIES} />
         </div>
       </section>
 
