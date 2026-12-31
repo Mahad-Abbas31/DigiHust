@@ -302,11 +302,17 @@ export const About: React.FC = () => {
               style={{ '--tile-delay': '60ms' } as React.CSSProperties}
             >
               <p className="dh-about-mission__flow">
-                <span>{t('about_mission_flow_talent')}</span>
-                <span className="dh-about-mission__flow-arrow" aria-hidden="true">&rarr;</span>
-                <span>{t('about_mission_flow_squad')}</span>
-                <span className="dh-about-mission__flow-arrow" aria-hidden="true">&rarr;</span>
-                <span>{t('about_mission_flow_delivery')}</span>
+                <span className="dh-about-mission__flow-step">
+                  <span>{t('about_mission_flow_talent')}</span>
+                  <span className="dh-about-mission__flow-arrow" aria-hidden="true">&rarr;</span>
+                </span>
+                <span className="dh-about-mission__flow-step">
+                  <span>{t('about_mission_flow_squad')}</span>
+                  <span className="dh-about-mission__flow-arrow" aria-hidden="true">&rarr;</span>
+                </span>
+                <span className="dh-about-mission__flow-step">
+                  <span>{t('about_mission_flow_delivery')}</span>
+                </span>
               </p>
             </div>
 
