@@ -426,11 +426,27 @@ html.light .dh-about-mission::before {
   width: 56px;
   height: 56px;
   border-radius: 16px;
-  background-color: color-mix(in srgb, var(--brand-teal) 12%, transparent);
-  border: 1px solid var(--border-subtle);
+  background-color: var(--dh-brand-navy);
+  color: var(--dh-primary-contrast);
+  border: 1px solid var(--dh-brand-navy);
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   margin-bottom: 20px;
+}
+
+:root .dh-about-feature-card__icon,
+html[data-theme="dark"] .dh-about-feature-card__icon,
+html.dark .dh-about-feature-card__icon {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-subtle);
+  color: var(--dh-primary-contrast);
+}
+
+html[data-theme="light"] .dh-about-feature-card__icon,
+html.light .dh-about-feature-card__icon {
+  background-color: var(--dh-brand-navy);
+  border-color: var(--dh-brand-navy);
+  color: var(--dh-primary-contrast);
 }

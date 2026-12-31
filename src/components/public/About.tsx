@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, ShieldCheck, Target, Zap, Rocket } from 'lucide-react';
+import { ArrowRight, Compass, Layers, ShieldCheck } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { TeamSection } from './TeamSection';
 import { useApp } from '../../context/AppContext';
@@ -394,17 +394,17 @@ export const About: React.FC = () => {
           <div className="dh-about-features-grid">
             {[
               {
-                icon: <Target className="w-6 h-6 text-[var(--text-heading)]" />,
+                icon: <Compass className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />,
                 title: 'Centralized Client Scoping',
                 desc: 'Single point of contact, professional scoping, and dedicated sprint management.',
               },
               {
-                icon: <Zap className="w-6 h-6 text-amber-400" />,
+                icon: <Layers className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />,
                 title: 'Specialized Squads, Not Generalists',
                 desc: 'Every project receives domain specialists matched to their exact tech requirements.',
               },
               {
-                icon: <ShieldCheck className="w-6 h-6 text-emerald-400" />,
+                icon: <ShieldCheck className="w-6 h-6" strokeWidth={1.75} aria-hidden="true" />,
                 title: 'Verified Quality Standards',
                 desc: 'Structured code reviews, strict staging QA passes, and verifiable credentials.',
               },
