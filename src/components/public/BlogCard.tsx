@@ -61,7 +61,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({
                   : formatImageUrl(post.image, post.category)
               }
               alt={post.title}
-              width={800}
+              width={900}
               height={600}
               loading="lazy"
               decoding="async"
@@ -92,7 +92,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({
           <div className="dh-blog-card__footer">
             <span className="dh-blog-card__meta">{metaText}</span>
             <span className="dh-blog-card__action" aria-hidden="true">
-              <ArrowUpRight className="dh-blog-card__action-icon shrink-0" size={18} strokeWidth={2} />
+              <ArrowUpRight className="dh-blog-card__action-icon shrink-0" size={16} strokeWidth={2} />
             </span>
           </div>
         </div>
