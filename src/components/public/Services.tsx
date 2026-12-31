@@ -615,8 +615,8 @@ export const Services: React.FC = () => {
                     <img
                       src={svc.imageLight}
                       alt={svc.altTitle}
-                      width={996}
-                      height={884}
+                      width={252}
+                      height={252}
                       loading={idx === 0 ? 'eager' : 'lazy'}
                       decoding="async"
                       className="dh-services-row__img dh-services-row__img--light"
@@ -624,8 +624,8 @@ export const Services: React.FC = () => {
                     <img
                       src={svc.imageDark}
                       alt={svc.altTitle}
-                      width={996}
-                      height={884}
+                      width={252}
+                      height={252}
                       loading={idx === 0 ? 'eager' : 'lazy'}
                       decoding="async"
                       className="dh-services-row__img dh-services-row__img--dark"
