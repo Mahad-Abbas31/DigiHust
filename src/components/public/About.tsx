@@ -1,10 +1,11 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowRight, CheckCircle2, ShieldCheck, Target, Zap, Rocket } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { ClosingCtaSection } from '../common/ClosingCtaSection';
+import { PageHeading } from '../ui/PageHeading';
 import { TeamSection } from './TeamSection';
 import { useApp } from '../../context/AppContext';
+import { useLanguage } from '../../context/LanguageContext';
 import './About.css';
 
 function renderTwoToneHeading(text: string, mode: 'lastWord' | 'sentenceOrHalf'): React.ReactNode {
@@ -40,8 +41,8 @@ function renderTwoToneHeading(text: string, mode: 'lastWord' | 'sentenceOrHalf')
   if (!tail) return text;
   return (
     <>
-      {head}
-      <span className="text-[var(--brand-teal)]">{tail}</span>
+      <span className="dh-page-heading__lead">{head.trimEnd()}</span>{' '}
+      <span className="dh-page-heading__accent">{tail}</span>
     </>
   );
 }
@@ -220,6 +221,7 @@ function revealProps(isRevealed: boolean, index: number, extraClass = '') {
 
 export const About: React.FC = () => {
   const { siteContent } = useApp();
+  const { t } = useLanguage();
   const aboutData = siteContent?.about;
   const prefersReduced = usePrefersReducedMotion();
 
@@ -234,7 +236,7 @@ export const About: React.FC = () => {
   const statsProgress = useStatsCountUp(statsStripRef, prefersReduced);
 
   return (
-    <div className="dh-about-page pt-16">
+    <div className="dh-about-page">
       <SEOHead
         title="About DigiHust | Our Origin, Mission & Team Model"
         description="Learn how DigiHust was founded inside the Digiskill ecosystem to bridge Pakistani digital talent with international client opportunities under one managed entity."
@@ -259,17 +261,74 @@ export const About: React.FC = () => {
         className="dh-about-page__section dh-about-page__section--band-page dh-about-mission px-6 lg:px-8"
       >
         <div className="max-w-7xl mx-auto dh-about-mission__inner text-center">
-          <div {...revealProps(missionVisible, 0)}>
-            <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] mb-6 dh-about-page__heading">
+          <div className="dh-mission-target-stage">
+            <img
+              src="/images/about/mission-target.webp"
+              alt={t('about_mission_target_alt')}
+              width={900}
+              height={777}
+              loading="eager"
+              fetchPriority="high"
+              decoding="async"
+              className="dh-mission-target__img"
+            />
+            <svg
+              viewBox="0 0 900 216"
+              className="dh-mission-ripples"
+              fill="none"
+              aria-hidden="true"
+            >
+              <ellipse
+                cx="450"
+                cy="108"
+                rx="448"
+                ry="107"
+                strokeWidth="1"
+                strokeDasharray="2 6"
+                vectorEffect="non-scaling-stroke"
+                className="dh-mission-ripples__ellipse dh-mission-ripples__ellipse--4"
+                style={{ '--ripple-delay': '240ms' } as React.CSSProperties}
+              />
+              <ellipse
+                cx="450"
+                cy="108"
+                rx="342"
+                ry="82"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+                className="dh-mission-ripples__ellipse dh-mission-ripples__ellipse--3"
+                style={{ '--ripple-delay': '160ms' } as React.CSSProperties}
+              />
+              <ellipse
+                cx="450"
+                cy="108"
+                rx="243"
+                ry="58"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+                className="dh-mission-ripples__ellipse dh-mission-ripples__ellipse--2"
+                style={{ '--ripple-delay': '80ms' } as React.CSSProperties}
+              />
+              <ellipse
+                cx="450"
+                cy="108"
+                rx="153"
+                ry="37"
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+                className="dh-mission-ripples__ellipse dh-mission-ripples__ellipse--1"
+                style={{ '--ripple-delay': '0ms' } as React.CSSProperties}
+              />
+            </svg>
+          </div>
+
+          <div className="dh-about-mission__copy-in">
+            <h1 className="dh-page-heading__title dh-about-page__heading dh-about-mission__heading">
               {renderTwoToneHeading('The DigiHust Mission.', 'lastWord')}
             </h1>
-          </div>
-          <div {...revealProps(missionVisible, 1)}>
-            <p className="text-lg text-[var(--text-body)] dh-about-page__copy">
+            <p className="text-[var(--text-body)] dh-about-page__copy">
               {aboutData?.mission || "Founded inside Pakistan's Digiskill community to replace isolated freelance hustling with managed, world-class project delivery."}
             </p>
-          </div>
-          <div {...revealProps(missionVisible, 2)}>
             <div className="dh-about-mission__accent" aria-hidden="true" />
           </div>
         </div>
@@ -279,9 +338,12 @@ export const About: React.FC = () => {
       <section ref={problemRef} className="dh-about-page__section dh-about-page__section--band-page px-6 lg:px-8">
         <div className="max-w-7xl mx-auto text-center">
           <div {...revealProps(problemVisible, 0)}>
-            <h2 className="font-display font-extrabold text-[var(--text-heading)] dh-about-page__heading dh-about-page__heading--section">
-              {renderTwoToneHeading('Exceptional Talent. Broken Freelance Marketplaces.', 'sentenceOrHalf')}
-            </h2>
+            <PageHeading
+              as="h2"
+              title="Exceptional Talent."
+              accent="Broken Freelance Marketplaces."
+              className="mb-6"
+            />
           </div>
           <div className="dh-about-page__copy dh-about-page__copy--stack">
             <div {...revealProps(problemVisible, 1)}>
@@ -344,9 +406,12 @@ export const About: React.FC = () => {
       >
         <div className="max-w-7xl mx-auto text-center">
           <div {...revealProps(solutionVisible, 0)}>
-            <h2 className="font-display font-extrabold text-[var(--text-heading)] dh-about-page__heading dh-about-page__heading--section">
-              {renderTwoToneHeading('A Sustainable Bridge Between Talent & Enterprise Demand.', 'sentenceOrHalf')}
-            </h2>
+            <PageHeading
+              as="h2"
+              title="A Sustainable Bridge"
+              accent="Between Talent & Enterprise Demand."
+              className="mb-6"
+            />
           </div>
           <div className="dh-about-page__copy dh-about-page__copy--stack">
             <div {...revealProps(solutionVisible, 1)}>
@@ -364,24 +429,24 @@ export const About: React.FC = () => {
           <div className="dh-about-features-grid">
             {[
               {
-                icon: <Target className="w-6 h-6 text-[var(--text-heading)]" />,
+                num: '01',
                 title: 'Centralized Client Scoping',
                 desc: 'Single point of contact, professional scoping, and dedicated sprint management.',
               },
               {
-                icon: <Zap className="w-6 h-6 text-amber-400" />,
+                num: '02',
                 title: 'Specialized Squads, Not Generalists',
                 desc: 'Every project receives domain specialists matched to their exact tech requirements.',
               },
               {
-                icon: <ShieldCheck className="w-6 h-6 text-emerald-400" />,
+                num: '03',
                 title: 'Verified Quality Standards',
                 desc: 'Structured code reviews, strict staging QA passes, and verifiable credentials.',
               },
             ].map((item, idx) => (
-              <div key={item.title} {...revealProps(solutionVisible, 3 + idx)}>
+              <div key={item.title} {...revealProps(solutionVisible, 3 + idx, 'h-full')}>
                 <div className="dh-about-feature-card">
-                  <div className="dh-about-feature-card__icon">{item.icon}</div>
+                  <span className="dh-about-feature-card__num">{item.num}</span>
                   <h3 className="font-bold text-[var(--text-heading)] text-base mb-2">{item.title}</h3>
                   <p className="text-sm text-[var(--text-muted)] leading-relaxed">{item.desc}</p>
                 </div>
@@ -395,9 +460,11 @@ export const About: React.FC = () => {
       {/* Core Values (Hustle. Create. Deliver.) */}
       <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8">
         <div className="max-w-5xl mx-auto text-center">
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)] mb-12">
-            How We Operate Every Day
-          </h2>
+          <PageHeading
+            as="h2"
+            title="How We Operate Every Day"
+            className="mb-12"
+          />
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-left">
             {[
@@ -445,21 +512,13 @@ export const About: React.FC = () => {
       </section>
 
       {/* CTA */}
-      <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 text-center border-t border-[var(--border-subtle)]">
-        <h2 className="font-display font-extrabold text-3xl text-[var(--text-heading)] mb-4">
-          Partner with DigiHust
-        </h2>
-        <p className="text-[var(--text-body)] mb-8 max-w-md mx-auto">
-          Whether you need a dedicated development squad or a complete brand overhaul, we are ready.
-        </p>
-        <Link
-          to="/contact"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold shadow-lg transition-all"
-        >
-          <span>Get a Scoped Quote</span>
-          <ArrowRight className="w-4 h-4" />
-        </Link>
-      </section>
+      <ClosingCtaSection
+        heading="Partner with DigiHust"
+        description="Whether you need a dedicated development squad or a complete brand overhaul, we are ready."
+        buttonLabel="Get a Scoped Quote"
+        to="/contact"
+        descriptionClassName="text-[var(--text-body)] mb-8 max-w-md mx-auto"
+      />
     </div>
   );
 };

@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { Briefcase, Building2, Mail, MapPin, ArrowRight } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 import { useApp } from '../../context/AppContext';
 import { CareerJob, SiteCareersContent } from '../../types';
 import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
@@ -113,24 +114,19 @@ export const Careers: React.FC = () => {
         data-hero="true"
         className="dh-careers-hero relative px-6 lg:px-8 overflow-hidden bg-gradient-to-b from-[var(--bg-subtle)] to-[var(--bg-page)]"
       >
-        <div className="max-w-4xl mx-auto text-center space-y-6">
-          <motion.h1
+        <div className="max-w-4xl mx-auto text-center">
+          <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] leading-tight tracking-tight"
           >
-            Build the future of digital <span className="text-transparent bg-clip-text bg-gradient-to-r from-[var(--brand-teal)] to-blue-500">with DigiHust.</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-lg text-[var(--text-muted)] max-w-2xl mx-auto leading-relaxed"
-          >
-            We are a collective of engineers, designers, and strategists delivering high-impact solutions for international clients.
-          </motion.p>
+            <PageHeading
+              as="h1"
+              title="Build the future of digital"
+              accent="with DigiHust."
+              subtitle="We are a collective of engineers, designers, and strategists delivering high-impact solutions for international clients."
+            />
+          </motion.div>
         </div>
       </section>
 

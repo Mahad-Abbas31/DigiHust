@@ -18,6 +18,7 @@ import { safeUrl } from '../../lib/safeUrl';
 import type { GroupId, User, UserRole, UserRoleTier } from '../../types';
 import { FounderBrainsShowcase } from './FounderBrainsShowcase';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
+import { PageHeading } from '../ui/PageHeading';
 import './TeamSection.css';
 
 export type TeamTier = 'executive' | 'specialist' | 'intern';
@@ -597,12 +598,11 @@ export const TeamSection: React.FC = () => {
             transition={{ duration: 0.4 }}
             className="text-center"
           >
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[var(--text-heading)] mb-4 max-w-[860px] mx-auto [text-wrap:balance]">
-              Meet the Minds Behind DigiHust.
-            </h2>
-            <p className="text-base sm:text-lg text-[var(--text-body)] max-w-[640px] mx-auto leading-relaxed">
-              Explore our core team: specialized engineers, designers, and emerging talent driving digital delivery.
-            </p>
+            <PageHeading
+              as="h2"
+              title="Meet the Minds Behind DigiHust."
+              subtitle="Explore our core team: specialized engineers, designers, and emerging talent driving digital delivery."
+            />
           </motion.div>
         </div>
       </div>
@@ -807,7 +807,7 @@ export const TeamSection: React.FC = () => {
                       <Link
                         to={`/contact?inquiry=${encodeURIComponent(`Project Scope with ${selectedMember.name} (${selectedMember.role})`)}`}
                         onClick={() => setSelectedMember(null)}
-                        className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-2.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal)]/90 text-white text-sm font-bold shadow-md shadow-[var(--brand-teal)]/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-teal)] transition-all cursor-pointer"
+                        className="w-full sm:w-auto inline-flex items-center justify-center space-x-2 px-6 py-2.5 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] text-sm font-bold shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-teal)] transition-[transform,background-color] cursor-pointer"
                       >
                         <span>Request Project</span>
                         <ArrowRight className="w-4 h-4" />

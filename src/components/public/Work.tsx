@@ -8,7 +8,7 @@ import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { WorkGrid } from './WorkGrid';
 import { HomeTestimonialsSection } from './HomeTestimonialsSection';
-import { SectionHeading } from '../common/SectionHeading';
+import { PageHeading } from '../ui/PageHeading';
 import { Project, getProjectLiveUrl, PROJECTS, getValidProjects, normalizeProject, getShowcaseProjects } from '../../data/workProjects';
 import './Work.css';
 
@@ -128,7 +128,8 @@ export const Work: React.FC = () => {
             transition={{ duration: 0.4 }}
             className="w-full flex justify-center"
           >
-            <SectionHeading
+            <PageHeading
+              as="h1"
               title={t('work_v3_heading_1') || 'Selected'}
               accent={t('work_v3_heading_2') || 'work.'}
               subtitle={t('work_v3_subtext') || 'A few recent projects. Open any card for the full story.'}
@@ -206,7 +207,7 @@ export const Work: React.FC = () => {
               <div className="pt-2">
                 <Link
                   to="/contact"
-                  className="inline-flex items-center space-x-2 px-8 py-3.5 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-xs shadow-lg transition-all"
+                  className="inline-flex items-center space-x-2 px-8 py-3.5 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-xs shadow-lg transition-[transform,background-color]"
                 >
                   <span>Request Custom Proposal</span>
                   <ArrowRight className="w-4 h-4" />

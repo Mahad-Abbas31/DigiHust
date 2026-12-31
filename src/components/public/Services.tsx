@@ -1,11 +1,14 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
-import { HomeServiceCardGrid } from './HomeServiceCardGrid';
+import { PageHeading } from '../ui/PageHeading';
 import { useApp } from '../../context/AppContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { getResolvedHomeServices } from '../../lib/homeServicesContent';
 import {
   getResolvedServicesHeroSlides,
   splitServicesHeroTitleTwoTone,
@@ -30,9 +33,16 @@ const CATEGORIES = [
 
 export const Services: React.FC = () => {
   const { siteContent } = useApp();
+  const { language, t } = useLanguage();
   const slides = useMemo(() => getResolvedServicesHeroSlides(siteContent), [siteContent]);
+  const serviceRows = useMemo(
+    () => getResolvedHomeServices(siteContent, language),
+    [siteContent, language]
+  );
   const shouldReduceMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [visibleRowIds, setVisibleRowIds] = useState<Record<string, boolean>>({});
+  const rowsContainerRef = useRef<HTMLDivElement>(null);
 
   // ── 3D COVER-FLOW HERO STATE ──
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -84,6 +94,39 @@ export const Services: React.FC = () => {
     observer.observe(heroSectionRef.current);
     return () => observer.disconnect();
   }, []);
+
+  // Reveal each service row once as it enters the viewport
+  useEffect(() => {
+    if (shouldReduceMotion || typeof IntersectionObserver === 'undefined') {
+      const all: Record<string, boolean> = {};
+      serviceRows.forEach((svc) => {
+        all[svc.id] = true;
+      });
+      setVisibleRowIds(all);
+      return;
+    }
+    const container = rowsContainerRef.current;
+    if (!container) return;
+    const rowEls = Array.from(container.querySelectorAll<HTMLElement>('[data-service-row]'));
+    if (rowEls.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = (entry.target as HTMLElement).dataset.serviceRow;
+            if (id) {
+              setVisibleRowIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+            }
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+    rowEls.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [shouldReduceMotion, serviceRows]);
 
   // Pause conditions: reduced motion, active drag, keyboard focus, tab hidden, or off-screen.
   // Hovering over cards NEVER pauses, resets, or touches the timer!
@@ -221,8 +264,8 @@ export const Services: React.FC = () => {
           className="absolute inset-0 pointer-events-none overflow-hidden z-0"
           aria-hidden="true"
         >
-          {/* Vertical Sky Gradient Base: Pale accent-tinted blue at top, lighter mid, fading to page bg at bottom */}
-          <div className="absolute inset-0 bg-gradient-to-b from-[color-mix(in_srgb,var(--brand-teal)_14%,var(--bg-page))] via-[color-mix(in_srgb,var(--brand-teal)_5%,var(--bg-page))] to-[var(--bg-page)] dark:from-[var(--bg-surface)] dark:via-[#021c27] dark:to-[#01141c]" />
+          {/* Vertical Sky Gradient Base: Light mode sky gradient; Dark mode pure black surface transition */}
+          <div className="absolute inset-0 bg-gradient-to-b from-[color-mix(in_srgb,var(--brand-teal)_14%,var(--bg-page))] via-[color-mix(in_srgb,var(--brand-teal)_5%,var(--bg-page))] to-[var(--bg-page)] dark:from-[#0a0a0a] dark:via-[#050505] dark:to-[#000000]" />
 
           {/* Cloud Ellipse 1 (White 75%, Upper-Left) */}
           <div
@@ -514,12 +557,11 @@ export const Services: React.FC = () => {
             transition={{ duration: 0.4 }}
             className="text-center"
           >
-            <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[var(--text-heading)] mb-4 text-center">
-              Services Built for Execution.
-            </h1>
-            <p className="text-base sm:text-lg text-[var(--text-body)] max-w-2xl leading-relaxed mb-0 text-center mx-auto">
-              Specialized domain squads delivered as one cohesive digital engine. Select any capability domain or expand specs to inspect dedicated rosters.
-            </p>
+            <PageHeading
+              as="h1"
+              title="Services Built for Execution."
+              subtitle="Specialized domain squads delivered as one cohesive digital engine. Select any capability domain or expand specs to inspect dedicated rosters."
+            />
 
             {/* Capability Filter Tabs (Hidden per reference design; retained for CMS/future use) */}
             <div
@@ -548,10 +590,70 @@ export const Services: React.FC = () => {
         </div>
       </section>
 
-      {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
-      <section className="dh-services-grid-section w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-7 md:pb-10 px-4 sm:px-6 lg:px-8">
-        <div className="dh-services-grid-scope max-w-7xl mx-auto">
-          <HomeServiceCardGrid />
+      {/* ── CAPABILITY ROWS (ALTERNATING FULL-WIDTH CARDS) ── */}
+      <section className="dh-services-grid-section w-full bg-[var(--bg-page)] pt-10 md:pt-12 lg:pt-16 pb-14 md:pb-20 px-4 sm:px-6 lg:px-8">
+        <div ref={rowsContainerRef} className="dh-services-rows">
+          {serviceRows.map((svc, idx) => {
+            const isReverse = idx % 2 === 1;
+            const isRevealed = Boolean(shouldReduceMotion || visibleRowIds[svc.id]);
+            const moreInfoLabel = t('services_more_info') || 'More info';
+            return (
+              <article
+                key={svc.id}
+                data-service-row={svc.id}
+                className={`dh-services-row ${isReverse ? 'dh-services-row--reverse' : ''} ${
+                  isRevealed ? 'dh-services-row--visible' : 'dh-services-row--hidden'
+                }`}
+              >
+                <Link
+                  id={svc.id}
+                  to={svc.route}
+                  className="dh-services-row__link"
+                  aria-label={`${svc.altTitle} - ${moreInfoLabel}`}
+                >
+                  <div className="dh-services-row__media">
+                    <img
+                      src={svc.imageLight}
+                      alt={svc.altTitle}
+                      width={252}
+                      height={252}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="dh-services-row__img dh-services-row__img--light"
+                    />
+                    <img
+                      src={svc.imageDark}
+                      alt={svc.altTitle}
+                      width={252}
+                      height={252}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="dh-services-row__img dh-services-row__img--dark"
+                    />
+                  </div>
+
+                  <div className="dh-services-row__card">
+                    <span className="dh-services-row__bg-num" aria-hidden="true">
+                      {svc.number}
+                    </span>
+                    <div className="dh-services-row__content">
+                      <h2 className="dh-services-row__title">{svc.altTitle}</h2>
+                      <p className="dh-services-row__desc">{svc.description}</p>
+                      <span className="dh-services-row__cta">
+                        <span>{moreInfoLabel}</span>
+                        <ArrowRight
+                          className="dh-services-row__cta-icon shrink-0"
+                          size={16}
+                          strokeWidth={2}
+                          aria-hidden="true"
+                        />
+                      </span>
+                    </div>
+                  </div>
+                </Link>
+              </article>
+            );
+          })}
         </div>
       </section>
 
@@ -568,16 +670,13 @@ export const Services: React.FC = () => {
         />
         <div className="max-w-7xl mx-auto relative z-10">
           {/* Header */}
-          <div className="text-center max-w-3xl mx-auto mb-12 sm:mb-16">
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl leading-tight text-[var(--text-heading)] mb-4">
-              How One Managed Contract Powers<br className="hidden sm:inline" />{' '}
-              <span className="text-[var(--brand-teal)]">
-                Multiple Specialized Squads
-              </span>
-            </h2>
-            <p className="font-sans text-sm sm:text-base text-[var(--text-body)] max-w-2xl mx-auto leading-relaxed">
-              No freelancer chaos. No disconnected contractors. DigiHust delivers cross-functional squads under one accountable technical director.
-            </p>
+          <div className="max-w-3xl mx-auto mb-12 sm:mb-16">
+            <PageHeading
+              as="h2"
+              title="How One Managed Contract Powers"
+              accent="Multiple Specialized Squads"
+              subtitle="No freelancer chaos. No disconnected contractors. DigiHust delivers cross-functional squads under one accountable technical director."
+            />
           </div>
 
           {/* 2x2 Grid of Illustrated Spec Cards */}
@@ -606,7 +705,7 @@ export const Services: React.FC = () => {
             ].map((step) => (
               <div
                 key={step.title}
-                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[rgba(15,36,49,0.86)] dark:hover:bg-[rgba(19,44,59,0.88)] border border-slate-150/80 dark:border-0 shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_12px_32px_rgba(0,0,0,0.30)] hover:shadow-xl hover:border-[var(--brand-teal)]/40 transition-[transform,box-shadow,border-color,background-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
+                className="rounded-[28px] sm:rounded-[32px] bg-white dark:bg-[var(--bg-surface)] dark:hover:bg-[var(--bg-subtle)] border border-slate-150/80 dark:border-[var(--border-subtle)] shadow-[0_4px_24px_rgba(2,43,58,0.04)] dark:shadow-[0_12px_32px_rgba(0,0,0,0.45)] hover:shadow-xl hover:border-[var(--brand-teal)]/40 transition-[transform,box-shadow,border-color,background-color] duration-300 p-6 sm:p-7 lg:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 sm:gap-6 overflow-hidden group select-none"
               >
                 {/* Left Column: Specs & Copy */}
                 <div className="w-full sm:w-[50%] flex flex-col justify-center shrink-0">
@@ -641,13 +740,13 @@ export const Services: React.FC = () => {
 
       {/* ── CHANGE 3: BOTTOM CTA BANNER WITH LAVA-STYLE "START A COMBINED SCOPE" BUTTON ── */}
       <section className="bg-[var(--bg-page)] py-20 px-6 lg:px-8 border-t border-[var(--border-subtle)] text-center">
-        <div className="max-w-2xl mx-auto text-center">
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)] mb-4">
-            Need a Multi-Disciplinary Squad?
-          </h2>
-          <p className="text-[var(--text-body)] mb-8 leading-relaxed max-w-xl mx-auto">
-            Most projects require a combination of engineering, branding, and automation. We combine these disciplines seamlessly into one scope.
-          </p>
+        <div className="max-w-3xl mx-auto text-center">
+          <PageHeading
+            as="h2"
+            title="Need a Multi-Disciplinary Squad?"
+            subtitle="Most projects require a combination of engineering, branding, and automation. We combine these disciplines seamlessly into one scope."
+            className="mb-8"
+          />
           <div className="inline-block">
             <LavaProposalButton to="/contact" label="Start a Combined Scope" />
           </div>

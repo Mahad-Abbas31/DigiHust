@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { Scale, ArrowLeft, FileText, CheckCircle2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 
 export const TermsOfService: React.FC = () => {
   return (
@@ -25,7 +26,7 @@ export const TermsOfService: React.FC = () => {
               <Scale className="w-7 h-7" />
             </div>
             <div>
-              <h1 className="text-4xl sm:text-5xl font-display font-black text-[var(--text-heading)] tracking-tight">Terms of Service</h1>
+              <PageHeading as="h1" title="Terms of Service" align="start" />
               <p className="text-[var(--brand-teal)] font-bold mt-2 uppercase tracking-widest text-xs">Agreements & Conditions</p>
             </div>
           </div>

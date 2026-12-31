@@ -102,7 +102,7 @@ export const ProjectCard: React.FC<ProjectCardProps> = ({
         <button
           type="button"
           onClick={() => onInspect(project)}
-          className="h-9 sm:h-10 px-3 rounded-full bg-[#1F7A8C] text-white hover:bg-[#14535F] dark:bg-white dark:text-[#022B3A] dark:hover:bg-slate-100 font-sans font-bold text-xs inline-flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] cursor-pointer"
+          className="h-9 sm:h-10 px-3 rounded-full bg-[#1F7A8C] text-white hover:bg-[#14535F] dark:bg-white dark:text-black dark:hover:bg-neutral-200 font-sans font-bold text-xs inline-flex items-center justify-center space-x-1.5 shadow-sm active:scale-95 transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--brand-teal)] cursor-pointer"
         >
           <span>Inspect Case Study</span>
           <ArrowRight className="w-3.5 h-3.5 shrink-0" />

@@ -6,6 +6,7 @@ import {
   FileCheck, Server, ArrowRight, CheckCircle2, Terminal
 } from 'lucide-react';
 import { SEOHead } from '../../seo/SEOHead';
+import { PageHeading } from '../../ui/PageHeading';
 
 export const CybersecurityLanding: React.FC = () => {
   return (
@@ -43,24 +44,18 @@ export const CybersecurityLanding: React.FC = () => {
             <span>Offensive & Defensive Security Operations Squad</span>
           </motion.div>
 
-          <motion.h1
+          <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] leading-tight tracking-tight"
           >
-            Fortify Your Digital Assets <br className="hidden sm:block" />
-            <span className="text-[var(--brand-teal)]">With Rigorous Audits & Penetration Testing.</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-base sm:text-lg text-[var(--text-body)] max-w-3xl mx-auto leading-relaxed"
-          >
-            Uncover and neutralize vulnerabilities before attackers find them. DigiHust delivers comprehensive black-box and white-box pen tests, OWASP compliance audits, and cloud hardening for modern web applications.
-          </motion.p>
+            <PageHeading
+              as="h1"
+              title="Fortify Your Digital Assets"
+              accent="With Rigorous Audits & Penetration Testing."
+              subtitle="Uncover and neutralize vulnerabilities before attackers find them. DigiHust delivers comprehensive black-box and white-box pen tests, OWASP compliance audits, and cloud hardening for modern web applications."
+            />
+          </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -70,7 +65,7 @@ export const CybersecurityLanding: React.FC = () => {
           >
             <Link
               to="/contact?service=Cybersecurity%20Audit"
-              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-lg transition-all hover:scale-105 active:scale-95"
+              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-lg transition-[transform,background-color] hover:scale-105 active:scale-95"
             >
               <span>Scope Your Security Audit</span>
               <ArrowRight className="w-4 h-4" />
@@ -89,8 +84,11 @@ export const CybersecurityLanding: React.FC = () => {
       <section className="py-20 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <p className="text-xs font-extrabold text-[var(--brand-teal)] uppercase tracking-widest">Defense Vectors</p>
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">Comprehensive Security & Hardening</h2>
-          <p className="text-sm text-[var(--text-body)]">From application layer injection testing to cloud IAM policy enforcement.</p>
+          <PageHeading
+            as="h2"
+            title="Comprehensive Security & Hardening"
+            subtitle="From application layer injection testing to cloud IAM policy enforcement."
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -152,15 +150,14 @@ export const CybersecurityLanding: React.FC = () => {
 
       {/* Call to Action */}
       <section className="py-20 px-6 lg:px-8 text-center max-w-4xl mx-auto space-y-6">
-        <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">
-          Secure Your Application Before Production
-        </h2>
-        <p className="text-sm text-[var(--text-body)] max-w-xl mx-auto leading-relaxed">
-          Don't wait for a data breach to audit your security posture. Request a confidential vulnerability assessment today.
-        </p>
+        <PageHeading
+          as="h2"
+          title="Secure Your Application Before Production"
+          subtitle="Don't wait for a data breach to audit your security posture. Request a confidential vulnerability assessment today."
+        />
         <Link
           to="/contact?service=Cybersecurity%20Audit"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-xl transition-all hover:scale-105 active:scale-95"
+          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-[transform,background-color] hover:scale-105 active:scale-95"
         >
           <span>Initiate Security Scoping</span>
           <ArrowRight className="w-4 h-4" />

@@ -120,6 +120,60 @@ html.light .dh-portal-overlay-scope {
   --p-login-right-bg: #FFFFFF;
   --p-login-input-bg: #FFFFFF;
   --p-login-accent-ring: rgba(31, 122, 140, 0.25);
+
+  /* Portal-scoped light aliases independent of site-palette.css */
+  --bg-page: var(--p-site-bg-page);
+  --bg-surface: var(--p-site-bg-surface);
+  --bg-subtle: var(--p-site-bg-subtle);
+  --bg-muted: var(--p-site-bg-muted);
+  --border-subtle: var(--p-site-border-subtle);
+  --border-hover: var(--p-site-border-hover);
+  --border-strong: var(--p-site-border-strong);
+  --text-heading: var(--p-site-text-heading);
+  --text-body: var(--p-site-text-body);
+  --text-muted: var(--p-site-text-muted);
+  --text-dim: var(--p-site-text-dim);
+  --brand-teal: var(--p-site-brand-teal);
+  --brand-teal-hover: var(--p-site-brand-teal-hover);
+  --brand-teal-text: var(--p-site-brand-teal-text);
+  --brand-teal-subtle: var(--p-site-brand-teal-subtle);
+  --dh-focus-ring: var(--p-site-focus-ring);
+
+  --color-bg: var(--p-site-bg-page);
+  --color-surface: var(--p-site-bg-surface);
+  --color-surface-hover: var(--p-site-bg-subtle);
+  --color-border: var(--p-site-border-subtle);
+  --color-border-hover: var(--p-site-border-hover);
+  --color-text-primary: var(--p-site-text-heading);
+  --color-text-secondary: var(--p-site-text-body);
+  --color-text-muted: var(--p-site-text-muted);
+  --color-accent: var(--p-site-brand-teal);
+  --color-accent-fill: var(--p-site-brand-teal);
+  --color-accent-hover: var(--p-site-brand-teal-hover);
+  --color-accent-muted: var(--p-site-brand-teal-subtle);
+  --color-status-success: var(--p-site-status-success);
+  --color-status-warning: var(--p-site-status-warning);
+  --color-status-error: var(--p-site-status-error);
+
+  --background: var(--p-site-bg-page);
+  --foreground: var(--p-site-text-heading);
+  --card: var(--p-site-bg-surface);
+  --card-foreground: var(--p-site-text-heading);
+  --popover: var(--p-site-bg-surface);
+  --popover-foreground: var(--p-site-text-heading);
+  --primary: var(--p-site-brand-teal);
+  --primary-foreground: #FFFFFF;
+  --secondary: var(--p-site-bg-subtle);
+  --secondary-foreground: var(--p-site-text-heading);
+  --muted: var(--p-site-bg-subtle);
+  --muted-foreground: var(--p-site-text-muted);
+  --accent: var(--p-site-brand-teal);
+  --accent-foreground: #FFFFFF;
+  --destructive: var(--p-site-status-error);
+  --destructive-foreground: #FFFFFF;
+  --border: var(--p-site-border-subtle);
+  --input: var(--p-site-border-subtle);
+  --ring: var(--p-site-focus-ring);
 }
 
 /* Dark Theme (portal-only neutral black & grey palette — sourced from portal-palette.css) */

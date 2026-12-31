@@ -285,3 +285,31 @@ html.dark body.dh-portal-body {
   --login-modal-bg: #FFFFFF;
   --login-modal-border: #D2DBE9;
 }
+
+/* ==========================================================================
+   Copies of site values used by the portal; independent of site-palette.css
+   ========================================================================== */
+html[data-theme="light"] .dh-portal-shell,
+html.light .dh-portal-shell,
+html[data-theme="light"] .dh-portal-overlay-scope,
+html.light .dh-portal-overlay-scope {
+  --p-site-bg-page: #F6F9FB;
+  --p-site-bg-surface: #FFFFFF;
+  --p-site-bg-subtle: #EAF0F4;
+  --p-site-bg-muted: #EAF0F4;
+  --p-site-border-subtle: #D8E2E9;
+  --p-site-border-hover: #B9CAD5;
+  --p-site-border-strong: #1F7A8C;
+  --p-site-text-heading: #0A1F2B;
+  --p-site-text-body: #1A3340;
+  --p-site-text-muted: #4A6070;
+  --p-site-text-dim: #4A6070;
+  --p-site-brand-teal: #1F7A8C;
+  --p-site-brand-teal-hover: #186070;
+  --p-site-brand-teal-text: #1F7A8C;
+  --p-site-brand-teal-subtle: rgba(31, 122, 140, 0.10);
+  --p-site-focus-ring: #1F7A8C;
+  --p-site-status-error: #A85C4A;
+  --p-site-status-success: #1F7A8C;
+  --p-site-status-warning: #B08D57;
+}

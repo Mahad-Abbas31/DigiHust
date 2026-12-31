@@ -60,7 +60,7 @@ export const ClientProjectTracker: React.FC = () => {
           </p>
           <Link
             to="/contact"
-            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[var(--brand-teal)] text-white font-bold text-xs shadow"
+            className="inline-flex items-center space-x-2 px-5 py-2.5 rounded-xl bg-[var(--dh-primary)] text-[var(--dh-primary-contrast)] font-bold text-xs shadow"
           >
             <span>Contact Support</span>
             <ArrowRight className="w-4 h-4" />
@@ -325,7 +325,7 @@ export const ClientProjectTracker: React.FC = () => {
                 </a>
                 <Link
                   to="/contact"
-                  className="w-full flex items-center justify-center space-x-2 py-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--brand-teal)] hover:text-white text-[var(--text-heading)] font-bold text-xs border border-[var(--border-subtle)] shadow-sm transition-all"
+                  className="w-full flex items-center justify-center space-x-2 py-3 rounded-xl bg-[var(--bg-subtle)] hover:bg-[var(--dh-primary)] hover:text-[var(--dh-primary-contrast)] text-[var(--text-heading)] font-bold text-xs border border-[var(--border-subtle)] shadow-sm transition-all"
                 >
                   <span>Request Scope Revision</span>
                 </Link>

@@ -6,6 +6,7 @@ import {
   ArrowRight, CheckCircle2, Globe, Share2, Zap, Award
 } from 'lucide-react';
 import { SEOHead } from '../../seo/SEOHead';
+import { PageHeading } from '../../ui/PageHeading';
 
 export const DigitalMarketingLanding: React.FC = () => {
   return (
@@ -43,24 +44,18 @@ export const DigitalMarketingLanding: React.FC = () => {
             <span>Performance Growth & Technical Acquisition Squad</span>
           </motion.div>
 
-          <motion.h1
+          <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] leading-tight tracking-tight"
           >
-            Accelerate Revenue & Acquisition <br className="hidden sm:block" />
-            <span className="text-[var(--brand-teal)]">With High-Performance Marketing & SEO.</span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 15 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.2 }}
-            className="text-base sm:text-lg text-[var(--text-body)] max-w-3xl mx-auto leading-relaxed"
-          >
-            Move beyond guesswork marketing. DigiHust deploys technical SEO architects, PPC media buyers, and conversion copywriters under unified sprint leadership to build sustainable, scalable inbound revenue funnels.
-          </motion.p>
+            <PageHeading
+              as="h1"
+              title="Accelerate Revenue & Acquisition"
+              accent="With High-Performance Marketing & SEO."
+              subtitle="Move beyond guesswork marketing. DigiHust deploys technical SEO architects, PPC media buyers, and conversion copywriters under unified sprint leadership to build sustainable, scalable inbound revenue funnels."
+            />
+          </motion.div>
 
           <motion.div
             initial={{ opacity: 0, y: 15 }}
@@ -70,7 +65,7 @@ export const DigitalMarketingLanding: React.FC = () => {
           >
             <Link
               to="/contact?service=Digital%20Marketing%20%26%20SEO"
-              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-lg transition-all hover:scale-105 active:scale-95"
+              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-lg transition-[transform,background-color] hover:scale-105 active:scale-95"
             >
               <span>Scope Your Growth Strategy</span>
               <ArrowRight className="w-4 h-4" />
@@ -89,8 +84,11 @@ export const DigitalMarketingLanding: React.FC = () => {
       <section className="py-20 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <p className="text-xs font-extrabold text-[var(--brand-teal)] uppercase tracking-widest">Growth Engine</p>
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">Full-Funnel Acquisition Capabilities</h2>
-          <p className="text-sm text-[var(--text-body)]">Engineered for organic dominance, algorithmic resilience, and verifiable ROAS.</p>
+          <PageHeading
+            as="h2"
+            title="Full-Funnel Acquisition Capabilities"
+            subtitle="Engineered for organic dominance, algorithmic resilience, and verifiable ROAS."
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -152,15 +150,14 @@ export const DigitalMarketingLanding: React.FC = () => {
 
       {/* Call to Action */}
       <section className="py-20 px-6 lg:px-8 text-center max-w-4xl mx-auto space-y-6">
-        <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">
-          Ready to Scale Your Acquisition Engine?
-        </h2>
-        <p className="text-sm text-[var(--text-body)] max-w-xl mx-auto leading-relaxed">
-          Get a comprehensive marketing audit, tailored keyword roadmap, and milestone-backed growth sprint designed for your business.
-        </p>
+        <PageHeading
+          as="h2"
+          title="Ready to Scale Your Acquisition Engine?"
+          subtitle="Get a comprehensive marketing audit, tailored keyword roadmap, and milestone-backed growth sprint designed for your business."
+        />
         <Link
           to="/contact?service=Digital%20Marketing%20%26%20SEO"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-xl transition-all hover:scale-105 active:scale-95"
+          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-[transform,background-color] hover:scale-105 active:scale-95"
         >
           <span>Request a Growth Proposal</span>
           <ArrowRight className="w-4 h-4" />

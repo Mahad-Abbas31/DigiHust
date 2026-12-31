@@ -262,7 +262,7 @@ html.light .dh-hero-explore-btn:hover .dh-hero-explore-content {
 :root .dh-hero-explore-btn:hover .dh-hero-explore-content,
 html[data-theme="dark"] .dh-hero-explore-btn:hover .dh-hero-explore-content,
 html.dark .dh-hero-explore-btn:hover .dh-hero-explore-content {
-  color: #050D14;
+  color: #000000;
 }
 
 /* Trailing icon: 18px, moves translate(3px, -3px) on hover */
@@ -299,8 +299,8 @@ html.dark .dh-hero-explore-btn:hover .dh-hero-explore-content {
   html[data-theme="dark"] .dh-hero-explore-btn:hover,
   html.dark .dh-hero-explore-btn:hover,
   :root .dh-hero-explore-btn:hover {
-    background: #F3F6FA !important;
-    color: #050D14 !important;
+    background: #f5f5f5 !important;
+    color: #000000 !important;
   }
   .dh-hero-explore-content {
     transition: none !important;

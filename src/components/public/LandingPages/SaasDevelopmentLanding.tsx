@@ -6,6 +6,7 @@ import {
   Layers, Lock, Terminal, Globe, Award
 } from 'lucide-react';
 import { SEOHead } from '../../seo/SEOHead';
+import { PageHeading } from '../../ui/PageHeading';
 
 export const SaasDevelopmentLanding: React.FC = () => {
   return (
@@ -43,15 +44,17 @@ export const SaasDevelopmentLanding: React.FC = () => {
             <span>Dedicated Tech Squads for Startups & Scale-ups</span>
           </motion.div>
 
-          <motion.h1
+          <motion.div
             initial={{ opacity: 0, y: 15 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.1 }}
-            className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] leading-tight tracking-tight"
           >
-            Build Your SaaS MVP & Web Platform <br className="hidden sm:block" />
-            <span className="text-[var(--brand-teal)]">With a Managed Engineering Squad.</span>
-          </motion.h1>
+            <PageHeading
+              as="h1"
+              title="Build Your SaaS MVP & Web Platform"
+              accent="With a Managed Engineering Squad."
+            />
+          </motion.div>
 
           <motion.p
             initial={{ opacity: 0, y: 15 }}
@@ -70,7 +73,7 @@ export const SaasDevelopmentLanding: React.FC = () => {
           >
             <Link
               to="/contact"
-              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-lg transition-all"
+              className="flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-lg transition-[transform,background-color]"
             >
               <span>Scope Your SaaS Project</span>
               <ArrowRight className="w-4 h-4" />
@@ -89,8 +92,11 @@ export const SaasDevelopmentLanding: React.FC = () => {
       <section className="py-20 px-6 lg:px-8 max-w-7xl mx-auto space-y-12">
         <div className="text-center max-w-3xl mx-auto space-y-3">
           <p className="text-xs font-extrabold text-[var(--brand-teal)] uppercase tracking-widest">Enterprise Architecture</p>
-          <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">Modern, Scalable Full-Stack Engineering</h2>
-          <p className="text-sm text-[var(--text-body)]">We deploy production-tested stacks optimized for sub-second response times, zero-downtime deployments, and ISO-grade security.</p>
+          <PageHeading
+            as="h2"
+            title="Modern, Scalable Full-Stack Engineering"
+            subtitle="We deploy production-tested stacks optimized for sub-second response times, zero-downtime deployments, and ISO-grade security."
+          />
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -138,7 +144,7 @@ export const SaasDevelopmentLanding: React.FC = () => {
         <div className="max-w-7xl mx-auto space-y-12">
           <div className="text-center max-w-2xl mx-auto space-y-3">
             <p className="text-xs font-extrabold text-[var(--brand-teal)] uppercase tracking-widest">Transparent SaaS Packages</p>
-            <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">Sprint Delivery Options</h2>
+            <PageHeading as="h2" title="Sprint Delivery Options" />
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
@@ -188,7 +194,7 @@ export const SaasDevelopmentLanding: React.FC = () => {
                   } space-y-6 flex flex-col justify-between relative cursor-pointer block select-none`}
               >
                 {pkg.popular && (
-                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[var(--brand-teal)] text-white text-[10px] font-black uppercase tracking-widest shadow-md">
+                  <span className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[var(--dh-primary)] text-[var(--dh-primary-contrast)] text-[10px] font-black uppercase tracking-widest shadow-md">
                     Most Popular
                   </span>
                 )}
@@ -209,8 +215,8 @@ export const SaasDevelopmentLanding: React.FC = () => {
                 </div>
                 <div
                   className={`w-full py-3 rounded-xl text-center font-bold text-xs shadow transition-all duration-150 ${pkg.popular
-                      ? 'bg-[var(--brand-teal)] text-white group-hover:bg-[var(--brand-teal-hover)]'
-                      : 'bg-[var(--bg-subtle)] text-[var(--text-heading)] group-hover:bg-[var(--brand-teal)] group-hover:text-white border border-[var(--border-subtle)]'
+                      ? 'bg-[var(--dh-primary)] text-[var(--dh-primary-contrast)] group-hover:bg-[var(--dh-primary-hover)]'
+                      : 'bg-[var(--bg-subtle)] text-[var(--text-heading)] group-hover:bg-[var(--dh-primary)] group-hover:text-[var(--dh-primary-contrast)] border border-[var(--border-subtle)]'
                     }`}
                 >
                   Request Proposal for Scope
@@ -223,15 +229,14 @@ export const SaasDevelopmentLanding: React.FC = () => {
 
       {/* CTA */}
       <section className="py-20 px-6 lg:px-8 text-center max-w-4xl mx-auto space-y-6">
-        <h2 className="font-display font-extrabold text-3xl sm:text-4xl text-[var(--text-heading)]">
-          Ready to Build Your Platform with DigiHust?
-        </h2>
-        <p className="text-sm text-[var(--text-body)] max-w-xl mx-auto leading-relaxed">
-          Submit your product specifications or wireframes today. We will review your technical requirements and deliver a structured milestone proposal within 24 hours.
-        </p>
+        <PageHeading
+          as="h2"
+          title="Ready to Build Your Platform with DigiHust?"
+          subtitle="Submit your product specifications or wireframes today. We will review your technical requirements and deliver a structured milestone proposal within 24 hours."
+        />
         <Link
           to="/contact"
-          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--brand-teal)] hover:bg-[var(--brand-teal-hover)] text-white font-bold text-sm shadow-xl transition-all"
+          className="inline-flex items-center space-x-2 px-8 py-4 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-xl transition-all"
         >
           <span>Start Your Project Intake</span>
           <ArrowRight className="w-4 h-4" />

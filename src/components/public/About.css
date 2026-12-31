@@ -23,60 +23,128 @@ html.light .dh-about-page__section--band-tinted {
   background-color: rgba(10, 40, 55, 0.035);
 }
 
-/* ── Mission Section ── */
+/* ── Mission Section (Target Image Stage + Floor Ripples) ── */
 .dh-about-mission {
   position: relative;
-  overflow: hidden;
-}
-
-.dh-about-mission::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 0;
-  background-image: radial-gradient(circle, rgba(255, 255, 255, 0.07) 1px, transparent 1px);
-  background-size: 24px 24px;
-  background-position: center;
-  -webkit-mask-image: radial-gradient(ellipse at center, #000 0%, transparent 70%);
-  mask-image: radial-gradient(ellipse at center, #000 0%, transparent 70%);
-}
-
-html[data-theme="light"] .dh-about-mission::before,
-html.light .dh-about-mission::before {
-  background-image: radial-gradient(circle, rgba(10, 40, 55, 0.08) 1px, transparent 1px);
-}
-
-.dh-about-mission::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: min(720px, 100%);
-  height: 320px;
-  border-radius: 9999px;
-  pointer-events: none;
-  z-index: 0;
-  background: radial-gradient(
-    ellipse at center,
-    rgba(46, 196, 214, 0.11) 0%,
-    transparent 70%
+  overflow-x: clip;
+  overflow-y: visible;
+  min-height: 100vh;
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding-top: calc(var(--dh-nav-bottom, 76px) + 2vh);
+  padding-top: calc(var(--dh-nav-bottom, 76px) + 2svh);
+  padding-bottom: 4vh;
+  padding-bottom: 4svh;
+  background-color: var(--bg-page);
+  background-image: radial-gradient(
+    ellipse at 50% 28%,
+    color-mix(in srgb, var(--brand-teal-text) 18%, transparent) 0%,
+    transparent 60%
   );
 }
 
-html[data-theme="light"] .dh-about-mission::after,
-html.light .dh-about-mission::after {
-  background: radial-gradient(
-    ellipse at center,
-    rgba(31, 122, 140, 0.08) 0%,
-    transparent 70%
+html[data-theme="light"] .dh-about-mission,
+html.light .dh-about-mission {
+  background-image: radial-gradient(
+    ellipse at 50% 28%,
+    color-mix(in srgb, var(--brand-teal) 8%, transparent) 0%,
+    transparent 60%
   );
 }
 
 .dh-about-mission__inner {
   position: relative;
   z-index: 1;
+  width: 100%;
+}
+
+.dh-mission-target-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 0 auto -4vh;
+  margin-bottom: -4svh;
+  position: relative;
+}
+
+.dh-mission-target__img {
+  position: relative;
+  z-index: 2;
+  width: clamp(200px, min(30vw, 39.4vh), 400px);
+  width: clamp(200px, min(30vw, 39.4svh), 400px);
+  height: auto;
+  margin-bottom: -6vh;
+  margin-bottom: -6svh;
+  display: block;
+  opacity: 0;
+  transform: translateY(24px);
+  animation: dh-target-enter 600ms ease-out forwards;
+}
+
+.dh-mission-ripples {
+  position: relative;
+  z-index: 1;
+  width: min(92vw, 820px);
+  height: 12vh;
+  height: 12svh;
+  margin-top: 0;
+  pointer-events: none;
+  display: block;
+}
+
+.dh-mission-ripples__ellipse {
+  stroke: var(--brand-teal-text);
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: dh-ripple-enter 440ms ease-out var(--ripple-delay, 0ms) forwards;
+}
+
+.dh-mission-ripples__ellipse--1 { --ripple-opacity: 0.55; }
+.dh-mission-ripples__ellipse--2 { --ripple-opacity: 0.36; }
+.dh-mission-ripples__ellipse--3 { --ripple-opacity: 0.22; }
+.dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.12; }
+
+html[data-theme="light"] .dh-mission-ripples__ellipse,
+html.light .dh-mission-ripples__ellipse {
+  stroke: var(--brand-teal);
+}
+
+html[data-theme="light"] .dh-mission-ripples__ellipse--1,
+html.light .dh-mission-ripples__ellipse--1 { --ripple-opacity: 0.35; }
+html[data-theme="light"] .dh-mission-ripples__ellipse--2,
+html.light .dh-mission-ripples__ellipse--2 { --ripple-opacity: 0.24; }
+html[data-theme="light"] .dh-mission-ripples__ellipse--3,
+html.light .dh-mission-ripples__ellipse--3 { --ripple-opacity: 0.15; }
+html[data-theme="light"] .dh-mission-ripples__ellipse--4,
+html.light .dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.08; }
+
+.dh-about-mission__copy-in {
+  position: relative;
+  z-index: 2;
+  opacity: 0;
+  transform: translateY(14px);
+  animation: dh-mission-copy-in 450ms ease-out 260ms forwards;
+}
+
+.dh-about-mission__heading {
+  font-size: clamp(2.1rem, 4.4vw, 3.6rem);
+  line-height: 1.08;
+  margin-top: 1vh;
+  margin-top: 1svh;
+  margin-bottom: 0;
+}
+
+.dh-about-mission .dh-about-page__copy {
+  font-size: clamp(1rem, 1.3vw, 1.15rem);
+  line-height: 1.6;
+  max-width: 62ch;
+  margin-top: 1.6vh;
+  margin-top: 1.6svh;
+  margin-inline: auto;
 }
 
 .dh-about-mission__accent {
@@ -84,7 +152,56 @@ html.light .dh-about-mission::after {
   height: 3px;
   border-radius: 9999px;
   background-color: var(--brand-teal);
-  margin: 28px auto 0;
+  margin: 2.4vh auto 0;
+  margin-top: 2.4svh;
+}
+
+@keyframes dh-target-enter {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes dh-ripple-enter {
+  from {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  to {
+    opacity: var(--ripple-opacity, 0.35);
+    transform: scale(1);
+  }
+}
+
+@keyframes dh-mission-copy-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-mission-target__img,
+  .dh-about-mission__copy-in {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+
+  .dh-mission-ripples__ellipse {
+    animation: none;
+    opacity: var(--ripple-opacity, 0.35);
+    transform: none;
+  }
 }
 
 /* ── Staggered Scroll Entrance (once at 20% view; visible without JS/IO) ── */
@@ -245,8 +362,8 @@ html.light .dh-about-mission::after {
     linear-gradient(135deg, color-mix(in srgb, var(--brand-teal) 35%, transparent) 0%, var(--border-subtle) 65%);
   display: flex;
   flex-direction: column;
-  align-items: center;
-  text-align: center;
+  align-items: flex-start;
+  text-align: left;
   transition: transform 250ms ease-out, box-shadow 250ms ease-out, border-color 250ms ease-out;
 }
 
@@ -278,15 +395,13 @@ html.light .dh-about-mission::after {
   }
 }
 
-.dh-about-feature-card__icon {
-  width: 56px;
-  height: 56px;
-  border-radius: 16px;
-  background-color: color-mix(in srgb, var(--brand-teal) 12%, transparent);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  margin-bottom: 20px;
+.dh-about-feature-card__num {
+  font-family: var(--font-heading, 'Outfit', system-ui, sans-serif);
+  font-weight: 400;
+  font-size: 0.9375rem;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  font-variant-numeric: tabular-nums;
+  color: var(--brand-teal-text);
+  margin-bottom: 14px;
 }

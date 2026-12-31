@@ -2,6 +2,8 @@ import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { Code, Palette, Cpu, TrendingUp, Star, Users, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 
 export const Groups: React.FC = () => {
   const { groups, users } = useApp();
@@ -14,10 +16,14 @@ export const Groups: React.FC = () => {
         <span className="text-[10px] font-bold px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20 uppercase tracking-widest">
           Organizational Flowchart
         </span>
-        <h1 className="font-display font-extrabold text-4xl text-[var(--text-heading)]">Groups & Department Structure</h1>
-        <p className="text-xs text-[var(--text-muted)]">
-          DigiHust is divided into 4 specialized divisions. Every project is routed down to a specific Group Leader and their verified roster.
-        </p>
+        <span className="text-[10px] font-bold px-3 py-1 rounded-full bg-cyan-500/10 text-cyan-700 dark:text-cyan-400 border border-cyan-500/20 uppercase tracking-widest">
+          Organizational Flowchart
+        </span>
+        <PageHeading
+          as="h1"
+          title="Groups & Department Structure"
+          subtitle="DigiHust is divided into 4 specialized divisions. Every project is routed down to a specific Group Leader and their verified roster."
+        />
       </div>
 
       {/* 4 Group Cards Detailed */}

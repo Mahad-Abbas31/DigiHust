@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import './Contact.css';
 import { SEOHead } from '../seo/SEOHead';
+import { PageHeading } from '../ui/PageHeading';
 import { useApp } from '../../context/AppContext';
 import { useLanguage } from '../../context/LanguageContext';
 import { GroupId } from '../../types';
@@ -1119,12 +1120,11 @@ export const Contact: React.FC = () => {
           transition={{ duration: 0.4 }}
           className="mb-8 sm:mb-10 text-center"
         >
-          <h1 className="font-display font-extrabold text-3xl sm:text-4xl lg:text-5xl text-[#022B3A] dark:text-white tracking-tight mb-3 max-w-[860px] mx-auto [text-wrap:balance]">
-            Let&apos;s Build Something Great.
-          </h1>
-          <p className="text-sm sm:text-base text-[#64748B] dark:text-[var(--text-muted)] max-w-[680px] mx-auto leading-relaxed">
-            Share your goals, timeline, and requirements. Our engineering and creative leads review every intake and provide a transparent milestone proposal within 24 hours.
-          </p>
+          <PageHeading
+            as="h1"
+            title="Let's Build Something Great."
+            subtitle="Share your goals, timeline, and requirements. Our engineering and creative leads review every intake and provide a transparent milestone proposal within 24 hours."
+          />
         </motion.div>
 
         <AnimatePresence mode="wait">
@@ -1243,7 +1243,7 @@ export const Contact: React.FC = () => {
               <div className="dh-contact-grid grid grid-cols-1 lg:grid-cols-12 gap-0 items-stretch">
                 {/* ── LEFT COLUMN: ILLUSTRATION BANNER ── */}
                 <div className="dh-contact-panel-col lg:col-span-4 flex">
-                  <div className="dh-contact-panel w-full overflow-hidden bg-[#E8F5F6] dark:bg-[#032533] relative">
+                  <div className="dh-contact-panel w-full overflow-hidden bg-[#E8F5F6] dark:bg-[var(--bg-surface)] relative">
                     <img
                       src={resolvedContactIllustration}
                       alt="Let's build something great"
@@ -1534,7 +1534,7 @@ export const Contact: React.FC = () => {
                                       if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
                                     }}
                                     className={`dh-contact-toggle__btn ${budgetMode === 'range'
-                                        ? 'bg-white dark:bg-[#024959] text-[#022B3A] dark:text-white shadow-xs'
+                                        ? 'bg-white dark:bg-[var(--bg-subtle)] text-[#022B3A] dark:text-white shadow-xs'
                                         : 'text-[#64748B] hover:text-[#022B3A] dark:hover:text-white'
                                       }`}
                                   >
@@ -1547,7 +1547,7 @@ export const Contact: React.FC = () => {
                                       if (errors.budget) setErrors((prev) => { const copy = { ...prev }; delete copy.budget; return copy; });
                                     }}
                                     className={`dh-contact-toggle__btn ${budgetMode === 'custom'
-                                        ? 'bg-white dark:bg-[#024959] text-[#022B3A] dark:text-white shadow-xs'
+                                        ? 'bg-white dark:bg-[var(--bg-subtle)] text-[#022B3A] dark:text-white shadow-xs'
                                         : 'text-[#64748B] hover:text-[#022B3A] dark:hover:text-white'
                                       }`}
                                   >
@@ -1722,8 +1722,8 @@ export const Contact: React.FC = () => {
                                     aria-pressed={selected}
                                     onClick={() => toggleService(option)}
                                     className={`p-3.5 rounded-xl border text-left flex items-center justify-between transition-colors ${selected
-                                        ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white shadow-xs'
-                                        : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#1E293B] dark:text-white/80 hover:border-[#1F7A8C]/50'
+                                        ? 'bg-[#E0F2F5] dark:bg-[var(--bg-subtle)] border-[#1F7A8C] dark:border-[var(--brand-teal)] text-[#022B3A] dark:text-white shadow-xs'
+                                        : 'bg-[#F8FAFC]/70 dark:bg-black/40 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#1E293B] dark:text-white/80 hover:border-[#1F7A8C]/50'
                                       }`}
                                   >
                                     <span className="text-xs sm:text-sm font-semibold">{option.label}</span>
@@ -1828,8 +1828,8 @@ export const Contact: React.FC = () => {
                                     if (errors.stage) applyFieldCheck('stage', { isValid: true });
                                   }}
                                   className={`p-3 rounded-xl border text-xs sm:text-sm font-medium text-left transition-colors ${form.stage === stg
-                                      ? 'bg-[#E0F2F5] dark:bg-cyan-950/60 border-[#1F7A8C] dark:border-cyan-500 text-[#022B3A] dark:text-white'
-                                      : 'bg-[#F8FAFC]/70 dark:bg-black/20 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#64748B] dark:text-slate-300'
+                                      ? 'bg-[#E0F2F5] dark:bg-[var(--bg-subtle)] border-[#1F7A8C] dark:border-[var(--brand-teal)] text-[#022B3A] dark:text-white'
+                                      : 'bg-[#F8FAFC]/70 dark:bg-black/40 border-[#E2ECEF] dark:border-[var(--border-subtle)] text-[#64748B] dark:text-neutral-300'
                                     }`}
                                 >
                                   {stg}
@@ -1991,7 +1991,7 @@ export const Contact: React.FC = () => {
                           type="button"
                           disabled={isValidatingEmail || isSubmitting}
                           onClick={handlePrevStep}
-                          className="border border-[#CEE9ED] dark:border-[var(--border-subtle)] hover:bg-[#E0F2F5]/60 dark:hover:bg-cyan-950/40 text-[#022B3A] dark:text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all inline-flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
+                          className="border border-[#CEE9ED] dark:border-[var(--border-subtle)] hover:bg-[#E0F2F5]/60 dark:hover:bg-[var(--bg-subtle)] text-[#022B3A] dark:text-white px-4 sm:px-5 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all inline-flex items-center space-x-1.5 cursor-pointer disabled:opacity-50"
                         >
                           <ArrowLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
                           <span>Back</span>
@@ -2003,7 +2003,7 @@ export const Contact: React.FC = () => {
                           type="button"
                           disabled={isValidatingEmail}
                           onClick={handleNextStep}
-                          className="bg-[#024959] hover:bg-[#013540] text-white px-6 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all inline-flex items-center space-x-2 disabled:opacity-60 cursor-pointer"
+                          className="bg-[#024959] hover:bg-[#013540] dark:bg-[var(--dh-primary)] dark:hover:bg-[var(--dh-primary-hover)] text-white dark:text-[var(--dh-primary-contrast)] px-6 py-2.5 sm:py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-colors inline-flex items-center space-x-2 disabled:opacity-60 cursor-pointer"
                         >
                           <span>
                             {isValidatingEmail
@@ -2025,7 +2025,7 @@ export const Contact: React.FC = () => {
                           type="button"
                           disabled={isSubmitting}
                           onClick={() => handleSubmitLead()}
-                          className="bg-[#024959] hover:bg-[#013540] text-white px-7 py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-all inline-flex items-center space-x-2 disabled:opacity-50 cursor-pointer"
+                          className="bg-[#024959] hover:bg-[#013540] dark:bg-[var(--dh-primary)] dark:hover:bg-[var(--dh-primary-hover)] text-white dark:text-[var(--dh-primary-contrast)] px-7 py-3 rounded-xl font-bold text-xs sm:text-sm shadow-sm transition-colors inline-flex items-center space-x-2 disabled:opacity-50 cursor-pointer"
                         >
                           <span>{isSubmitting ? 'Transmitting Scope...' : 'Submit Proposal Request'}</span>
                           {isSubmitting ? (
