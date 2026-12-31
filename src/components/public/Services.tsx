@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { Link } from 'react-router-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
-import { ChevronDown } from 'lucide-react';
+import { ArrowRight, ChevronDown } from 'lucide-react';
 import { SEOHead } from '../seo/SEOHead';
 import { GlassCtaButton } from '../ui/GlassCtaButton';
 import { LavaProposalButton } from '../ui/LavaProposalButton';
-import { HomeServiceCardGrid } from './HomeServiceCardGrid';
 import { useApp } from '../../context/AppContext';
+import { useLanguage } from '../../context/LanguageContext';
+import { getResolvedHomeServices } from '../../lib/homeServicesContent';
 import {
   getResolvedServicesHeroSlides,
   splitServicesHeroTitleTwoTone,
@@ -30,9 +32,16 @@ const CATEGORIES = [
 
 export const Services: React.FC = () => {
   const { siteContent } = useApp();
+  const { language, t } = useLanguage();
   const slides = useMemo(() => getResolvedServicesHeroSlides(siteContent), [siteContent]);
+  const serviceRows = useMemo(
+    () => getResolvedHomeServices(siteContent, language),
+    [siteContent, language]
+  );
   const shouldReduceMotion = useReducedMotion();
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [visibleRowIds, setVisibleRowIds] = useState<Record<string, boolean>>({});
+  const rowsContainerRef = useRef<HTMLDivElement>(null);
 
   // ── 3D COVER-FLOW HERO STATE ──
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
@@ -84,6 +93,39 @@ export const Services: React.FC = () => {
     observer.observe(heroSectionRef.current);
     return () => observer.disconnect();
   }, []);
+
+  // Reveal each service row once as it enters the viewport
+  useEffect(() => {
+    if (shouldReduceMotion || typeof IntersectionObserver === 'undefined') {
+      const all: Record<string, boolean> = {};
+      serviceRows.forEach((svc) => {
+        all[svc.id] = true;
+      });
+      setVisibleRowIds(all);
+      return;
+    }
+    const container = rowsContainerRef.current;
+    if (!container) return;
+    const rowEls = Array.from(container.querySelectorAll<HTMLElement>('[data-service-row]'));
+    if (rowEls.length === 0) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            const id = (entry.target as HTMLElement).dataset.serviceRow;
+            if (id) {
+              setVisibleRowIds((prev) => (prev[id] ? prev : { ...prev, [id]: true }));
+            }
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.15 }
+    );
+    rowEls.forEach((el) => observer.observe(el));
+    return () => observer.disconnect();
+  }, [shouldReduceMotion, serviceRows]);
 
   // Pause conditions: reduced motion, active drag, keyboard focus, tab hidden, or off-screen.
   // Hovering over cards NEVER pauses, resets, or touches the timer!
@@ -548,10 +590,66 @@ export const Services: React.FC = () => {
         </div>
       </section>
 
-      {/* ── CAPABILITY CARDS GRID (SHARED HOME SERVICE CARDS) ── */}
-      <section className="dh-services-grid-section w-full bg-[var(--bg-page)] pt-7 md:pt-9 lg:pt-12 pb-7 md:pb-10 px-4 sm:px-6 lg:px-8">
-        <div className="dh-services-grid-scope max-w-7xl mx-auto">
-          <HomeServiceCardGrid />
+      {/* ── CAPABILITY ROWS (ALTERNATING FULL-WIDTH CARDS) ── */}
+      <section className="dh-services-grid-section w-full bg-[var(--bg-page)] pt-10 md:pt-12 lg:pt-16 pb-14 md:pb-20 px-4 sm:px-6 lg:px-8">
+        <div ref={rowsContainerRef} className="dh-services-rows">
+          {serviceRows.map((svc, idx) => {
+            const isReverse = idx % 2 === 1;
+            const isRevealed = Boolean(shouldReduceMotion || visibleRowIds[svc.id]);
+            const moreInfoLabel = t('services_more_info') || 'More info';
+            return (
+              <article
+                key={svc.id}
+                data-service-row={svc.id}
+                className={`dh-services-row ${isReverse ? 'dh-services-row--reverse' : ''} ${
+                  isRevealed ? 'dh-services-row--visible' : 'dh-services-row--hidden'
+                }`}
+              >
+                <Link
+                  id={svc.id}
+                  to={svc.route}
+                  className="dh-services-row__link"
+                  aria-label={`${svc.altTitle} - ${moreInfoLabel}`}
+                >
+                  <div className="dh-services-row__media">
+                    <img
+                      src={svc.imageLight}
+                      alt={svc.altTitle}
+                      width={996}
+                      height={884}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="dh-services-row__img dh-services-row__img--light"
+                    />
+                    <img
+                      src={svc.imageDark}
+                      alt={svc.altTitle}
+                      width={996}
+                      height={884}
+                      loading={idx === 0 ? 'eager' : 'lazy'}
+                      decoding="async"
+                      className="dh-services-row__img dh-services-row__img--dark"
+                    />
+                  </div>
+
+                  <div className="dh-services-row__card">
+                    <span className="dh-services-row__num">{svc.number}</span>
+                    <h2 className="dh-services-row__title">{svc.altTitle}</h2>
+                    <p className="dh-services-row__desc">{svc.description}</p>
+                    <span className="dh-services-row__cta">
+                      <span>{moreInfoLabel}</span>
+                      <ArrowRight
+                        className="dh-services-row__cta-icon shrink-0"
+                        size={16}
+                        strokeWidth={2}
+                        aria-hidden="true"
+                      />
+                    </span>
+                  </div>
+                </Link>
+              </article>
+            );
+          })}
         </div>
       </section>
 
