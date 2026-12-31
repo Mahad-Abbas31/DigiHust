@@ -5,6 +5,8 @@ import { ArrowRight, CheckCircle2, ShieldCheck, Target, Zap, Rocket } from 'luci
 import { SEOHead } from '../seo/SEOHead';
 import { TeamSection } from './TeamSection';
 import { useApp } from '../../context/AppContext';
+import { useTheme } from '../../context/ThemeContext';
+import { ABOUT_MISSION_IMAGES } from '../../data/aboutMissionImages';
 import './About.css';
 
 function renderTwoToneHeading(text: string, mode: 'lastWord' | 'sentenceOrHalf'): React.ReactNode {
@@ -220,6 +222,7 @@ function revealProps(isRevealed: boolean, index: number, extraClass = '') {
 
 export const About: React.FC = () => {
   const { siteContent } = useApp();
+  const { theme } = useTheme();
   const aboutData = siteContent?.about;
   const prefersReduced = usePrefersReducedMotion();
 
@@ -234,7 +237,7 @@ export const About: React.FC = () => {
   const statsProgress = useStatsCountUp(statsStripRef, prefersReduced);
 
   return (
-    <div className="dh-about-page pt-16">
+    <div className="dh-about-page">
       <SEOHead
         title="About DigiHust | Our Origin, Mission & Team Model"
         description="Learn how DigiHust was founded inside the Digiskill ecosystem to bridge Pakistani digital talent with international client opportunities under one managed entity."
@@ -258,6 +261,33 @@ export const About: React.FC = () => {
         data-hero="true"
         className="dh-about-page__section dh-about-page__section--band-page dh-about-mission px-6 lg:px-8"
       >
+        <div
+          className="dh-about-mission__collage"
+          aria-hidden="true"
+        >
+          {ABOUT_MISSION_IMAGES.map((photo, idx) => (
+            <div
+              key={photo.id}
+              className={`dh-about-mission__photo-slot dh-about-mission__photo-slot--${photo.placement} dh-about-reveal ${
+                missionVisible ? 'dh-about-reveal--visible' : 'dh-about-reveal--hidden'
+              } ${photo.mobileVisible ? 'dh-about-mission__photo-slot--mobile' : ''}`}
+              style={{ '--reveal-index': Math.min(idx + 1, 4) } as React.CSSProperties}
+            >
+              <div className="dh-about-mission__photo-card">
+                <img
+                  src={theme === 'dark' ? photo.darkSrc : photo.lightSrc}
+                  alt={photo.alt}
+                  width={photo.width}
+                  height={photo.height}
+                  loading={idx === 0 ? 'eager' : 'lazy'}
+                  decoding="async"
+                  className="dh-about-mission__photo-img"
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+
         <div className="max-w-7xl mx-auto dh-about-mission__inner text-center">
           <div {...revealProps(missionVisible, 0)}>
             <h1 className="font-display font-extrabold text-4xl sm:text-5xl lg:text-6xl text-[var(--text-heading)] mb-6 dh-about-page__heading">
