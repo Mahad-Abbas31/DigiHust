@@ -49,9 +49,9 @@ html.light .dh-about-page__section--band-tinted {
 html[data-theme="light"] .dh-about-mission,
 html.light .dh-about-mission {
   background-image: radial-gradient(
-    ellipse at 50% 28%,
-    color-mix(in srgb, var(--brand-teal) 8%, transparent) 0%,
-    transparent 60%
+    ellipse at 50% 26%,
+    rgba(31, 122, 140, 0.06) 0%,
+    transparent 56%
   );
 }
 
@@ -65,32 +65,34 @@ html.light .dh-about-mission {
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin: 0 auto -4vh;
-  margin-bottom: -4svh;
+  margin: 0 auto;
   position: relative;
 }
 
 .dh-mission-target__img {
   position: relative;
   z-index: 2;
-  width: clamp(200px, min(30vw, 39.4vh), 400px);
-  width: clamp(200px, min(30vw, 39.4svh), 400px);
-  height: auto;
-  margin-bottom: -6vh;
-  margin-bottom: -6svh;
+  height: clamp(190px, 30vh, 340px);
+  height: clamp(190px, 30svh, 340px);
+  width: auto;
+  max-width: 68vw;
+  object-fit: contain;
+  margin-bottom: -6.5vh;
+  margin-bottom: -6.5svh;
   display: block;
   opacity: 0;
-  transform: translateY(24px);
+  /* Measured disc horizontal center sits at ~32.3% of image width; shift right by 17.7% so the disc centers at 50% */
+  transform: translate3d(17.7%, 24px, 0);
   animation: dh-target-enter 600ms ease-out forwards;
 }
 
 .dh-mission-ripples {
   position: relative;
   z-index: 1;
-  width: min(92vw, 820px);
-  height: 12vh;
-  height: 12svh;
-  margin-top: 0;
+  width: min(92vw, 960px);
+  height: 13vh;
+  height: 13svh;
+  margin-inline: auto;
   pointer-events: none;
   display: block;
 }
@@ -114,13 +116,13 @@ html.light .dh-mission-ripples__ellipse {
 }
 
 html[data-theme="light"] .dh-mission-ripples__ellipse--1,
-html.light .dh-mission-ripples__ellipse--1 { --ripple-opacity: 0.35; }
+html.light .dh-mission-ripples__ellipse--1 { --ripple-opacity: 0.40; }
 html[data-theme="light"] .dh-mission-ripples__ellipse--2,
-html.light .dh-mission-ripples__ellipse--2 { --ripple-opacity: 0.24; }
+html.light .dh-mission-ripples__ellipse--2 { --ripple-opacity: 0.28; }
 html[data-theme="light"] .dh-mission-ripples__ellipse--3,
-html.light .dh-mission-ripples__ellipse--3 { --ripple-opacity: 0.15; }
+html.light .dh-mission-ripples__ellipse--3 { --ripple-opacity: 0.18; }
 html[data-theme="light"] .dh-mission-ripples__ellipse--4,
-html.light .dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.08; }
+html.light .dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.10; }
 
 .dh-about-mission__copy-in {
   position: relative;
@@ -131,19 +133,19 @@ html.light .dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.08; }
 }
 
 .dh-about-mission__heading {
-  font-size: clamp(2.1rem, 4.4vw, 3.6rem);
-  line-height: 1.08;
-  margin-top: 1vh;
-  margin-top: 1svh;
+  font-size: clamp(2.2rem, 4.6vw, 3.8rem);
+  line-height: 1.06;
+  margin-top: max(3vh, 32px);
+  margin-top: max(3svh, 32px);
   margin-bottom: 0;
 }
 
 .dh-about-mission .dh-about-page__copy {
   font-size: clamp(1rem, 1.3vw, 1.15rem);
-  line-height: 1.6;
-  max-width: 62ch;
-  margin-top: 1.6vh;
-  margin-top: 1.6svh;
+  line-height: 1.7;
+  max-width: 58ch;
+  margin-top: 2.2vh;
+  margin-top: 2.2svh;
   margin-inline: auto;
 }
 
@@ -152,18 +154,18 @@ html.light .dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.08; }
   height: 3px;
   border-radius: 9999px;
   background-color: var(--brand-teal);
-  margin: 2.4vh auto 0;
-  margin-top: 2.4svh;
+  margin: 3vh auto 0;
+  margin-top: 3svh;
 }
 
 @keyframes dh-target-enter {
   from {
     opacity: 0;
-    transform: translateY(24px);
+    transform: translate3d(17.7%, 24px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(17.7%, 0, 0);
   }
 }
 
@@ -190,7 +192,12 @@ html.light .dh-mission-ripples__ellipse--4 { --ripple-opacity: 0.08; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .dh-mission-target__img,
+  .dh-mission-target__img {
+    animation: none;
+    opacity: 1;
+    transform: translateX(17.7%);
+  }
+
   .dh-about-mission__copy-in {
     animation: none;
     opacity: 1;
