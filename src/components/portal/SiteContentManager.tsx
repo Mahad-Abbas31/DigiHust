@@ -24,7 +24,7 @@ import { ContactContentTab } from './ContactContentTab';
 import { ServicesCardsEditor } from './ServicesCardsEditor';
 import { ServicesSlidesEditor } from './ServicesSlidesEditor';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
-import { HOME_SERVICE_CARDS } from '../../lib/homeServicesContent';
+import { getResolvedHomeServices } from '../../lib/homeServicesContent';
 import { SERVICES_HERO_BUILTIN_SLIDES } from '../../lib/servicesHeroContent';
 import { CMS_FIELD_STATUS, type CmsTabId } from './cmsStatus';
 import { syncDraft } from './draftSync';
@@ -108,6 +108,11 @@ export const SiteContentManager: React.FC = () => {
   const [servicesSlidesDirty, setServicesSlidesDirty] = useState(false);
   const [servicesCardsDirty, setServicesCardsDirty] = useState(false);
 
+  const resolvedServicesCount = useMemo(
+    () => getResolvedHomeServices(safeContent, 'en').length,
+    [safeContent]
+  );
+
   const servicesSegmentOptions = useMemo(
     () => [
       {
@@ -117,11 +122,11 @@ export const SiteContentManager: React.FC = () => {
       },
       {
         value: 'cards',
-        label: `Capability cards (${HOME_SERVICE_CARDS.length})`,
+        label: `Capability cards (${resolvedServicesCount})`,
         hasDot: servicesCardsDirty,
       },
     ],
-    [servicesSlidesDirty, servicesCardsDirty]
+    [servicesSlidesDirty, servicesCardsDirty, resolvedServicesCount]
   );
 
   const uploadAssetSafely = async (
@@ -876,7 +881,7 @@ export const SiteContentManager: React.FC = () => {
               <p className="dh-cms-hero-note">
                 {servicesSubTab === 'slides'
                   ? `These are the ${SERVICES_HERO_BUILTIN_SLIDES.length} slides at the top of /services.`
-                  : `These ${HOME_SERVICE_CARDS.length} cards appear on /services and on the home page.`}
+                  : `These ${resolvedServicesCount} cards appear on /services and on the home page.`}
               </p>
               <a
                 href="/services"

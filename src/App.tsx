@@ -37,6 +37,7 @@ const DesignSystemLanding = React.lazy(() => import('./components/public/Landing
 const DigitalMarketingLanding = React.lazy(() => import('./components/public/LandingPages/DigitalMarketingLanding').then(m => ({ default: m.DigitalMarketingLanding })));
 const CybersecurityLanding = React.lazy(() => import('./components/public/LandingPages/CybersecurityLanding').then(m => ({ default: m.CybersecurityLanding })));
 const DataIntelligenceLanding = React.lazy(() => import('./components/public/LandingPages/DataIntelligenceLanding').then(m => ({ default: m.DataIntelligenceLanding })));
+const ServiceDetailPage = React.lazy(() => import('./components/public/ServiceDetailPage').then(m => ({ default: m.ServiceDetailPage })));
 const ClientProjectTracker = React.lazy(() => import('./components/public/ClientProjectTracker').then(m => ({ default: m.ClientProjectTracker })));
 const ResetPasswordPage = React.lazy(() => import('./components/public/ResetPassword').then(m => ({ default: m.ResetPasswordPage })));
 
@@ -150,6 +151,7 @@ export const App: React.FC = () => {
                   <Route path="/services/cybersecurity" element={<Navigate to="/services/cybersecurity-audit" replace />} />
                   <Route path="/services/data-intelligence-analytics" element={<DataIntelligenceLanding />} />
                   <Route path="/services/data-intelligence" element={<Navigate to="/services/data-intelligence-analytics" replace />} />
+                  <Route path="/services/:slug" element={<ServiceDetailPage />} />
 
                   {/* ── Private Client Live Project Tracker ── */}
                   <Route path="/project/track/:trackingToken" element={<ClientProjectTracker />} />

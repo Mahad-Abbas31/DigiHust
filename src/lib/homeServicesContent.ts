@@ -4,12 +4,16 @@ import { safeUrl } from './safeUrl';
 import type {
   HomeServiceCardKey,
   HomeServiceCardOverride,
+  ManagedHomeServiceItem,
   SiteContent,
 } from '../types';
 
 export const HOME_SERVICES_LIMITS = {
-  title: 25,       // longest built-in shortTitle (17) + 8
-  description: 115, // ceil(longest built-in desc (92) * 1.25)
+  title: 80,
+  description: 120,
+  pageDescription: 4000,
+  maxCards: 24,
+  minCards: 1,
   maxBytes: 300 * 1024,
 } as const;
 
@@ -19,6 +23,15 @@ export const ALLOWED_SERVICE_IMAGE_TYPES = [
   'image/jpeg',
 ] as const;
 
+// Legacy redirect suffixes in App.tsx that must never be claimed as custom slugs
+const RESERVED_SERVICE_SLUGS = new Set([
+  'web-development',
+  'creative-design',
+  'digital-marketing',
+  'cybersecurity',
+  'data-intelligence',
+]);
+
 export interface ServiceImagePair {
   light: string;
   dark: string;
@@ -26,6 +39,7 @@ export interface ServiceImagePair {
 
 export interface HomeServiceCardDefinition {
   id: HomeServiceCardKey;
+  slug: string;
   number: string;
   titleKey: string;
   shortTitleKey: string;
@@ -72,6 +86,7 @@ export const HOME_SERVICE_IMAGES: Record<HomeServiceCardKey, ServiceImagePair> =
 export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   {
     id: 's-web',
+    slug: 'saas-mvp-development',
     number: '01',
     titleKey: 'service_feat_web_title',
     shortTitleKey: 'service_feat_web_short',
@@ -81,6 +96,7 @@ export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   },
   {
     id: 's-creative',
+    slug: 'brand-identity-design-system',
     number: '02',
     titleKey: 'service_feat_creative_title',
     shortTitleKey: 'service_feat_creative_short',
@@ -90,6 +106,7 @@ export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   },
   {
     id: 's-ai',
+    slug: 'ai-workflow-automation',
     number: '03',
     titleKey: 'service_feat_ai_title',
     shortTitleKey: 'service_feat_ai_short',
@@ -99,6 +116,7 @@ export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   },
   {
     id: 's-marketing',
+    slug: 'digital-marketing-seo',
     number: '04',
     titleKey: 'service_feat_marketing_title',
     shortTitleKey: 'service_feat_marketing_short',
@@ -108,6 +126,7 @@ export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   },
   {
     id: 's-cybersecurity',
+    slug: 'cybersecurity-audit',
     number: '05',
     titleKey: 'service_feat_cyber_title',
     shortTitleKey: 'service_feat_cyber_short',
@@ -117,6 +136,7 @@ export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   },
   {
     id: 's-data-intelligence',
+    slug: 'data-intelligence-analytics',
     number: '06',
     titleKey: 'service_feat_data_title',
     shortTitleKey: 'service_feat_data_short',
@@ -126,6 +146,7 @@ export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   },
   {
     id: 's-strategy',
+    slug: 'business-strategy',
     number: '07',
     titleKey: 'service_feat_strategy_title',
     shortTitleKey: 'service_feat_strategy_short',
@@ -135,6 +156,7 @@ export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   },
   {
     id: 's-cloud-devops',
+    slug: 'cloud-devops',
     number: '08',
     titleKey: 'service_feat_cloud_title',
     shortTitleKey: 'service_feat_cloud_short',
@@ -144,8 +166,19 @@ export const HOME_SERVICE_CARDS: HomeServiceCardDefinition[] = [
   },
 ];
 
+const BUILTIN_BY_KEY: Record<HomeServiceCardKey, HomeServiceCardDefinition> =
+  HOME_SERVICE_CARDS.reduce(
+    (acc, card) => {
+      acc[card.id] = card;
+      return acc;
+    },
+    {} as Record<HomeServiceCardKey, HomeServiceCardDefinition>
+  );
+
 export interface ResolvedHomeServiceCard {
-  id: HomeServiceCardKey;
+  id: string;
+  slug: string;
+  builtInKey?: HomeServiceCardKey;
   number: string;
   route: string;
   title: string;
@@ -153,19 +186,95 @@ export interface ResolvedHomeServiceCard {
   description: string;
   imageLight: string;
   imageDark: string;
+  pageDescription?: string;
 }
 
+export interface NormalizedHomeServiceItemDraft {
+  id: string;
+  slug: string;
+  builtInKey?: HomeServiceCardKey;
+  isNewUnsaved?: boolean;
+  title: string;
+  description: string;
+  imageLight: string;
+  imageDark: string;
+  pageDescription: string;
+}
+
+// Keep legacy type aliases exported in case other modules inspect them
 export interface NormalizedHomeServiceCardDraft {
   title: string;
   description: string;
   imageLight: string;
   imageDark: string;
 }
+export type NormalizedHomeServicesDraft = NormalizedHomeServiceItemDraft[];
 
-export type NormalizedHomeServicesDraft = Record<
-  HomeServiceCardKey,
-  NormalizedHomeServiceCardDraft
->;
+export function slugifyServiceTitle(raw: string): string {
+  const cleaned = (raw || '')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return cleaned || 'service';
+}
+
+export function createUniqueServiceSlug(
+  baseTitleOrSlug: string,
+  existingSlugs: Iterable<string>
+): string {
+  const used = new Set<string>(RESERVED_SERVICE_SLUGS);
+  for (const s of existingSlugs) {
+    const clean = (s || '').trim().toLowerCase();
+    if (clean) used.add(clean);
+  }
+  const base = slugifyServiceTitle(baseTitleOrSlug);
+  if (!used.has(base)) return base;
+  let counter = 2;
+  while (used.has(`${base}-${counter}`)) {
+    counter += 1;
+  }
+  return `${base}-${counter}`;
+}
+
+export function createServiceItemId(existingIds: Iterable<string>): string {
+  const used = new Set<string>();
+  for (const id of existingIds) used.add(id);
+  let candidate = '';
+  do {
+    candidate = `svc-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+  } while (used.has(candidate));
+  return candidate;
+}
+
+export function createDraftServiceItem(
+  existingItems: Pick<NormalizedHomeServiceItemDraft, 'id' | 'slug'>[],
+  initial?: {
+    title?: string;
+    description?: string;
+    imageLight?: string;
+    imageDark?: string;
+    pageDescription?: string;
+  }
+): NormalizedHomeServiceItemDraft {
+  const id = createServiceItemId(existingItems.map((i) => i.id));
+  const title = initial?.title ?? '';
+  const slug = createUniqueServiceSlug(
+    title || 'new-service',
+    existingItems.map((i) => i.slug)
+  );
+  return {
+    id,
+    slug,
+    isNewUnsaved: true,
+    title,
+    description: initial?.description ?? '',
+    imageLight: initial?.imageLight ?? '',
+    imageDark: initial?.imageDark ?? '',
+    pageDescription: initial?.pageDescription ?? '',
+  };
+}
 
 export function isValidHomeServiceImageUrl(raw: unknown): boolean {
   if (typeof raw !== 'string') return false;
@@ -200,50 +309,42 @@ export async function validateServiceCardPastedImageUrl(
 ): Promise<{ validUrl?: string; error?: string }> {
   const syntaxError = validateServiceCardPastedUrlSyntax(raw);
   if (syntaxError) return { error: syntaxError };
-
-  const trimmed = raw.trim();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve();
-      img.onerror = () => {
-        reject(new Error('Could not load an image from this link'));
-      };
-      img.src = trimmed;
-    });
-
-    return { validUrl: trimmed };
-  } catch {
-    return { error: 'Could not load an image from this link' };
-  }
+  return { validUrl: raw.trim() };
 }
 
-export function getResolvedHomeServices(
-  siteContent: Pick<SiteContent, 'homeServices'> | null | undefined,
+export function hasSavedHomeServicesList(
+  raw?: SiteContent['homeServices'] | null
+): boolean {
+  return Array.isArray(raw) && raw.length > 0;
+}
+
+export function resolveHomeServiceItemCard(
+  item: ManagedHomeServiceItem,
+  index: number,
   language: LanguageCode | string
-): ResolvedHomeServiceCard[] {
-  const overrides = siteContent?.homeServices;
+): ResolvedHomeServiceCard {
+  const number = String(index + 1).padStart(2, '0');
   const langDict = language !== 'en' ? TRANSLATIONS[language as LanguageCode] : undefined;
+  const builtin = item.builtInKey ? BUILTIN_BY_KEY[item.builtInKey] : undefined;
 
-  return HOME_SERVICE_CARDS.map((card) => {
-    const ov: HomeServiceCardOverride | undefined = overrides?.[card.id];
-    const builtinEnShort = TRANSLATIONS.en[card.shortTitleKey] || '';
-    const builtinEnFull = TRANSLATIONS.en[card.titleKey] || '';
+  if (builtin) {
+    const builtinEnShort = TRANSLATIONS.en[builtin.shortTitleKey] || '';
+    const builtinEnFull = TRANSLATIONS.en[builtin.titleKey] || '';
     const builtInEnglishTitle = builtinEnShort || builtinEnFull;
-    const builtInEnglishDesc = TRANSLATIONS.en[card.descKey] || '';
+    const builtInEnglishDesc = TRANSLATIONS.en[builtin.descKey] || '';
 
-    const translatedShort = langDict?.[card.shortTitleKey];
-    const translatedFull = langDict?.[card.titleKey];
+    const translatedShort = langDict?.[builtin.shortTitleKey];
+    const translatedFull = langDict?.[builtin.titleKey];
     const translatedTitle = translatedShort || translatedFull;
-    const translatedDesc = langDict?.[card.descKey];
+    const translatedDesc = langDict?.[builtin.descKey];
 
     const title = resolveCmsText({
       language,
-      cmsValue: ov?.title,
+      cmsValue: item.title,
       builtInEnglish: builtInEnglishTitle,
       translated: translatedTitle,
     });
-    const cleanCmsTitle = typeof ov?.title === 'string' ? ov.title.trim() : '';
+    const cleanCmsTitle = typeof item.title === 'string' ? item.title.trim() : '';
     const cmsTitleWon =
       language === 'en'
         ? cleanCmsTitle.length > 0
@@ -252,25 +353,119 @@ export function getResolvedHomeServices(
 
     const description = resolveCmsText({
       language,
-      cmsValue: ov?.description,
+      cmsValue: item.description,
       builtInEnglish: builtInEnglishDesc,
       translated: translatedDesc,
     });
 
-    const imageLight = sanitizeHomeServiceImageUrl(ov?.imageLight, card.image.light);
-    const imageDark = sanitizeHomeServiceImageUrl(ov?.imageDark, card.image.dark);
+    const imageLight = sanitizeHomeServiceImageUrl(item.imageLight, builtin.image.light);
+    const imageDark = sanitizeHomeServiceImageUrl(item.imageDark, builtin.image.dark);
+    const slug = item.slug || builtin.slug;
 
     return {
-      id: card.id,
-      number: card.number,
-      route: card.route,
+      id: item.id || builtin.id,
+      slug,
+      builtInKey: builtin.id,
+      number,
+      route: builtin.route,
       title,
       altTitle,
       description,
       imageLight,
       imageDark,
+      pageDescription: typeof item.pageDescription === 'string' ? item.pageDescription : undefined,
     };
+  }
+
+  const title = (typeof item.title === 'string' ? item.title.trim() : '') || 'Untitled Service';
+  const description = typeof item.description === 'string' ? item.description.trim() : '';
+  const imageLight = sanitizeHomeServiceImageUrl(
+    item.imageLight,
+    HOME_SERVICE_IMAGES['s-web'].light
+  );
+  const imageDark = sanitizeHomeServiceImageUrl(
+    item.imageDark,
+    HOME_SERVICE_IMAGES['s-web'].dark
+  );
+  const slug = item.slug || slugifyServiceTitle(title);
+
+  return {
+    id: item.id,
+    slug,
+    number,
+    route: `/services/${slug}`,
+    title,
+    altTitle: title,
+    description,
+    imageLight,
+    imageDark,
+    pageDescription: typeof item.pageDescription === 'string' ? item.pageDescription : '',
+  };
+}
+
+export function getResolvedHomeServices(
+  siteContent: Pick<SiteContent, 'homeServices'> | null | undefined,
+  language: LanguageCode | string
+): ResolvedHomeServiceCard[] {
+  const raw = siteContent?.homeServices;
+
+  if (Array.isArray(raw) && raw.length > 0) {
+    const seenSlugs = new Set<string>();
+    return raw.map((item, idx) => {
+      const builtin = item.builtInKey ? BUILTIN_BY_KEY[item.builtInKey] : undefined;
+      const baseSlug = (item.slug || builtin?.slug || slugifyServiceTitle(item.title || '')).trim();
+      const uniqueSlug = seenSlugs.has(baseSlug)
+        ? createUniqueServiceSlug(baseSlug, seenSlugs)
+        : baseSlug;
+      seenSlugs.add(uniqueSlug);
+      return resolveHomeServiceItemCard(
+        {
+          ...item,
+          id: item.id || builtin?.id || `svc-${idx + 1}`,
+          slug: uniqueSlug,
+        },
+        idx,
+        language
+      );
+    });
+  }
+
+  // Missing or empty saved list falls back to built-ins (with legacy keyed overrides if present)
+  const legacyOverrides =
+    raw && !Array.isArray(raw)
+      ? (raw as Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>>)
+      : undefined;
+
+  return HOME_SERVICE_CARDS.map((card, idx) => {
+    const ov = legacyOverrides?.[card.id];
+    return resolveHomeServiceItemCard(
+      {
+        id: card.id,
+        slug: card.slug,
+        builtInKey: card.id,
+        title: ov?.title,
+        description: ov?.description,
+        imageLight: ov?.imageLight,
+        imageDark: ov?.imageDark,
+        pageDescription: ov?.pageDescription,
+      },
+      idx,
+      language
+    );
   });
+}
+
+export function findResolvedServiceBySlug(
+  siteContent: Pick<SiteContent, 'homeServices'> | null | undefined,
+  language: LanguageCode | string,
+  slug: string | undefined
+): ResolvedHomeServiceCard | undefined {
+  if (!slug) return undefined;
+  const cleanSlug = slug.trim().toLowerCase();
+  if (!cleanSlug) return undefined;
+  return getResolvedHomeServices(siteContent, language).find(
+    (svc) => svc.slug.toLowerCase() === cleanSlug
+  );
 }
 
 export async function validateServiceCardImageFile(file: File): Promise<string | null> {
@@ -283,42 +478,158 @@ export async function validateServiceCardImageFile(file: File): Promise<string |
   return null;
 }
 
-export function normalizeHomeServicesDraft(
-  raw?: Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>> | null
-): NormalizedHomeServicesDraft {
-  const draft = {} as NormalizedHomeServicesDraft;
-  for (const card of HOME_SERVICE_CARDS) {
-    const src = raw?.[card.id];
-    draft[card.id] = {
+export function buildBuiltinServiceDrafts(
+  legacyOverrides?: Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>> | null
+): NormalizedHomeServiceItemDraft[] {
+  return HOME_SERVICE_CARDS.map((card) => {
+    const src = legacyOverrides?.[card.id];
+    return {
+      id: card.id,
+      slug: card.slug,
+      builtInKey: card.id,
       title: typeof src?.title === 'string' ? src.title : '',
       description: typeof src?.description === 'string' ? src.description : '',
       imageLight: typeof src?.imageLight === 'string' ? src.imageLight : '',
       imageDark: typeof src?.imageDark === 'string' ? src.imageDark : '',
+      pageDescription: typeof src?.pageDescription === 'string' ? src.pageDescription : '',
     };
+  });
+}
+
+export function normalizeHomeServicesDraft(
+  raw?: SiteContent['homeServices'] | null
+): NormalizedHomeServiceItemDraft[] {
+  if (Array.isArray(raw) && raw.length > 0) {
+    const seenSlugs = new Set<string>();
+    const seenIds = new Set<string>();
+    return raw.map((item, idx) => {
+      const builtin = item.builtInKey && BUILTIN_BY_KEY[item.builtInKey] ? BUILTIN_BY_KEY[item.builtInKey] : undefined;
+      const rawId = typeof item.id === 'string' && item.id.trim() ? item.id.trim() : builtin?.id || `svc-${idx + 1}`;
+      const id = seenIds.has(rawId) ? `${rawId}-${idx + 1}` : rawId;
+      seenIds.add(id);
+
+      const fallbackSlugSource = builtin?.slug || (typeof item.title === 'string' ? item.title : '') || `service-${idx + 1}`;
+      const rawSlug = typeof item.slug === 'string' && item.slug.trim() ? slugifyServiceTitle(item.slug) : slugifyServiceTitle(fallbackSlugSource);
+      const slug = seenSlugs.has(rawSlug) || RESERVED_SERVICE_SLUGS.has(rawSlug)
+        ? createUniqueServiceSlug(rawSlug, seenSlugs)
+        : rawSlug;
+      seenSlugs.add(slug);
+
+      return {
+        id,
+        slug,
+        ...(builtin ? { builtInKey: builtin.id } : {}),
+        title: typeof item.title === 'string' ? item.title : '',
+        description: typeof item.description === 'string' ? item.description : '',
+        imageLight: typeof item.imageLight === 'string' ? item.imageLight : '',
+        imageDark: typeof item.imageDark === 'string' ? item.imageDark : '',
+        pageDescription: typeof item.pageDescription === 'string' ? item.pageDescription : '',
+      };
+    });
   }
-  return draft;
+
+  const legacy = raw && !Array.isArray(raw) ? raw : null;
+  return buildBuiltinServiceDrafts(legacy);
+}
+
+export function validateHomeServicesDraft(
+  items: NormalizedHomeServiceItemDraft[]
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  if (items.length < HOME_SERVICES_LIMITS.minCards) {
+    errors._form = 'At least one service must remain.';
+    return errors;
+  }
+  if (items.length > HOME_SERVICES_LIMITS.maxCards) {
+    errors._form = `Maximum ${HOME_SERVICES_LIMITS.maxCards} services allowed.`;
+    return errors;
+  }
+
+  items.forEach((item) => {
+    const title = item.title.trim();
+    const description = item.description.trim();
+    const pageDescription = item.pageDescription.trim();
+    const imageLight = item.imageLight.trim();
+    const imageDark = item.imageDark.trim();
+
+    if (!item.builtInKey && !title) {
+      errors[item.id] = 'Enter a service title before saving.';
+      return;
+    }
+    if (title.length > HOME_SERVICES_LIMITS.title) {
+      errors[item.id] = `Title must be ${HOME_SERVICES_LIMITS.title} characters or fewer.`;
+      return;
+    }
+    if (description.length > HOME_SERVICES_LIMITS.description) {
+      errors[item.id] = `Short summary must be ${HOME_SERVICES_LIMITS.description} characters or fewer.`;
+      return;
+    }
+    if (pageDescription.length > HOME_SERVICES_LIMITS.pageDescription) {
+      errors[item.id] = `Page description must be ${HOME_SERVICES_LIMITS.pageDescription} characters or fewer.`;
+      return;
+    }
+    if (imageLight && !isValidHomeServiceImageUrl(imageLight)) {
+      errors[item.id] = 'Light image link must be an http://, https://, or / path.';
+      return;
+    }
+    if (imageDark && !isValidHomeServiceImageUrl(imageDark)) {
+      errors[item.id] = 'Dark image link must be an http://, https://, or / path.';
+    }
+  });
+
+  return errors;
 }
 
 export function compactHomeServicesForSave(
-  draft: NormalizedHomeServicesDraft
-): Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>> | undefined {
-  const out: Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>> = {};
-  for (const card of HOME_SERVICE_CARDS) {
-    const item = draft[card.id];
-    const entry: HomeServiceCardOverride = {};
+  draft: NormalizedHomeServiceItemDraft[]
+): ManagedHomeServiceItem[] | undefined {
+  if (draft.length === 0) return undefined;
+
+  const isExactDefaultBuiltins =
+    draft.length === HOME_SERVICE_CARDS.length &&
+    draft.every((item, idx) => {
+      const def = HOME_SERVICE_CARDS[idx];
+      return (
+        item.builtInKey === def.id &&
+        item.slug === def.slug &&
+        !item.title.trim() &&
+        !item.description.trim() &&
+        !item.imageLight.trim() &&
+        !item.imageDark.trim() &&
+        !item.pageDescription.trim()
+      );
+    });
+
+  if (isExactDefaultBuiltins) {
+    return undefined;
+  }
+
+  const seenSlugs = new Set<string>();
+  return draft.map((item) => {
+    const baseSlug = item.slug.trim() || slugifyServiceTitle(item.title || 'service');
+    const uniqueSlug = seenSlugs.has(baseSlug) || RESERVED_SERVICE_SLUGS.has(baseSlug)
+      ? createUniqueServiceSlug(baseSlug, seenSlugs)
+      : baseSlug;
+    seenSlugs.add(uniqueSlug);
+
+    const out: ManagedHomeServiceItem = {
+      id: item.id,
+      slug: uniqueSlug,
+    };
+    if (item.builtInKey) out.builtInKey = item.builtInKey;
+
     const title = item.title.trim();
     const description = item.description.trim();
     const imageLight = item.imageLight.trim();
     const imageDark = item.imageDark.trim();
+    const pageDescription = item.pageDescription.trim();
 
-    if (title) entry.title = title;
-    if (description) entry.description = description;
-    if (imageLight) entry.imageLight = imageLight;
-    if (imageDark) entry.imageDark = imageDark;
+    if (title) out.title = title;
+    if (description) out.description = description;
+    if (imageLight) out.imageLight = imageLight;
+    if (imageDark) out.imageDark = imageDark;
+    if (pageDescription) out.pageDescription = pageDescription;
 
-    if (Object.keys(entry).length > 0) {
-      out[card.id] = entry;
-    }
-  }
-  return Object.keys(out).length > 0 ? out : undefined;
+    return out;
+  });
 }

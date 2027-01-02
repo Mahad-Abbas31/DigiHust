@@ -526,6 +526,18 @@ export interface HomeServiceCardOverride {
   description?: string;
   imageLight?: string;
   imageDark?: string;
+  pageDescription?: string;
+}
+
+export interface ManagedHomeServiceItem {
+  id: string;
+  slug: string;
+  builtInKey?: HomeServiceCardKey;
+  title?: string;
+  description?: string;
+  imageLight?: string;
+  imageDark?: string;
+  pageDescription?: string;
 }
 
 export type ServicesHeroSlideId =
@@ -642,7 +654,9 @@ export interface SiteContent {
   testimonials: SiteTestimonial[];
   services: SiteServiceItem[];
   servicesHero?: Partial<Record<ServicesHeroSlideId, ServicesHeroSlideOverride>>;
-  homeServices?: Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>>;
+  homeServices?:
+    | Partial<Record<HomeServiceCardKey, HomeServiceCardOverride>>
+    | ManagedHomeServiceItem[];
   packages: SitePackage[];
   teamMembers: SiteTeamMember[];
   faqs: SiteFAQ[];
