@@ -87,7 +87,7 @@ export const ServiceDetailPage: React.FC = () => {
               to="/contact"
               className="inline-flex items-center gap-2 px-7 py-3.5 rounded-xl bg-[var(--dh-primary)] hover:bg-[var(--dh-primary-hover)] text-[var(--dh-primary-contrast)] font-bold text-sm shadow-lg transition-[transform,background-color]"
             >
-              <span>{t('cta_start_project') || 'Start a Project'}</span>
+              <span>{t('btn_scoped_quote')}</span>
               <ArrowRight className="w-4 h-4" aria-hidden="true" />
             </Link>
           </div>
