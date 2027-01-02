@@ -235,7 +235,7 @@ export const Blog: React.FC = () => {
           ) : (
             <>
               {featuredPost && (
-                <Link to={`/blog/${featuredPost.slug}`} className="dh-blog-featured group">
+                <Link to={`/blog/${featuredPost.slug}`} className="dh-blog-featured dh-glass dh-glass--interactive group">
                   <div className="dh-blog-featured__media">
                     {featuredPost.hasCoverImage !== false &&
                     featuredPost.image?.trim() &&

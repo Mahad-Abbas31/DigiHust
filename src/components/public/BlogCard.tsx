@@ -51,7 +51,7 @@ export const BlogCard: React.FC<BlogCardProps> = ({
       }}
       className="h-full flex"
     >
-      <Link to={`/blog/${post.slug}`} className="dh-blog-card group">
+      <Link to={`/blog/${post.slug}`} className="dh-blog-card dh-glass dh-glass--interactive group">
         <div className="dh-blog-card__media">
           {showImage ? (
             <img
