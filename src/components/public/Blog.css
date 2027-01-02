@@ -294,112 +294,122 @@ html.light .dh-blog-card__action {
   }
 }
 
-/* ── Coming Soon Editorial Pipeline Section ── */
+/* ── Stay in the Loop (Newsletter + Browse by Topic) ── */
 
-.dh-pipeline-section {
+.dh-blog-loop {
   background-color: var(--bg-page);
-  padding-inline: 24px;
+  padding: 64px 24px;
 }
 
-@media (min-width: 1024px) {
-  .dh-pipeline-section {
-    padding-inline: 32px;
+@media (min-width: 820px) {
+  .dh-blog-loop {
+    padding: 96px 32px;
   }
 }
 
-.dh-pipeline-container {
-  max-width: 1040px;
+.dh-blog-loop__inner {
+  max-width: 1100px;
   margin-inline: auto;
-  border-top: 1px solid var(--border-subtle);
-  padding-top: 40px;
-  padding-bottom: 56px;
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 40px;
-  align-items: start;
-}
-
-@media (min-width: 820px) {
-  .dh-pipeline-container {
-    grid-template-columns: 5fr 7fr;
-    gap: 64px;
-    padding-top: 48px;
-    padding-bottom: 72px;
-  }
-}
-
-.dh-pipeline-intro {
-  text-align: left;
-}
-
-.dh-pipeline-title {
-  margin: 0;
-  font-size: 26px;
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.01em;
-  color: var(--text-heading);
-  max-width: 16ch;
-  text-wrap: balance;
-}
-
-@media (min-width: 820px) {
-  .dh-pipeline-title {
-    font-size: 32px;
-  }
-}
-
-.dh-pipeline-desc {
-  margin: 16px 0 0;
-  font-size: 16px;
-  line-height: 1.65;
-  color: var(--text-muted);
-  max-width: 40ch;
-  text-align: left;
-}
-
-.dh-pipeline-list {
-  list-style: none;
-  counter-reset: pipeline-topic;
-  margin: 0;
-  padding: 0;
-}
-
-.dh-pipeline-row {
-  counter-increment: pipeline-topic;
   display: flex;
-  align-items: baseline;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--border-subtle);
-  cursor: default;
+  flex-direction: column;
+  gap: 56px;
 }
 
-.dh-pipeline-row:first-child {
-  border-top: 1px solid var(--border-subtle);
+.dh-blog-loop__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  align-items: center;
 }
 
-.dh-pipeline-row::before {
-  content: counter(pipeline-topic, decimal-leading-zero);
-  content: counter(pipeline-topic, decimal-leading-zero) / "";
-  flex: 0 0 44px;
-  width: 44px;
-  font-size: 13px;
+@media (min-width: 860px) {
+  .dh-blog-loop__grid {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 48px;
+  }
+}
+
+.dh-blog-loop__eyebrow {
+  margin: 0 0 10px;
+  font-size: 0.875rem;
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
   color: var(--brand-teal-text);
 }
 
-.dh-pipeline-topic {
-  font-size: 17px;
-  line-height: 1.35;
-  color: var(--text-body);
+.dh-blog-loop__heading {
+  margin-inline: 0;
 }
 
-@media (min-width: 820px) {
-  .dh-pipeline-topic {
-    font-size: 18px;
+.dh-blog-loop__card {
+  padding: 28px;
+}
+
+@media (min-width: 640px) {
+  .dh-blog-loop__card {
+    padding: 32px;
   }
+}
+
+.dh-blog-topics {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.dh-blog-topics__heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.dh-blog-topics__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (min-width: 640px) {
+  .dh-blog-topics__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .dh-blog-topics__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.dh-blog-topic {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 18px 20px;
+  border-radius: 16px;
+  text-decoration: none;
+  color: var(--text-heading);
+}
+
+.dh-blog-topic__label {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.dh-blog-topic__icon {
+  color: var(--brand-teal-text);
+  transition: transform 180ms ease-out;
+}
+
+.dh-blog-topic:hover .dh-blog-topic__icon {
+  transform: translate3d(2px, -2px, 0);
+}
+
+.dh-blog-topic:focus-visible {
+  outline: 2px solid var(--dh-focus-ring);
+  outline-offset: 2px;
 }
 
 /* ── Reveal Entrance (once in view; visible without JS/IO) ── */
@@ -423,6 +433,7 @@ html.light .dh-blog-card__action {
   .dh-blog-card__action,
   .dh-blog-card__action-icon,
   .dh-blog-card__arrow,
+  .dh-blog-topic__icon,
   .dh-blog-reveal,
   .dh-blog-reveal--hidden {
     opacity: 1;

@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { SEOHead } from '../seo/SEOHead';
 import { useApp } from '../../context/AppContext';
@@ -10,6 +10,7 @@ import { formatImageUrl, getFallbackImage } from '../../lib/imageUrlHelper';
 import { SegmentedPillFilter } from '../ui/SegmentedPillFilter';
 import { BlogCard } from './BlogCard';
 import { PageHeading } from '../ui/PageHeading';
+import { NewsletterSubscribeForm } from '../common/NewsletterSubscribeForm';
 import './Blog.css';
 
 export interface BlogPostItem {
@@ -72,14 +73,6 @@ export const formatAuthor = (rawAuthor?: string): string => {
   }
   return `by ${trimmed}`;
 };
-
-const UPCOMING_TOPICS = [
-  'Autonomous LLM Agent RAG Systems',
-  'Micro-Frontend State Hydration',
-  'Zero-Trust Cloud IAM Policies',
-  'High-Conversion Design Token Systems',
-  'PostgreSQL Spatial Indexing at Scale',
-] as const;
 
 function useBlogCardReveal(ref: React.RefObject<HTMLElement | null>): boolean {
   const [prefersReduced, setPrefersReduced] = useState<boolean>(
@@ -154,6 +147,11 @@ export const Blog: React.FC = () => {
 
   const filterOptions = useMemo(
     () => categories.map((cat) => ({ value: cat, label: cat })),
+    [categories]
+  );
+
+  const topicCategories = useMemo(
+    () => categories.filter((c) => c !== 'All'),
     [categories]
   );
 
@@ -303,36 +301,61 @@ export const Blog: React.FC = () => {
         </div>
       </section>
 
-      {/* ── MORE COMING SOON / EDITORIAL PIPELINE SECTION ── */}
-      <section className="dh-pipeline-section" aria-labelledby="dh-blog-soon-heading">
-        <div ref={comingSoonRef} className="dh-pipeline-container">
-          <div
-            className={`dh-pipeline-intro dh-blog-reveal ${
-              comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
-            }`}
-          >
-            <h2 id="dh-blog-soon-heading" className="dh-pipeline-title">
-              More Insights &amp; Technical Teardowns Coming Soon
-            </h2>
+      {/* ── NEWSLETTER & REAL TOPICS SECTION ── */}
+      <section className="dh-blog-loop" aria-labelledby="dh-blog-loop-heading">
+        <div
+          ref={comingSoonRef}
+          className={`dh-blog-loop__inner dh-blog-reveal ${
+            comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
+          }`}
+        >
+          <div className="dh-blog-loop__grid">
+            <div className="dh-blog-loop__copy">
+              <p className="dh-blog-loop__eyebrow">{t('blog_newsletter_eyebrow')}</p>
+              <PageHeading
+                as="h2"
+                align="start"
+                id="dh-blog-loop-heading"
+                title={t('blog_newsletter_heading_lead')}
+                accent={t('blog_newsletter_heading_accent')}
+                subtitle={t('blog_newsletter_subtitle')}
+                className="dh-blog-loop__heading"
+              />
+            </div>
 
-            <p className="dh-pipeline-desc">
-              Our engineering squads and solutions architects are actively drafting new deep-dives on real-world system architecture, autonomous AI agents, and production benchmarks.
-            </p>
+            <div className="dh-glass dh-blog-loop__card">
+              <NewsletterSubscribeForm
+                variant="card"
+                placeholder={t('blog_newsletter_placeholder')}
+                submitLabel={t('blog_newsletter_cta')}
+                privacyNote={t('blog_newsletter_privacy')}
+              />
+            </div>
           </div>
 
-          <ol className="dh-pipeline-list" aria-label="Upcoming editorial topics">
-            {UPCOMING_TOPICS.map((topic, index) => (
-              <li
-                key={topic}
-                className={`dh-pipeline-row dh-blog-reveal ${
-                  comingSoonVisible ? 'dh-blog-reveal--visible' : 'dh-blog-reveal--hidden'
-                }`}
-                style={{ transitionDelay: `${(index + 1) * 60}ms` }}
-              >
-                <span className="dh-pipeline-topic">{topic}</span>
-              </li>
-            ))}
-          </ol>
+          {topicCategories.length > 0 && (
+            <div className="dh-blog-topics">
+              <h3 className="dh-blog-topics__heading">{t('blog_topics_heading')}</h3>
+              <div className="dh-blog-topics__grid">
+                {topicCategories.map((cat) => (
+                  <Link
+                    key={cat}
+                    to={`/blog?category=${encodeURIComponent(cat)}`}
+                    onClick={() => {
+                      window.scrollTo({
+                        top: 0,
+                        behavior: shouldReduceMotion ? 'auto' : 'smooth',
+                      });
+                    }}
+                    className="dh-glass dh-glass--interactive dh-blog-topic"
+                  >
+                    <span className="dh-blog-topic__label">{cat}</span>
+                    <ArrowUpRight className="dh-blog-topic__icon w-4 h-4 shrink-0" aria-hidden="true" />
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </section>
     </div>

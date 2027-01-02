@@ -1,13 +1,13 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Link } from 'react-router-dom';
-import { ShieldCheck, Linkedin, Github, Facebook, Instagram, Twitter, Mail, AtSign, ArrowRight, CheckCircle2, Loader2 } from 'lucide-react';
+import { ShieldCheck, Linkedin, Github, Facebook, Instagram, Twitter, AtSign } from 'lucide-react';
 import { SiGmail } from 'react-icons/si';
 import logo96 from '../../assets/logo-96.webp';
 import logo192 from '../../assets/logo-192.webp';
 import { LAST_UPDATED, LAST_UPDATED_DISPLAY } from '../../config/siteConfig';
-import { dbService } from '../../lib/dbService';
 import { useApp } from '../../context/AppContext';
 import { getContactInfo, getGmailComposeUrl } from '../../lib/contactInfo';
+import { NewsletterSubscribeForm } from '../common/NewsletterSubscribeForm';
 import './Footer.css';
 
 interface SocialLink {
@@ -72,118 +72,19 @@ const getSocialLinks = (contactInfo: ReturnType<typeof getContactInfo>): SocialL
   },
 ];
 
-const NewsletterForm: React.FC = () => {
-  const [email, setEmail] = useState('');
-  const [honeypot, setHoneypot] = useState('');
-  const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-  const [errorMessage, setErrorMessage] = useState('');
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (honeypot) return;
-    const clean = email.trim().toLowerCase();
-    if (!clean || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) {
-      setStatus('error');
-      setErrorMessage('Please enter a valid email address.');
-      return;
-    }
-
-    setStatus('loading');
-    setErrorMessage('');
-
-    try {
-      const res = await dbService.subscribeNewsletter(clean);
-      if (res.success) {
-        setStatus('success');
-        setEmail('');
-      } else {
-        setStatus('error');
-        setErrorMessage(res.error || 'Failed to subscribe. Please try again.');
-      }
-    } catch {
-      setStatus('error');
-      setErrorMessage('An unexpected error occurred. Please try again.');
-    }
-  };
-
-  return (
-    <div className="dh-footer__col">
-      <h3 className="dh-footer__heading">
-        Newsletter
-      </h3>
-      <div className="dh-footer__col-content space-y-2">
-        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
-          Engineering playbooks, case studies, and digital insights. Zero spam.
-        </p>
-      {status === 'success' ? (
-        <div className="space-y-1.5 py-1">
-          <div className="flex items-center space-x-2 text-xs text-emerald-600 dark:text-emerald-400 font-semibold">
-            <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-500" />
-            <span>You're subscribed! Thank you.</span>
-          </div>
-          <p className="text-[11px] text-[var(--text-muted)] leading-tight">
-            Welcome to DigiHust engineering playbooks & insights.
-          </p>
-          <button
-            type="button"
-            onClick={() => setStatus('idle')}
-            className="text-[10px] text-[var(--brand-teal-text)] hover:underline font-semibold cursor-pointer inline-block"
-          >
-            Subscribe another email
-          </button>
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className="space-y-2 pt-1">
-          <div className="hidden" aria-hidden="true">
-            <input
-              type="text"
-              name="hp_email_catch"
-              value={honeypot}
-              onChange={(e) => setHoneypot(e.target.value)}
-              tabIndex={-1}
-              autoComplete="off"
-            />
-          </div>
-          <div className="flex flex-col sm:flex-row gap-2">
-            <input
-              type="email"
-              value={email}
-              onChange={(e) => {
-                setEmail(e.target.value);
-                if (status === 'error') setStatus('idle');
-              }}
-              placeholder="Enter your email"
-              required
-              aria-label="Email address for newsletter"
-              className="flex-1 px-3 py-2 text-xs rounded-xl bg-[var(--bg-surface)] border border-[var(--border-subtle)] text-[var(--text-heading)] placeholder-[var(--text-dim)] focus:outline-none focus:border-[#1F7A8C] dark:focus:border-[#22A0B4]"
-            />
-            <button
-              type="submit"
-              disabled={status === 'loading'}
-              className="px-4 py-2 text-xs font-bold rounded-xl bg-[#1F7A8C] hover:bg-[#186473] dark:bg-[var(--dh-primary)] dark:hover:bg-[var(--dh-primary-hover)] text-white dark:text-[var(--dh-primary-contrast)] transition-colors duration-180 flex items-center justify-center space-x-1.5 shadow-sm disabled:opacity-50 cursor-pointer"
-            >
-              {status === 'loading' ? (
-                <>
-                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span>Subscribing...</span>
-                </>
-              ) : (
-                <>
-                  <span>Subscribe</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </>
-              )}
-            </button>
-          </div>
-          {status === 'error' && (
-            <p className="text-[11px] text-rose-500 font-medium">{errorMessage}</p>
-          )}
-        </form>
-      )}
-      </div>
+const NewsletterForm: React.FC = () => (
+  <div className="dh-footer__col">
+    <h3 className="dh-footer__heading">
+      Newsletter
+    </h3>
+    <div className="dh-footer__col-content space-y-2">
+      <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+        Engineering playbooks, case studies, and digital insights. Zero spam.
+      </p>
+      <NewsletterSubscribeForm variant="footer" />
     </div>
-  );
-};
+  </div>
+);
 
 export const Footer: React.FC = () => {
   const { siteContent } = useApp();
