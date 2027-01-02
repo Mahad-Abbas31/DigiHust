@@ -13,6 +13,8 @@
   box-sizing: border-box;
   container-type: inline-size;
   perspective: 1100px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 360px;
   filter: drop-shadow(var(--dh-work-card-shadow));
   transition: transform var(--dh-card-dur) var(--dh-card-ease),
               filter var(--dh-card-dur) var(--dh-card-ease);

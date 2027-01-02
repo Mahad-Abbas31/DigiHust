@@ -25,8 +25,8 @@ export const WorkShowcaseSection: React.FC = () => {
     .filter((p) => p.published !== false)
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
-  // Up to 6 published projects in CMS order (3 rows of 2 with alternating spans)
-  const displayProjects = publishedProjects.slice(0, 6);
+  // Show all published projects in CMS order
+  const displayProjects = publishedProjects;
 
   if (displayProjects.length === 0) {
     return null;

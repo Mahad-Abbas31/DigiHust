@@ -9,6 +9,7 @@ import './ProjectCardV2.css';
 interface ProjectCardV2Props {
   project: Project;
   span?: '7' | '5' | '3';
+  imageLoading?: 'eager' | 'lazy';
   className?: string;
 }
 
@@ -26,6 +27,7 @@ const isTouchOnly = () =>
 export const ProjectCardV2: React.FC<ProjectCardV2Props> = ({
   project,
   span = '7',
+  imageLoading = 'lazy',
   className = '',
 }) => {
   const { t, dir } = useLanguage();
@@ -94,7 +96,9 @@ export const ProjectCardV2: React.FC<ProjectCardV2Props> = ({
         <img
           src={imgSrc}
           alt={imgAlt}
-          loading="lazy"
+          width={640}
+          height={420}
+          loading={imageLoading}
           decoding="async"
           onError={(e) => handleImageError(e, undefined, project.category)}
           className="dh-card-v2__img"
