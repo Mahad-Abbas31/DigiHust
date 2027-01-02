@@ -17,6 +17,9 @@
    5. Accents, Tags & Status : Error/success/warning, pill tags, canvas/orbit.
    6. Shadows & Effects      : Card shadows, work card elevation, hero
                                silver/glass/needle/wave/scramble accents.
+   7. Glass Cards            : Shared .dh-glass non-blur surface tokens
+                               (--glass-base, --glass-sheen, --glass-corner,
+                               --glass-edge, --glass-edge-top, --glass-shadow).
    ========================================================================== */
 
 :root,
@@ -97,6 +100,18 @@ html.dark {
   --dh-scr: #2EC4D6;
   --dh-seg-track: rgba(255, 255, 255, 0.18);
   --dh-seg-fill: #2EC4D6;
+
+  /* 7. Glass Cards (.dh-glass) */
+  --glass-base: #101010;
+  --glass-sheen: linear-gradient(155deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.025) 38%, rgba(255, 255, 255, 0.05) 100%);
+  --glass-corner: radial-gradient(120% 80% at 0% 0%, rgba(46, 196, 214, 0.12) 0%, transparent 55%);
+  --glass-edge: rgba(255, 255, 255, 0.09);
+  --glass-edge-top: rgba(255, 255, 255, 0.18);
+  --glass-edge-bottom: rgba(0, 0, 0, 0);
+  --glass-edge-hover: rgba(46, 196, 214, 0.35);
+  --glass-shadow: 0 28px 48px -28px rgba(0, 0, 0, 0.95);
+  --glass-shadow-hover: 0 32px 54px -26px rgba(0, 0, 0, 1);
+  --glass-radius: 24px;
 
   /* Compatibility & Tailwind/shadcn Surface Mappings */
   --color-bg: var(--bg-page);
@@ -211,6 +226,18 @@ html.light {
   --dh-scr: #1F7A8C;
   --dh-seg-track: rgba(10, 31, 43, 0.14);
   --dh-seg-fill: #1F7A8C;
+
+  /* 7. Glass Cards (.dh-glass) */
+  --glass-base: rgba(255, 255, 255, 0.78);
+  --glass-sheen: linear-gradient(155deg, #ffffff 0%, rgba(255, 255, 255, 0.55) 45%, rgba(255, 255, 255, 0.75) 100%);
+  --glass-corner: radial-gradient(120% 80% at 0% 0%, rgba(31, 122, 140, 0.10) 0%, transparent 55%);
+  --glass-edge: rgba(255, 255, 255, 0.90);
+  --glass-edge-top: rgba(255, 255, 255, 0.95);
+  --glass-edge-bottom: rgba(15, 60, 70, 0.06);
+  --glass-edge-hover: rgba(31, 122, 140, 0.35);
+  --glass-shadow: 0 1px 2px rgba(15, 60, 70, 0.06), 0 24px 44px -24px rgba(15, 60, 70, 0.28);
+  --glass-shadow-hover: 0 2px 4px rgba(15, 60, 70, 0.08), 0 28px 50px -22px rgba(15, 60, 70, 0.34);
+  --glass-radius: 24px;
 
   /* Compatibility & Tailwind/shadcn Surface Mappings */
   --color-bg: var(--bg-page);

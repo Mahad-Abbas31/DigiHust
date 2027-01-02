@@ -1,0 +1,44 @@
+/* ==========================================================================
+   Shared Non-Blur "Glass" Card Surface (.dh-glass)
+   Tokens defined in src/styles/site-palette.css (dark & light themes).
+   ========================================================================== */
+
+.dh-glass {
+  border-radius: var(--glass-radius, 24px);
+  background-color: var(--glass-base);
+  background-image: var(--glass-corner), var(--glass-sheen);
+  border: none;
+  box-shadow:
+    inset 0 0 0 1px var(--glass-edge),
+    inset 0 1px 0 var(--glass-edge-top),
+    inset 0 -1px 0 var(--glass-edge-bottom),
+    var(--glass-shadow);
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+@media (hover: hover) {
+  a.dh-glass:hover,
+  a.dh-glass:focus-visible,
+  .dh-glass--interactive:hover,
+  .dh-glass--interactive:focus-visible {
+    transform: translate3d(0, -3px, 0);
+    box-shadow:
+      inset 0 0 0 1px var(--glass-edge-hover),
+      inset 0 1px 0 var(--glass-edge-top),
+      inset 0 -1px 0 var(--glass-edge-bottom),
+      var(--glass-shadow-hover);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dh-glass {
+    transition: none;
+  }
+
+  a.dh-glass:hover,
+  a.dh-glass:focus-visible,
+  .dh-glass--interactive:hover,
+  .dh-glass--interactive:focus-visible {
+    transform: none;
+  }
+}
