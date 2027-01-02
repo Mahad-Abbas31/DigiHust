@@ -95,7 +95,7 @@ export const HomeServiceCardGrid: React.FC = () => {
         >
           <Link
             to={svc.route}
-            className="dh-services-card"
+            className="dh-services-card dh-glass"
             data-service={svc.id}
             aria-label={`${svc.altTitle} - ${t('services_explore') || 'Explore Service'}`}
           >

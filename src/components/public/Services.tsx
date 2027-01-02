@@ -632,7 +632,7 @@ export const Services: React.FC = () => {
                     />
                   </div>
 
-                  <div className="dh-services-row__card">
+                  <div className="dh-services-row__card dh-glass dh-glass--interactive">
                     <span className="dh-services-row__bg-num" aria-hidden="true">
                       {svc.number}
                     </span>

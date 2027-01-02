@@ -4,7 +4,6 @@ import { ArrowRight } from 'lucide-react';
 import { useLanguage } from '../../context/LanguageContext';
 import { HOME_SERVICE_IMAGES } from '../../lib/homeServicesContent';
 import { HomeServiceCardGrid } from './HomeServiceCardGrid';
-import { LiquidRing } from './LiquidRing';
 import './ServicesSection.css';
 
 export interface ServiceImagePair {
@@ -34,9 +33,9 @@ export const ServicesSection: React.FC = () => {
       <div className="dh-services__container">
         {/* Big Rounded Frame */}
         <div className="dh-services__frame">
-          {/* Decorative Ring Background Layer (Item 1 & 2) */}
+          {/* Centered low-contrast glow behind the grid */}
           <div className="dh-services__bg" aria-hidden="true">
-            <LiquidRing className="dh-services__ring" />
+            <div className="dh-services__glow" />
           </div>
 
           {/* Centered Heading */}

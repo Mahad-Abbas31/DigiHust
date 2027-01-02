@@ -22,13 +22,12 @@
   --dh-card-border: none;
   --dh-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 24px rgba(10, 31, 43, 0.05);
 
-  --dh-card-num-bg: #EAF0F4;
+  --dh-card-num-bg: rgba(31, 122, 140, 0.08);
   --dh-card-num-color: #0A1F2B;
 
-  --dh-card-pill-border: rgba(10, 31, 43, 0.25);
+  --dh-card-pill-bg: rgba(31, 122, 140, 0.08);
   --dh-card-pill-color: #0A1F2B;
-  --dh-card-pill-hover-border: var(--dh-card-pill-border);
-  --dh-card-arrow-bg: #EAF0F4;
+  --dh-card-arrow-bg: rgba(31, 122, 140, 0.14);
   --dh-card-arrow-color: #0A1F2B;
   --dh-card-arrow-hover-bg: var(--brand-teal, #1F7A8C);
   --dh-card-arrow-hover-color: #FFFFFF;
@@ -40,11 +39,9 @@
   --dh-card-title-color: #0A1F2B;
   --dh-card-desc-color: #4A6070;
 
-  --dh-img-ring: rgba(10, 31, 43, 0.12);
+  --dh-img-ring: rgba(10, 31, 43, 0.08);
   --dh-focus-ring: rgba(31, 122, 140, 0.9);
-
-  /* Decorative Liquid Ring tokens (Item 2) */
-  --ring-dark: 0;
+  --dh-glow-opacity: 0.10;
 }
 
 /* Dark theme overrides (Item 2: Tonal deep navy, no light gradient haze) */
@@ -67,10 +64,9 @@ html.dark .dh-services-grid-scope {
   --dh-card-num-bg: rgba(255, 255, 255, 0.06);
   --dh-card-num-color: #f5f5f5;
 
-  --dh-card-pill-border: rgba(255, 255, 255, 0.18);
+  --dh-card-pill-bg: rgba(255, 255, 255, 0.06);
   --dh-card-pill-color: #f5f5f5;
-  --dh-card-pill-hover-border: rgba(46, 196, 214, 0.6);
-  --dh-card-arrow-bg: rgba(255, 255, 255, 0.08);
+  --dh-card-arrow-bg: rgba(255, 255, 255, 0.10);
   --dh-card-arrow-color: #f5f5f5;
   --dh-card-arrow-hover-bg: var(--dh-highlight, #2ec4d6);
   --dh-card-arrow-hover-color: #000000;
@@ -82,11 +78,9 @@ html.dark .dh-services-grid-scope {
   --dh-card-title-color: #f5f5f5;
   --dh-card-desc-color: #a8a8a8;
 
-  --dh-img-ring: #1f1f1f;
+  --dh-img-ring: rgba(255, 255, 255, 0.10);
   --dh-focus-ring: rgba(46, 196, 214, 0.9);
-
-  /* Decorative Liquid Ring tokens (Item 2) */
-  --ring-dark: 1;
+  --dh-glow-opacity: 0.18;
 }
 
 .dh-services__container {
@@ -96,25 +90,25 @@ html.dark .dh-services-grid-scope {
   box-sizing: border-box;
 }
 
-/* ── Section Frame (Item 2 & Video Layer) ── */
+/* ── Section Frame ── */
 .dh-services__frame {
   position: relative;
   isolation: isolate;
   border-radius: clamp(28px, 3vw, 44px);
-  border: 4px solid var(--dh-frame-border, rgba(46, 196, 214, 0.4));
+  border: 1px solid var(--border-subtle);
   background: var(--dh-frame-bg);
   box-shadow: var(--dh-frame-shadow, none);
-  padding-inline: clamp(14px, 2.2vw, 34px);
-  padding-top: clamp(36px, 6vw, 90px);
-  padding-bottom: clamp(24px, 3.2vw, 56px);
+  padding-inline: clamp(16px, 2.4vw, 34px);
+  padding-top: clamp(36px, 6vw, 84px);
+  padding-bottom: clamp(28px, 3.6vw, 56px);
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
   overflow: clip;
-  transition: background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: background-color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
 }
 
-/* ── Decorative Ring Background Layer (Item 1 & 2) ── */
+/* ── Centered Low-Contrast Glow Behind the Whole Grid (never pokes as sharp gap slices) ── */
 .dh-services__bg {
   position: absolute;
   inset: 0;
@@ -122,23 +116,17 @@ html.dark .dh-services-grid-scope {
   overflow: clip;
   pointer-events: none;
   z-index: 0;
-  --ring-clear-top: calc(clamp(36px, 6vw, 90px) + clamp(2rem, 4.4vw, 4.1rem) * 1.08 + 16px);
-  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent var(--ring-clear-top), #000 calc(var(--ring-clear-top) + 140px));
-  mask-image: linear-gradient(180deg, transparent 0, transparent var(--ring-clear-top), #000 calc(var(--ring-clear-top) + 140px));
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
-/* ── Decorative Liquid Ring (Item 2 & 4) ── */
-.dh-services__ring {
-  position: sticky;
-  top: calc(50svh - var(--ring-size) / 2);
-  margin-inline: auto;
-  --ring-size: clamp(360px, min(80vw, 96svh), 980px);
-}
-
-@media (max-width: 767px) {
-  .dh-services__ring {
-    --ring-size: clamp(280px, 90vw, 420px);
-  }
+.dh-services__glow {
+  width: min(92%, 960px);
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  opacity: var(--dh-glow-opacity, 0.10);
+  background: radial-gradient(closest-side, var(--brand-teal-text) 0%, transparent 72%);
 }
 
 /* Ensure content sits above video layer at z-index 1 */
@@ -203,77 +191,52 @@ html.dark .dh-services-grid-scope {
   border-width: 0;
 }
 
-/* ── The Grid: 4 Cards per row, 2 rows (Item 1 & 2) ── */
+/* ── Flex Grid: 4 cols desktop, 2 tablet, 1 phone; last row centered ── */
 .dh-services__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: clamp(10px, 1.2vw, 18px);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: stretch;
+  gap: 20px;
   width: 100%;
-}
-
-@media (min-width: 768px) {
-  .dh-services__grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (min-width: 1024px) {
-  .dh-services__grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-  }
 }
 
 .dh-services-card-wrap {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  width: 100%;
-  container-type: inline-size;
+  flex: 0 0 100%;
+  min-width: 0;
+  box-sizing: border-box;
 }
 
-/* ── Card Anatomy (Item 1: 7/14 ratio, 13.5cqw radius, 7cqw padding) ── */
+@media (min-width: 768px) {
+  .dh-services-card-wrap {
+    flex: 0 0 calc((100% - 20px) / 2);
+  }
+}
+
+@media (min-width: 1024px) {
+  .dh-services-card-wrap {
+    flex: 0 0 calc((100% - 60px) / 4);
+  }
+}
+
+/* ── Card Anatomy (uses .dh-glass surface, 24px padding, equal heights) ── */
 .dh-services-card {
   position: relative;
   display: flex;
   flex-direction: column;
   width: 100%;
   height: 100%;
-  aspect-ratio: 7 / 14;
-  border-radius: 13.5cqw;
-  padding: 7cqw;
+  padding: 24px;
   box-sizing: border-box;
   text-decoration: none;
   overflow: hidden;
-  background-color: var(--dh-card-bg);
-  border: none;
-  box-shadow: var(--dh-card-shadow);
-  transition: transform 140ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 150ms ease-out;
-}
-
-@media (max-width: 767px) {
-  .dh-services-card {
-    aspect-ratio: auto;
-    min-height: 0;
-  }
-}
-
-/* ── Interactive Hover & Motion (Item 1: translateY -4px, teal arrow, 150ms transitions) ── */
-.dh-services-card:hover,
-.dh-services-card:focus-visible {
-  transform: translateY(-4px);
-  background-color: var(--dh-card-hover-bg, rgba(255, 255, 255, 0.075));
-  will-change: transform;
-  transition: transform 160ms cubic-bezier(0.2, 0.7, 0.2, 1), background-color 150ms ease-out;
 }
 
 .dh-services-card:focus-visible {
   outline: 2px solid var(--dh-focus-ring, rgba(46, 196, 214, 0.9));
   outline-offset: 3px;
-}
-
-.dh-services-card:hover .dh-services-card__pill,
-.dh-services-card:focus-visible .dh-services-card__pill {
-  border-color: var(--dh-card-pill-hover-border, var(--dh-card-pill-border));
 }
 
 .dh-services-card:hover .dh-services-card__pill-arrow-wrap,
@@ -287,11 +250,12 @@ html.dark .dh-services-grid-scope {
   transform: rotate(-45deg);
 }
 
-/* ── Top Row (Item 1: number circle + more-info pill) ── */
+/* ── Top Row (number circle + more-info pill, glass-friendly surfaces) ── */
 .dh-services-card__top {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   width: 100%;
 }
 
@@ -299,38 +263,41 @@ html.dark .dh-services-grid-scope {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15cqw;
-  height: 15cqw;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   font-family: var(--font-text, 'Inter', system-ui, sans-serif);
   font-weight: 500;
-  font-size: 4.6cqw;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   line-height: 1;
   flex-shrink: 0;
   user-select: none;
   background-color: var(--dh-card-num-bg);
   color: var(--dh-card-num-color);
+  border: none;
 }
 
 .dh-services-card__pill {
   display: inline-flex;
   align-items: center;
-  gap: 3cqw;
-  height: 15cqw;
+  gap: 8px;
+  height: 38px;
   padding-block: 0;
-  padding-inline-start: 6cqw;
-  padding-inline-end: 1.4cqw;
+  padding-inline-start: 14px;
+  padding-inline-end: 4px;
   border-radius: 9999px;
-  border: 1px solid var(--dh-card-pill-border);
+  border: none;
+  background-color: var(--dh-card-pill-bg);
   color: var(--dh-card-pill-color);
   box-sizing: border-box;
-  transition: border-color 150ms ease-out;
+  transition: background-color 150ms ease-out;
 }
 
 .dh-services-card__pill-label {
   font-family: var(--font-text, 'Inter', system-ui, sans-serif);
   font-weight: 500;
-  font-size: 4.6cqw;
+  font-size: 13px;
   line-height: 1;
   white-space: nowrap;
 }
@@ -339,8 +306,8 @@ html.dark .dh-services-grid-scope {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: calc(15cqw - 3cqw);
-  height: calc(15cqw - 3cqw);
+  width: 30px;
+  height: 30px;
   border-radius: 50%;
   flex-shrink: 0;
   background-color: var(--dh-card-arrow-bg);
@@ -354,47 +321,47 @@ html.dark .dh-services-grid-scope {
   transition: transform 150ms ease-out;
 }
 
-/* ── Flexible Spacer (Item 1: ~27% of card height, shrinks to 24px on mobile) ── */
+/* ── Flexible Spacer ── */
 .dh-services-card__spacer {
   flex: 1;
-  min-height: 16px;
+  min-height: 24px;
 }
 
 @media (max-width: 767px) {
   .dh-services-card__spacer {
-    flex: 0 0 24px;
-    min-height: 24px;
+    flex: 0 0 20px;
+    min-height: 20px;
   }
 }
 
-/* ── Title (Item 1: single line, Montserrat 600, clamp(0.92rem, 6.8cqw, 1.65rem), margin-bottom 3.5cqw) ── */
+/* ── Title (24px/600, single line clean fit on desktop) ── */
 .dh-services-card__title {
   font-family: var(--font-display, 'Montserrat', system-ui, sans-serif);
   font-weight: 600;
-  font-size: clamp(0.92rem, 6.8cqw, 1.65rem);
+  font-size: clamp(1.25rem, 1.7vw, 1.5rem);
   line-height: 1.2;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   margin: 0;
-  margin-bottom: 3.5cqw;
+  margin-bottom: 10px;
   width: 100%;
   color: var(--dh-card-title-color);
   text-align: start;
 }
 
-/* ── Description (Item 1: 3 lines, line-height 1.6, clamp(12px, 4.7cqw, 15px), margin-bottom 8cqw) ── */
+/* ── Description (15px muted, 3 lines fixed height) ── */
 .dh-services-card__desc {
   font-family: var(--font-text, 'Inter', system-ui, sans-serif);
   font-weight: 400;
-  font-size: clamp(12px, 4.7cqw, 15px);
-  line-height: 1.6;
-  min-height: calc(3 * 1.6em);
-  max-height: calc(3 * 1.6em);
-  height: calc(3 * 1.6em);
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: calc(3 * 1.55em);
+  max-height: calc(3 * 1.55em);
+  height: calc(3 * 1.55em);
   margin: 0;
-  margin-bottom: 8cqw;
+  margin-bottom: 20px;
   color: var(--dh-card-desc-color);
   width: 100%;
   text-align: start;
@@ -404,22 +371,27 @@ html.dark .dh-services-grid-scope {
   overflow: hidden;
 }
 
-/* ── Image at bottom (Item 1: aspect-ratio 9/8, radius 7.5cqw, 1px inner ring, natural colors) ── */
+/* ── Image at bottom (radius 18px, inset top highlight) ── */
 .dh-services-card__media {
   position: relative;
   width: 100%;
   aspect-ratio: 9 / 8;
-  border-radius: 7.5cqw;
+  border-radius: 18px;
   overflow: hidden;
   box-sizing: border-box;
-  background: linear-gradient(
-    155deg,
-    var(--dh-surface-alt, #EAF0F4) 0%,
-    var(--bg-page, #F6F9FB) 55%,
-    var(--dh-card-bg) 100%
-  );
-  box-shadow: inset 0 0 0 1px var(--dh-img-ring, rgba(10, 31, 43, 0.12));
+  background-color: var(--dh-surface-alt, #EAF0F4);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    inset 0 0 0 1px var(--dh-img-ring, rgba(10, 31, 43, 0.08));
   margin: 0;
+}
+
+html[data-theme="dark"] .dh-services-card__media,
+html.dark .dh-services-card__media {
+  background-color: var(--dh-surface-alt, #111111);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 0 0 1px var(--dh-img-ring, rgba(255, 255, 255, 0.10));
 }
 
 .dh-services-card__img {
@@ -498,9 +470,9 @@ html.dark .dh-services-grid-scope .dh-services-card__img--dark {
   font-weight: 500;
   font-size: 14px;
   white-space: nowrap;
-  border: 1px solid var(--dh-card-pill-border);
+  border: 1px solid var(--border-subtle);
   color: var(--dh-card-pill-color);
-  background-color: var(--dh-card-bg);
+  background-color: var(--bg-surface);
   box-shadow: var(--dh-card-shadow);
   transition: transform 200ms ease-out, background-color 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
 }
@@ -508,7 +480,7 @@ html.dark .dh-services-grid-scope .dh-services-card__img--dark {
 .dh-services__view-all-pill:hover,
 .dh-services__view-all-pill:focus-visible {
   transform: translateY(-2px);
-  background-color: var(--dh-card-hover-bg, rgba(255, 255, 255, 0.075));
+  background-color: var(--bg-subtle);
   border-color: var(--dh-view-all-hover-border, var(--brand-teal, #1F7A8C));
 }
 
@@ -597,22 +569,5 @@ html[dir="rtl"] .dh-services__view-all-pill:focus-visible .dh-services__view-all
     transform: none !important;
     transition: none !important;
     will-change: auto !important;
-  }
-}
-
-/* ── Fallback for browsers without backdrop-filter (Item 3) ── */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .dh-services,
-  .dh-services-grid-scope {
-    --dh-card-bg: #FFFFFF;
-    --dh-card-hover-bg: #F8FAFC;
-  }
-
-  html[data-theme="dark"] .dh-services,
-  html.dark .dh-services,
-  html[data-theme="dark"] .dh-services-grid-scope,
-  html.dark .dh-services-grid-scope {
-    --dh-card-bg: #0a0a0a;
-    --dh-card-hover-bg: #111111;
   }
 }
